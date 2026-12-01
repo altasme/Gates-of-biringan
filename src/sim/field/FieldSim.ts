@@ -30,11 +30,13 @@ export function createField(setup: FieldSetup, seed = 1, recordEvents = false): 
     time: 0, tick: 0, width: F.width, depth: F.depth, phase: 'ready', order: 'hold',
     command: setup.command.start, commandCap: setup.command.cap, commandRegen: setup.command.regenPerSecs, fieldLimit: setup.fieldLimit,
     reserve: [], disabled: setup.player.filter((p) => p.enabled === false).map((p) => p.unit), soldiers: [], spawning: [], deployCount: 0,
-    seed, rngState: seed >>> 0, frenzy: B.frenzy.start, killed: { player: 0, enemy: 0 }, recordEvents, events: [],
+    night: setup.enemy.night,
+    brood: { budget: setup.enemy.brood, kapreLeft: setup.enemy.kapre, kapreWave: setup.enemy.kapreWave, waveIndex: 0, nextWaveAt: setup.enemy.firstWaveAt, waveInterval: setup.enemy.waveInterval, baseWaveSize: setup.enemy.baseWaveSize },
+    seed, rngState: seed >>> 0, frenzy: setup.enemy.night ? B.frenzy.startNight : B.frenzy.start, killed: { player: 0, enemy: 0 }, recordEvents, events: [],
   };
   let n = 0;
   for (const p of setup.player) for (let i = 0; i < p.available; i++) s.reserve.push({ id: `p${++n}`, defId: p.unit });
-  setup.enemy.forEach((e, g) => {
+  (setup.placed ?? []).forEach((e, g) => {
     const group = `e${g + 1}`, count = e.soldiers ?? getRegimentDef(e.unit).maxSoldiers;
     for (let i = 1; i <= count; i++) s.soldiers.push(makeSoldier(group, i, e.unit, 'enemy', spawnX('enemy', `${group}s${i}`, e.x)));
   });
@@ -115,7 +117,8 @@ export function loseSoldiers(s: FieldState, side: FieldSide, count: number): num
  */
 export function evaluate(s: FieldState): void {
   if (s.phase !== 'active' && s.phase !== 'retreating') return;
-  if (onFieldSoldiers(s, 'enemy') === 0) { s.phase = 'victory'; return; }
+  const b = s.brood;
+  if (onFieldSoldiers(s, 'enemy') === 0 && b.budget <= 0 && b.kapreLeft <= 0) { s.phase = 'victory'; return; }
   const canStillDeploy = s.reserve.some((r) => !s.disabled.includes(r.defId));
   if (s.deployCount > 0 && onFieldSoldiers(s, 'player') === 0 && !canStillDeploy) s.phase = 'defeat';
 }
@@ -135,6 +138,23 @@ function standOff(u: Soldier, range: number): number {
   return range >= RANGED_FROM ? range * F.rangedStandFactor : range * (F.meleeStandMin + F.meleeStandSpan * hash01(`${u.id}:stand`));
 }
 
+/** Spend the Aswang's Brood in waves at the right-hand base (SPEC §4.2): size = base + Frenzy/25 + 2 at night + 0-1, a Kapre after its wave. */
+function sendWaves(s: FieldState, rng: ReturnType<typeof createRng>): void {
+  const b = s.brood;
+  if (b.budget <= 0 && b.kapreLeft <= 0) return;
+  const enemies = onFieldSoldiers(s, 'enemy');
+  if (enemies === 0 && b.nextWaveAt - s.time > B.clearFieldWaveDelaySecs) b.nextWaveAt = s.time + B.clearFieldWaveDelaySecs; // a cleared field pulls the next wave forward
+  if (s.time < b.nextWaveAt) return;
+  const size = Math.min(b.budget, b.baseWaveSize + Math.floor(s.frenzy / B.frenzy.stepSize) + (s.night ? 2 : 0) + rng.int(0, 1));
+  const kapre = b.kapreLeft > 0 && (b.waveIndex + 1 >= b.kapreWave || b.budget - size <= 0) ? 1 : 0;
+  // Hold the wave while the field is full (enemy cap, or the shared soldier limit); nothing is spent until it can come out.
+  if (enemies + size + kapre > B.enemyOnFieldCap || onFieldSoldiers(s) + size + kapre > s.fieldLimit) return;
+  b.waveIndex++;
+  if (size > 0) s.spawning.push({ group: `w${b.waveIndex}`, defId: 'balbal', side: 'enemy', left: size, nextAt: s.time, index: 1 });
+  if (kapre) s.spawning.push({ group: `k${b.waveIndex}`, defId: 'kapre', side: 'enemy', left: 1, nextAt: s.time + size * F.spawnIntervalSecs, index: 1 });
+  b.budget -= size; b.kapreLeft -= kapre; b.nextWaveAt += b.waveInterval;
+}
+
 /** Advance the battlefield by one fixed step. Pure TypeScript: no Phaser, no DOM. Nothing moves until the battle is Active. */
 export function stepField(s: FieldState, dt = FIELD_STEP): void {
   if (isOver(s) || s.phase === 'resetting') return;
@@ -145,11 +165,16 @@ export function stepField(s: FieldState, dt = FIELD_STEP): void {
   if (s.commandRegen > 0) s.command = Math.min(s.commandCap, s.command + dt / s.commandRegen);
   s.frenzy = Math.max(0, s.frenzy - B.frenzy.decayPerSec * dt);
 
-  // 1. Spawning: a deployed group walks out of the left spawn one soldier at a time.
+  const rng = createRng(s.seed, s.rngState);
+
+  // 0. The Aswang's Brood: waves walk out of the right-hand base (sized by Frenzy and night); a cleared field pulls the next wave forward.
+  sendWaves(s, rng);
+
+  // 1. Spawning: a deployed group walks out of its base one soldier at a time.
   for (const j of s.spawning) {
     while (j.left > 0 && s.time >= j.nextAt) {
       const sol = makeSoldier(j.group, j.index, j.defId, j.side, 0);
-      sol.x = sol.px = spawnX(j.side, sol.id, F.playerSpawnX);
+      sol.x = sol.px = spawnX(j.side, sol.id, j.side === 'player' ? F.playerSpawnX : F.enemySpawnX);
       s.soldiers.push(sol);
       j.left--; j.index++; j.nextAt += F.spawnIntervalSecs;
     }
@@ -182,7 +207,6 @@ export function stepField(s: FieldState, dt = FIELD_STEP): void {
   }
 
   // 3. Combat: every soldier within reach of a foe attacks it (classic per-unit melee and ranged combat).
-  const rng = createRng(s.seed, s.rngState);
   const damage = new Map<string, number>();
   const hits: { from: string; to: string; dmg: number }[] = [];
   for (const u of s.soldiers) {
@@ -213,12 +237,11 @@ export function stepField(s: FieldState, dt = FIELD_STEP): void {
       if (s.recordEvents) s.events.push({ t: 'death', id: d.id, side: d.side });
     }
   }
-  // Healers (Babaylan) restore allies in reach.
-  for (const h of s.soldiers) {
-    const hd = getDef(h.defId);
-    if (hd.healPerSec <= 0) continue;
-    for (const a of s.soldiers) if (a.side === h.side && Math.abs(a.x - h.x) <= hd.healRadius) a.hp = Math.min(a.maxHp, a.hp + hd.healPerSec * dt);
-  }
+  // Healers (Babaylan) restore allies in reach. A healing group is ONE source: its aura heals an ally once per second, however many of
+  // its soldiers are alive; separate groups stack.
+  const healers = new Map<string, { side: FieldSide; perSec: number; radius: number; xs: number[] }>();
+  for (const h of s.soldiers) { const hd = getDef(h.defId); if (hd.healPerSec > 0) { const e = healers.get(h.group) ?? { side: h.side, perSec: hd.healPerSec, radius: hd.healRadius, xs: [] }; e.xs.push(h.x); healers.set(h.group, e); } }
+  for (const a of s.soldiers) for (const e of healers.values()) if (e.side === a.side && e.xs.some((x) => Math.abs(a.x - x) <= e.radius)) a.hp = Math.min(a.maxHp, a.hp + e.perSec * dt);
   s.rngState = rng.getState();
   evaluate(s);
 }

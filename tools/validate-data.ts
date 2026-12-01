@@ -83,17 +83,17 @@ export function validateFieldTest(data: unknown, regiments: unknown): Issue[] {
   num(data, 'command.start', 0, 100, out); num(data, 'command.cap', 1, 100, out); num(data, 'command.regenPerSecs', 0, 600, out);
   const cmd = isRec(data.command) ? data.command : {};
   if (typeof cmd.start === 'number' && typeof cmd.cap === 'number' && cmd.start > cmd.cap) out.push('command.start exceeds command.cap');
-  for (const side of ['player', 'enemy'] as const) {
-    const list = data[side];
-    if (!Array.isArray(list)) { out.push(`${side}: must be an array`); continue; }
-    for (const e of list as unknown[]) {
-      if (!isRec(e) || typeof e.unit !== 'string' || !(e.unit in defs)) { out.push(`${side}: unknown regiment ${isRec(e) ? String(e.unit) : '?'}`); continue; }
-      const d = defs[e.unit];
-      if (isRec(d) && d.side !== side) out.push(`${side}: regiment ${e.unit} belongs to the ${String(d.side)} side`);
-      if (side === 'player') { if (!Number.isInteger(e.available) || (e.available as number) < 0) out.push(`player ${e.unit}: available must be an integer >= 0`); }
-      else num(e, 'x', 0, 100000, out);
-    }
+  const list = data.player;
+  if (!Array.isArray(list)) out.push('player: must be an array');
+  else for (const e of list as unknown[]) {
+    if (!isRec(e) || typeof e.unit !== 'string' || !(e.unit in defs)) { out.push(`player: unknown regiment ${isRec(e) ? String(e.unit) : '?'}`); continue; }
+    const d = defs[e.unit];
+    if (isRec(d) && d.side !== 'player') out.push(`player: regiment ${e.unit} belongs to the ${String(d.side)} side`);
+    if (!Number.isInteger(e.available) || (e.available as number) < 0) out.push(`player ${e.unit}: available must be an integer >= 0`);
   }
+  // The Aswang's Brood: the battlefield starts empty, they come out in waves.
+  for (const [k, lo, hi] of [['brood', 0, 500], ['kapre', 0, 10], ['kapreWave', 1, 50], ['waveInterval', 1, 300], ['firstWaveAt', 0, 300], ['baseWaveSize', 1, 30]] as const) num(data, `enemy.${k}`, lo, hi, out);
+  if (!isRec(data.enemy) || typeof data.enemy.night !== 'boolean') out.push('enemy.night must be boolean');
   return out;
 }
 

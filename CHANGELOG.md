@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — Empty battlefield, Brood waves, group healing
+- The battlefield starts empty (Soldiers on field 0/60). The Aswang no longer stand on the field at the start: they walk out of their right-hand base in waves from a Brood budget (wave size = base + Frenzy/25 + 2 at night + 0-1, a Kapre after its wave, a cleared field pulls the next wave forward, waves wait while the field is full). Victory needs the Brood spent and no enemy left.
+- Babaylan heal as a group: one 6 HP/s source per group, not per soldier; separate groups stack.
+
 ## Unreleased — Battle view restored to the original Stick War style
 - The battlefield is the original single lane again: 2400 units (about three screens), side view, soldiers on one ground line at full size, bases at both ends (player LEFT, Aswang RIGHT), parallax sky/mountains/hills behind, the camera auto-follows the front line, with pan buttons, drag-to-pan and a minimap strip in the top HUD.
 - Removed the experimental view: the whole-field-on-one-screen projection with depth scaling (`src/render/projection.ts`) and the scaled soldier placement.

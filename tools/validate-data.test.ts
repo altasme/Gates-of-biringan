@@ -23,10 +23,10 @@ describe('validate-data', () => {
   });
   it('validates the field test config: unknown regiments, wrong side, bad numbers', () => {
     expect(validateFieldTest(fieldTest, regiments)).toEqual([]);
-    const bad = structuredClone(fieldTest) as unknown as { fieldLimit: number; player: { unit: string }[]; enemy: { unit: string }[]; command: { start: number } };
-    bad.player[0]!.unit = 'batukann'; bad.enemy[0]!.unit = 'batukan'; bad.fieldLimit = 0; bad.command.start = 99;
+    const bad = structuredClone(fieldTest) as unknown as { fieldLimit: number; player: { unit: string }[]; command: { start: number } };
+    bad.player[0]!.unit = 'batukann'; bad.player[1]!.unit = 'balbal'; bad.fieldLimit = 0; bad.command.start = 99; (bad as unknown as { enemy: { brood: number } }).enemy.brood = -5;
     const msgs = validateFieldTest(bad, regiments).join('|');
-    expect(msgs).toMatch(/unknown regiment batukann/); expect(msgs).toMatch(/belongs to the player side/); expect(msgs).toMatch(/fieldLimit/); expect(msgs).toMatch(/exceeds/);
+    expect(msgs).toMatch(/unknown regiment batukann/); expect(msgs).toMatch(/belongs to the enemy side/); expect(msgs).toMatch(/enemy.brood/); expect(msgs).toMatch(/fieldLimit/); expect(msgs).toMatch(/exceeds/);
   });
   it('validates regiment definitions', () => {
     expect(validateRegiments(regiments)).toEqual([]);

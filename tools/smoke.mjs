@@ -30,12 +30,12 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
       return { phase: s.phase, command: s.command, soldiers: s.soldiers.length + s.spawning.reduce((n, j) => n + j.left, 0), order: s.order,
         tigbangkawEnabled: sc.deploy.button('tigbangkaw').alpha === 1, tamingan: sc.deploy.button('tamingan').alpha === 1 }; });
 
-    // Start state: Ready, Command 10, enemy on the right (25 soldiers), Tigbangkaw (x0) disabled, order HOLD.
+    // Start state: Ready, Command 10, an EMPTY battlefield (0/60), Tigbangkaw (x0) disabled, order HOLD.
     const start = await ui();
-    if (start.phase !== 'ready' || start.command !== 10 || start.soldiers !== 25 || start.order !== 'hold') fail(`${tag}: unexpected start ${JSON.stringify(start)}`);
+    if (start.phase !== 'ready' || start.command !== 10 || start.soldiers !== 0 || start.order !== 'hold') fail(`${tag}: unexpected start ${JSON.stringify(start)}`);
     if (start.tigbangkawEnabled) fail(`${tag}: Tigbangkaw (x0) should be disabled`);
 
-    // Deploy from the LEFT, ADVANCE to the RIGHT; the Aswang come from the RIGHT.
+    // Deploy from the LEFT, ADVANCE to the RIGHT; the Aswang then walk out of the RIGHT-hand base.
     await page.evaluate(() => window.__game.scene.getScene('Field').deploy.button('batukan').emit('pointerup'));
     await page.evaluate(() => window.__game.scene.getScene('Field').tactical.button('advance').emit('pointerup'));
     // Wait for the real condition instead of a fixed time: CI machines render slowly, which slows the simulation clock.
@@ -54,7 +54,7 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     await page.evaluate(() => window.__game.scene.getScene('Field').debug.reset.emit('pointerup'));
     await page.waitForTimeout(600);
     const reset = await ui();
-    if (reset.phase !== 'ready' || reset.command !== 10 || reset.soldiers !== 25 || reset.order !== 'hold') fail(`${tag}: RESET did not restore the test ${JSON.stringify(reset)}`);
+    if (reset.phase !== 'ready' || reset.command !== 10 || reset.soldiers !== 0 || reset.order !== 'hold') fail(`${tag}: RESET did not restore the test ${JSON.stringify(reset)}`);
 
     // A whole battle: the battle AI plays at 8x speed until victory or defeat.
     await page.evaluate(() => { const sc = window.__game.scene.getScene('Field'); sc.auto = true; sc.speed = 8; });

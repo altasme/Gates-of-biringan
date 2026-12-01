@@ -220,3 +220,16 @@ Findings: the Shield wall (Tamingan + Babaylan) is clearly the strongest composi
 - Checked at 1280x720, 1640x720 and 800x360 viewports; 73 automated tests, build and the browser smoke pass (full battle played to victory at both screen sizes).
 
 **Open (unchanged):** real encounter and unit sizes, morale/Rally/commander return, Withdraw rule, Babaylan healing granularity. New: a reference image of the intended Stick War look for the finer art (backdrop colours, soldier proportions, base design).
+
+
+## Session 9 — Empty start, Brood waves, group healing
+**Director:** "Babaylan heals as a group" and "You are aware that the battlefield starts empty, right?" I had pre-placed the Aswang on the field at the start (Sessions 5-8); that was my mistake.
+
+**Done**
+- `fieldTest.json` `enemy` is now a Brood (`brood` 30, `kapre` 1 after wave 4, 30 s between waves, first wave 5 s, base wave 3, `night` false). The old pre-placed groups survive only as a test/debug `placed` option. The field and the counter start at 0.
+- `sendWaves` in `FieldSim.ts` ports the original lane rules: size = base + floor(Frenzy/25) + 2 at night + rng(0..1), capped by the remaining Brood; a Kapre follows after its wave or when the Brood runs out; a cleared field pulls the next wave forward to 4 s; a wave waits (nothing spent) while the enemy cap (30) or the shared soldier limit would be exceeded. Waves start only once the battle is Active (first deployment); soldiers walk out of the right-hand base 0.12 s apart.
+- Victory now needs the Brood and Kapre budget spent and no enemy soldier left; defeat unchanged.
+- Healing: one 6 HP/s source per healing group (any living healer within reach of the ally counts), groups stack.
+- Tests: 76 pass (empty start, Ready spawns nothing, waves from the right, exact Brood spending, night Frenzy 50, early next wave, full-field hold, group healing incl. 3 of 4 healers dead, two groups stack); smoke updated (0 soldiers at start and after RESET).
+
+**Balance, for the record:** the AI with the example army (Batukan 12, Tigpana 8, Tamingan 8, Babaylan 4) wins every time in about 1:25, losing about 2-3 soldiers. Brood size, wave timing and army sizes are data and still need the director's real encounter to reach the 3-6 minute Gate A target.

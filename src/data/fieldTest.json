@@ -32,18 +32,13 @@
       "enabled": true
     }
   ],
-  "enemy": [
-    {
-      "unit": "balbal",
-      "x": 2000
-    },
-    {
-      "unit": "balbal",
-      "x": 2160
-    },
-    {
-      "unit": "kapre",
-      "x": 2260
-    }
-  ]
+  "enemy": {
+    "brood": 30,
+    "kapre": 1,
+    "kapreWave": 4,
+    "night": false,
+    "waveInterval": 30,
+    "firstWaveAt": 5,
+    "baseWaveSize": 3
+  }
 }
