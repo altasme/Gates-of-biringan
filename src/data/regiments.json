@@ -1,0 +1,81 @@
+{
+  "regiments": {
+    "batukan": {
+      "name": "Batukan",
+      "side": "player",
+      "class": "infantry",
+      "soldiers": 12,
+      "frontage": 6,
+      "spacing": 26,
+      "speed": 45,
+      "color": "#b5532e",
+      "weapon": "sword"
+    },
+    "tigbangkaw": {
+      "name": "Tigbangkaw",
+      "side": "player",
+      "class": "spearman",
+      "soldiers": 10,
+      "frontage": 5,
+      "spacing": 28,
+      "speed": 40,
+      "color": "#c9a24b",
+      "weapon": "spear"
+    },
+    "tigpana": {
+      "name": "Tigpana",
+      "side": "player",
+      "class": "archer",
+      "soldiers": 8,
+      "frontage": 4,
+      "spacing": 30,
+      "speed": 45,
+      "color": "#4f8a5b",
+      "weapon": "bow"
+    },
+    "tamingan": {
+      "name": "Tamingan",
+      "side": "player",
+      "class": "heavy",
+      "soldiers": 8,
+      "frontage": 4,
+      "spacing": 32,
+      "speed": 28,
+      "color": "#5b6f8c",
+      "weapon": "shield"
+    },
+    "babaylan": {
+      "name": "Babaylan",
+      "side": "player",
+      "class": "support",
+      "soldiers": 4,
+      "frontage": 4,
+      "spacing": 32,
+      "speed": 40,
+      "color": "#e8e0c8",
+      "weapon": "staff"
+    },
+    "balbal": {
+      "name": "Balbal",
+      "side": "enemy",
+      "class": "infantry",
+      "soldiers": 12,
+      "frontage": 6,
+      "spacing": 24,
+      "speed": 60,
+      "color": "#6b3f8c",
+      "weapon": "claws"
+    },
+    "kapre": {
+      "name": "Kapre",
+      "side": "enemy",
+      "class": null,
+      "soldiers": 1,
+      "frontage": 1,
+      "spacing": 60,
+      "speed": 25,
+      "color": "#2d3a2d",
+      "weapon": "club"
+    }
+  }
+}

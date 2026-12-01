@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Battle System v3.1, B1-B2 (regiment prototype)
+- Angled battlefield (x width, y depth) with a projection to the screen, depth sorting, deployment zones; simulation coordinates are independent of the view.
+- Regiments of individual soldiers: formation slots (frontage, ranks, centred rear rank), formation maintenance, casualties filled from the rear, orders Hold / Advance / Retreat / Move, no overlapping regiments, stuck timeout.
+- New menu entry "Regiments (new, B1-B2)" with a playable prototype: tap to select, tap the ground to move, Lose 3 shows casualties.
+- `docs/BATTLE_SYSTEM_v3.1.md` added.
+
 ## Unreleased — Phase 2 (Battle polish)
 - Units: Tamingan (Heavy, shield, deploy 3, cleaves 2) and Babaylan (Support, heals 6 HP/s in 120 radius, deploy 2).
 - Commander: deploys free, Rally (+20 morale, 45 s cooldown); commander death costs 25 morale and is reported in the result.

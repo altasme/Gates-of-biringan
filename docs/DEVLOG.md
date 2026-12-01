@@ -112,3 +112,26 @@ Cloned read-only (MIT, a Claude Code skill with a 2000-line JS pixel-art toolkit
 Findings: the Shield wall (Tamingan + Babaylan) is clearly the strongest composition against Balbal swarms (armor 4 plus healing); Skirmishers are the weakest. test-1, test-night and the small tests finish under 3 minutes. The battle AI is a simple bot, so real players will differ: use Gate A device play to retune. Suggested knobs: Babaylan heal rate, Tamingan cost, brood sizes.
 
 **Not done / deferred:** commander ability beyond Rally (Phase 7), per-archetype commands, siege/defense/escort battle types, audio, final art. Frame rate on the Redmi 14C is unmeasured (headless software rendering reached about 30 fps).
+
+
+## Session 4 — Battle System v3.1 adopted (B1-B2 built)
+**Input:** director uploaded Battle System v3.1 (saved as `docs/BATTLE_SYSTEM_v3.1.md`). It supersedes the single-lane battle. Director answers are in `docs/DECISIONS.md` (BV-1..BV-4).
+
+**Conflicts found and handled**
+- v3.1 header says Phaser 3 vs approved D2 (Phaser 4). Kept Phaser 4 (BV-4); the director's answer "Will re write" was read as rewriting that header. **Assumption: if a Phaser 3 rebuild was meant, tell Claude.**
+- Master spec §4.1 (one unit = one soldier, 24-soldier cap) is replaced by regiments (BV-2). Needs numbers: soldiers per regiment, regiments per army, on-field cap. Prototype values: Batukan 12, Tigbangkaw 10, Tigpana 8, Tamingan 8, Babaylan 4, Balbal 12, Kapre 1.
+- v3.1 morale is per regiment; master spec §5.5 had one bar per side. Using v3.1 from B7.
+- v3.1 §28 caps total soldiers at about 60 (was 30 per side).
+- Regiment names: roster names kept (BV-3).
+
+**Phase mapping.** The roadmap's P1-P2 battle work is replaced by v3.1 phases B1-B12. Planned order: B1-B2 now; B3 deployment (tap to place, Command); B4 clash (melee, casualties); B5 tactical movement (Hold/Advance/Retreat, flanking detection) -> the lane battle is removed and **Gate A is run on the new battle**; B6 archetypes; B7 morale/cohesion; B8 commander; B9 Aswang (Brood, Frenzy, night); B10 campaign write-back; B11 autoresolve on the same sim; B12 mobile optimisation. Campaign phases P3+ proceed after Gate A.
+
+**Built (B1-B2)**
+- `src/sim/field/`: field state, formation slots, regiment movement with overlap avoidance (slide along an axis, stuck timeout), orders, casualty reflow. `src/render/projection.ts` maps world to the angled screen and back (tested). `SoldierRig` is a front/back-facing part-based soldier. `FieldScene` is the playable prototype (menu: "Regiments (new, B1-B2)").
+- 96 automated tests pass, smoke test covers the prototype at both screen sizes. Not yet verified on the Redmi 14C.
+
+**Design choices to confirm**
+- Player faces up the screen, Aswang face down; formation is a horizontal line (frontage x ranks); the facing does not rotate yet (flanking comes with B5).
+- Field is 1300 x 800 world units (x width, y depth), zones 72-96% (player) and 4-28% (enemy) of the depth. All data in `balance.json` `field`.
+- The prototype stress lineup is 79 soldiers (target 60) to check performance on the phone.
+- Old lane files stay until B5; `Phase 2` APK, smoke, saves, CI and golden-seed tests are reused.

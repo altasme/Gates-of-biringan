@@ -51,5 +51,23 @@
   },
   "render": {
     "fpsCap": 60
+  },
+  "field": {
+    "width": 1300,
+    "depth": 800,
+    "playerZone": {
+      "y0": 0.72,
+      "y1": 0.96
+    },
+    "enemyZone": {
+      "y0": 0.04,
+      "y1": 0.28
+    },
+    "soldierSpeedFactor": 1.3,
+    "regimentGap": 16,
+    "rankSpacingFactor": 0.9,
+    "stuckSecs": 3,
+    "maxSoldiersOnField": 60,
+    "advanceLimit": 0.3
   }
 }

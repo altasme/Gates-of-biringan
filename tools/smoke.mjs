@@ -35,6 +35,21 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     await page.evaluate(() => { const o = window.__game.scene.getScene('Battle').overlay; o.list.filter((x) => x.text?.text === 'Menu' || x.list).pop().emit('pointerup'); });
     await page.waitForFunction(() => window.__game.scene.isActive('MainMenu'), null, { timeout: 10000 });
     console.log(`✓ ${w}x${h}: boots, skirmish won with the battle AI, back to menu`);
+
+    // Regiment prototype (Battle System v3.1 B1-B2): select a regiment by tapping it, order a move, soldiers follow.
+    await page.evaluate(() => window.__game.scene.getScene('MainMenu').fieldBtn.emit('pointerup'));
+    await page.waitForFunction(() => window.__game.scene.isActive('Field'), null, { timeout: 10000 });
+    const tapWorld = async (x, y) => {
+      const p = await page.evaluate(([x, y]) => { const q = window.__game.scene.getScene('Field').proj.project(x, y); return [q.sx, q.sy - 20]; }, [x, y]);
+      await page.mouse.click(p[0], p[1]);
+    };
+    await tapWorld(330, 672);
+    if ((await page.evaluate(() => window.__game.scene.getScene('Field').selectedId)) !== 'r1') fail(`${w}x${h}: tapping a regiment did not select it`);
+    await tapWorld(420, 430);
+    await page.waitForTimeout(2500);
+    const moved = await page.evaluate(() => { const s = window.__game.scene.getScene('Field').state; const r = s.regiments[0]; return [r.y, r.soldiers.length, r.soldiers.every((o) => Math.abs(o.y - r.y) < 120)]; });
+    if (!(moved[0] < 672) || moved[1] !== 12 || !moved[2]) fail(`${w}x${h}: regiment did not move with its soldiers (${moved})`);
+    console.log(`✓ ${w}x${h}: regiment prototype selects, moves and keeps formation`);
   } catch (e) {
     fail(`${w}x${h}: ${e.message}`);
   }

@@ -47,3 +47,12 @@ Install the debug APK (GitHub Actions run -> artifact `gates-of-biringan-debug-a
 - [ ] Battles understandable and enjoyable: can you tell what Morale, Frenzy and Rally do?
 - [ ] App switch and return resumes the battle; the Android Back button goes to the menu
 - [ ] APK stays landscape
+
+## B1-B2 regiment prototype device checklist (Redmi 14C)
+Menu -> "Regiments (new, B1-B2)". The sample field has 79 soldiers (above the 60 target) on purpose, to stress performance.
+- [ ] Is the angled battlefield readable? Can you tell which regiments are yours (blue zone) and the Aswang (purple, top)?
+- [ ] Tap a regiment to select it (yellow box); tap the ground to send it; soldiers keep rows while walking
+- [ ] Hold / Advance / Retreat behave as named
+- [ ] "Lose 3": the regiment shrinks and rear soldiers step up
+- [ ] Frame rate smooth with all 79 soldiers (note any stutter)
+- [ ] Soldiers big enough to read on the phone? Buttons easy to hit?

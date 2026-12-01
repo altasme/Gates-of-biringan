@@ -11,6 +11,7 @@ export class MainMenuScene extends Phaser.Scene {
   private heading!: Phaser.GameObjects.Text;
   private note!: Phaser.GameObjects.Text;
   private buttons: Button[] = [];
+  private fieldBtn!: Button;
 
   constructor() { super('MainMenu'); }
 
@@ -24,6 +25,7 @@ export class MainMenuScene extends Phaser.Scene {
       const label = sc ? `${sc.name}\n${sc.player.reduce((n, e) => n + e.count, 0)} soldiers` : id;
       return new Button(this, 0, 0, label, () => this.scene.start('Battle', { scenarioId: id }), { width: 440, fontSize: 28 });
     });
+    this.fieldBtn = new Button(this, 0, 0, 'Regiments (new, B1-B2)\nangled battlefield prototype', () => this.scene.start('Field'), { width: 440, fontSize: 26 });
     this.layout();
     this.scale.on('resize', this.layout, this);
     this.events.once('shutdown', () => this.scale.off('resize', this.layout, this));
@@ -35,6 +37,7 @@ export class MainMenuScene extends Phaser.Scene {
     this.title.setPosition(width / 2, 70);
     this.heading.setPosition(width / 2, 132);
     this.buttons.forEach((b, i) => b.setPosition(width / 2 + (i % 2 === 0 ? -232 : 232), 230 + Math.floor(i / 2) * 112));
-    this.note.setPosition(width / 2, height - 36);
+    this.fieldBtn.setPosition(width / 2, 230 + 3 * 112);
+    this.note.setPosition(width / 2, height - 28);
   }
 }
