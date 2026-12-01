@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — Battle System v4.0 (final baseline)
+- The battle now follows v4.0: classic Stick War-style combat on the side-on battlefield (player LEFT, enemy RIGHT). Each soldier fights its nearest foe in reach with its own stats (range, armor, cleave, double vs Large, archer half in melee); archers stand and shoot once in range; regiments advance until their fronts meet; casualties are removed and the rear ranks close up; Babaylan heal; Aswang Frenzy; victory/defeat from the casualties.
+- Autoresolve and `npm run sim` now run this same simulation headless.
+- Menu is a single BATTLE entry. The earlier lane battle (scenes, morale/commander/Rally bars, six-scenario picker) was removed because v4.0 supersedes all previous battle prototypes.
+
 ## Unreleased — Battle System v3.4 foundation (side-on regiments)
 - Reworked to v3.4: combat axis is horizontal, player spawns LEFT and advances right, Aswang occupy the RIGHT. Removed the top-versus-bottom field, depth movement, tap-to-move and flank groundwork of the earlier v3.1 prototype.
 - Regiments deploy from the left spawn with Command (Heavy 3, Support 2, others 1); Hold / Advance / Retreat for all deployed regiments; opposing regiments stop where they meet and a frontline marker shows the contact; no combat yet.

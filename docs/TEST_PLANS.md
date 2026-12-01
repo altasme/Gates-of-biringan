@@ -48,11 +48,15 @@ Install the debug APK (GitHub Actions run -> artifact `gates-of-biringan-debug-a
 - [ ] App switch and return resumes the battle; the Android Back button goes to the menu
 - [ ] APK stays landscape
 
-## v3.4 regiment battlefield device checklist (Redmi 14C)
-Menu -> "Regiments (new, v3.4)". The Aswang already stand on the RIGHT and advance. No combat yet: armies stop where they meet.
-- [ ] Your regiments appear on the LEFT when you deploy and walk RIGHT on Advance; the Aswang come from the RIGHT
-- [ ] The dashed gold frontline appears between the armies and moves as they advance, retreat or are stopped
-- [ ] Soldiers are individually visible and the regiments (Batukan, Tigbangkaw, Tigpana, Tamingan, Babaylan, Balbal, Kapre) are easy to tell apart at phone size
-- [ ] Labels readable; deploy buttons (cost shown) and Hold / Advance / Retreat comfortable to tap
-- [ ] "Lose 3" shrinks the front-most regiment and the rear ranks step up; Reset restarts
-- [ ] Frame rate smooth with the full lineup (about 80 soldiers in total, above the 60 target, on purpose)
+## Battle prototype device checklist, Build Spec v4.0 (Redmi 14C)
+Menu -> BATTLE. Layout: top HUD, battlefield, deployment row, tactical/debug row.
+- [ ] Soldiers on field 25/60 and COMMAND 10/10 at the start; Tigbangkaw shows x0 and is greyed out
+- [ ] Tap Batukan, Tigpana, Tamingan, Babaylan: each spawns on the LEFT, Command drops by 1 / 1 / 3 / 2, quantity shows x0 and the button greys out with a reason
+- [ ] HOLD is highlighted at the start; ADVANCE sends your army RIGHT; RETREAT sends it back LEFT (labels show "«"); only one order is highlighted
+- [ ] The Aswang (purple + one Kapre) advance from the RIGHT once you deploy; the armies meet, fight, soldiers fall, ranks close up
+- [ ] Archers shoot from a distance; spearmen are strong against the Kapre; Babaylan heal nearby allies
+- [ ] The soldier counter drops when soldiers die and a deployment that would not fit under 60 is refused
+- [ ] LOSE 3 removes three of your soldiers; RESET restores the very same start
+- [ ] VICTORY / DEFEAT banner appears and deployment and orders lock; BACK returns to the menu
+- [ ] Frame rate (30 fps floor), button size and readability, nothing overlapping or clipped
+- [ ] Gate A (SPEC §7.2) is run on THIS battle: 10 battles, at least 3 army compositions, 3-6 minute battles, 30 fps floor, understandable and enjoyable

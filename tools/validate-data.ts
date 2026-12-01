@@ -27,6 +27,9 @@ export function validateBalance(data: unknown): Issue[] {
   num(data, 'battle.withdrawSafeRadius', 0, 2400, out);
   num(data, 'battle.autoresolveCapMinutes', 1, 60, out);
   num(data, 'render.fpsCap', 15, 120, out, true);
+  num(data, 'field.width', 400, 10000, out);
+  num(data, 'field.depth', 50, 2000, out);
+  num(data, 'field.bands', 1, 6, out, true);
   num(data, 'battle.baseXPlayer', 0, 2400, out);
   num(data, 'battle.baseXEnemy', 0, 2400, out);
   num(data, 'battle.spacing', 1, 100, out);
@@ -70,22 +73,37 @@ export function validateUnits(data: unknown): Issue[] {
   return out;
 }
 
-export function validateScenarios(data: unknown, units: unknown): Issue[] {
+export function validateFieldTest(data: unknown, regiments: unknown): Issue[] {
   const out: Issue[] = [];
-  if (!isRec(data)) return ['scenarios: must be an object'];
-  const unitIds = isRec(units) && isRec(units.units) ? units.units : {};
-  for (const [id, sc] of Object.entries(data)) {
-    if (!isRec(sc) || !Array.isArray(sc.player) || !isRec(sc.enemy)) { out.push(`scenario ${id}: needs player[] and enemy{}`); continue; }
-    let army = 0;
-    for (const e of sc.player as unknown[]) {
-      if (!isRec(e) || typeof e.unit !== 'string' || !(e.unit in unitIds)) { out.push(`scenario ${id}: unknown player unit ${isRec(e) ? String(e.unit) : '?'}`); continue; }
-      if (!Number.isInteger(e.count) || (e.count as number) < 1) out.push(`scenario ${id}: bad count for ${e.unit}`);
-      else army += e.count as number;
+  if (!isRec(data)) return ['fieldTest: must be an object'];
+  const defs = isRec(regiments) && isRec(regiments.regiments) ? regiments.regiments : {};
+  num(data, 'fieldLimit', 1, 500, out, true);
+  num(data, 'command.start', 0, 100, out); num(data, 'command.cap', 1, 100, out); num(data, 'command.regenPerSecs', 0, 600, out);
+  const cmd = isRec(data.command) ? data.command : {};
+  if (typeof cmd.start === 'number' && typeof cmd.cap === 'number' && cmd.start > cmd.cap) out.push('command.start exceeds command.cap');
+  for (const side of ['player', 'enemy'] as const) {
+    const list = data[side];
+    if (!Array.isArray(list)) { out.push(`${side}: must be an array`); continue; }
+    for (const e of list as unknown[]) {
+      if (!isRec(e) || typeof e.unit !== 'string' || !(e.unit in defs)) { out.push(`${side}: unknown regiment ${isRec(e) ? String(e.unit) : '?'}`); continue; }
+      const d = defs[e.unit];
+      if (isRec(d) && d.side !== side) out.push(`${side}: regiment ${e.unit} belongs to the ${String(d.side)} side`);
+      if (side === 'player') { if (!Number.isInteger(e.available) || (e.available as number) < 0) out.push(`player ${e.unit}: available must be an integer >= 0`); }
+      else num(e, 'x', 0, 100000, out);
     }
-    if (army < 1 || army > 24) out.push(`scenario ${id}: army size ${army} outside [1, 24]`);
-    for (const [k, lo, hi] of [['brood', 0, 500], ['kapre', 0, 10], ['kapreWave', 1, 50], ['waveInterval', 1, 300], ['firstWaveAt', 0, 300], ['baseWaveSize', 1, 30]] as const)
-      num(sc.enemy, k, lo, hi, out);
-    if (typeof sc.enemy.night !== 'boolean') out.push(`scenario ${id}: enemy.night must be boolean`);
+  }
+  return out;
+}
+
+export function validateRegiments(data: unknown): Issue[] {
+  const out: Issue[] = [];
+  if (!isRec(data) || !isRec(data.regiments)) return ['regiments: needs a "regiments" object'];
+  for (const [id, r] of Object.entries(data.regiments)) {
+    if (!isRec(r)) { out.push(`regiment ${id}: not an object`); continue; }
+    if (r.side !== 'player' && r.side !== 'enemy') out.push(`regiment ${id}: side must be player or enemy`);
+    for (const k of ['name', 'archetype', 'faction', 'weapon'] as const) if (typeof r[k] !== 'string' || !r[k]) out.push(`regiment ${id}: ${k} missing`);
+    if (typeof r.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(r.color)) out.push(`regiment ${id}: color must be #rrggbb`);
+    num(r, 'soldiers', 1, 60, out, true); num(r, 'frontage', 1, 12, out, true); num(r, 'spacing', 8, 120, out); num(r, 'commandCost', 0, 10, out, true);
   }
   return out;
 }
@@ -111,8 +129,12 @@ export function validateAll(dir = root): Issue[] {
   try {
     const units = readJson(join(dir, 'units.json'));
     issues.push(...validateUnits(units).map((i) => `units.json ${i}`));
-    issues.push(...validateScenarios(readJson(join(dir, 'scenarios.json')), units).map((i) => `scenarios.json ${i}`));
-  } catch (e) { issues.push(`units/scenarios: ${(e as Error).message}`); }
+  } catch (e) { issues.push(`units: ${(e as Error).message}`); }
+  try {
+    const regs = readJson(join(dir, 'regiments.json'));
+    issues.push(...validateRegiments(regs).map((i) => `regiments.json ${i}`));
+    issues.push(...validateFieldTest(readJson(join(dir, 'fieldTest.json')), regs).map((i) => `fieldTest.json ${i}`));
+  } catch (e) { issues.push(`regiments/fieldTest: ${(e as Error).message}`); }
   try { issues.push(...validateStrings(readJson(join(dir, 'strings', 'en.json'))).map((i) => `en.json ${i}`)); }
   catch (e) { issues.push(`strings/en.json: ${(e as Error).message}`); }
   return issues;

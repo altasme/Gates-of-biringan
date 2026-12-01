@@ -58,9 +58,8 @@
     "bands": 2,
     "playerSpawnX": 70,
     "enemySpawnX": 1230,
-    "regimentGap": 14,
+    "regimentGap": 4,
     "rankSpacingFactor": 0.9,
-    "soldierSpeedFactor": 1.3,
-    "maxSoldiersOnField": 60
+    "soldierSpeedFactor": 1.3
   }
 }

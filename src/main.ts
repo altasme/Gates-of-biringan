@@ -3,7 +3,6 @@ import { balance } from './data/types';
 import { Lifecycle } from './platform/Lifecycle';
 import { initNative } from './platform/native';
 import { computeLogicalSize, LOGICAL_HEIGHT, MIN_LOGICAL_WIDTH } from './platform/screen';
-import { BattleScene } from './scenes/BattleScene';
 import { FieldScene } from './scenes/FieldScene';
 import { BootScene } from './scenes/BootScene';
 import { MainMenuScene } from './scenes/MainMenuScene';
@@ -18,7 +17,7 @@ const game = new Phaser.Game({
   // Render cap: 60 fps even on 120 Hz screens (SPEC §6.7, C10).
   fps: { target: balance.render.fpsCap, limit: balance.render.fpsCap },
   input: { activePointers: 3 },
-  scene: [BootScene, MainMenuScene, BattleScene, FieldScene],
+  scene: [BootScene, MainMenuScene, FieldScene],
 });
 
 // Height stays 720; width flexes 1280-1640 with the screen aspect ratio (SPEC §6.8).

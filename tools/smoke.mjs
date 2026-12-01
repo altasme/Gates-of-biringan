@@ -1,11 +1,11 @@
 /**
- * Browser smoke test (SPEC §6.5): the game boots, a battle can be played to its end, and the console stays clean,
- * at 1280x720 and 1640x720. Runs against `npm run preview` on port 4173 (the CI job and `npm run smoke` start it).
- * Set CHROMIUM_PATH to use a specific browser binary.
+ * Browser smoke test (SPEC §6.5, Build Spec v4.0 §22): the game boots, the battle screen works (deploy, orders, field limit,
+ * LOSE 3, RESET), a battle can be played to its end by the battle AI, and the console stays clean, at 1280x720 and 1640x720.
+ * Runs against `npm run preview` on port 4173 (the CI job and `npm run smoke` start it). Set CHROMIUM_PATH for a specific browser.
  */
 import { chromium } from 'playwright';
 
-// Fixed seed so the smoke test is deterministic (seed 1 is a golden victory for this scenario).
+// Fixed seed so the run is deterministic.
 const URL = (process.env.SMOKE_URL ?? 'http://localhost:4173/') + '?seed=1';
 const executablePath = process.env.CHROMIUM_PATH || undefined;
 const browser = await chromium.launch({ executablePath, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -17,40 +17,58 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  const tag = `${w}x${h}`;
   try {
     await page.goto(URL);
     await page.waitForFunction(() => window.__game?.scene.isActive('MainMenu'), null, { timeout: 20000 });
     const size = await page.evaluate(() => [window.__game.scale.gameSize.width, window.__game.scale.gameSize.height]);
-    if (size[1] !== 720 || size[0] < 1280 || size[0] > 1640) fail(`${w}x${h}: logical size ${size}`);
+    if (size[1] !== 720 || size[0] < 1280 || size[0] > 1640) fail(`${tag}: logical size ${size}`);
 
-    // Start the first battle from the menu, let the battle AI play it at 8x speed, wait for the result panel.
-    await page.evaluate(() => window.__game.scene.getScene('MainMenu').buttons[3].emit('pointerup')); // Skirmish
-    await page.waitForFunction(() => window.__game.scene.isActive('Battle'), null, { timeout: 10000 });
-    await page.evaluate(() => { const b = window.__game.scene.getScene('Battle'); b.auto = true; b.speed = 8; });
-    await page.waitForFunction(() => !!window.__game.scene.getScene('Battle').overlay, null, { timeout: 120000 });
-    const outcome = await page.evaluate(() => window.__game.scene.getScene('Battle').state.outcome);
-    if (outcome !== 'victory') fail(`${w}x${h}: skirmish ended ${outcome}, expected victory`);
-
-    // Back to the menu through the result panel's button, then confirm the menu is alive again.
-    await page.evaluate(() => { const o = window.__game.scene.getScene('Battle').overlay; o.list.filter((x) => x.text?.text === 'Menu' || x.list).pop().emit('pointerup'); });
-    await page.waitForFunction(() => window.__game.scene.isActive('MainMenu'), null, { timeout: 10000 });
-    console.log(`✓ ${w}x${h}: boots, skirmish won with the battle AI, back to menu`);
-
-    // Regiment battlefield (Battle System v3.4): deploy from the LEFT, advance RIGHT, the Aswang come from the RIGHT.
-    await page.evaluate(() => window.__game.scene.getScene('MainMenu').fieldBtn.emit('pointerup'));
+    await page.evaluate(() => window.__game.scene.getScene('MainMenu').battleBtn.emit('pointerup'));
     await page.waitForFunction(() => window.__game.scene.isActive('Field'), null, { timeout: 10000 });
-    await page.evaluate(() => window.__game.scene.getScene('Field').deployBtns.get('batukan').emit('pointerup'));
-    await page.evaluate(() => window.__game.scene.getScene('Field').orderBtns.get('advance').emit('pointerup'));
-    await page.waitForTimeout(6000);
-    const f = await page.evaluate(() => { const s = window.__game.scene.getScene('Field').state; const p = s.regiments.find((r) => r.side === 'player'); const e = s.regiments.filter((r) => r.side === 'enemy'); return { px: p?.x, ex: Math.max(...e.map((r) => r.x)), n: p?.soldiers.length }; });
-    if (!(f.px > 70) || f.px > 650) fail(`${w}x${h}: player regiment did not advance from the left spawn (x=${f.px})`);
-    if (f.n !== 12) fail(`${w}x${h}: regiment has ${f.n} soldiers`);
-    if (!(f.ex < 1260)) fail(`${w}x${h}: enemy did not advance from the right (x=${f.ex})`);
-    console.log(`✓ ${w}x${h}: regiments deploy left, advance right, enemy comes from the right`);
+    const ui = () => page.evaluate(() => { const sc = window.__game.scene.getScene('Field'); const s = sc.state;
+      return { phase: s.phase, command: s.command, soldiers: s.regiments.reduce((n, r) => n + r.soldiers.length, 0), order: s.order,
+        tigbangkawEnabled: sc.deploy.button('tigbangkaw').alpha === 1, tamingan: sc.deploy.button('tamingan').alpha === 1 }; });
+
+    // Start state: Ready, Command 10, enemy on the right (25 soldiers), Tigbangkaw (x0) disabled, order HOLD.
+    const start = await ui();
+    if (start.phase !== 'ready' || start.command !== 10 || start.soldiers !== 25 || start.order !== 'hold') fail(`${tag}: unexpected start ${JSON.stringify(start)}`);
+    if (start.tigbangkawEnabled) fail(`${tag}: Tigbangkaw (x0) should be disabled`);
+
+    // Deploy from the LEFT, ADVANCE to the RIGHT; the Aswang come from the RIGHT.
+    await page.evaluate(() => window.__game.scene.getScene('Field').deploy.button('batukan').emit('pointerup'));
+    await page.evaluate(() => window.__game.scene.getScene('Field').tactical.button('advance').emit('pointerup'));
+    await page.waitForTimeout(4000);
+    const f = await page.evaluate(() => { const s = window.__game.scene.getScene('Field').state; const p = s.regiments.find((r) => r.side === 'player'); const e = s.regiments.filter((r) => r.side === 'enemy'); return { px: p?.x, ex: Math.max(...e.map((r) => r.x)), n: p?.soldiers.length, command: s.command, order: s.order, phase: s.phase }; });
+    if (!(f.px > 70) || f.px > 650) fail(`${tag}: player regiment did not advance from the left spawn (x=${f.px})`);
+    if (f.n !== 12 || f.command !== 9 || f.order !== 'advance' || f.phase !== 'active') fail(`${tag}: deploy/order wrong ${JSON.stringify(f)}`);
+    if (!(f.ex < 1260)) fail(`${tag}: enemy did not advance from the right (x=${f.ex})`);
+
+    // Debug controls: LOSE 3 removes three player soldiers; RESET restores the initial test.
+    await page.evaluate(() => window.__game.scene.getScene('Field').debug.lose.emit('pointerup'));
+    await page.waitForTimeout(300);
+    const lost = await ui();
+    if (lost.soldiers !== 25 + 12 - 3) fail(`${tag}: LOSE 3 left ${lost.soldiers} soldiers`);
+    await page.evaluate(() => window.__game.scene.getScene('Field').debug.reset.emit('pointerup'));
+    await page.waitForTimeout(600);
+    const reset = await ui();
+    if (reset.phase !== 'ready' || reset.command !== 10 || reset.soldiers !== 25 || reset.order !== 'hold') fail(`${tag}: RESET did not restore the test ${JSON.stringify(reset)}`);
+
+    // A whole battle: the battle AI plays at 8x speed until victory or defeat.
+    await page.evaluate(() => { const sc = window.__game.scene.getScene('Field'); sc.auto = true; sc.speed = 8; });
+    await page.waitForFunction(() => ['victory', 'defeat'].includes(window.__game.scene.getScene('Field').state.phase), null, { timeout: 150000 });
+    const end = await page.evaluate(() => { const s = window.__game.scene.getScene('Field').state; return { phase: s.phase, killed: s.killed }; });
+    if (end.killed.player + end.killed.enemy === 0) fail(`${tag}: battle ended with no combat`);
+    // Deployment is refused and orders are locked once the battle has ended; BACK returns to the menu.
+    const locked = await page.evaluate(() => { const sc = window.__game.scene.getScene('Field'); return sc.deploy.button('tamingan').alpha < 1 || sc.state.reserve.length === 0; });
+    if (!locked) fail(`${tag}: deployment still open after the battle ended`);
+    await page.evaluate(() => window.__game.scene.getScene('Field').hud.back.emit('pointerup'));
+    await page.waitForFunction(() => window.__game.scene.isActive('MainMenu'), null, { timeout: 10000 });
+    console.log(`✓ ${tag}: boots, deploy left, advance right, enemy from the right, LOSE 3, RESET, battle played to ${end.phase}, back to menu`);
   } catch (e) {
-    fail(`${w}x${h}: ${e.message}`);
+    fail(`${tag}: ${e.message}`);
   }
-  if (errors.length) fail(`${w}x${h}: console errors: ${errors.join(' | ')}`);
+  if (errors.length) fail(`${tag}: console errors: ${errors.join(' | ')}`);
   await page.close();
 }
 await browser.close();

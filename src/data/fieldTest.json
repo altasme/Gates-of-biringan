@@ -1,0 +1,49 @@
+{
+  "fieldLimit": 60,
+  "command": {
+    "start": 10,
+    "cap": 10,
+    "regenPerSecs": 0
+  },
+  "player": [
+    {
+      "unit": "batukan",
+      "available": 1,
+      "enabled": true
+    },
+    {
+      "unit": "tigbangkaw",
+      "available": 0,
+      "enabled": true
+    },
+    {
+      "unit": "tigpana",
+      "available": 1,
+      "enabled": true
+    },
+    {
+      "unit": "tamingan",
+      "available": 1,
+      "enabled": true
+    },
+    {
+      "unit": "babaylan",
+      "available": 1,
+      "enabled": true
+    }
+  ],
+  "enemy": [
+    {
+      "unit": "balbal",
+      "x": 1010
+    },
+    {
+      "unit": "balbal",
+      "x": 1190
+    },
+    {
+      "unit": "kapre",
+      "x": 1260
+    }
+  ]
+}

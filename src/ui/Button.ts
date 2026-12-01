@@ -30,6 +30,9 @@ export class Button extends Phaser.GameObjects.Container {
     this.setAlpha(this.enabled ? 1 : 0.45);
   }
 
+  /** Resize the button box (used by panels that stretch buttons to the screen width). */
+  setBoxWidth(w: number): this { this.bg.setSize(w, this.bg.height); this.setSize(w, this.bg.height); return this; }
+
   setLabel(label: string): this { if (this.text.text !== label) this.text.setText(label); return this; }
   setHighlighted(on: boolean): this { if (this.highlighted !== on) { this.highlighted = on; this.paint(); } return this; }
   setEnabled(on: boolean): this { if (this.enabled !== on) { this.enabled = on; this.paint(); } return this; }

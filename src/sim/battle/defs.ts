@@ -1,6 +1,5 @@
 import unitsJson from '../../data/units.json';
-import scenariosJson from '../../data/scenarios.json';
-import type { Scenario, UnitDef } from './types';
+import type { UnitDef } from './types';
 
 interface RawClass { hp: number; dmg: number; atkPerSec: number; move: number; range: number; armor: number; deploy: number; cleave: number; knockback?: number; tags: string[] }
 interface RawUnit {
@@ -29,7 +28,6 @@ export const UNIT_DEFS: Readonly<Record<string, UnitDef>> = Object.fromEntries(
   Object.entries(rawUnits).map(([id, raw]) => [id, resolve(id, raw)]),
 );
 
-export const SCENARIOS = scenariosJson as unknown as Record<string, Scenario>;
 
 export function getDef(id: string): UnitDef {
   const d = UNIT_DEFS[id];

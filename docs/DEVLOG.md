@@ -160,3 +160,26 @@ Findings: the Shield wall (Tamingan + Babaylan) is clearly the strongest composi
 **Questions for the director (they block combat work, not the foundation):** regiment sizes and army cap; how regiments engage (targeting, melee/archer behaviour, whether soldiers fight individually); whether multiple lanes or free movement are approved; tactical commands; morale/cohesion at regiment level; commander role; victory/defeat rules; reinforcements; terrain effects.
 
 **Reused unchanged:** RNG, Command, Frenzy/Brood and morale rules (still in the lane sim), autoresolve and golden-seed tests, saves, CI, smoke test, APK job. The lane battle stays until the new battle has combat and Gate A is rerun on it.
+
+
+## Session 6 — Final Battle System v4.0
+**Input:** `docs/BATTLE_SYSTEM_v4.0.md`: FINAL BASELINE, supersedes every earlier battle spec. Classic Stick War-style battle, side view, player LEFT / enemy RIGHT, keep the existing test layout, no experimental combat redesign, no unrequested mechanics.
+
+**What I did (v4.0 §21 order)**
+1. Inspected: the repo had two battle implementations: the Phase 1-2 lane battle (per-soldier classic combat, Command, morale, commander/Rally, Frenzy) and the v3.4/v3.5 regiment screen (v4.0's layout, no combat).
+2. Joined them: the v3.5 screen and regiment deployment stay; the classic per-soldier combat from the lane sim now drives them. Reused: `src/data/units.json` stats, damage rules (`src/sim/battle/rules.ts`), Frenzy, Babaylan healing, seeded RNG, the 20 Hz step. Removed (superseded): the lane scene and view, `BattleSim`/`BattleAI`/`autoresolve`, scenario picker and `scenarios.json`, morale/commander/Rally bars, their tests and golden runs. They remain in git history (commit `b60e037` and earlier) if the director wants morale, commander or Rally back.
+3. Combat, per v4.0 §4 and the master spec (no new mechanics): every soldier attacks its nearest foe within its range at its own attack rate; damage = attack - armor (min 1), spearmen double vs Large, archers half in melee, cleave for Heavy and Kapre; regiments advance until their fronts meet (a small gap); ranged regiments stop at 85% of their range and shoot; dead soldiers are removed and the ranks behind move up; a retreating army does not fight; victory when no enemy soldiers remain, defeat when the player has none on the field and nothing left to deploy.
+4. Autoresolve and `npm run sim -- --runs=1000` run this same simulation headless, 10-minute cap.
+5. Tests: 83 automated (data validation, formation, deployment, orders, battle states, combat matchups, golden seeded runs), browser smoke at both sizes plays a whole battle.
+
+**Things I removed because v4.0 does not list them:** morale bar, Rally button, commander unit, Terror, knockback. They were approved in the master spec (SPEC §5.5, §5.10) but are not in the v4.0 test layout and v4.0 forbids new controls and unrequested redesign. **Question: should morale, Rally and the commander return, and where in the UI?**
+
+**Assumptions to confirm**
+- Retreat is the order only (army walks back left, does not fight). The master spec's Withdraw rule (end the battle; soldiers within 300 units of the base escape, others 50% loss) is not implemented; v4.0 says follow established rules, so please confirm Withdraw should become a battle outcome.
+- Aswang Frenzy is kept (master spec; v4.0 §17 lists Frenzy), with no UI: it speeds up Frenzy-tagged enemies.
+- Each Babaylan soldier heals 6 HP/s in 120 units; the 4 soldiers of a regiment stack to 24 HP/s. Per-regiment healing would be a one-line data change.
+- Regiment sizes, formation (4 across, ranks behind) and the two visual bands are placeholders from earlier (Session 5); soldiers fight from their slots, so the front rank engages first.
+- The Command rate is unchanged from Session 5: start 10, cap 10, no regeneration (regeneration only if the director sets `command.regenPerSecs` in `src/data/fieldTest.json`).
+- Balance: with the example army (Batukan, Tigpana, Tamingan, Babaylan vs 2 Balbal regiments and the Kapre) the AI wins every time in about 0:28 losing about 1 soldier. That is far from the 3-6 minute Gate A target. Tuning is data (regiment sizes, enemy composition, stats): needs the director's encounter numbers. I did not invent them.
+
+**Next:** director device test of the v4.0 checklist, then answers on morale/Rally/commander, Withdraw, regiment sizes and the encounter, then Gate A.

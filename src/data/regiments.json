@@ -7,9 +7,11 @@
       "soldiers": 12,
       "frontage": 4,
       "spacing": 22,
-      "speed": 45,
       "color": "#b5532e",
-      "weapon": "sword"
+      "weapon": "sword",
+      "archetype": "Infantry",
+      "faction": "Visayan Pintados",
+      "commandCost": 1
     },
     "tigbangkaw": {
       "name": "Tigbangkaw",
@@ -18,9 +20,11 @@
       "soldiers": 10,
       "frontage": 4,
       "spacing": 23,
-      "speed": 40,
       "color": "#c9a24b",
-      "weapon": "spear"
+      "weapon": "spear",
+      "archetype": "Spearman",
+      "faction": "Visayan Pintados",
+      "commandCost": 1
     },
     "tigpana": {
       "name": "Tigpana",
@@ -29,9 +33,11 @@
       "soldiers": 8,
       "frontage": 4,
       "spacing": 23,
-      "speed": 45,
       "color": "#4f8a5b",
-      "weapon": "bow"
+      "weapon": "bow",
+      "archetype": "Archer",
+      "faction": "Visayan Pintados",
+      "commandCost": 1
     },
     "tamingan": {
       "name": "Tamingan",
@@ -40,9 +46,11 @@
       "soldiers": 8,
       "frontage": 4,
       "spacing": 26,
-      "speed": 28,
       "color": "#5b6f8c",
-      "weapon": "shield"
+      "weapon": "shield",
+      "archetype": "Heavy",
+      "faction": "Visayan Pintados",
+      "commandCost": 3
     },
     "babaylan": {
       "name": "Babaylan",
@@ -51,9 +59,11 @@
       "soldiers": 4,
       "frontage": 4,
       "spacing": 26,
-      "speed": 40,
       "color": "#e8e0c8",
-      "weapon": "staff"
+      "weapon": "staff",
+      "archetype": "Support",
+      "faction": "Visayan Pintados",
+      "commandCost": 2
     },
     "balbal": {
       "name": "Balbal",
@@ -62,9 +72,11 @@
       "soldiers": 12,
       "frontage": 4,
       "spacing": 21,
-      "speed": 60,
       "color": "#6b3f8c",
-      "weapon": "claws"
+      "weapon": "claws",
+      "archetype": "Infantry",
+      "faction": "Supernatural Forces",
+      "commandCost": 0
     },
     "kapre": {
       "name": "Kapre",
@@ -73,9 +85,11 @@
       "soldiers": 1,
       "frontage": 1,
       "spacing": 60,
-      "speed": 25,
       "color": "#2d3a2d",
-      "weapon": "club"
+      "weapon": "club",
+      "archetype": "Encounter",
+      "faction": "Supernatural Forces",
+      "commandCost": 0
     }
   }
 }

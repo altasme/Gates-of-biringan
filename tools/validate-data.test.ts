@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import balance from '../src/data/balance.json';
-import scenarios from '../src/data/scenarios.json';
 import units from '../src/data/units.json';
-import { validateAll, validateBalance, validateScenarios, validateStrings, validateUnits } from './validate-data';
+import fieldTest from '../src/data/fieldTest.json';
+import regiments from '../src/data/regiments.json';
+import { validateFieldTest, validateRegiments, validateAll, validateBalance, validateStrings, validateUnits } from './validate-data';
 
 describe('validate-data', () => {
   it('accepts the shipped data', () => { expect(validateAll()).toEqual([]); });
@@ -15,17 +16,22 @@ describe('validate-data', () => {
     expect(validateBalance(bad)).toHaveLength(2);
   });
   it('rejects empty strings', () => { expect(validateStrings({ a: '' })).toHaveLength(1); });
-  it('catches unknown unit ids and classes', () => {
-    const bad = structuredClone(scenarios) as Record<string, { player: { unit: string; count: number }[] }>;
-    (bad['test-1']?.player[0] as { unit: string }).unit = 'batukann';
-    expect(validateScenarios(bad, units).join()).toMatch(/unknown player unit batukann/);
+  it('catches unknown classes in unit definitions', () => {
     const badUnits = structuredClone(units) as unknown as { units: Record<string, { class: string }> };
     (badUnits.units.batukan as { class: string }).class = 'infantri';
     expect(validateUnits(badUnits).join()).toMatch(/unknown class infantri/);
   });
-  it('rejects oversized armies', () => {
-    const bad = structuredClone(scenarios) as Record<string, { player: { unit: string; count: number }[] }>;
-    (bad['test-1']?.player[0] as { count: number }).count = 40;
-    expect(validateScenarios(bad, units).join()).toMatch(/army size/);
+  it('validates the field test config: unknown regiments, wrong side, bad numbers', () => {
+    expect(validateFieldTest(fieldTest, regiments)).toEqual([]);
+    const bad = structuredClone(fieldTest) as unknown as { fieldLimit: number; player: { unit: string }[]; enemy: { unit: string }[]; command: { start: number } };
+    bad.player[0]!.unit = 'batukann'; bad.enemy[0]!.unit = 'batukan'; bad.fieldLimit = 0; bad.command.start = 99;
+    const msgs = validateFieldTest(bad, regiments).join('|');
+    expect(msgs).toMatch(/unknown regiment batukann/); expect(msgs).toMatch(/belongs to the player side/); expect(msgs).toMatch(/fieldLimit/); expect(msgs).toMatch(/exceeds/);
+  });
+  it('validates regiment definitions', () => {
+    expect(validateRegiments(regiments)).toEqual([]);
+    const bad = structuredClone(regiments) as unknown as { regiments: Record<string, { soldiers: number; commandCost: number }> };
+    bad.regiments.batukan!.soldiers = 0; bad.regiments.batukan!.commandCost = -1;
+    expect(validateRegiments(bad)).toHaveLength(2);
   });
 });

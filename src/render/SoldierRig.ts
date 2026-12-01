@@ -13,6 +13,8 @@ export class SoldierRig extends Phaser.GameObjects.Container {
   private readonly weapon: Phaser.GameObjects.Rectangle;
   private phase = Math.random() * Math.PI * 2;
   private swing = 0;
+  private flashLeft = 0;
+  private readonly tinted: { part: Phaser.GameObjects.Shape; color: number }[] = [];
 
   constructor(scene: Phaser.Scene, soldier: Soldier, def: RegimentDef) {
     super(scene, 0, 0);
@@ -37,6 +39,7 @@ export class SoldierRig extends Phaser.GameObjects.Container {
     parts.push(this.weapon);
     if (def.weapon === 'shield') parts.push(scene.add.rectangle(8, -26, 8, 22, 0x8fa0b8).setStrokeStyle(2, dark));
     this.add(parts);
+    for (const p of [this.torso, head, this.legA, this.legB]) this.tinted.push({ part: p, color: p.fillColor });
     this.setSize(24, 60);
     scene.add.existing(this);
     this.facingSign = def.side === 'player' ? 1 : -1;
@@ -56,7 +59,16 @@ export class SoldierRig extends Phaser.GameObjects.Container {
     this.legA.setRotation(s * 0.6);
     this.legB.setRotation(-s * 0.6);
     this.torso.y = -26 + (moving ? Math.abs(s) * -1.5 : 0);
+    if (this.flashLeft > 0) { this.flashLeft = Math.max(0, this.flashLeft - dtMs); for (const t of this.tinted) t.part.setFillStyle(this.flashLeft > 0 ? 0xffffff : t.color); }
     if (this.swing > 0) { this.swing = Math.max(0, this.swing - dtMs); this.weapon.setRotation(-1.2 * Math.sin((this.swing / 180) * Math.PI)); } else this.weapon.setRotation(0);
+  }
+
+  /** Hit feedback: flash white briefly. */
+  flash(): void { this.flashLeft = 90; for (const t of this.tinted) t.part.setFillStyle(0xffffff); }
+
+  /** Death handling: tip over and fade, then remove. */
+  die(): void {
+    this.scene.tweens.add({ targets: this, alpha: 0, angle: this.facingSign * 80, y: this.y + 6, duration: 450, onComplete: () => this.destroy() });
   }
 
   /** Hook for the combat phase (B4): swing the weapon once. */
