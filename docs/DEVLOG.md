@@ -69,3 +69,6 @@ Cloned read-only (MIT; a full studio framework: ~49 agents, 78 skills, hooks, `p
 Adopted: golden seeded battles (`src/sim/battle/golden.test.ts`): re-play fixed seeds after every change and show the difference. Also its "NOT ASSESSED" principle: a check with no data is reported as not assessed, never as a pass (matches our "Not yet verified" level).
 
 Use as checklists when the time comes (read, do not install): `balance-check` (Phase 5/Gate B tuning), `playtest-report` (Gate A and C testers), `art-bible` + `localize` (Phase 9a, cultural review), `qa-plan`, `release-checklist`, `launch-checklist`, `day-one-patch` (Phase 12 store release), `scope-check` (against R1 content risk).
+
+## Session 2d — Phase 1 device feedback: "no victory even though I win"
+Director saw no Victory after clearing the field. Reproduced with a real-time browser run: victory does fire (t=167 s), but the field sat empty for ~18 s between waves while Brood remained, and nothing said the battle was still going. Fix: HUD shows "Aswang left N · next wave in Ns". Not changed: wave timing (a clear field does not pull the next wave forward; candidate for Phase 2 tuning, since test-1 runs shorter than 3 min anyway).

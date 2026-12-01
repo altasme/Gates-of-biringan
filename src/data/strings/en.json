@@ -23,5 +23,7 @@
   "battle.enemiesSlain": "Enemies slain",
   "battle.duration": "Duration",
   "battle.seed": "Seed",
-  "battle.reserve": "Reserve"
+  "battle.reserve": "Reserve",
+  "battle.aswangLeft": "Aswang left",
+  "battle.nextWave": "next wave in"
 }

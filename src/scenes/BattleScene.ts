@@ -76,7 +76,7 @@ export class BattleScene extends Phaser.Scene {
     }
     this.cmdText = this.add.text(0, 0, '', { fontSize: '26px', color: '#f2e9d0' }).setOrigin(1, 0.5);
     this.cmdBar = this.add.rectangle(0, 0, 200, 12, 0xe3c878).setOrigin(1, 0.5);
-    this.frenzyText = this.add.text(0, 0, '', { fontSize: '22px', color: '#e8a0a0' }).setOrigin(1, 0.5);
+    this.frenzyText = this.add.text(0, 0, '', { fontSize: '22px', color: '#e8a0a0', align: 'right', lineSpacing: 4 }).setOrigin(1, 0);
 
     const hud = [this.back, this.panLeft, this.panRight, ...this.deployBtns.values(), this.allBtn, ...this.orderBtns.values(), this.cmdText, this.cmdBar, this.frenzyText];
     for (const o of hud) (o as Phaser.GameObjects.Components.ScrollFactor & Phaser.GameObjects.Components.Depth).setScrollFactor(0).setDepth(100);
@@ -104,7 +104,7 @@ export class BattleScene extends Phaser.Scene {
     this.panRight.setPosition(MARGIN + 180 + 16 + BTN * 1.5 + 12, topY);
     this.cmdText.setPosition(width - MARGIN, topY - 18);
     this.cmdBar.setPosition(width - MARGIN, topY + 10);
-    this.frenzyText.setPosition(width - MARGIN, topY + 34);
+    this.frenzyText.setPosition(width - MARGIN, topY + 26);
     let x = MARGIN;
     for (const b of this.deployBtns.values()) { b.setPosition(x + 100, botY); x += 208; }
     this.allBtn.setPosition(x + 60, botY);
@@ -148,7 +148,13 @@ export class BattleScene extends Phaser.Scene {
     const s = this.state, B = balance.battle;
     this.cmdText.setText(`${t('battle.command')} ${Math.floor(s.command)}/${B.command.cap}`);
     this.cmdBar.setSize(200 * (s.command / B.command.cap), 12);
-    this.frenzyText.setText(`Aswang Frenzy ${Math.floor(s.frenzy)}`);
+    // Say plainly how much of the enemy is left and when more is coming, so a quiet field never looks like a stuck game.
+    const b = s.brood;
+    const onField = s.units.filter((u) => u.side === 'enemy').length;
+    const left = onField + b.queue.length + b.budget + b.kapreLeft;
+    const more = b.budget > 0 || b.kapreLeft > 0;
+    const wave = more ? ` · ${t('battle.nextWave')} ${Math.max(0, Math.ceil(b.nextWaveAt - s.time))}s` : '';
+    this.frenzyText.setText(`${t('battle.aswangLeft')} ${left}${wave}\nFrenzy ${Math.floor(s.frenzy)}`);
     for (const [id, btn] of this.deployBtns) {
       const left = s.reserve.filter((r) => r.defId === id).length;
       btn.setLabel(`${getDef(id).name} ×${left}`).setEnabled(!s.outcome && left > 0 && s.command >= getDef(id).deployCost);
