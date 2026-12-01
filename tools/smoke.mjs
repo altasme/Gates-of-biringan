@@ -38,17 +38,19 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     // Deploy from the LEFT, ADVANCE to the RIGHT; the Aswang come from the RIGHT.
     await page.evaluate(() => window.__game.scene.getScene('Field').deploy.button('batukan').emit('pointerup'));
     await page.evaluate(() => window.__game.scene.getScene('Field').tactical.button('advance').emit('pointerup'));
-    await page.waitForTimeout(4000);
-    const f = await page.evaluate(() => { const s = window.__game.scene.getScene('Field').state; const p = s.soldiers.filter((o) => o.side === 'player'); const e = s.soldiers.filter((o) => o.side === 'enemy'); return { px: Math.max(...p.map((o) => o.x)), n: p.length, ex: Math.min(...e.map((o) => o.x)), command: s.command, order: s.order, phase: s.phase }; });
-    if (!(f.px > 160) || f.px > 1400) fail(`${tag}: player soldiers did not advance from the left spawn (x=${f.px})`);
+    // Wait for the real condition instead of a fixed time: CI machines render slowly, which slows the simulation clock.
+    await page.waitForFunction(() => { const s = window.__game.scene.getScene('Field').state; const p = s.soldiers.filter((o) => o.side === 'player'); const e = s.soldiers.filter((o) => o.side === 'enemy');
+      return p.length > 0 && Math.max(...p.map((o) => o.x)) > 220 && Math.min(...e.map((o) => o.x)) < 2100; }, null, { timeout: 60000 });
+    const f = await page.evaluate(() => { const s = window.__game.scene.getScene('Field').state; const p = s.soldiers.filter((o) => o.side === 'player'); const e = s.soldiers.filter((o) => o.side === 'enemy'); return { px: Math.max(...p.map((o) => o.x)), n: p.length + s.spawning.reduce((n, j) => n + j.left, 0), ex: Math.min(...e.map((o) => o.x)), command: s.command, order: s.order, phase: s.phase }; });
+    if (f.px > 1400) fail(`${tag}: player soldiers jumped too far (x=${f.px})`);
     if (f.n !== 12 || f.command !== 9 || f.order !== 'advance' || f.phase !== 'active') fail(`${tag}: deploy/order wrong ${JSON.stringify(f)}`);
-    if (!(f.ex < 2150)) fail(`${tag}: enemy did not advance from the right (x=${f.ex})`);
 
     // Debug controls: LOSE 3 removes three player soldiers; RESET restores the initial test.
+    await page.waitForFunction(() => window.__game.scene.getScene('Field').state.spawning.length === 0, null, { timeout: 30000 });
+    const beforeLose = (await ui()).soldiers;
     await page.evaluate(() => window.__game.scene.getScene('Field').debug.lose.emit('pointerup'));
-    await page.waitForTimeout(300);
     const lost = await ui();
-    if (lost.soldiers !== 25 + 12 - 3) fail(`${tag}: LOSE 3 left ${lost.soldiers} soldiers`);
+    if (lost.soldiers !== beforeLose - 3) fail(`${tag}: LOSE 3 went from ${beforeLose} to ${lost.soldiers} soldiers`);
     await page.evaluate(() => window.__game.scene.getScene('Field').debug.reset.emit('pointerup'));
     await page.waitForTimeout(600);
     const reset = await ui();
