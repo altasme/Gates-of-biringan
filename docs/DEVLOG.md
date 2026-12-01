@@ -61,3 +61,11 @@ Queued for later phases (read these skills first):
 - Phase 2 smoke tests: its Playwright playtest harness (`skills/phaser-playtest`, `phaser-init/template/playtest/smoke.mjs`) for "game boots, a battle can be won, no console errors".
 - Phase 2 hit feedback: `phaser-particles`, `phaser-fx`. Phase 2 APK: `phaser-mobile` Capacitor notes (Android back button `popstate`, WebGL context loss, min SDK). Phase 3 saves: `phaser-saveload`.
 - Still to do: pin GitHub Actions to commit SHAs; add Dependabot config.
+
+## Session 2c — reference repo Donchitos/Claude-Code-Game-Studios
+
+Cloned read-only (MIT; a full studio framework: ~49 agents, 78 skills, hooks, `project.yaml`, staged workflow). Not installed: its stages, `design/`/`production/` layout and hooks would duplicate and conflict with this project's SPEC, DECISIONS and gates.
+
+Adopted: golden seeded battles (`src/sim/battle/golden.test.ts`): re-play fixed seeds after every change and show the difference. Also its "NOT ASSESSED" principle: a check with no data is reported as not assessed, never as a pass (matches our "Not yet verified" level).
+
+Use as checklists when the time comes (read, do not install): `balance-check` (Phase 5/Gate B tuning), `playtest-report` (Gate A and C testers), `art-bible` + `localize` (Phase 9a, cultural review), `qa-plan`, `release-checklist`, `launch-checklist`, `day-one-patch` (Phase 12 store release), `scope-check` (against R1 content risk).
