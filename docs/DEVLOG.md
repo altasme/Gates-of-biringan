@@ -72,3 +72,6 @@ Use as checklists when the time comes (read, do not install): `balance-check` (P
 
 ## Session 2d — Phase 1 device feedback: "no victory even though I win"
 Director saw no Victory after clearing the field. Reproduced with a real-time browser run: victory does fire (t=167 s), but the field sat empty for ~18 s between waves while Brood remained, and nothing said the battle was still going. Fix: HUD shows "Aswang left N · next wave in Ns". Not changed: wave timing (a clear field does not pull the next wave forward; candidate for Phase 2 tuning, since test-1 runs shorter than 3 min anyway).
+
+## Session 2e — reference repo altasme/codixel
+Cloned read-only (MIT, a Claude Code skill with a 2000-line JS pixel-art toolkit `core/pixel.js`: reference-to-pixels, bone rigs, spine bending, hue-shifted palettes, dither, outlines, sprite-sheet packing, fire/smoke/beam/water effects). Not installed into the repo. Its rules are recorded in docs/ART_BIBLE.md ("Asset pipeline") for when art design starts: director-supplied references, step-by-step approval, no AI-made sound.
