@@ -200,3 +200,23 @@ Findings: the Shield wall (Tamingan + Babaylan) is clearly the strongest composi
 **Effects (for tuning):** with everyone hitting at once, fights are faster. 12 Batukan now beat the Kapre; the example army beats the example enemy in about 25 s losing about 6 soldiers (AI, 100% of seeds). That is still far below the 3-6 minute Gate A target; it is data (group sizes, enemy composition, stats), which needs the director's numbers. 76 automated tests plus the browser smoke pass, including a test that all 12 Batukan attack the same enemy at once.
 
 **Still open from earlier:** morale/Rally/commander (removed in Session 6), Withdraw rule, regiment sizes and the real encounter, Babaylan healing per soldier vs per group.
+
+
+## Session 8 — Battle view restoration (original Stick War style)
+**Instruction:** restore the original Stick War-style battle view; keep units, factions, mechanics, HUD; remove the experimental view; do not invent a replacement if the original cannot be established; report the missing reference.
+
+**Inspection (before changing anything)**
+- Files that controlled the experimental view: `src/scenes/FieldScene.ts` (drawing), `src/render/projection.ts` (fit the whole field to one screen with depth perspective), `src/render/SoldierRig.ts` (depth-scaled placement), `src/sim/field/FieldSim.ts` (`depthOf`, a visual-only value) and `balance.json` `field` (1300 x 220 world). The HUD in `src/ui/battle/*` is separate and was kept.
+- Rendering is separate from the simulation: the scene only reads `FieldState`.
+- Where the original view is defined in the project: master spec §4.2 (single horizontal lane 2400 x 540, about three screens, camera pans, minimap strip at the top; one soldier figure per unit, Stick War readability), §6.6 (part-based rigs) and the original lane scene in git history (`be59049` to `ebac0d8`), which implemented it and which the director played on the phone.
+- **Missing reference:** there is no image of the intended Stick War look anywhere in the repo (no screenshot, mock-up or asset), and the "Trench Warfare 1917 Remake" screenshot mentioned in v3.4 was never supplied. The restoration is therefore anchored to the spec's geometry and camera and to the original implementation; the art details are my plain interpretation and should be checked against the director's reference.
+
+**Done**
+- New `FieldScene`: world 2400 wide, single ground line near the bottom of the battlefield band, soldiers at 1.25x rig size (about 85 px tall), thin ground band (30 px) so overlapping soldiers stay readable, parallax sky/mountains/hills, ground flecks and thirds markers, a fort at each end with a door, "Your base"/"Enemy base" labels, frontline marker, health bars when hurt, damage numbers.
+- Camera auto-follows the fight (rules from the original: 3 s after the last manual pan it resumes), pan buttons and drag-to-pan; HUD objects are fixed to the screen. Minimap strip added to `BattleHUD` (also pan buttons).
+- Sim geometry back to the original lane (`field.width` 2400, spawns at 120 and 2280). With the longer lane the example battle takes about 0:42 (was 0:25) with about 11 soldiers lost.
+- Removed `projection.ts` and its tests. Nothing mixed: one view only.
+- Preserved: units/factions data, deployment and Command, HOLD/ADVANCE/RETREAT, HUD layout, field limit, casualties and results, seeded sim, autoresolve. There is no campaign-to-battle integration in the code yet (campaign phases have not started), so none was changed.
+- Checked at 1280x720, 1640x720 and 800x360 viewports; 73 automated tests, build and the browser smoke pass (full battle played to victory at both screen sizes).
+
+**Open (unchanged):** real encounter and unit sizes, morale/Rally/commander return, Withdraw rule, Babaylan healing granularity. New: a reference image of the intended Stick War look for the finer art (backdrop colours, soldier proportions, base design).

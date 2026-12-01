@@ -40,9 +40,9 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     await page.evaluate(() => window.__game.scene.getScene('Field').tactical.button('advance').emit('pointerup'));
     await page.waitForTimeout(4000);
     const f = await page.evaluate(() => { const s = window.__game.scene.getScene('Field').state; const p = s.soldiers.filter((o) => o.side === 'player'); const e = s.soldiers.filter((o) => o.side === 'enemy'); return { px: Math.max(...p.map((o) => o.x)), n: p.length, ex: Math.min(...e.map((o) => o.x)), command: s.command, order: s.order, phase: s.phase }; });
-    if (!(f.px > 100) || f.px > 800) fail(`${tag}: player soldiers did not advance from the left spawn (x=${f.px})`);
+    if (!(f.px > 160) || f.px > 1400) fail(`${tag}: player soldiers did not advance from the left spawn (x=${f.px})`);
     if (f.n !== 12 || f.command !== 9 || f.order !== 'advance' || f.phase !== 'active') fail(`${tag}: deploy/order wrong ${JSON.stringify(f)}`);
-    if (!(f.ex < 1200)) fail(`${tag}: enemy did not advance from the right (x=${f.ex})`);
+    if (!(f.ex < 2150)) fail(`${tag}: enemy did not advance from the right (x=${f.ex})`);
 
     // Debug controls: LOSE 3 removes three player soldiers; RESET restores the initial test.
     await page.evaluate(() => window.__game.scene.getScene('Field').debug.lose.emit('pointerup'));

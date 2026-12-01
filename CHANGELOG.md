@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Battle view restored to the original Stick War style
+- The battlefield is the original single lane again: 2400 units (about three screens), side view, soldiers on one ground line at full size, bases at both ends (player LEFT, Aswang RIGHT), parallax sky/mountains/hills behind, the camera auto-follows the front line, with pan buttons, drag-to-pan and a minimap strip in the top HUD.
+- Removed the experimental view: the whole-field-on-one-screen projection with depth scaling (`src/render/projection.ts`) and the scaled soldier placement.
+- Soldiers show a health bar once hurt; damage numbers above the soldiers.
+- Sim geometry back to the original lane: width 2400, bases at x 120 / 2280 (`field.*` in `balance.json`; test enemy groups moved to the right base in `fieldTest.json`). Visual depth is now a thin ground band.
+
 ## Unreleased — Line fights (director update to v4.0)
 - Removed the regiment line style: no formation blocks, ranks, visual bands, queues or regiment labels. Every soldier is its own unit in one fighting line.
 - All soldiers join the front-line fight: nobody blocks anybody, each soldier marches to its nearest foe and stops at a personal stand-off spot inside its reach (melee) or at 85% of its range (archers), so the army fans out along the front instead of queueing.

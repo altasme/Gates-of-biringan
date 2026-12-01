@@ -49,7 +49,7 @@ Install the debug APK (GitHub Actions run -> artifact `gates-of-biringan-debug-a
 - [ ] APK stays landscape
 
 ## Battle prototype device checklist, Build Spec v4.0 (Redmi 14C)
-Menu -> BATTLE. Layout: top HUD, battlefield, deployment row, tactical/debug row.
+Menu -> BATTLE. Layout: top HUD (BACK, camera arrows, soldier counter, minimap, COMMAND), battlefield, deployment row, tactical/debug row. The lane is about three screens wide: the camera follows the fight, the arrows and dragging pan it.
 - [ ] Soldiers on field 25/60 and COMMAND 10/10 at the start; Tigbangkaw shows x0 and is greyed out
 - [ ] Tap Batukan, Tigpana, Tamingan, Babaylan: each spawns on the LEFT, Command drops by 1 / 1 / 3 / 2, quantity shows x0 and the button greys out with a reason
 - [ ] HOLD is highlighted at the start; ADVANCE sends your army RIGHT; RETREAT sends it back LEFT (labels show "«"); only one order is highlighted
@@ -59,5 +59,6 @@ Menu -> BATTLE. Layout: top HUD, battlefield, deployment row, tactical/debug row
 - [ ] The soldier counter drops when soldiers die and a deployment that would not fit under 60 is refused
 - [ ] LOSE 3 removes three of your soldiers; RESET restores the very same start
 - [ ] VICTORY / DEFEAT banner appears and deployment and orders lock; BACK returns to the menu
+- [ ] The view feels like the original Stick War battle: one ground line, full-size soldiers, a base at each end, camera following the front, minimap showing the whole lane
 - [ ] Frame rate (30 fps floor), button size and readability, nothing overlapping or clipped
 - [ ] Gate A (SPEC §7.2) is run on THIS battle: 10 battles, at least 3 army compositions, 3-6 minute battles, 30 fps floor, understandable and enjoyable

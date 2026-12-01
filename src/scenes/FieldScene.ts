@@ -2,7 +2,6 @@ import Phaser from 'phaser';
 import { balance } from '../data/types';
 import { haptic } from '../platform/Haptics';
 import { sfx } from '../platform/Sfx';
-import { makeProjection, type Projection } from '../render/projection';
 import { SoldierRig } from '../render/SoldierRig';
 import { getDef } from '../sim/battle/defs';
 import { FIELD_TEST, getRegimentDef } from '../sim/field/defs';
@@ -14,14 +13,18 @@ import { DebugPanel } from '../ui/battle/DebugPanel';
 import { DeploymentPanel, type DeployButtonState } from '../ui/battle/DeploymentPanel';
 import { battleLayout, type BattleLayout } from '../ui/battle/layout';
 import { TacticalCommandPanel } from '../ui/battle/TacticalCommandPanel';
+import { Button } from '../ui/Button';
 
 const F = balance.field;
-const SOLDIER_SCALE = 1.0;
+const PAN_SPEED = 900; // world units per second while a pan button is held
+const GROUND_THICKNESS = 30; // screen pixels the ground band gives a crowd, so overlapping soldiers stay readable
 const BANNER: Record<string, string> = { victory: 'VICTORY', defeat: 'DEFEAT', retreating: 'RETREATING' };
 
 /**
- * Battle (Battle System v4.0 + line-fight update): a classic Stick War-style side-on battle. Player on the LEFT advancing right,
- * Aswang on the RIGHT advancing left, every soldier its own unit in one fighting line, deployment with Command. Fixed 20 Hz simulation.
+ * The battle, restored to the original Stick War-style view (master spec §4.2): one horizontal lane, 2400 units wide (about
+ * three screens), seen from the side. Soldiers stand on a single ground line at full size, player base on the LEFT, Aswang
+ * base on the RIGHT; the camera follows the front line, with pan buttons, drag and a minimap strip. Rendering only: every
+ * number comes from the 20 Hz simulation in src/sim/field.
  */
 export class FieldScene extends Phaser.Scene {
   state!: FieldState;
@@ -29,9 +32,12 @@ export class FieldScene extends Phaser.Scene {
   deploy!: DeploymentPanel;
   tactical!: TacticalCommandPanel;
   debug!: DebugPanel;
-  proj!: Projection;
-  private ground!: Phaser.GameObjects.Graphics;
+  groundY = 0;
+  private world!: Phaser.GameObjects.Graphics;
+  private far!: Phaser.GameObjects.Graphics;
+  private mid!: Phaser.GameObjects.Graphics;
   private line!: Phaser.GameObjects.Graphics;
+  private labels: Phaser.GameObjects.Text[] = [];
   private rigs = new Map<string, SoldierRig>();
   private acc = 0;
   /** `?seed=N` fixes the battle's randomness; `?speed=N` runs the sim faster and `?auto=1` lets the battle AI play (tests, demos). */
@@ -39,6 +45,8 @@ export class FieldScene extends Phaser.Scene {
   auto = false;
   private pending: FieldEvent[] = [];
   private floaters = 0;
+  private endHandled = false;
+  private lastPan = -Infinity;
 
   constructor() { super('Field'); }
 
@@ -46,47 +54,82 @@ export class FieldScene extends Phaser.Scene {
     const q = new URLSearchParams(location.search);
     this.state = createField(FIELD_TEST, q.has('seed') ? Number(q.get('seed')) : Date.now() % 100000, true);
     this.speed = Math.max(1, Math.min(16, Number(q.get('speed') ?? 1) || 1)); this.auto = q.get('auto') === '1';
-    this.acc = 0; this.rigs.clear(); this.pending = []; this.floaters = 0; this.endHandled = false;
+    this.acc = 0; this.rigs.clear(); this.pending = []; this.floaters = 0; this.endHandled = false; this.lastPan = -Infinity; this.labels = [];
   }
 
   create(): void {
     this.cameras.main.setBackgroundColor(0x0d1218);
-    this.ground = this.add.graphics().setDepth(0);
+    this.far = this.add.graphics().setScrollFactor(0.15).setDepth(0);
+    this.mid = this.add.graphics().setScrollFactor(0.4).setDepth(1);
+    this.world = this.add.graphics().setDepth(2);
     this.line = this.add.graphics().setDepth(4);
     this.hud = new BattleHUD(this, () => this.scene.start('MainMenu'));
     this.deploy = new DeploymentPanel(this, FIELD_TEST.player.map((p) => p.unit), (id) => deployRegiment(this.state, id));
     this.tactical = new TacticalCommandPanel(this, (order: BattleOrder) => applyFieldCommand(this.state, { type: 'order', order }));
     this.debug = new DebugPanel(this, () => applyFieldCommand(this.state, { type: 'lose', side: 'player', count: 3 }), () => { this.state.phase = 'resetting'; this.scene.restart(); });
+    // The interface stays fixed on screen while the camera moves along the lane.
+    for (const o of this.children.list as (Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.ScrollFactor & Phaser.GameObjects.Components.Depth)[]) if (o.depth >= 2000) o.setScrollFactor(0);
+
+    const cam = this.cameras.main;
+    Button.hold(this.hud.panLeft, (dt) => { cam.scrollX -= (PAN_SPEED * dt) / 1000; this.lastPan = this.time.now; });
+    Button.hold(this.hud.panRight, (dt) => { cam.scrollX += (PAN_SPEED * dt) / 1000; this.lastPan = this.time.now; });
+    // Drag-to-pan; every drag also has the buttons as an alternative.
+    let dragX: number | undefined;
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer, over: unknown[]) => { if (over.length === 0) dragX = p.x; });
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => { if (dragX !== undefined && p.isDown) { cam.scrollX -= p.x - dragX; dragX = p.x; this.lastPan = this.time.now; } });
+    this.input.on('pointerup', () => (dragX = undefined));
+    this.input.mouse?.disableContextMenu();
+
     this.layout();
+    cam.scrollX = 0;
     this.scale.on('resize', this.layout, this);
     this.events.once('shutdown', () => this.scale.off('resize', this.layout, this));
   }
 
   private layout(): void {
     const { width, height } = this.scale.gameSize;
-    this.cameras.main.setSize(width, height);
+    const cam = this.cameras.main;
+    cam.setSize(width, height);
+    cam.setBounds(0, 0, F.width, height); // wider screens simply show more of the lane
     const l = battleLayout(width, height);
-    // The battlefield band: backdrop above the soldiers' ground band, which sits in the lower part of the free area.
-    const free = l.fieldBottom - l.fieldTop;
-    const groundTop = l.fieldTop + free * 0.52, groundBottom = l.fieldBottom - 28;
-    this.proj = makeProjection({ worldWidth: F.width, worldDepth: F.depth, screenWidth: width, groundTop, groundBottom });
+    this.groundY = l.fieldBottom - 40;
     this.hud.layout(l); this.deploy.layout(l); this.tactical.layout(l); this.debug.layout(l);
-    this.drawGround(l);
+    this.drawScenery(l);
   }
 
-  /** Scenery is decoration only: its gameplay effects are not defined yet (v3.4 §8). */
-  private drawGround(l: BattleLayout): void {
-    const g = this.ground; g.clear();
-    const { width } = l, top = l.fieldTop, horizon = this.proj.groundTop - 8;
-    g.fillStyle(0x0d1218).fillRect(0, 0, width, l.height);
-    g.fillStyle(0x0f1a2a).fillRect(0, top, width, horizon - top);
-    g.fillStyle(0x1b2c3d).fillRect(0, horizon - 70, width, 70);
-    g.fillStyle(0x243a4a).fillTriangle(0, horizon, 220, horizon - 100, 480, horizon).fillTriangle(380, horizon, 640, horizon - 120, 900, horizon).fillTriangle(780, horizon, 1040, horizon - 90, 1320, horizon).fillTriangle(1100, horizon, 1360, horizon - 110, 1700, horizon);
-    g.fillStyle(0x1f2f22).fillRect(0, horizon, width, l.fieldBottom - horizon);
-    g.fillStyle(0x2a4130).fillRect(0, horizon, width, 8);
-    g.fillStyle(0x2a4a6b, 0.3).fillRect(0, horizon, this.proj.sx(F.playerSpawnX + 40), l.fieldBottom - horizon);
-    g.fillStyle(0x5a2a2a, 0.3).fillRect(this.proj.sx(F.enemySpawnX - 40), horizon, width - this.proj.sx(F.enemySpawnX - 40), l.fieldBottom - horizon);
-    for (const tx of [260, 520, 760, 980]) { const s = this.proj.sx(tx); g.fillStyle(0x3d2b1c).fillRect(s - 4, horizon - 36, 8, 36).fillStyle(0x2f5a36).fillCircle(s, horizon - 50, 22); } // decorative trees
+  /** Scenery stays simple and subordinate to the soldiers; none of it affects gameplay. */
+  private drawScenery(l: BattleLayout): void {
+    for (const t of this.labels) t.destroy();
+    this.labels = [];
+    const horizon = this.groundY - GROUND_THICKNESS / 2 - 6, top = l.fieldTop, W = F.width, g = this.world;
+    const far = this.far.clear(), mid = this.mid.clear();
+    g.clear();
+    // Sky, behind everything and fixed to the screen.
+    this.far.fillStyle(0x0d1c2e).fillRect(0, top, l.width + W, horizon - top).fillStyle(0x16304a).fillRect(0, horizon - 90, l.width + W, 90);
+    for (let x = -60; x < l.width + W * 0.2; x += 360) far.fillStyle(0x243f58).fillTriangle(x, horizon, x + 190, horizon - 130, x + 380, horizon); // distant mountains
+    for (let x = -40; x < l.width + W * 0.45; x += 260) mid.fillStyle(0x1d3a30).fillTriangle(x, horizon, x + 120, horizon - 56, x + 250, horizon); // nearer hills
+    // The lane: one ground line the soldiers stand on.
+    g.fillStyle(0x24402a).fillRect(0, horizon, W, l.fieldBottom - horizon + 40);
+    g.fillStyle(0x30502f).fillRect(0, horizon, W, 8);
+    g.fillStyle(0x1b3022).fillRect(0, this.groundY + GROUND_THICKNESS / 2 + 6, W, 4);
+    for (let i = 1; i < 3; i++) g.fillStyle(0x30502f, 0.5).fillRect((W / 3) * i - 1, horizon, 2, l.fieldBottom - horizon + 40); // thirds of the lane
+    for (let x = 140; x < W - 140; x += 90) g.fillStyle(0x2c4a31).fillRect(x + (x % 7) * 3, this.groundY + 14, 10, 3); // ground flecks
+    // Bases at both ends: player LEFT, Aswang RIGHT.
+    this.drawBase(g, 0, horizon, 0x2a4a6b, 0x6aa0d0, 1);
+    this.drawBase(g, W - 110, horizon, 0x5a2a2a, 0xd07070, -1);
+    this.labels.push(
+      this.add.text(10, horizon - 150, 'Your base', { fontSize: '22px', color: '#9cc3e8' }).setOrigin(0, 0.5).setDepth(3),
+      this.add.text(W - 10, horizon - 150, 'Enemy base', { fontSize: '22px', color: '#e8a0a0' }).setOrigin(1, 0.5).setDepth(3),
+    );
+  }
+
+  /** A simple fort at one end of the lane; the door is where the soldiers walk out. `x0` is its left edge. */
+  private drawBase(g: Phaser.GameObjects.Graphics, x0: number, y: number, body: number, trim: number, doorSide: 1 | -1): void {
+    g.fillStyle(body).fillRect(x0, y - 96, 110, 100).lineStyle(3, trim).strokeRect(x0, y - 96, 110, 100);
+    g.fillStyle(trim).fillTriangle(x0 - 6, y - 96, x0 + 55, y - 136, x0 + 116, y - 96);
+    g.fillStyle(0x0d1218).fillRect(doorSide > 0 ? x0 + 70 : x0 + 10, y - 44, 30, 48);
+    g.lineStyle(3, trim).lineBetween(x0 + 55, y - 136, x0 + 55, y - 172);
+    g.fillStyle(trim).fillTriangle(x0 + 55, y - 172, x0 + 55 + doorSide * 30, y - 162, x0 + 55, y - 152);
   }
 
   override update(_t: number, delta: number): void {
@@ -99,21 +142,36 @@ export class FieldScene extends Phaser.Scene {
     }
     this.syncRigs(this.acc / FIELD_STEP, delta);
     this.playEvents();
+    this.autoFollow(delta);
     this.drawFrontline();
     this.updateUi();
   }
 
-  /** One rig per living soldier, placed from the sim and interpolated between fixed steps. */
+  /** One rig per living soldier standing on the ground line, interpolated between fixed steps. */
   private syncRigs(alpha: number, dt: number): void {
     const live = new Set<string>();
     for (const u of this.state.soldiers) {
       live.add(u.id);
       let rig = this.rigs.get(u.id);
       if (!rig) { rig = new SoldierRig(this, u, getDef(u.defId), getRegimentDef(u.defId)); this.rigs.set(u.id, rig); }
-      const p = this.proj.project(u.px + (u.x - u.px) * alpha, u.y);
-      rig.place(p.sx, p.sy, p.scale, u.moving, dt, SOLDIER_SCALE);
+      rig.place(u.px + (u.x - u.px) * alpha, this.groundY + (u.y - F.depth / 2) * (GROUND_THICKNESS / F.depth), u.moving, dt, u.hp / u.maxHp);
     }
     for (const [id, rig] of this.rigs) if (!live.has(id)) { rig.die(); this.rigs.delete(id); }
+  }
+
+  /** Keep the front line in view unless the player is panning by hand. */
+  private autoFollow(dtMs: number): void {
+    const cam = this.cameras.main;
+    if (this.time.now - this.lastPan >= 3000) {
+      const mine = this.state.soldiers.filter((o) => o.side === 'player'), foes = this.state.soldiers.filter((o) => o.side === 'enemy');
+      if (mine.length) {
+        const front = Math.max(...mine.map((o) => o.x));
+        const nearest = foes.length ? foes.reduce((a, b) => (Math.abs(a.x - front) < Math.abs(b.x - front) ? a : b)).x : front;
+        const focus = Math.abs(nearest - front) < 700 ? (front + nearest) / 2 : front + 150;
+        const target = Phaser.Math.Clamp(focus - cam.width / 2, 0, F.width - cam.width);
+        cam.scrollX += (target - cam.scrollX) * Math.min(1, dtMs * 0.004);
+      }
+    }
   }
 
   /** Turn sim events into feedback: swings, arrows, hit flashes, damage numbers, sounds. */
@@ -125,19 +183,18 @@ export class FieldScene extends Phaser.Scene {
         if (e.ranged && from && to) this.arrow(from.x, from.y, to.x);
       } else if (e.t === 'hit') {
         const t = this.rigs.get(e.to); t?.flash(); sfx.play('hit');
-        if (t && this.floaters < 20) {
+        if (t && this.floaters < 14) {
           this.floaters++;
-          const n = this.add.text(t.x, t.y - 60, String(Math.round(e.dmg)), { fontSize: '18px', color: '#ffffff', stroke: '#000000', strokeThickness: 3 }).setOrigin(0.5).setDepth(1800);
+          const n = this.add.text(t.x, t.y - 96, String(Math.round(e.dmg)), { fontSize: '18px', color: '#ffffff', stroke: '#000000', strokeThickness: 3 }).setOrigin(0.5).setDepth(1800);
           this.tweens.add({ targets: n, y: n.y - 30, alpha: 0, duration: 500, onComplete: () => { n.destroy(); this.floaters--; } });
         }
       } else if (e.t === 'death') { sfx.play('death'); }
     }
     this.pending = [];
-    if (this.state.phase === 'victory') { if (!this.endHandled) { this.endHandled = true; sfx.play('victory'); haptic('light'); } }
-    else if (this.state.phase === 'defeat') { if (!this.endHandled) { this.endHandled = true; sfx.play('defeat'); haptic('heavy'); } }
+    if ((this.state.phase === 'victory' || this.state.phase === 'defeat') && !this.endHandled) {
+      this.endHandled = true; sfx.play(this.state.phase); haptic(this.state.phase === 'victory' ? 'light' : 'heavy');
+    }
   }
-
-  private endHandled = false;
 
   private arrow(x1: number, y1: number, x2: number): void {
     const a = this.add.rectangle(x1, y1 - 34, 16, 3, 0xf2e9d0).setDepth(1700);
@@ -150,14 +207,14 @@ export class FieldScene extends Phaser.Scene {
     const g = this.line; g.clear();
     const fl = frontline(this.state);
     if (!fl) return;
-    const x = this.proj.sx(fl.x);
     g.lineStyle(fl.contact ? 4 : 2, fl.contact ? 0xffd27f : 0xe3c878, fl.contact ? 0.95 : 0.55);
-    for (let y = this.proj.groundTop - 30; y < this.proj.groundBottom + 30; y += 16) g.lineBetween(x, y, x, y + 9);
+    for (let y = this.groundY - 110; y < this.groundY + 24; y += 16) g.lineBetween(fl.x, y, fl.x, y + 9);
   }
 
   private updateUi(): void {
-    const s = this.state;
+    const s = this.state, cam = this.cameras.main;
     this.hud.update(onFieldSoldiers(s), s.fieldLimit, s.command, s.commandCap, BANNER[s.phase] ?? '');
+    this.hud.drawMinimap(s.soldiers, cam.scrollX, cam.width, F.width);
     const states: Record<string, DeployButtonState> = {};
     for (const p of FIELD_TEST.player) {
       const def = getRegimentDef(p.unit), r = canDeploy(s, p.unit);

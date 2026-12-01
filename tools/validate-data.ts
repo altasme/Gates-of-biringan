@@ -28,7 +28,7 @@ export function validateBalance(data: unknown): Issue[] {
   num(data, 'battle.autoresolveCapMinutes', 1, 60, out);
   num(data, 'render.fpsCap', 15, 120, out, true);
   num(data, 'field.width', 400, 10000, out);
-  num(data, 'field.depth', 50, 2000, out);
+  num(data, 'field.depth', 4, 200, out);
   num(data, 'field.meleeStandMin', 0.1, 1, out);
   num(data, 'field.meleeStandSpan', 0, 1, out);
   num(data, 'field.rangedStandFactor', 0.1, 1, out);

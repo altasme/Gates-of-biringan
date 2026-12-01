@@ -2,6 +2,9 @@ import Phaser from 'phaser';
 import type { UnitDef } from '../sim/battle/types';
 import type { RegimentDef, Soldier } from '../sim/field/types';
 
+/** Soldier size on screen: large enough to read on a phone. */
+const UNIT_SCALE = 1.25;
+
 /**
  * Stick-War-style soldier seen from the side: part-based (head, body, legs, arms, weapon), animated by code.
  * Player soldiers face right, Aswang face left. Palette and weapon come from the regiment, so factions share one rig.
@@ -15,6 +18,8 @@ export class SoldierRig extends Phaser.GameObjects.Container {
   private phase = Math.random() * Math.PI * 2;
   private swing = 0;
   private flashLeft = 0;
+  private readonly hpBack: Phaser.GameObjects.Rectangle;
+  private readonly hpFill: Phaser.GameObjects.Rectangle;
   private readonly tinted: { part: Phaser.GameObjects.Shape; color: number }[] = [];
 
   constructor(scene: Phaser.Scene, soldier: Soldier, unit: UnitDef, def: RegimentDef) {
@@ -39,6 +44,9 @@ export class SoldierRig extends Phaser.GameObjects.Container {
     }
     parts.push(this.weapon);
     if (def.weapon === 'shield') parts.push(scene.add.rectangle(8, -26, 8, 22, 0x8fa0b8).setStrokeStyle(2, dark));
+    this.hpBack = scene.add.rectangle(0, -66, 30, 5, 0x000000, 0.65).setVisible(false);
+    this.hpFill = scene.add.rectangle(-15, -66, 30, 5, soldier.side === 'player' ? 0x5fd06a : 0xd05f5f).setOrigin(0, 0.5).setVisible(false);
+    parts.push(this.hpBack, this.hpFill);
     this.add(parts);
     for (const p of [this.torso, head, this.legA, this.legB]) this.tinted.push({ part: p, color: p.fillColor });
     this.setSize(24, 60);
@@ -50,11 +58,11 @@ export class SoldierRig extends Phaser.GameObjects.Container {
   private readonly facingSign: number;
   private readonly bigScale: number;
 
-  /** Place at a projected screen point, scaled by depth. `moving` drives the walk cycle. */
-  place(sx: number, sy: number, scale: number, moving: boolean, dtMs: number, baseScale: number): void {
-    this.setPosition(sx, sy);
-    this.setScale(this.facingSign * baseScale * scale * this.bigScale, baseScale * scale * this.bigScale);
-    this.setDepth(sy);
+  /** Place at a world x on the ground line (screen y). `moving` drives the walk cycle; the health bar shows once hurt. */
+  place(x: number, y: number, moving: boolean, dtMs: number, hpFraction: number): void {
+    this.setPosition(x, y);
+    this.setScale(this.facingSign * this.bigScale * UNIT_SCALE, this.bigScale * UNIT_SCALE);
+    this.setDepth(y);
     if (moving) this.phase += dtMs * 0.014;
     const s = moving ? Math.sin(this.phase) : 0;
     this.legA.setRotation(s * 0.6);
@@ -62,6 +70,8 @@ export class SoldierRig extends Phaser.GameObjects.Container {
     this.torso.y = -26 + (moving ? Math.abs(s) * -1.5 : 0);
     if (this.flashLeft > 0) { this.flashLeft = Math.max(0, this.flashLeft - dtMs); for (const t of this.tinted) t.part.setFillStyle(this.flashLeft > 0 ? 0xffffff : t.color); }
     if (this.swing > 0) { this.swing = Math.max(0, this.swing - dtMs); this.weapon.setRotation(-1.2 * Math.sin((this.swing / 180) * Math.PI)); } else this.weapon.setRotation(0);
+    const hurt = hpFraction < 1;
+    this.hpBack.setVisible(hurt); this.hpFill.setVisible(hurt).setScale(Math.max(0, hpFraction), 1);
   }
 
   /** Hit feedback: flash white briefly. */
@@ -69,6 +79,7 @@ export class SoldierRig extends Phaser.GameObjects.Container {
 
   /** Death handling: tip over and fade, then remove. */
   die(): void {
+    this.hpBack.setVisible(false); this.hpFill.setVisible(false);
     this.scene.tweens.add({ targets: this, alpha: 0, angle: this.facingSign * 80, y: this.y + 6, duration: 450, onComplete: () => this.destroy() });
   }
 

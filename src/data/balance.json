@@ -53,10 +53,10 @@
     "fpsCap": 60
   },
   "field": {
-    "width": 1300,
-    "depth": 220,
-    "playerSpawnX": 70,
-    "enemySpawnX": 1230,
+    "width": 2400,
+    "depth": 26,
+    "playerSpawnX": 120,
+    "enemySpawnX": 2280,
     "soldierSpeedFactor": 1.3,
     "spawnSpread": 30,
     "meleeStandMin": 0.55,

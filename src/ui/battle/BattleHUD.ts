@@ -1,29 +1,42 @@
 import Phaser from 'phaser';
 import { t } from '../../data/types';
+import type { Soldier } from '../../sim/field/types';
 import { Bar } from '../Bar';
 import { Button } from '../Button';
 import type { BattleLayout } from './layout';
-import { MARGIN } from './layout';
+import { MARGIN, ROW } from './layout';
 
-/** Top HUD (v3.5 §4): BACK, "Soldiers on field N/MAX", COMMAND n/max with a bar, and the battle-state banner. */
+/** Top HUD: BACK, camera pan buttons, "Soldiers on field N/MAX", the minimap strip, COMMAND n/max with a bar, and the battle-state banner. */
 export class BattleHUD {
   readonly back: Button;
+  readonly panLeft: Button;
+  readonly panRight: Button;
   private readonly soldiers: Phaser.GameObjects.Text;
   private readonly command: Bar;
   private readonly banner: Phaser.GameObjects.Text;
+  private readonly mini: Phaser.GameObjects.Graphics;
+  private miniRect = { x: 0, y: 0, w: 0, h: 22 };
 
   constructor(scene: Phaser.Scene, onBack: () => void) {
     this.back = new Button(scene, 0, 0, t('battle.back').toUpperCase(), onBack, { width: 140, fontSize: 28 });
-    this.soldiers = scene.add.text(0, 0, '', { fontSize: '26px', color: '#f2e9d0' }).setOrigin(0, 0.5);
+    this.panLeft = new Button(scene, 0, 0, t('battle.panLeft'), () => undefined, { width: ROW });
+    this.panRight = new Button(scene, 0, 0, t('battle.panRight'), () => undefined, { width: ROW });
+    this.soldiers = scene.add.text(0, 0, '', { fontSize: '22px', color: '#f2e9d0' }).setOrigin(0, 0.5);
     this.command = new Bar(scene, 300, 34, 0xe3c878);
+    this.mini = scene.add.graphics();
     this.banner = scene.add.text(0, 0, '', { fontFamily: 'serif', fontSize: '44px', color: '#e3c878', stroke: '#000000', strokeThickness: 6 }).setOrigin(0.5);
-    for (const o of [this.back, this.soldiers, this.command, this.banner]) o.setDepth(2000);
+    for (const o of [this.back, this.panLeft, this.panRight, this.soldiers, this.command, this.mini, this.banner]) o.setDepth(2000);
   }
 
   layout(l: BattleLayout): void {
     this.back.setPosition(MARGIN + 70, l.hudY);
-    this.soldiers.setPosition(MARGIN + 140 + 24, l.hudY);
+    this.panLeft.setPosition(MARGIN + 140 + 8 + ROW / 2, l.hudY);
+    this.panRight.setPosition(MARGIN + 140 + 8 + ROW + 8 + ROW / 2, l.hudY);
+    const textX = MARGIN + 140 + 8 + ROW * 2 + 8 + 16;
+    this.soldiers.setPosition(textX, l.hudY);
     this.command.setPosition(l.width - MARGIN - 150, l.hudY);
+    const mx = textX + 322, mr = l.width - MARGIN - 300 - 16;
+    this.miniRect = { x: mx, y: l.hudY - 11, w: Math.max(60, mr - mx), h: 22 };
     this.banner.setPosition(l.width / 2, l.fieldTop + 56);
   }
 
@@ -31,5 +44,15 @@ export class BattleHUD {
     this.soldiers.setText(`Soldiers on field ${soldiers}/${limit}`);
     this.command.set(command / cap, `COMMAND ${Math.floor(command)}/${cap}`);
     this.banner.setText(banner);
+  }
+
+  /** Minimap strip: the whole lane, every soldier as a tick, and the part the camera shows. */
+  drawMinimap(units: Soldier[], scrollX: number, viewWidth: number, worldWidth: number): void {
+    const { x, y, w, h } = this.miniRect;
+    const g = this.mini; g.clear();
+    const mx = (wx: number) => x + (w * wx) / worldWidth;
+    g.fillStyle(0x000000, 0.55).fillRect(x, y, w, h).lineStyle(2, 0x3c5a43).strokeRect(x, y, w, h);
+    for (const u of units) g.fillStyle(u.side === 'player' ? 0x6aa0d0 : 0xd07070).fillRect(mx(u.x) - 1, y + 4, 2, h - 8);
+    g.lineStyle(2, 0xe3c878).strokeRect(mx(scrollX), y - 2, (w * viewWidth) / worldWidth, h + 4);
   }
 }

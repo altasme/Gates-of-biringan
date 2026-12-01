@@ -46,7 +46,7 @@ describe('orientation: player LEFT, enemy RIGHT, one fighting line', () => {
   it('visual depth never changes: soldiers do not drift up or down', () => {
     const s = make(); deployRegiment(s, 'batukan'); order(s, 'advance'); run(s, 1);
     const y0 = new Map(mine(s).map((o) => [o.id, o.y])); run(s, 15);
-    for (const o of mine(s)) expect(o.y).toBe(y0.get(o.id));
+    for (const o of mine(s)) if (y0.has(o.id)) expect(o.y).toBe(y0.get(o.id));
     for (const o of s.soldiers) { expect(o.y).toBeGreaterThan(0); expect(o.y).toBeLessThan(F.depth); }
   });
   it('soldiers stay on the battlefield', () => {
@@ -233,9 +233,9 @@ describe('golden battles (seeded regression)', () => {
   `));
   it('test configuration, seed 2', () => { const { result } = autoresolveField(undefined, 2); expect({ phase: result.phase, secs: Math.round(result.durationSecs), lost: result.playerKilled, slain: result.enemyKilled }).toMatchInlineSnapshot(`
     {
-      "lost": 6,
+      "lost": 11,
       "phase": "victory",
-      "secs": 25,
+      "secs": 43,
       "slain": 25,
     }
   `); });

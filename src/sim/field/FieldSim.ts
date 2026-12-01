@@ -12,8 +12,8 @@ export const FIELD_STEP = 1 / B.stepHz;
 export const isOver = (s: FieldState): boolean => s.phase === 'victory' || s.phase === 'defeat';
 const RANGED_FROM = 100; // units with at least this range stop and shoot instead of walking into melee
 
-/** Visual depth for a soldier: a stable personal offset, never used by movement or combat. */
-const depthOf = (id: string): number => 12 + hash01(`${id}:y`) * (F.depth - 24);
+/** Visual depth for a soldier on the thin ground band: a stable personal offset so a crowd stays readable; never used by movement or combat. */
+const depthOf = (id: string): number => 1 + hash01(`${id}:y`) * (F.depth - 2);
 
 function makeSoldier(group: string, index: number, defId: string, side: FieldSide, x: number): Soldier {
   const id = `${group}s${index}`;
