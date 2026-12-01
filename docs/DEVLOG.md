@@ -49,3 +49,15 @@ Outcomes are steep in enemy size (a few Brood points flips 95% to 5%), which is 
 Sim speed: about 12 ms per autoresolved battle.
 
 **Not done / deferred:** commander and Rally (P2), morale/Frenzy bars and knockback (P2), army picking UI and per-run scenario choice (P3 campaign launches battles), siege/defense/escort battle types.
+
+## Session 2b — reference repo altasme/phaser4-gamedev
+
+Cloned read-only (a Claude plugin: 26 Phaser 4 skills, 5 agents, a playtest harness; not installed into this repo). Adopted now:
+- Build-only Content-Security-Policy meta tag, Phaser in its own cache-friendly chunk, `sourcemap: false` (skills/phaser-build/references/production-hardening.md). Verified: both viewports run with no CSP console errors.
+- CI: `persist-credentials: false` on checkout, `npm audit --omit=dev --audit-level=high`.
+- Second `fit()` 300 ms after Phaser READY for late-settling mobile viewports (device-profiles.md).
+
+Queued for later phases (read these skills first):
+- Phase 2 smoke tests: its Playwright playtest harness (`skills/phaser-playtest`, `phaser-init/template/playtest/smoke.mjs`) for "game boots, a battle can be won, no console errors".
+- Phase 2 hit feedback: `phaser-particles`, `phaser-fx`. Phase 2 APK: `phaser-mobile` Capacitor notes (Android back button `popstate`, WebGL context loss, min SDK). Phase 3 saves: `phaser-saveload`.
+- Still to do: pin GitHub Actions to commit SHAs; add Dependabot config.

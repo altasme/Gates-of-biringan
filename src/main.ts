@@ -26,7 +26,8 @@ const fit = (): void => {
 };
 window.addEventListener('resize', fit);
 window.addEventListener('orientationchange', fit);
-game.events.once('ready', fit);
+// Viewports can settle after the first sizing pass on cold start; re-fit once more shortly after (phaser4-gamedev device notes).
+game.events.once('ready', () => { fit(); setTimeout(fit, 300); });
 
 // Pause/resume: stop the loop while the app is hidden, resume without a time jump.
 const lifecycle = new Lifecycle();
