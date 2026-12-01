@@ -79,7 +79,6 @@ export function validateFieldTest(data: unknown, regiments: unknown): Issue[] {
   const out: Issue[] = [];
   if (!isRec(data)) return ['fieldTest: must be an object'];
   const defs = isRec(regiments) && isRec(regiments.regiments) ? regiments.regiments : {};
-  num(data, 'fieldLimit', 1, 500, out, true);
   num(data, 'command.start', 0, 100, out); num(data, 'command.cap', 1, 100, out); num(data, 'command.regenPerSecs', 0, 600, out);
   const cmd = isRec(data.command) ? data.command : {};
   if (typeof cmd.start === 'number' && typeof cmd.cap === 'number' && cmd.start > cmd.cap) out.push('command.start exceeds command.cap');

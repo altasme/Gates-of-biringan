@@ -50,15 +50,16 @@ Install the debug APK (GitHub Actions run -> artifact `gates-of-biringan-debug-a
 
 ## Battle prototype device checklist, Build Spec v4.0 (Redmi 14C)
 Menu -> BATTLE. Layout: top HUD (BACK, camera arrows, soldier counter, minimap, COMMAND), battlefield, deployment row, tactical/debug row. The lane is about three screens wide: the camera follows the fight, the arrows and dragging pan it.
-- [ ] The battlefield starts EMPTY: Soldiers on field 0/60, COMMAND 10/10, only the bases visible; Tigbangkaw shows x0 and is greyed out
+- [ ] The battlefield starts EMPTY: Soldiers on field 0, COMMAND 10/10, only the bases visible; Tigbangkaw shows x0 and is greyed out
 - [ ] Tap Batukan, Tigpana, Tamingan, Babaylan: each spawns on the LEFT, Command drops by 1 / 1 / 3 / 2, quantity shows x0 and the button greys out with a reason
 - [ ] HOLD is highlighted at the start; ADVANCE sends your army RIGHT; RETREAT sends it back LEFT (labels show "«"); only one order is highlighted
 - [ ] Your soldiers walk out of the LEFT one by one; the Aswang (purple, then a Kapre) walk out of the RIGHT-hand base in waves once you deploy; nothing of theirs is on the field before that
 - [ ] The armies meet and EVERY soldier in reach joins the fight at the front line; nobody stands in a queue waiting behind others; soldiers fall and the fight keeps flowing
 - [ ] Archers shoot from a distance; spearmen are strong against the Kapre; Babaylan heal nearby allies (6 HP/s for the whole group)
-- [ ] The soldier counter drops when soldiers die and a deployment that would not fit under 60 is refused
+- [ ] The soldier counter rises as soldiers walk out and drops when they die; there is no limit
 - [ ] LOSE 3 removes three of your soldiers; RESET restores the very same start
 - [ ] VICTORY / DEFEAT banner appears and deployment and orders lock; BACK returns to the menu
 - [ ] The view feels like the original Stick War battle: one ground line, full-size soldiers, a base at each end, camera following the front, minimap showing the whole lane
 - [ ] Frame rate (30 fps floor), button size and readability, nothing overlapping or clipped
 - [ ] Gate A (SPEC §7.2) is run on THIS battle: 10 battles, at least 3 army compositions, 3-6 minute battles, 30 fps floor, understandable and enjoyable
+- [ ] (Stress, no limit) If you can raise the army in `src/data/fieldTest.json` (`player[].available`) and the Brood, note the soldier count at which the frame rate falls under 30 fps on the Redmi 14C

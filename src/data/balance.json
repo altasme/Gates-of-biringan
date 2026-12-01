@@ -29,7 +29,6 @@
       "max": 100,
       "immuneAt": 95
     },
-    "enemyOnFieldCap": 30,
     "spawnIntervalSecs": 0.5,
     "damageVariance": 0.1,
     "clearFieldWaveDelaySecs": 4,

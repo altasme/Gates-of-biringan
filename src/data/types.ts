@@ -10,7 +10,7 @@ export interface Balance {
     commanderCooldownSecs: number; withdrawSafeRadius: number; autoresolveCapMinutes: number;
     baseXPlayer: number; baseXEnemy: number; spacing: number; meleeThreshold: number;
     frenzy: { start: number; startNight: number; perKill: number; decayPerSec: number; stepSize: number; bonusPerStep: number; max: number; immuneAt: number };
-    enemyOnFieldCap: number; spawnIntervalSecs: number; damageVariance: number; clearFieldWaveDelaySecs: number; knockbackLargeFactor: number;
+    spawnIntervalSecs: number; damageVariance: number; clearFieldWaveDelaySecs: number; knockbackLargeFactor: number;
     morale: { shakenBelow: number; brokenBelow: number; shakenDamage: number; shakenSpeed: number; allyDeath: number; commanderDeath: number; kill: number; terrorPerSec: number; terrorRadius: number; supportTerrorFactor: number; rally: number; fleeHpFraction: number };
   };
   render: { fpsCap: number };

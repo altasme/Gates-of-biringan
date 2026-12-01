@@ -213,7 +213,7 @@ export class FieldScene extends Phaser.Scene {
 
   private updateUi(): void {
     const s = this.state, cam = this.cameras.main;
-    this.hud.update(onFieldSoldiers(s), s.fieldLimit, s.command, s.commandCap, BANNER[s.phase] ?? '');
+    this.hud.update(onFieldSoldiers(s), s.command, s.commandCap, BANNER[s.phase] ?? '');
     this.hud.drawMinimap(s.soldiers, cam.scrollX, cam.width, F.width);
     const states: Record<string, DeployButtonState> = {};
     for (const p of FIELD_TEST.player) {

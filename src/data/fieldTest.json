@@ -1,5 +1,4 @@
 {
-  "fieldLimit": 60,
   "command": {
     "start": 10,
     "cap": 10,

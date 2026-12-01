@@ -233,3 +233,11 @@ Findings: the Shield wall (Tamingan + Babaylan) is clearly the strongest composi
 - Tests: 76 pass (empty start, Ready spawns nothing, waves from the right, exact Brood spending, night Frenzy 50, early next wave, full-field hold, group healing incl. 3 of 4 healers dead, two groups stack); smoke updated (0 soldiers at start and after RESET).
 
 **Balance, for the record:** the AI with the example army (Batukan 12, Tigpana 8, Tamingan 8, Babaylan 4) wins every time in about 1:25, losing about 2-3 soldiers. Brood size, wave timing and army sizes are data and still need the director's real encounter to reach the 3-6 minute Gate A target.
+
+
+## Session 10 — Soldier limit removed
+**Director:** "Remove the limit of soldiers in the battlefield." Recorded as BV-11 (overrides v4.0 §10).
+
+**Done:** removed `fieldLimit` (state, setup, `fieldTest.json`, validator, HUD) and the `field-full` deploy result; removed `enemyOnFieldCap` and the rule that held an Aswang wave back while the field was full. The HUD reads "Soldiers on field N". Tests: 78 pass, including a 200-soldier deployment and a huge enemy wave coming out in full.
+
+**Performance note (measured):** the simulation is cheap: 451 soldiers on the field cost 0.25 ms per 20 Hz tick on average and 3.3 ms worst on this machine (budget 50 ms). Drawing is the risk: each soldier is a rig of about 14 Phaser objects, so 400+ soldiers means 5000+ objects, which will likely fall under 30 fps on the Redmi 14C. The earlier performance budget (SPEC §6.7: at most 30 soldiers per side) no longer protects the phone. Options if needed, none started: pool rigs, draw far or small soldiers as simpler sprites, bake each unit type into a texture, or cap the on-screen rig count. Needs device measurements first.

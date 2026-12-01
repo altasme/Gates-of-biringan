@@ -6,7 +6,7 @@ import { Button } from '../Button';
 import type { BattleLayout } from './layout';
 import { MARGIN, ROW } from './layout';
 
-/** Top HUD: BACK, camera pan buttons, "Soldiers on field N/MAX", the minimap strip, COMMAND n/max with a bar, and the battle-state banner. */
+/** Top HUD: BACK, camera pan buttons, "Soldiers on field N", the minimap strip, COMMAND n/max with a bar, and the battle-state banner. */
 export class BattleHUD {
   readonly back: Button;
   readonly panLeft: Button;
@@ -40,8 +40,8 @@ export class BattleHUD {
     this.banner.setPosition(l.width / 2, l.fieldTop + 56);
   }
 
-  update(soldiers: number, limit: number, command: number, cap: number, banner: string): void {
-    this.soldiers.setText(`Soldiers on field ${soldiers}/${limit}`);
+  update(soldiers: number, command: number, cap: number, banner: string): void {
+    this.soldiers.setText(`Soldiers on field ${soldiers}`);
     this.command.set(command / cap, `COMMAND ${Math.floor(command)}/${cap}`);
     this.banner.setText(banner);
   }

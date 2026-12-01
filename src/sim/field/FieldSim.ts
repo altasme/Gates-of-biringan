@@ -28,7 +28,7 @@ const spawnX = (side: FieldSide, id: string, around: number): number => around +
 export function createField(setup: FieldSetup, seed = 1, recordEvents = false): FieldState {
   const s: FieldState = {
     time: 0, tick: 0, width: F.width, depth: F.depth, phase: 'ready', order: 'hold',
-    command: setup.command.start, commandCap: setup.command.cap, commandRegen: setup.command.regenPerSecs, fieldLimit: setup.fieldLimit,
+    command: setup.command.start, commandCap: setup.command.cap, commandRegen: setup.command.regenPerSecs,
     reserve: [], disabled: setup.player.filter((p) => p.enabled === false).map((p) => p.unit), soldiers: [], spawning: [], deployCount: 0,
     night: setup.enemy.night,
     brood: { budget: setup.enemy.brood, kapreLeft: setup.enemy.kapre, kapreWave: setup.enemy.kapreWave, waveIndex: 0, nextWaveAt: setup.enemy.firstWaveAt, waveInterval: setup.enemy.waveInterval, baseWaveSize: setup.enemy.baseWaveSize },
@@ -43,16 +43,16 @@ export function createField(setup: FieldSetup, seed = 1, recordEvents = false): 
   return s;
 }
 
-/** Living soldiers on the field plus those still walking out of the spawn: the number shown as "Soldiers on field N/MAX". */
+/** Living soldiers on the field plus those still walking out of the spawn: the number shown as "Soldiers on field N". There is no limit. */
 export const onFieldSoldiers = (s: FieldState, side?: FieldSide): number =>
   s.soldiers.filter((o) => !side || o.side === side).length + s.spawning.filter((j) => !side || j.side === side).reduce((n, j) => n + j.left, 0);
 export const remaining = (s: FieldState, defId: string): number => s.reserve.filter((r) => r.defId === defId).length;
 
-export type DeployResult = 'ok' | 'battle-over' | 'disabled' | 'no-reserve' | 'no-command' | 'field-full';
+export type DeployResult = 'ok' | 'battle-over' | 'disabled' | 'no-reserve' | 'no-command';
 
 /** Why a deploy button is unavailable, in words for the UI. */
 export const DEPLOY_REASON: Record<Exclude<DeployResult, 'ok'>, string> = {
-  'battle-over': 'BATTLE OVER', disabled: 'DISABLED', 'no-reserve': 'NONE LEFT', 'no-command': 'NEED COMMAND', 'field-full': 'FIELD FULL',
+  'battle-over': 'BATTLE OVER', disabled: 'DISABLED', 'no-reserve': 'NONE LEFT', 'no-command': 'NEED COMMAND',
 };
 
 function plan(s: FieldState, defId: string): { result: DeployResult; index?: number; cost?: number } {
@@ -62,8 +62,6 @@ function plan(s: FieldState, defId: string): { result: DeployResult; index?: num
   if (index < 0) return { result: 'no-reserve' };
   const def = getRegimentDef(defId);
   if (s.command < def.commandCost) return { result: 'no-command' };
-  // The whole group must fit; partial deployment is not allowed (v4.0 §10).
-  if (onFieldSoldiers(s) + def.maxSoldiers > s.fieldLimit) return { result: 'field-full' };
   return { result: 'ok', index, cost: def.commandCost };
 }
 
@@ -147,8 +145,6 @@ function sendWaves(s: FieldState, rng: ReturnType<typeof createRng>): void {
   if (s.time < b.nextWaveAt) return;
   const size = Math.min(b.budget, b.baseWaveSize + Math.floor(s.frenzy / B.frenzy.stepSize) + (s.night ? 2 : 0) + rng.int(0, 1));
   const kapre = b.kapreLeft > 0 && (b.waveIndex + 1 >= b.kapreWave || b.budget - size <= 0) ? 1 : 0;
-  // Hold the wave while the field is full (enemy cap, or the shared soldier limit); nothing is spent until it can come out.
-  if (enemies + size + kapre > B.enemyOnFieldCap || onFieldSoldiers(s) + size + kapre > s.fieldLimit) return;
   b.waveIndex++;
   if (size > 0) s.spawning.push({ group: `w${b.waveIndex}`, defId: 'balbal', side: 'enemy', left: size, nextAt: s.time, index: 1 });
   if (kapre) s.spawning.push({ group: `k${b.waveIndex}`, defId: 'kapre', side: 'enemy', left: 1, nextAt: s.time + size * F.spawnIntervalSecs, index: 1 });

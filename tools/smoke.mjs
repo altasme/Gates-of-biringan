@@ -30,7 +30,7 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
       return { phase: s.phase, command: s.command, soldiers: s.soldiers.length + s.spawning.reduce((n, j) => n + j.left, 0), order: s.order,
         tigbangkawEnabled: sc.deploy.button('tigbangkaw').alpha === 1, tamingan: sc.deploy.button('tamingan').alpha === 1 }; });
 
-    // Start state: Ready, Command 10, an EMPTY battlefield (0/60), Tigbangkaw (x0) disabled, order HOLD.
+    // Start state: Ready, Command 10, an EMPTY battlefield (0 soldiers), Tigbangkaw (x0) disabled, order HOLD.
     const start = await ui();
     if (start.phase !== 'ready' || start.command !== 10 || start.soldiers !== 0 || start.order !== 'hold') fail(`${tag}: unexpected start ${JSON.stringify(start)}`);
     if (start.tigbangkawEnabled) fail(`${tag}: Tigbangkaw (x0) should be disabled`);

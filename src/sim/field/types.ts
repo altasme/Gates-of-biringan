@@ -73,8 +73,6 @@ export interface FieldState {
   commandCap: number;
   /** Command per second; 0 = no regeneration (the prototype default, v4.0 §6.3). */
   commandRegen: number;
-  /** Maximum living soldiers on the field, both sides (v4.0 §10). */
-  fieldLimit: number;
   /** Campaign regiments not yet deployed, in roster order. */
   reserve: ReserveEntry[];
   /** Unit ids whose deployment is switched off. */
@@ -95,7 +93,6 @@ export interface FieldState {
 }
 
 export interface FieldSetup {
-  fieldLimit: number;
   command: { start: number; cap: number; regenPerSecs: number };
   player: { unit: string; available: number; enabled?: boolean }[];
   /** The Aswang's Brood; their soldiers walk out of the right-hand base once the battle is Active. */

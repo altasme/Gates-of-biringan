@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased — No soldier limit
+- Removed the 60-soldier field limit and the 30-soldier enemy cap: deployment is paced only by Command and unit quantity, Aswang waves only by their Brood. The counter now reads "Soldiers on field N". Removed the "field full" deploy state and `fieldLimit` / `enemyOnFieldCap` from the data.
+
 ## Unreleased — Empty battlefield, Brood waves, group healing
 - The battlefield starts empty (Soldiers on field 0/60). The Aswang no longer stand on the field at the start: they walk out of their right-hand base in waves from a Brood budget (wave size = base + Frenzy/25 + 2 at night + 0-1, a Kapre after its wave, a cleared field pulls the next wave forward, waves wait while the field is full). Victory needs the Brood spent and no enemy left.
 - Babaylan heal as a group: one 6 HP/s source per group, not per soldier; separate groups stack.
