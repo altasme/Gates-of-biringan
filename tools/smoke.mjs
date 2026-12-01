@@ -36,20 +36,17 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     await page.waitForFunction(() => window.__game.scene.isActive('MainMenu'), null, { timeout: 10000 });
     console.log(`✓ ${w}x${h}: boots, skirmish won with the battle AI, back to menu`);
 
-    // Regiment prototype (Battle System v3.1 B1-B2): select a regiment by tapping it, order a move, soldiers follow.
+    // Regiment battlefield (Battle System v3.4): deploy from the LEFT, advance RIGHT, the Aswang come from the RIGHT.
     await page.evaluate(() => window.__game.scene.getScene('MainMenu').fieldBtn.emit('pointerup'));
     await page.waitForFunction(() => window.__game.scene.isActive('Field'), null, { timeout: 10000 });
-    const tapWorld = async (x, y) => {
-      const p = await page.evaluate(([x, y]) => { const q = window.__game.scene.getScene('Field').proj.project(x, y); return [q.sx, q.sy - 20]; }, [x, y]);
-      await page.mouse.click(p[0], p[1]);
-    };
-    await tapWorld(330, 672);
-    if ((await page.evaluate(() => window.__game.scene.getScene('Field').selectedId)) !== 'r1') fail(`${w}x${h}: tapping a regiment did not select it`);
-    await tapWorld(420, 430);
-    await page.waitForTimeout(2500);
-    const moved = await page.evaluate(() => { const s = window.__game.scene.getScene('Field').state; const r = s.regiments[0]; return [r.y, r.soldiers.length, r.soldiers.every((o) => Math.abs(o.y - r.y) < 120)]; });
-    if (!(moved[0] < 672) || moved[1] !== 12 || !moved[2]) fail(`${w}x${h}: regiment did not move with its soldiers (${moved})`);
-    console.log(`✓ ${w}x${h}: regiment prototype selects, moves and keeps formation`);
+    await page.evaluate(() => window.__game.scene.getScene('Field').deployBtns.get('batukan').emit('pointerup'));
+    await page.evaluate(() => window.__game.scene.getScene('Field').orderBtns.get('advance').emit('pointerup'));
+    await page.waitForTimeout(6000);
+    const f = await page.evaluate(() => { const s = window.__game.scene.getScene('Field').state; const p = s.regiments.find((r) => r.side === 'player'); const e = s.regiments.filter((r) => r.side === 'enemy'); return { px: p?.x, ex: Math.max(...e.map((r) => r.x)), n: p?.soldiers.length }; });
+    if (!(f.px > 70) || f.px > 650) fail(`${w}x${h}: player regiment did not advance from the left spawn (x=${f.px})`);
+    if (f.n !== 12) fail(`${w}x${h}: regiment has ${f.n} soldiers`);
+    if (!(f.ex < 1260)) fail(`${w}x${h}: enemy did not advance from the right (x=${f.ex})`);
+    console.log(`✓ ${w}x${h}: regiments deploy left, advance right, enemy comes from the right`);
   } catch (e) {
     fail(`${w}x${h}: ${e.message}`);
   }

@@ -1,38 +1,38 @@
 import Phaser from 'phaser';
-import { balance } from '../data/types';
+import { balance, t } from '../data/types';
 import { MIN_TOUCH } from '../platform/screen';
 import { makeProjection, type Projection } from '../render/projection';
 import { SoldierRig } from '../render/SoldierRig';
+import { getDef } from '../sim/battle/defs';
 import { getRegimentDef } from '../sim/field/defs';
-import { applyFieldCommand, createField, FIELD_STEP, regimentFootprint, stepField, zoneY } from '../sim/field/FieldSim';
-import type { FieldSetupEntry, FieldState, RegOrder, Regiment } from '../sim/field/types';
+import { applyFieldCommand, canDeploy, createField, deployRegiment, FIELD_STEP, frontline, onFieldSoldiers, stepField } from '../sim/field/FieldSim';
+import type { FieldState, RegOrder } from '../sim/field/types';
+import { Bar } from '../ui/Bar';
 import { Button } from '../ui/Button';
 
 const F = balance.field;
-const SOLDIER_SCALE = 1.05;
-const TOP = 112, BOTTOM_PAD = 112; // screen rows kept free for the top bar and the bottom panel
-const PLAYER: FieldSetupEntry[] = [
-  { unit: 'batukan', x: 330, y: 0.84 * F.depth }, { unit: 'tigbangkaw', x: 650, y: 0.84 * F.depth }, { unit: 'tamingan', x: 970, y: 0.84 * F.depth },
-  { unit: 'tigpana', x: 490, y: 0.94 * F.depth }, { unit: 'babaylan', x: 810, y: 0.94 * F.depth },
-];
-const ENEMY: FieldSetupEntry[] = [
-  { unit: 'balbal', x: 330, y: 0.15 * F.depth }, { unit: 'balbal', x: 650, y: 0.15 * F.depth }, { unit: 'balbal', x: 970, y: 0.15 * F.depth }, { unit: 'kapre', x: 650, y: 0.06 * F.depth },
-];
+const SOLDIER_SCALE = 1.0;
+const DEPLOY = ['batukan', 'tigbangkaw', 'tigpana', 'tamingan', 'babaylan'];
+/** Placeholder campaign army and encounter (sizes are not approved yet: see docs/DEVLOG.md). */
+const ARMY = ['batukan', 'batukan', 'tigbangkaw', 'tigpana', 'tamingan', 'babaylan'];
+const ENEMY = [{ unit: 'balbal', x: 1010 }, { unit: 'balbal', x: 1190 }, { unit: 'kapre', x: 1260 }];
 
 /**
- * B1-B2 prototype of Battle System v3.1: the angled battlefield, regiments of individual soldiers in formation,
- * selection, move orders and Hold/Advance/Retreat. No combat yet (B4). The sim runs at a fixed 20 Hz; this scene draws it.
+ * Battle System v3.4 foundation: a side-on battlefield, player on the LEFT advancing right, Aswang on the RIGHT advancing
+ * left, regiments of individual soldiers, deployment from the left spawn with Command. No combat yet (the rules are not
+ * approved): opposing regiments stop where they meet, which forms the frontline. The sim runs at a fixed 20 Hz.
  */
 export class FieldScene extends Phaser.Scene {
   state!: FieldState;
-  selectedId: string | undefined;
   private proj!: Projection;
   private ground!: Phaser.GameObjects.Graphics;
-  private overlay!: Phaser.GameObjects.Graphics;
+  private line!: Phaser.GameObjects.Graphics;
   private rigs = new Map<string, SoldierRig>();
   private banners = new Map<string, Phaser.GameObjects.Text>();
   private info!: Phaser.GameObjects.Text;
+  private cmdBar!: Bar;
   private back!: Button;
+  deployBtns = new Map<string, Button>();
   orderBtns = new Map<RegOrder, Button>();
   private casBtn!: Button;
   private resetBtn!: Button;
@@ -41,75 +41,63 @@ export class FieldScene extends Phaser.Scene {
   constructor() { super('Field'); }
 
   init(): void {
-    this.state = createField([...PLAYER, ...ENEMY]);
-    this.selectedId = undefined; this.acc = 0; this.rigs.clear(); this.banners.clear(); this.orderBtns.clear();
+    this.state = createField({ army: ARMY, enemy: ENEMY });
+    this.acc = 0; this.rigs.clear(); this.banners.clear(); this.deployBtns.clear(); this.orderBtns.clear();
   }
 
   create(): void {
     this.cameras.main.setBackgroundColor(0x0d1218);
     this.ground = this.add.graphics().setDepth(0);
-    this.overlay = this.add.graphics().setDepth(5);
-    this.info = this.add.text(0, 0, '', { fontSize: '22px', color: '#f2e9d0', lineSpacing: 4 }).setDepth(2000).setScrollFactor(0);
-    this.back = new Button(this, 0, 0, 'Back', () => this.scene.start('MainMenu'), { width: 160, fontSize: 28 });
-    for (const [order, label] of [['hold', 'Hold'], ['advance', 'Advance'], ['retreat', 'Retreat']] as const) {
-      this.orderBtns.set(order, new Button(this, 0, 0, label, () => this.selected() && applyFieldCommand(this.state, { type: 'stance', id: this.selectedId as string, order }), { width: 150, fontSize: 26 }));
+    this.line = this.add.graphics().setDepth(4);
+    this.info = this.add.text(0, 0, '', { fontSize: '22px', color: '#f2e9d0' }).setDepth(2000);
+    this.back = new Button(this, 0, 0, t('battle.back'), () => this.scene.start('MainMenu'), { width: 160, fontSize: 28 });
+    this.cmdBar = new Bar(this, 280, 26, 0xe3c878);
+    for (const id of DEPLOY) {
+      this.deployBtns.set(id, new Button(this, 0, 0, getRegimentDef(id).name, () => deployRegiment(this.state, id), { width: 112, fontSize: 19 }));
     }
-    this.casBtn = new Button(this, 0, 0, 'Lose 3', () => this.selected() && applyFieldCommand(this.state, { type: 'casualties', id: this.selectedId as string, count: 3 }), { width: 130, fontSize: 24 });
-    this.resetBtn = new Button(this, 0, 0, 'Reset', () => this.scene.restart(), { width: 130, fontSize: 24 });
-    for (const o of [this.back, ...this.orderBtns.values(), this.casBtn, this.resetBtn]) o.setDepth(2000);
-
-    this.input.on('pointerdown', (p: Phaser.Input.Pointer, over: unknown[]) => { if (over.length === 0) this.onTap(p.x, p.y); });
+    for (const [order, key] of [['hold', 'battle.hold'], ['advance', 'battle.advance'], ['retreat', 'battle.retreat']] as const) {
+      this.orderBtns.set(order, new Button(this, 0, 0, t(key), () => applyFieldCommand(this.state, { type: 'order', order }), { width: 122, fontSize: 24 }));
+    }
+    this.casBtn = new Button(this, 0, 0, 'Lose 3', () => { const f = this.state.regiments.filter((r) => r.side === 'player' && r.soldiers.length).sort((a, b) => b.x - a.x)[0]; if (f) applyFieldCommand(this.state, { type: 'casualties', id: f.id, count: 3 }); }, { width: 100, fontSize: 22 });
+    this.resetBtn = new Button(this, 0, 0, 'Reset', () => this.scene.restart(), { width: 100, fontSize: 22 });
+    for (const o of [this.back, this.cmdBar, ...this.deployBtns.values(), ...this.orderBtns.values(), this.casBtn, this.resetBtn]) o.setDepth(2000);
     this.layout();
     this.scale.on('resize', this.layout, this);
     this.events.once('shutdown', () => this.scale.off('resize', this.layout, this));
   }
 
-  private selected(): Regiment | undefined { return this.state.regiments.find((r) => r.id === this.selectedId); }
-
   private layout(): void {
     const { width, height } = this.scale.gameSize;
     this.cameras.main.setSize(width, height);
-    this.proj = makeProjection({ worldWidth: F.width, worldDepth: F.depth, screenWidth: width, top: TOP, bottom: height - BOTTOM_PAD });
-    const botY = height - 12 - MIN_TOUCH / 2;
-    this.back.setPosition(24 + 80, 24 + MIN_TOUCH / 2);
+    this.proj = makeProjection({ worldWidth: F.width, worldDepth: F.depth, screenWidth: width, groundTop: 300, groundBottom: height - 150 });
+    const botY = height - 12 - MIN_TOUCH / 2, topY = 24 + MIN_TOUCH / 2;
+    this.back.setPosition(24 + 80, topY);
+    this.cmdBar.setPosition(width - 24 - 140, topY - 12);
+    this.info.setPosition(24 + 180 + 16, topY - 26);
     let x = 24;
-    for (const order of ['hold', 'advance', 'retreat'] as const) { this.orderBtns.get(order)?.setPosition(x + 75, botY); x += 158; }
-    this.casBtn.setPosition(width - 24 - 65 - 138, botY); this.resetBtn.setPosition(width - 24 - 65, botY);
-    this.info.setPosition(x + 12, height - 12 - MIN_TOUCH + 4).setWordWrapWidth(width - 24 - 2 * 138 - x - 36);
+    for (const b of this.deployBtns.values()) { b.setPosition(x + 56, botY); x += 118; }
+    const leftEnd = x;
+    let ox = width - 24;
+    for (const order of ['retreat', 'advance', 'hold'] as const) { this.orderBtns.get(order)?.setPosition(ox - 61, botY); ox -= 128; }
+    this.casBtn.setPosition((leftEnd + ox) / 2 - 54, botY); this.resetBtn.setPosition((leftEnd + ox) / 2 + 54, botY);
     this.drawGround(width, height);
   }
 
+  /** Scenery is decoration only: its gameplay effects are not defined yet (v3.4 §8). */
   private drawGround(width: number, height: number): void {
     const g = this.ground; g.clear();
-    g.fillStyle(0x0d1218).fillRect(0, 0, width, height);
-    g.fillStyle(0x1f2f22).fillPoints(this.pts(this.proj.quad(0, 0, F.width, F.depth)), true);
-    g.lineStyle(3, 0x3c5a43).strokePoints(this.pts(this.proj.quad(0, 0, F.width, F.depth)), true);
-    for (let i = 1; i < 10; i++) { // depth cue lines
-      const a = this.proj.project(0, (F.depth * i) / 10), b = this.proj.project(F.width, (F.depth * i) / 10);
-      g.lineStyle(1, 0x2a4130, 0.7).lineBetween(a.sx, a.sy, b.sx, b.sy);
+    g.fillStyle(0x0f1a2a).fillRect(0, 0, width, 300);
+    g.fillStyle(0x1b2c3d).fillRect(0, 210, width, 90);
+    g.fillStyle(0x243a4a).fillTriangle(0, 300, 220, 200, 480, 300).fillTriangle(380, 300, 640, 180, 900, 300).fillTriangle(780, 300, 1040, 210, 1320, 300).fillTriangle(1100, 300, 1360, 190, 1700, 300);
+    g.fillStyle(0x1f2f22).fillRect(0, 300, width, height - 300);
+    g.fillStyle(0x2a4130).fillRect(0, this.proj.groundTop - 8, width, 10);
+    // spawn areas
+    g.fillStyle(0x2a4a6b, 0.3).fillRect(0, this.proj.groundTop, this.proj.sx(F.playerSpawnX + 40), this.proj.groundBottom - this.proj.groundTop + 30);
+    g.fillStyle(0x5a2a2a, 0.3).fillRect(this.proj.sx(F.enemySpawnX - 40), this.proj.groundTop, width - this.proj.sx(F.enemySpawnX - 40), this.proj.groundBottom - this.proj.groundTop + 30);
+    for (const tx of [260, 520, 760, 980]) { // decorative trees
+      const s = this.proj.sx(tx);
+      g.fillStyle(0x3d2b1c).fillRect(s - 4, 262, 8, 38).fillStyle(0x2f5a36).fillCircle(s, 250, 24);
     }
-    for (const [side, color] of [['player', 0x2a4a6b], ['enemy', 0x5a2a2a]] as const) {
-      const z = zoneY(side);
-      g.fillStyle(color, 0.28).fillPoints(this.pts(this.proj.quad(0, z.y0, F.width, z.y1)), true);
-    }
-  }
-
-  private pts(flat: number[]): Phaser.Math.Vector2[] {
-    const out: Phaser.Math.Vector2[] = [];
-    for (let i = 0; i < flat.length; i += 2) out.push(new Phaser.Math.Vector2(flat[i] as number, flat[i + 1] as number));
-    return out;
-  }
-
-  private onTap(sx: number, sy: number): void {
-    const w = this.proj.unproject(sx, sy);
-    if (w.y < 0 || w.y > F.depth) return;
-    const hit = this.state.regiments.filter((r) => r.side === 'player').find((r) => {
-      const f = regimentFootprint(r);
-      return Math.abs(w.x - r.x) <= f.halfWidth + 24 && Math.abs(w.y - r.y) <= f.halfDepth + 30;
-    });
-    if (hit) { this.selectedId = hit.id; return; }
-    const sel = this.selected();
-    if (sel) applyFieldCommand(this.state, { type: 'move', id: sel.id, x: w.x, y: w.y });
   }
 
   override update(_t: number, delta: number): void {
@@ -117,7 +105,7 @@ export class FieldScene extends Phaser.Scene {
     while (this.acc >= FIELD_STEP) { stepField(this.state); this.acc -= FIELD_STEP; }
     const alpha = this.acc / FIELD_STEP;
     this.syncRigs(alpha, delta);
-    this.drawOverlay(alpha);
+    this.drawFrontline();
     this.updateHud();
   }
 
@@ -133,35 +121,48 @@ export class FieldScene extends Phaser.Scene {
         rig.place(p.sx, p.sy, p.scale, s.moving, dt, SOLDIER_SCALE);
       }
       let b = this.banners.get(r.id);
-      if (!b) { b = this.add.text(0, 0, '', { fontSize: '20px', color: '#ffffff', stroke: '#000000', strokeThickness: 4 }).setOrigin(0.5).setDepth(1500); this.banners.set(r.id, b); }
-      const f = regimentFootprint(r);
-      const top = this.proj.project(r.x + (r.px - r.x) * (1 - alpha), r.y - f.halfDepth);
-      b.setPosition(top.sx, top.sy - 62 * top.scale * SOLDIER_SCALE).setText(`${def.name} ${r.soldiers.length}`).setColor(r.side === 'player' ? '#cfe6ff' : '#ffb3b3').setVisible(r.soldiers.length > 0);
+      if (!b) { b = this.add.text(0, 0, '', { fontSize: '18px', color: '#ffffff', stroke: '#000000', strokeThickness: 4 }).setOrigin(0.5).setDepth(1500); this.banners.set(r.id, b); }
+      const top = this.proj.project(r.px + (r.x - r.px) * alpha, 0);
+      b.setPosition(top.sx, 0).setText(`${def.name} ${r.soldiers.length}`).setColor(r.side === 'player' ? '#cfe6ff' : '#ffb3b3').setVisible(r.soldiers.length > 0);
     }
+    this.stackBanners();
     for (const [id, rig] of this.rigs) if (!live.has(id)) { rig.destroy(); this.rigs.delete(id); }
   }
 
-  private drawOverlay(alpha: number): void {
-    const g = this.overlay; g.clear();
-    const sel = this.selected();
-    if (!sel) return;
-    const f = regimentFootprint(sel);
-    const x = sel.px + (sel.x - sel.px) * alpha, y = sel.py + (sel.y - sel.py) * alpha;
-    g.lineStyle(3, 0xe3c878).strokePoints(this.pts(this.proj.quad(x - f.halfWidth - 10, y - f.halfDepth - 12, x + f.halfWidth + 10, y + f.halfDepth + 12)), true);
-    if (sel.dest) {
-      const a = this.proj.project(sel.x, sel.y), d = this.proj.project(sel.dest.x, sel.dest.y);
-      g.lineStyle(2, 0xe3c878, 0.8).lineBetween(a.sx, a.sy, d.sx, d.sy);
-      g.lineStyle(4, 0xe3c878).strokeEllipse(d.sx, d.sy, 46 * d.scale, 20 * d.scale);
+  /** Stack labels that would overlap so every regiment stays readable. */
+  private stackBanners(): void {
+    const placed: { x: number; y: number; w: number }[] = [];
+    const base = this.proj.groundTop - 74;
+    for (const b of [...this.banners.values()].filter((t) => t.visible).sort((a, c) => a.x - c.x)) {
+      let y = base;
+      for (let guard = 0; guard < 8; guard++) {
+        const hit = placed.find((p) => Math.abs(p.x - b.x) < (p.w + b.width) / 2 + 4 && Math.abs(p.y - y) < 22);
+        if (!hit) break;
+        y -= 22;
+      }
+      b.setY(y); placed.push({ x: b.x, y, w: b.width });
     }
   }
 
+  /** The frontline is shown where the two armies meet (v3.4 §3), updated every frame. */
+  private drawFrontline(): void {
+    const g = this.line; g.clear();
+    const fl = frontline(this.state);
+    if (!fl) return;
+    const x = this.proj.sx(fl.x);
+    g.lineStyle(fl.contact ? 4 : 2, fl.contact ? 0xffd27f : 0xe3c878, fl.contact ? 0.95 : 0.55);
+    for (let y = this.proj.groundTop - 30; y < this.proj.groundBottom + 30; y += 16) g.lineBetween(x, y, x, y + 9);
+  }
+
   private updateHud(): void {
-    const sel = this.selected();
-    const total = this.state.regiments.reduce((n, r) => n + r.soldiers.length, 0);
-    this.info.setText(sel
-      ? [`${getRegimentDef(sel.defId).name}: ${sel.soldiers.length}/${getRegimentDef(sel.defId).maxSoldiers} soldiers · order: ${sel.order}`, `Tap the ground to move it. Soldiers on field: ${total}/${F.maxSoldiersOnField}`]
-      : ['Tap one of your regiments (blue zone) to select it.', `Soldiers on field: ${total}/${F.maxSoldiersOnField}`]);
-    for (const [order, btn] of this.orderBtns) btn.setEnabled(!!sel).setHighlighted(sel?.order === order);
-    this.casBtn.setEnabled(!!sel);
+    const s = this.state, C = balance.battle.command;
+    this.cmdBar.set(s.command / C.cap, `${t('battle.command')} ${Math.floor(s.command)}/${C.cap}`);
+    for (const [id, btn] of this.deployBtns) {
+      const left = s.reserve.filter((r) => r.defId === id).length;
+      btn.setLabel(`${getRegimentDef(id).name}\n×${left} · ${getDef(id).deployCost}`).setEnabled(canDeploy(s, id) === 'ok');
+    }
+    const mine = s.regiments.find((r) => r.side === 'player');
+    for (const [order, btn] of this.orderBtns) btn.setHighlighted(mine?.order === order);
+    this.info.setText(`Soldiers on field ${onFieldSoldiers(s)}/${F.maxSoldiersOnField}`);
   }
 }

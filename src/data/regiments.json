@@ -5,8 +5,8 @@
       "side": "player",
       "class": "infantry",
       "soldiers": 12,
-      "frontage": 6,
-      "spacing": 26,
+      "frontage": 4,
+      "spacing": 22,
       "speed": 45,
       "color": "#b5532e",
       "weapon": "sword"
@@ -16,8 +16,8 @@
       "side": "player",
       "class": "spearman",
       "soldiers": 10,
-      "frontage": 5,
-      "spacing": 28,
+      "frontage": 4,
+      "spacing": 23,
       "speed": 40,
       "color": "#c9a24b",
       "weapon": "spear"
@@ -28,7 +28,7 @@
       "class": "archer",
       "soldiers": 8,
       "frontage": 4,
-      "spacing": 30,
+      "spacing": 23,
       "speed": 45,
       "color": "#4f8a5b",
       "weapon": "bow"
@@ -39,7 +39,7 @@
       "class": "heavy",
       "soldiers": 8,
       "frontage": 4,
-      "spacing": 32,
+      "spacing": 26,
       "speed": 28,
       "color": "#5b6f8c",
       "weapon": "shield"
@@ -50,7 +50,7 @@
       "class": "support",
       "soldiers": 4,
       "frontage": 4,
-      "spacing": 32,
+      "spacing": 26,
       "speed": 40,
       "color": "#e8e0c8",
       "weapon": "staff"
@@ -60,8 +60,8 @@
       "side": "enemy",
       "class": "infantry",
       "soldiers": 12,
-      "frontage": 6,
-      "spacing": 24,
+      "frontage": 4,
+      "spacing": 21,
       "speed": 60,
       "color": "#6b3f8c",
       "weapon": "claws"

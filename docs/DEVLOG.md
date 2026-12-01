@@ -135,3 +135,28 @@ Findings: the Shield wall (Tamingan + Babaylan) is clearly the strongest composi
 - Field is 1300 x 800 world units (x width, y depth), zones 72-96% (player) and 4-28% (enemy) of the depth. All data in `balance.json` `field`.
 - The prototype stress lineup is 79 soldiers (target 60) to check performance on the phone.
 - Old lane files stay until B5; `Phase 2` APK, smoke, saves, CI and golden-seed tests are reused.
+
+
+## Session 5 — Battle System v3.4 (orientation corrected): foundation rebuilt
+**Input:** `docs/BATTLE_SYSTEM_v3.4.md`. It corrects v3.1 to a horizontal axis (player LEFT, enemy RIGHT), says Phaser 4 (settles BV-4), and forbids inventing mechanics: free two-axis RTS movement, formation geometry, targeting, flanking, tactical commands, camera/zoom, terrain effects, reinforcement and victory rules are all listed as *not yet established*.
+
+**Removed from the v3.1 prototype** (it was built top-versus-bottom): depth-axis movement, tap-to-move, flank groundwork, the perspective-trapezoid projection and the zone overlays.
+
+**Built (foundation only)**
+- `src/sim/field/`: side-on field (x = combat axis, 1300 units; y is a visual band only), regiments with individual soldiers, formation slots, regiment movement along x, casualty reflow, Command-based deployment from the LEFT spawn, orders Hold / Advance / Retreat for all deployed regiments, frontline calculation.
+- `src/render/projection.ts` (side-on), `SoldierRig` (side view, player faces right, Aswang left), `FieldScene` (menu: "Regiments (new, v3.4)"): parallax-style backdrop, spawn areas, decorative trees (no gameplay effect), frontline marker, labels, HUD.
+- 98 automated tests (orientation, spawn side, advance direction, no vertical movement, formation, Command costs, deployment limits, lanes, frontline, casualties, determinism), smoke test at 1280x720 and 1640x720.
+
+**Placeholders I had to choose (not approved; please confirm or replace)**
+1. Soldiers per regiment: Batukan 12, Tigbangkaw 10, Tigpana 8, Tamingan 8, Babaylan 4, Balbal 12, Kapre 1.
+2. Formation geometry: a block of `frontage` soldiers across the lane and several ranks along the combat axis (frontage 4 for all but Kapre). Soldiers walk to their slots; gaps fill from the rear.
+3. "Lanes": regiments are shown in 2 visual bands so they do not stack on top of each other; a regiment moves only along x, it does not choose a band, and friendly regiments in the same band queue behind each other. This is the smallest layout that shows several regiments; v3.4 §13 lists "multiple lanes or unrestricted movement" as undecided.
+4. Contact: advancing opposing regiments stop at a small gap (14 units). That is a stand-in for engagement so that a frontline exists; there is no damage, targeting or morale yet.
+5. Orders apply to all deployed regiments at once, as in the approved master spec §4.2. Command start 4, +1 per 3 s, cap 10; costs by class as in v3.1 §7.6 (Infantry/Spearman/Archer 1, Heavy 3, Support 2).
+6. Deployment: tapping a roster button spawns that regiment at the left edge (no placement); a button greys out while the spawn is occupied. The v3.1 placement flow is suspended (BV-5).
+7. Camera: the whole field fits the screen, no pan or zoom. Scenery is decoration only.
+8. Placeholder campaign army: Batukan x2, Tigbangkaw, Tigpana, Tamingan, Babaylan (6 regiments). Enemy: 2 Balbal regiments and 1 Kapre. The sample totals about 80 soldiers (target 60) on purpose, to stress the phone.
+
+**Questions for the director (they block combat work, not the foundation):** regiment sizes and army cap; how regiments engage (targeting, melee/archer behaviour, whether soldiers fight individually); whether multiple lanes or free movement are approved; tactical commands; morale/cohesion at regiment level; commander role; victory/defeat rules; reinforcements; terrain effects.
+
+**Reused unchanged:** RNG, Command, Frenzy/Brood and morale rules (still in the lane sim), autoresolve and golden-seed tests, saves, CI, smoke test, APK job. The lane battle stays until the new battle has combat and Gate A is rerun on it.

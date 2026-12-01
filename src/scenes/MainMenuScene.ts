@@ -25,7 +25,7 @@ export class MainMenuScene extends Phaser.Scene {
       const label = sc ? `${sc.name}\n${sc.player.reduce((n, e) => n + e.count, 0)} soldiers` : id;
       return new Button(this, 0, 0, label, () => this.scene.start('Battle', { scenarioId: id }), { width: 440, fontSize: 28 });
     });
-    this.fieldBtn = new Button(this, 0, 0, 'Regiments (new, B1-B2)\nangled battlefield prototype', () => this.scene.start('Field'), { width: 440, fontSize: 26 });
+    this.fieldBtn = new Button(this, 0, 0, 'Regiments (new, v3.4)\nside-on battlefield foundation', () => this.scene.start('Field'), { width: 440, fontSize: 26 });
     this.layout();
     this.scale.on('resize', this.layout, this);
     this.events.once('shutdown', () => this.scale.off('resize', this.layout, this));

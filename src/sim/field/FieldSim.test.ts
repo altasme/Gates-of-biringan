@@ -1,137 +1,166 @@
 import { describe, expect, it } from 'vitest';
 import { balance } from '../../data/types';
 import { formationSize, formationSlots, slotWorld } from './formation';
-import { applyFieldCommand, createField, FIELD_STEP, findRegiment, forwardAngle, regimentFootprint, stepField, zoneY } from './FieldSim';
+import { applyFieldCommand, bandY, createField, deployRegiment, FIELD_STEP, findRegiment, forwardAngle, frontline, regimentFootprint, stepField } from './FieldSim';
 import type { FieldState } from './types';
 
-const F = balance.field;
+const F = balance.field, C = balance.battle.command;
 const run = (s: FieldState, secs: number) => { for (let i = 0; i < secs / FIELD_STEP; i++) stepField(s); };
-const near = (y0 = 0.84) => y0 * F.depth;
+const empty = (army: string[] = [], enemy: { unit: string; x: number }[] = []) => createField({ army, enemy });
+const player = (s: FieldState) => s.regiments.filter((r) => r.side === 'player');
+const enemy = (s: FieldState) => s.regiments.filter((r) => r.side === 'enemy');
+
+describe('orientation (v3.4): player LEFT, enemy RIGHT', () => {
+  it('player regiments spawn at the left edge, the enemy occupies the right', () => {
+    const s = empty(['batukan'], [{ unit: 'balbal', x: 1200 }]);
+    expect(deployRegiment(s, 'batukan')).toBe('ok');
+    expect(player(s)[0]?.x).toBe(F.playerSpawnX);
+    expect(player(s)[0]!.x).toBeLessThan(F.width / 2);
+    expect(enemy(s)[0]!.x).toBeGreaterThan(F.width / 2);
+  });
+  it('the player faces right and advances right; the enemy faces left and advances left', () => {
+    expect(forwardAngle('player')).toBe(0);
+    expect(forwardAngle('enemy')).toBeCloseTo(Math.PI, 9);
+    const s = empty(['batukan'], [{ unit: 'balbal', x: 1200 }]);
+    deployRegiment(s, 'batukan'); applyFieldCommand(s, { type: 'order', order: 'advance' });
+    const p0 = player(s)[0]!.x, e0 = enemy(s)[0]!.x;
+    run(s, 3);
+    expect(player(s)[0]!.x).toBeGreaterThan(p0);
+    expect(enemy(s)[0]!.x).toBeLessThan(e0);
+  });
+  it('the front rank is on the side facing the enemy', () => {
+    const slots = formationSlots(8, 4, 24);
+    const right = slots.map((sl) => slotWorld(500, 100, forwardAngle('player'), sl, 2, 24));
+    const left = slots.map((sl) => slotWorld(500, 100, forwardAngle('enemy'), sl, 2, 24));
+    expect(right[0]!.x).toBeGreaterThan(right[7]!.x); // player front rank is further right
+    expect(left[0]!.x).toBeLessThan(left[7]!.x); // enemy front rank is further left
+  });
+  it('regiments never move vertically: depth is only a visual band', () => {
+    const s = empty(['batukan'], [{ unit: 'balbal', x: 1200 }]);
+    deployRegiment(s, 'batukan'); applyFieldCommand(s, { type: 'order', order: 'advance' });
+    const y0 = player(s)[0]!.y; run(s, 20);
+    expect(player(s)[0]!.y).toBe(y0);
+    expect(y0).toBe(bandY(0));
+  });
+});
 
 describe('formation slots', () => {
   it('fills ranks of `frontage` and centres a short rear rank', () => {
     const slots = formationSlots(10, 4, 30);
-    expect(slots).toHaveLength(10);
-    expect(slots.filter((s) => s.ld === 0)).toHaveLength(4); // front rank is full
+    expect(slots.filter((s) => s.ld === 0)).toHaveLength(4);
     const rear = slots.filter((s) => s.ld > 0 && s.ld === slots[8]?.ld);
-    expect(rear).toHaveLength(2); // last rank: 2 soldiers
-    expect(rear[0]?.lx).toBeCloseTo(-15, 6); expect(rear[1]?.lx).toBeCloseTo(15, 6); // centred
+    expect(rear).toHaveLength(2);
+    expect(rear[0]?.lx).toBeCloseTo(-15, 6); expect(rear[1]?.lx).toBeCloseTo(15, 6);
   });
-  it('is symmetric about the centre line and never overlaps soldiers', () => {
-    for (const [n, f, sp] of [[12, 6, 26], [8, 4, 30], [5, 5, 28], [1, 1, 60], [7, 3, 24]] as const) {
+  it('never overlaps soldiers', () => {
+    for (const [n, f, sp] of [[12, 4, 22], [8, 4, 26], [5, 5, 28], [1, 1, 60], [7, 3, 24]] as const) {
       const slots = formationSlots(n, f, sp);
-      for (let i = 0; i < slots.length; i++) for (let j = i + 1; j < slots.length; j++) {
-        const a = slots[i], b = slots[j];
-        expect(Math.hypot((a?.lx ?? 0) - (b?.lx ?? 0), (a?.ld ?? 0) - (b?.ld ?? 0))).toBeGreaterThanOrEqual(sp * 0.9 - 1e-9);
-      }
+      for (let i = 0; i < slots.length; i++) for (let j = i + 1; j < slots.length; j++)
+        expect(Math.hypot(slots[i]!.lx - slots[j]!.lx, slots[i]!.ld - slots[j]!.ld)).toBeGreaterThanOrEqual(sp * 0.9 - 1e-9);
     }
   });
   it('reports a footprint that grows with ranks and frontage', () => {
-    expect(formationSize(12, 6, 26).ranks).toBe(2);
-    expect(formationSize(12, 6, 26).halfWidth).toBe(78);
-    expect(formationSize(24, 6, 26).halfDepth).toBeGreaterThan(formationSize(12, 6, 26).halfDepth);
-  });
-  it('puts the front rank toward the enemy and the rear behind', () => {
-    const slots = formationSlots(4, 2, 30);
-    const player = slots.map((s) => slotWorld(500, 800, forwardAngle('player'), s, 2, 30));
-    const enemy = slots.map((s) => slotWorld(500, 200, forwardAngle('enemy'), s, 2, 30));
-    expect((player[0]?.y ?? 0)).toBeLessThan(player[2]?.y ?? 0); // player front rank is higher up (smaller y)
-    expect((enemy[0]?.y ?? 0)).toBeGreaterThan(enemy[2]?.y ?? 0); // enemy front rank is lower (larger y)
+    expect(formationSize(12, 4, 22).ranks).toBe(3);
+    expect(formationSize(24, 4, 22).halfDepth).toBeGreaterThan(formationSize(12, 4, 22).halfDepth);
   });
 });
 
-describe('field creation', () => {
-  it('creates regiments with the right soldier counts, in their slots', () => {
-    const s = createField([{ unit: 'batukan', x: 600, y: near() }, { unit: 'balbal', x: 900, y: 150 }]);
-    expect(s.regiments).toHaveLength(2);
-    expect(s.regiments[0]?.soldiers).toHaveLength(12);
-    expect(s.regiments[0]?.facing).toBeCloseTo(-Math.PI / 2, 9);
-    expect(s.regiments[1]?.facing).toBeCloseTo(Math.PI / 2, 9);
-    const xs = s.regiments[0]?.soldiers.map((o) => o.x) ?? [];
-    expect(Math.min(...xs)).toBeLessThan(600); expect(Math.max(...xs)).toBeGreaterThan(600);
+describe('deployment uses Command, never Gold', () => {
+  it('starts at 4, deploys cost by class, and refuses when short', () => {
+    const s = empty(['tamingan', 'babaylan', 'tamingan']);
+    expect(s.command).toBe(C.start);
+    expect(deployRegiment(s, 'tamingan')).toBe('ok'); expect(s.command).toBe(1); // Heavy costs 3
+    expect(deployRegiment(s, 'tamingan')).toBe('no-command');
+    expect(deployRegiment(s, 'babaylan')).toBe('no-command'); // Support costs 2
+    run(s, 3.2); expect(s.command).toBeCloseTo(2.07, 1);
+    expect(deployRegiment(s, 'babaylan')).toBe('ok');
   });
-  it('deployment zones sit at opposite ends', () => {
-    expect(zoneY('player').y0).toBeGreaterThan(zoneY('enemy').y1);
+  it('cannot deploy a regiment that is not in the campaign army, or one twice', () => {
+    const s = empty(['batukan']);
+    expect(deployRegiment(s, 'tigpana')).toBe('no-reserve');
+    expect(deployRegiment(s, 'batukan')).toBe('ok');
+    expect(deployRegiment(s, 'batukan')).toBe('no-reserve');
   });
-});
-
-describe('regiment movement', () => {
-  const field = () => createField([{ unit: 'batukan', x: 600, y: near() }]);
-  it('holds position by default', () => {
-    const s = field(); run(s, 5);
-    expect(s.regiments[0]?.x).toBe(600); expect(s.regiments[0]?.y).toBe(near());
+  it('regenerates +1 per 3 s and caps at 10', () => {
+    const s = empty(); run(s, 9); expect(s.command).toBeCloseTo(7, 1); run(s, 60); expect(s.command).toBe(C.cap);
   });
-  it('moves to a destination at its speed and then holds', () => {
-    const s = field(); applyFieldCommand(s, { type: 'move', id: 'r1', x: 600, y: near() - 90 });
-    run(s, 1); expect(s.regiments[0]?.y).toBeCloseTo(near() - 45, 0); // 45 u/s
-    run(s, 2); expect(s.regiments[0]?.y).toBeCloseTo(near() - 90, 0);
-    expect(s.regiments[0]?.order).toBe('hold');
-  });
-  it('advance goes toward the enemy and stops at the advance limit; retreat goes back', () => {
-    const s = field(); applyFieldCommand(s, { type: 'stance', id: 'r1', order: 'advance' });
-    run(s, 60); expect(s.regiments[0]?.y).toBeCloseTo(F.advanceLimit * F.depth, 0);
-    applyFieldCommand(s, { type: 'stance', id: 'r1', order: 'retreat' });
-    run(s, 90); expect(s.regiments[0]?.y).toBeCloseTo(F.playerZone.y1 * F.depth, 0);
-  });
-  it('never leaves the battlefield, even with an out-of-bounds order', () => {
-    const s = field(); applyFieldCommand(s, { type: 'move', id: 'r1', x: -500, y: 99999 });
-    run(s, 60);
-    const r = s.regiments[0], f = regimentFootprint(r as never);
-    expect(r?.x).toBeGreaterThanOrEqual(f.halfWidth - 1e-9); expect(r?.y).toBeLessThanOrEqual(F.depth - f.halfDepth + 1e-9);
-  });
-  it('regiments do not overlap: a blocked regiment stops instead of passing through', () => {
-    const s = createField([{ unit: 'batukan', x: 600, y: near() }, { unit: 'tigbangkaw', x: 600, y: near() - 120 }]);
-    applyFieldCommand(s, { type: 'move', id: 'r1', x: 600, y: near() - 240 });
-    run(s, 30);
-    const a = s.regiments[0], b = s.regiments[1];
-    if (!a || !b) throw new Error('missing regiments');
-    const fa = regimentFootprint(a), fb = regimentFootprint(b);
-    const overlap = Math.abs(a.x - b.x) < fa.halfWidth + fb.halfWidth && Math.abs(a.y - b.y) < fa.halfDepth + fb.halfDepth;
-    expect(overlap).toBe(false);
-  });
-  it('a permanently blocked order gives up after the stuck timeout', () => {
-    const s = createField([{ unit: 'batukan', x: 600, y: near() }, { unit: 'tamingan', x: 600, y: near() - 70 }]);
-    applyFieldCommand(s, { type: 'move', id: 'r1', x: 600, y: near() - 300 });
-    run(s, F.stuckSecs + 10);
-    expect(['hold', 'move']).toContain(s.regiments[0]?.order); // never stuck forever on a frozen mover
+  it('alternates visual bands and blocks when the spawn is crowded', () => {
+    const s = empty(['batukan', 'batukan', 'batukan']); s.command = 10;
+    deployRegiment(s, 'batukan'); deployRegiment(s, 'batukan');
+    expect(player(s).map((r) => r.band)).toEqual([0, 1]);
+    expect(deployRegiment(s, 'batukan')).toBe('blocked'); // both lanes still occupied at the spawn
+    applyFieldCommand(s, { type: 'order', order: 'advance' }); run(s, 4);
+    expect(deployRegiment(s, 'batukan')).toBe('ok');
   });
 });
 
-describe('soldiers keep formation', () => {
-  it('follow the regiment and settle into their slots', () => {
-    const s = createField([{ unit: 'tigbangkaw', x: 600, y: near() }]);
-    applyFieldCommand(s, { type: 'move', id: 'r1', x: 1000, y: near() - 100 });
-    run(s, 20);
-    const r = s.regiments[0];
-    if (!r) throw new Error('no regiment');
-    const slots = formationSlots(r.soldiers.length, 5, 28), size = formationSize(r.soldiers.length, 5, 28);
-    r.soldiers.forEach((sol, i) => {
-      const p = slotWorld(r.x, r.y, r.facing, slots[i] as never, size.ranks, 28);
-      expect(Math.hypot(sol.x - p.x, sol.y - p.y)).toBeLessThan(0.5);
-    });
+describe('advance, hold, retreat', () => {
+  it('holds by default and retreats back to the spawn', () => {
+    const s = empty(['batukan']); deployRegiment(s, 'batukan'); run(s, 3);
+    expect(player(s)[0]!.x).toBe(F.playerSpawnX);
+    applyFieldCommand(s, { type: 'order', order: 'advance' }); run(s, 10);
+    expect(player(s)[0]!.x).toBeGreaterThan(F.playerSpawnX + 100);
+    applyFieldCommand(s, { type: 'order', order: 'retreat' }); run(s, 60);
+    expect(player(s)[0]!.x).toBeCloseTo(F.playerSpawnX, 0);
   });
-  it('casualties remove front-rank soldiers and the rear ranks move up, so the regiment visibly shrinks', () => {
-    const s = createField([{ unit: 'batukan', x: 600, y: near() }]);
-    const before = s.regiments[0]?.soldiers.length ?? 0;
-    applyFieldCommand(s, { type: 'casualties', id: 'r1', count: 4 });
-    expect(s.regiments[0]?.soldiers.length).toBe(before - 4);
+  it('opposing regiments stop where they meet, which forms the frontline', () => {
+    const s = empty(['batukan'], [{ unit: 'balbal', x: 1200 }]);
+    deployRegiment(s, 'batukan'); applyFieldCommand(s, { type: 'order', order: 'advance' });
+    expect(frontline(s)?.contact).toBe(false);
+    run(s, 40);
+    const p = player(s)[0]!, e = enemy(s)[0]!;
+    expect(p.x).toBeLessThan(e.x);
+    expect(e.x - regimentFootprint(e).halfX - (p.x + regimentFootprint(p).halfX)).toBeGreaterThanOrEqual(F.regimentGap - 1e-6);
+    expect(frontline(s)?.contact).toBe(true);
+    expect(frontline(s)!.x).toBeGreaterThan(p.x); expect(frontline(s)!.x).toBeLessThan(e.x);
+  });
+  it('the frontline is not fixed at the centre: a slower side meets later and further back', () => {
+    const slow = empty(['tamingan'], [{ unit: 'balbal', x: 1200 }]); slow.command = 10;
+    deployRegiment(slow, 'tamingan'); applyFieldCommand(slow, { type: 'order', order: 'advance' }); run(slow, 60);
+    const fast = empty(['tigpana'], [{ unit: 'kapre', x: 1200 }]); fast.command = 10;
+    deployRegiment(fast, 'tigpana'); applyFieldCommand(fast, { type: 'order', order: 'advance' }); run(fast, 60);
+    expect(frontline(slow)!.x).not.toBeCloseTo(frontline(fast)!.x, 0);
+  });
+  it('friendly regiments in the same lane queue instead of passing through each other', () => {
+    const s = empty(['batukan', 'tigbangkaw', 'tigpana']); s.command = 10;
+    deployRegiment(s, 'batukan'); applyFieldCommand(s, { type: 'order', order: 'advance' }); run(s, 2);
+    deployRegiment(s, 'tigbangkaw'); deployRegiment(s, 'tigpana'); run(s, 120);
+    for (const lane of [0, 1]) {
+      const regs = player(s).filter((r) => r.band === lane).sort((a, b) => a.x - b.x);
+      for (let i = 1; i < regs.length; i++) expect(regs[i]!.x - regs[i - 1]!.x).toBeGreaterThan(regimentFootprint(regs[i]!).halfX + regimentFootprint(regs[i - 1]!).halfX);
+    }
+  });
+  it('never leaves the battlefield', () => {
+    const s = empty(['batukan']); deployRegiment(s, 'batukan'); applyFieldCommand(s, { type: 'order', order: 'advance' }); run(s, 200);
+    expect(player(s)[0]!.x).toBeLessThanOrEqual(F.width); expect(player(s)[0]!.x).toBeGreaterThan(0);
+  });
+});
+
+describe('soldiers keep formation and casualties show', () => {
+  it('soldiers follow the regiment and settle into their slots', () => {
+    const s = empty(['tigbangkaw']); deployRegiment(s, 'tigbangkaw'); applyFieldCommand(s, { type: 'order', order: 'advance' }); run(s, 8);
+    applyFieldCommand(s, { type: 'order', order: 'hold' }); run(s, 4);
+    const r = player(s)[0]!, slots = formationSlots(r.soldiers.length, 4, 23), size = formationSize(r.soldiers.length, 4, 23);
+    r.soldiers.forEach((sol, i) => { const p = slotWorld(r.x, r.y, r.facing, slots[i]!, size.ranks, 23); expect(Math.hypot(sol.x - p.x, sol.y - p.y)).toBeLessThan(0.5); });
+  });
+  it('casualties remove front-rank soldiers and the rear ranks move up', () => {
+    const s = empty(['batukan']); deployRegiment(s, 'batukan');
+    applyFieldCommand(s, { type: 'casualties', id: 'p1', count: 4 });
+    expect(findRegiment(s, 'p1')!.soldiers).toHaveLength(8);
     run(s, 5);
-    const r = s.regiments[0], ys = r?.soldiers.map((o) => o.y) ?? [];
-    expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(26 * 0.9 + 1); // 8 left in frontage 6: still 2 ranks, tight
-    expect(r?.soldiers.every((o) => !o.moving)).toBe(true);
+    expect(findRegiment(s, 'p1')!.soldiers.every((o) => !o.moving)).toBe(true);
   });
-  it('a wiped-out regiment has no soldiers', () => {
-    const s = createField([{ unit: 'tamingan', x: 600, y: near() }]);
-    applyFieldCommand(s, { type: 'casualties', id: 'r1', count: 99 });
-    expect(findRegiment(s, 'r1')?.soldiers).toHaveLength(0);
-    expect(() => run(s, 1)).not.toThrow();
+  it('a wiped-out regiment simply has no soldiers', () => {
+    const s = empty(['tamingan']); deployRegiment(s, 'tamingan');
+    applyFieldCommand(s, { type: 'casualties', id: 'p1', count: 99 });
+    expect(() => run(s, 1)).not.toThrow(); expect(frontline(s)).toBeUndefined();
   });
 });
 
 describe('determinism', () => {
   it('the same commands give identical states', () => {
-    const make = () => { const s = createField([{ unit: 'batukan', x: 400, y: near() }, { unit: 'tigpana', x: 900, y: near() }]);
-      applyFieldCommand(s, { type: 'move', id: 'r1', x: 700, y: 400 }); applyFieldCommand(s, { type: 'stance', id: 'r2', order: 'advance' }); run(s, 15); return s; };
+    const make = () => { const s = empty(['batukan', 'tigpana'], [{ unit: 'balbal', x: 1100 }]); s.command = 10;
+      deployRegiment(s, 'batukan'); applyFieldCommand(s, { type: 'order', order: 'advance' }); run(s, 5); deployRegiment(s, 'tigpana'); run(s, 20); return s; };
     expect(make()).toEqual(make());
   });
 });

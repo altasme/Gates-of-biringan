@@ -48,11 +48,11 @@ Install the debug APK (GitHub Actions run -> artifact `gates-of-biringan-debug-a
 - [ ] App switch and return resumes the battle; the Android Back button goes to the menu
 - [ ] APK stays landscape
 
-## B1-B2 regiment prototype device checklist (Redmi 14C)
-Menu -> "Regiments (new, B1-B2)". The sample field has 79 soldiers (above the 60 target) on purpose, to stress performance.
-- [ ] Is the angled battlefield readable? Can you tell which regiments are yours (blue zone) and the Aswang (purple, top)?
-- [ ] Tap a regiment to select it (yellow box); tap the ground to send it; soldiers keep rows while walking
-- [ ] Hold / Advance / Retreat behave as named
-- [ ] "Lose 3": the regiment shrinks and rear soldiers step up
-- [ ] Frame rate smooth with all 79 soldiers (note any stutter)
-- [ ] Soldiers big enough to read on the phone? Buttons easy to hit?
+## v3.4 regiment battlefield device checklist (Redmi 14C)
+Menu -> "Regiments (new, v3.4)". The Aswang already stand on the RIGHT and advance. No combat yet: armies stop where they meet.
+- [ ] Your regiments appear on the LEFT when you deploy and walk RIGHT on Advance; the Aswang come from the RIGHT
+- [ ] The dashed gold frontline appears between the armies and moves as they advance, retreat or are stopped
+- [ ] Soldiers are individually visible and the regiments (Batukan, Tigbangkaw, Tigpana, Tamingan, Babaylan, Balbal, Kapre) are easy to tell apart at phone size
+- [ ] Labels readable; deploy buttons (cost shown) and Hold / Advance / Retreat comfortable to tap
+- [ ] "Lose 3" shrinks the front-most regiment and the rear ranks step up; Reset restarts
+- [ ] Frame rate smooth with the full lineup (about 80 soldiers in total, above the 60 target, on purpose)

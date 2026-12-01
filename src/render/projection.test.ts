@@ -1,30 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { makeProjection } from './projection';
 
-const P = makeProjection({ worldWidth: 1800, worldDepth: 1000, screenWidth: 1280, top: 120, bottom: 640 });
+const P = makeProjection({ worldWidth: 1300, worldDepth: 220, screenWidth: 1280, groundTop: 300, groundBottom: 560 });
 
-describe('projection', () => {
-  it('maps the near edge wider than the far edge, near lower on screen', () => {
-    const farL = P.project(0, 0), farR = P.project(1800, 0), nearL = P.project(0, 1000), nearR = P.project(1800, 1000);
-    expect(farR.sx - farL.sx).toBeLessThan(nearR.sx - nearL.sx);
-    expect(nearL.sy).toBeGreaterThan(farL.sy);
-    expect(farL.scale).toBeLessThan(nearL.scale);
-    expect(nearL.scale).toBe(1);
+describe('side projection', () => {
+  it('keeps the combat axis left to right: world x grows to the right', () => {
+    expect(P.project(0, 100).sx).toBe(0);
+    expect(P.project(650, 100).sx).toBeGreaterThan(P.project(70, 100).sx);
+    expect(P.project(1300, 100).sx).toBeCloseTo(1280, 6);
   });
-  it('centres the field on the screen', () => {
-    expect(P.project(900, 500).sx).toBeCloseTo(640, 6);
+  it('fills the screen width at any screen size', () => {
+    const wide = makeProjection({ worldWidth: 1300, worldDepth: 220, screenWidth: 1640, groundTop: 300, groundBottom: 560 });
+    expect(wide.project(1300, 0).sx).toBeCloseTo(1640, 6);
   });
-  it('unproject inverts project', () => {
-    for (const [x, y] of [[0, 0], [900, 500], [1800, 1000], [321, 777], [1500, 120]] as const) {
-      const p = P.project(x, y), q = P.unproject(p.sx, p.sy);
-      expect(q.x).toBeCloseTo(x, 6); expect(q.y).toBeCloseTo(y, 6);
-    }
-  });
-  it('is monotonic in depth, so depth sorting by screen y is correct', () => {
+  it('puts nearer depth lower and slightly larger, so depth sorting by screen y is correct', () => {
+    const far = P.project(500, 0), near = P.project(500, 220);
+    expect(near.sy).toBeGreaterThan(far.sy);
+    expect(near.scale).toBeGreaterThan(far.scale);
     let last = -Infinity;
-    for (let y = 0; y <= 1000; y += 50) { const sy = P.project(900, y).sy; expect(sy).toBeGreaterThan(last); last = sy; }
-  });
-  it('quad returns four screen corners', () => {
-    expect(P.quad(0, 0, 1800, 1000)).toHaveLength(8);
+    for (let y = 0; y <= 220; y += 20) { const sy = P.project(500, y).sy; expect(sy).toBeGreaterThan(last); last = sy; }
   });
 });

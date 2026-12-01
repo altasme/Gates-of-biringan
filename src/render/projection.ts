@@ -1,45 +1,36 @@
 /**
- * Angled battlefield projection (Battle System v3.1 §29): maps simulation coordinates to the screen and back.
- * Pure maths, no Phaser, so it is unit tested. The simulation never sees these numbers.
+ * Side-on battlefield projection (Battle System v3.4): the combat axis runs left to right on screen; the narrow depth
+ * band only offsets soldiers vertically and scales them slightly. Pure maths, no Phaser, so it is unit tested.
  */
 export interface Projection {
   project(x: number, y: number): { sx: number; sy: number; scale: number };
-  unproject(sx: number, sy: number): { x: number; y: number };
-  /** Screen polygon of a world rectangle, for ground and zone drawing. */
-  quad(x0: number, y0: number, x1: number, y1: number): number[];
+  /** Screen x of a world x (for markers). */
+  sx(x: number): number;
+  groundTop: number;
+  groundBottom: number;
 }
 
 export interface ProjectionOptions {
   worldWidth: number;
   worldDepth: number;
   screenWidth: number;
-  /** Screen y of the far edge and of the near edge of the field. */
-  top: number;
-  bottom: number;
-  /** Scale of the far edge relative to the near edge (1 = no perspective). */
+  /** Screen y where the far edge of the depth band stands, and the near edge. */
+  groundTop: number;
+  groundBottom: number;
+  /** Soldier scale at the far and near edge of the band (slight depth cue). */
   farScale?: number;
-  /** Fraction of the screen width used by the near edge. */
-  nearFill?: number;
+  nearScale?: number;
 }
 
 export function makeProjection(o: ProjectionOptions): Projection {
-  const far = o.farScale ?? 0.62;
-  const nearHalf = (o.screenWidth * (o.nearFill ?? 0.96)) / 2;
-  const cx = o.screenWidth / 2;
-  const scaleAt = (t: number) => far + (1 - far) * t;
-  const project = (x: number, y: number) => {
-    const t = y / o.worldDepth;
-    const s = scaleAt(t);
-    return { sx: cx + ((x - o.worldWidth / 2) / (o.worldWidth / 2)) * nearHalf * s, sy: o.top + (o.bottom - o.top) * t, scale: s };
+  const far = o.farScale ?? 0.9, near = o.nearScale ?? 1.1;
+  const k = o.screenWidth / o.worldWidth;
+  return {
+    groundTop: o.groundTop, groundBottom: o.groundBottom,
+    sx: (x) => x * k,
+    project: (x, y) => {
+      const t = y / o.worldDepth;
+      return { sx: x * k, sy: o.groundTop + (o.groundBottom - o.groundTop) * t, scale: far + (near - far) * t };
+    },
   };
-  const unproject = (sx: number, sy: number) => {
-    const t = (sy - o.top) / (o.bottom - o.top);
-    const s = scaleAt(t);
-    return { x: o.worldWidth / 2 + ((sx - cx) / (nearHalf * s)) * (o.worldWidth / 2), y: t * o.worldDepth };
-  };
-  const quad = (x0: number, y0: number, x1: number, y1: number) => {
-    const a = project(x0, y0), b = project(x1, y0), c = project(x1, y1), d = project(x0, y1);
-    return [a.sx, a.sy, b.sx, b.sy, c.sx, c.sy, d.sx, d.sy];
-  };
-  return { project, unproject, quad };
 }

@@ -1,18 +1,14 @@
-/** Regiment-level battlefield (Battle System v3.1). Coordinates: x across the width, y is depth: 0 = far (enemy) edge, `depth` = near (player) edge. */
+/**
+ * Regiment battlefield (Battle System v3.4). The combat axis is horizontal: x runs from the player side (LEFT, x = 0)
+ * to the enemy side (RIGHT, x = width). `y` is only a visual band so several regiments can stand side by side; it
+ * is not a second movement axis (v3.4 does not approve free two-axis movement).
+ */
 export type FieldSide = 'player' | 'enemy';
-export type RegOrder = 'hold' | 'advance' | 'retreat' | 'move';
+export type RegOrder = 'hold' | 'advance' | 'retreat';
 
 export interface RegimentDef {
-  id: string;
-  name: string;
-  side: FieldSide;
-  classId: string | null;
-  maxSoldiers: number;
-  frontage: number;
-  spacing: number;
-  speed: number;
-  color: number;
-  weapon: string;
+  id: string; name: string; side: FieldSide; classId: string | null;
+  maxSoldiers: number; frontage: number; spacing: number; speed: number; color: number; weapon: string;
 }
 
 export interface Soldier {
@@ -27,13 +23,15 @@ export interface Regiment {
   id: string;
   defId: string;
   side: FieldSide;
-  x: number; y: number;
-  px: number; py: number;
-  /** Facing in radians. Player regiments face up the screen (-PI/2), the enemy faces down (+PI/2). */
+  /** Centre of the formation along the combat axis. */
+  x: number;
+  px: number;
+  /** Visual band index and its world y. Fixed for the regiment's life. */
+  band: number;
+  y: number;
+  /** Player regiments face right (0), the enemy faces left (PI). */
   facing: number;
   order: RegOrder;
-  dest?: { x: number; y: number };
-  stuckSecs: number;
   /** Soldier i occupies formation slot i; losses are filled from the rear. */
   soldiers: Soldier[];
 }
@@ -43,7 +41,17 @@ export interface FieldState {
   tick: number;
   width: number;
   depth: number;
+  /** Battle-only deployment resource (SPEC §4.2); Gold never appears here. */
+  command: number;
+  /** Campaign regiments not yet deployed, in roster order. */
+  reserve: { id: string; defId: string }[];
   regiments: Regiment[];
+  deployCount: number;
 }
 
-export interface FieldSetupEntry { unit: string; side?: FieldSide; x: number; y: number; soldiers?: number }
+export interface FieldSetup {
+  /** Regiment def ids of the campaign army available for deployment. */
+  army: string[];
+  /** Enemy regiments already on the battlefield (the right side). */
+  enemy: { unit: string; x: number; soldiers?: number }[];
+}

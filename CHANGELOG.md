@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased — Battle System v3.1, B1-B2 (regiment prototype)
+## Unreleased — Battle System v3.4 foundation (side-on regiments)
+- Reworked to v3.4: combat axis is horizontal, player spawns LEFT and advances right, Aswang occupy the RIGHT. Removed the top-versus-bottom field, depth movement, tap-to-move and flank groundwork of the earlier v3.1 prototype.
+- Regiments deploy from the left spawn with Command (Heavy 3, Support 2, others 1); Hold / Advance / Retreat for all deployed regiments; opposing regiments stop where they meet and a frontline marker shows the contact; no combat yet.
+
+## Superseded — Battle System v3.1, B1-B2 (regiment prototype)
 - Angled battlefield (x width, y depth) with a projection to the screen, depth sorting, deployment zones; simulation coordinates are independent of the view.
 - Regiments of individual soldiers: formation slots (frontage, ranks, centred rear rank), formation maintenance, casualties filled from the rear, orders Hold / Advance / Retreat / Move, no overlapping regiments, stuck timeout.
 - New menu entry "Regiments (new, B1-B2)" with a playable prototype: tap to select, tap the ground to move, Lose 3 shows casualties.
