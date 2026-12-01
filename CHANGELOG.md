@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased — Phase 2 (Battle polish)
+- Units: Tamingan (Heavy, shield, deploy 3, cleaves 2) and Babaylan (Support, heals 6 HP/s in 120 radius, deploy 2).
+- Commander: deploys free, Rally (+20 morale, 45 s cooldown); commander death costs 25 morale and is reported in the result.
+- Morale per side (Steady / Shaken / Broken): ally death -1, kill +1, Terror drain near the Kapre (halved with a Support unit), Rally; Shaken -15% damage and -10% speed; Broken: wounded soldiers flee and ADVANCE is ignored.
+- Knockback on hits (Large units resist, Aswang at high Frenzy are immune), hit flashes, damage numbers, death puffs, Rally ring, camera shake on Kapre hits.
+- HUD: Command, Morale and Aswang Frenzy bars; Rally button with cooldown; five deploy buttons with reserve and cost; battle picker with six scenarios (three army compositions for Gate A).
+- Sound hooks (`sfx.play`) and haptics hooks, silent until licensed sounds are added.
+- Clear-field rule: next Aswang wave arrives 4 s after the field empties.
+- Capacitor 8 Android wrapper (landscape lock, pause/resume, Back button), CI jobs for a Playwright smoke test and a debug APK; deploy now needs the smoke test to pass.
+
 ## Unreleased — Phase 1 (Battle prototype)
 - Pure-TS battle sim (`src/sim/battle`): 20 Hz fixed step, seeded RNG, single lane 2400 wide, soldiers with armor/range/cleave/spacing, Command economy (start 4, +1 per 3 s, cap 10), Deploy / Deploy all, Hold / Advance / Retreat, on-field cap 30.
 - Aswang side: Brood budget spent in waves scaled by Frenzy and night; Balbal and Kapre (Large, cleaves 3); Frenzy 0-100 gives +10% attack and move speed per 25.

@@ -24,6 +24,10 @@ Run `npm run dev`; Codespaces forwards port 5173. Open the forwarded URL from th
 2. Open `https://<owner>.github.io/<repo>/` in Chrome on the phone, in landscape.
 3. Check: menu fits the screen, "Start Test Battle" opens the lane, ◀ ▶ pan, drag pans, Back returns, switching apps and returning resumes cleanly.
 
+## Android debug APK (Redmi 14C)
+
+Every push builds `app-debug.apk` in CI (the `apk` job). Open the run in the repo's Actions tab, download the artifact `gates-of-biringan-debug-apk`, unzip it, copy `app-debug.apk` to the phone and install it (allow installs from your file manager). It is a debug build: not signed for release. Local builds need Android Studio / SDK; use `npm run build && npx cap sync android` then `./gradlew assembleDebug` in `android/`.
+
 ## Layout
 
 ```text
