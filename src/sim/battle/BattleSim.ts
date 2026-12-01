@@ -88,6 +88,9 @@ function frenzyMult(s: BattleState, defId: string): number {
 /** Aswang AI: spends a Brood budget in waves sized by Frenzy and night (SPEC §4.2). */
 function enemyAI(s: BattleState, rng: Rng): void {
   const b = s.brood;
+  // A cleared field pulls the next wave forward, so the player never waits on an empty lane.
+  if (b.queue.length === 0 && (b.budget > 0 || b.kapreLeft > 0) && !s.units.some((u) => u.side === 'enemy'))
+    b.nextWaveAt = Math.min(b.nextWaveAt, s.time + B.clearFieldWaveDelaySecs);
   if (s.time >= b.nextWaveAt && (b.budget > 0 || b.kapreLeft > 0)) {
     let size = b.baseWaveSize + Math.floor(s.frenzy / B.frenzy.stepSize) + (s.night ? 2 : 0) + rng.int(0, 1);
     size = Math.min(size, b.budget);

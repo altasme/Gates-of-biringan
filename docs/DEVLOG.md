@@ -75,3 +75,7 @@ Director saw no Victory after clearing the field. Reproduced with a real-time br
 
 ## Session 2e — reference repo altasme/codixel
 Cloned read-only (MIT, a Claude Code skill with a 2000-line JS pixel-art toolkit `core/pixel.js`: reference-to-pixels, bone rigs, spine bending, hue-shifted palettes, dither, outlines, sprite-sheet packing, fire/smoke/beam/water effects). Not installed into the repo. Its rules are recorded in docs/ART_BIBLE.md ("Asset pipeline") for when art design starts: director-supplied references, step-by-step approval, no AI-made sound.
+
+## Session 2f — standing approvals and early waves
+- Director: always push to `main` (standing approval); tags may be created by Claude.
+- Rule change (approved): a cleared field pulls the next wave forward to 4 s (`battle.clearFieldWaveDelaySecs`). Golden runs changed as intended (test-1 seed 1: 172 s -> 158 s; test-kapre seed 3: defeat -> victory). 300-run autoresolve: test-1 98% / 2:42, test-night 61% / 2:12, test-kapre 85% / 3:57. test-1 and test-night remain under the 3-minute target; tune at Gate A with real play.

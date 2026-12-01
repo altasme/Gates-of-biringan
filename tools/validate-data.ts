@@ -31,6 +31,7 @@ export function validateBalance(data: unknown): Issue[] {
   num(data, 'battle.baseXEnemy', 0, 2400, out);
   num(data, 'battle.spacing', 1, 100, out);
   num(data, 'battle.damageVariance', 0, 0.5, out);
+  num(data, 'battle.clearFieldWaveDelaySecs', 0, 60, out);
   num(data, 'battle.frenzy.max', 1, 1000, out);
   return out;
 }

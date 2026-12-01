@@ -9,7 +9,7 @@ export interface Balance {
     commanderCooldownSecs: number; withdrawSafeRadius: number; autoresolveCapMinutes: number;
     baseXPlayer: number; baseXEnemy: number; spacing: number; meleeThreshold: number;
     frenzy: { start: number; startNight: number; perKill: number; decayPerSec: number; stepSize: number; bonusPerStep: number; max: number };
-    enemyOnFieldCap: number; spawnIntervalSecs: number; damageVariance: number;
+    enemyOnFieldCap: number; spawnIntervalSecs: number; damageVariance: number; clearFieldWaveDelaySecs: number;
   };
   render: { fpsCap: number };
 }

@@ -16,7 +16,7 @@ describe('golden battles', () => {
     {
       "lost": 13,
       "outcome": "victory",
-      "secs": 172,
+      "secs": 158,
       "slain": 20,
     }
   `));
@@ -30,10 +30,10 @@ describe('golden battles', () => {
   `));
   it('test-kapre seed 3', () => expect(summary('test-kapre', 3)).toMatchInlineSnapshot(`
     {
-      "lost": 24,
-      "outcome": "defeat",
-      "secs": 257,
-      "slain": 31,
+      "lost": 22,
+      "outcome": "victory",
+      "secs": 242,
+      "slain": 32,
     }
   `));
 });

@@ -102,6 +102,13 @@ describe('Aswang side', () => {
     expect(spawned).toBe(SCENARIOS['test-1']?.enemy.brood);
     expect(s.brood.budget).toBe(0);
   });
+  it('a cleared field pulls the next wave forward', () => {
+    const s = createBattle('test-1', 3);
+    s.brood.nextWaveAt = 100; s.reserve.push({ id: 'keep', defId: 'batukan' }); // far-off wave, empty field
+    step(s);
+    expect(s.brood.nextWaveAt).toBeLessThanOrEqual(s.time + balance.battle.clearFieldWaveDelaySecs + 1e-9);
+    run(s, 6); expect(s.units.some((u) => u.side === 'enemy')).toBe(true);
+  });
   it('Kapre cleaves up to 3 targets', () => {
     const s = sandbox(); s.units.push(unit('kapre', 'enemy', 700, 'k'));
     for (const x of [690, 685, 680, 675]) s.units.push(unit('batukan', 'player', x));
