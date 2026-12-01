@@ -26,12 +26,28 @@
       "decayPerSec": 1,
       "stepSize": 25,
       "bonusPerStep": 0.1,
-      "max": 100
+      "max": 100,
+      "immuneAt": 95
     },
     "enemyOnFieldCap": 30,
     "spawnIntervalSecs": 0.5,
     "damageVariance": 0.1,
-    "clearFieldWaveDelaySecs": 4
+    "clearFieldWaveDelaySecs": 4,
+    "morale": {
+      "shakenBelow": 50,
+      "brokenBelow": 20,
+      "shakenDamage": 0.85,
+      "shakenSpeed": 0.9,
+      "allyDeath": -1,
+      "commanderDeath": -25,
+      "kill": 1,
+      "terrorPerSec": 2,
+      "terrorRadius": 200,
+      "supportTerrorFactor": 0.5,
+      "rally": 20,
+      "fleeHpFraction": 0.5
+    },
+    "knockbackLargeFactor": 0.25
   },
   "render": {
     "fpsCap": 60

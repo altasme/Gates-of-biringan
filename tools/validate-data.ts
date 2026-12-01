@@ -33,6 +33,10 @@ export function validateBalance(data: unknown): Issue[] {
   num(data, 'battle.damageVariance', 0, 0.5, out);
   num(data, 'battle.clearFieldWaveDelaySecs', 0, 60, out);
   num(data, 'battle.frenzy.max', 1, 1000, out);
+  num(data, 'battle.frenzy.immuneAt', 1, 1000, out);
+  num(data, 'battle.morale.rally', 0, 100, out);
+  num(data, 'battle.morale.terrorRadius', 0, 2400, out);
+  num(data, 'battle.knockbackLargeFactor', 0, 1, out);
   return out;
 }
 

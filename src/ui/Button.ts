@@ -15,7 +15,7 @@ export class Button extends Phaser.GameObjects.Container {
     const w = Math.max(opts.width ?? 320, MIN_TOUCH);
     const h = Math.max(opts.height ?? MIN_TOUCH, MIN_TOUCH);
     this.bg = scene.add.rectangle(0, 0, w, h, 0x24313f).setStrokeStyle(3, 0xc9a24b);
-    this.text = scene.add.text(0, 0, label, { fontFamily: 'sans-serif', fontSize: `${opts.fontSize ?? 34}px`, color: '#f2e9d0' }).setOrigin(0.5);
+    this.text = scene.add.text(0, 0, label, { fontFamily: 'sans-serif', fontSize: `${opts.fontSize ?? 34}px`, color: '#f2e9d0', align: 'center' }).setOrigin(0.5);
     this.add([this.bg, this.text]);
     this.setSize(w, h);
     this.setInteractive({ useHandCursor: true });

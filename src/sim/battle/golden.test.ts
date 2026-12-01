@@ -14,26 +14,42 @@ describe('golden battles', () => {
   };
   it('test-1 seed 1', () => expect(summary('test-1', 1)).toMatchInlineSnapshot(`
     {
-      "lost": 13,
+      "lost": 11,
       "outcome": "victory",
-      "secs": 158,
-      "slain": 20,
+      "secs": 164,
+      "slain": 22,
     }
   `));
   it('test-night seed 2', () => expect(summary('test-night', 2)).toMatchInlineSnapshot(`
     {
       "lost": 13,
       "outcome": "victory",
-      "secs": 132,
-      "slain": 19,
+      "secs": 139,
+      "slain": 20,
     }
   `));
   it('test-kapre seed 3', () => expect(summary('test-kapre', 3)).toMatchInlineSnapshot(`
     {
-      "lost": 22,
+      "lost": 9,
       "outcome": "victory",
-      "secs": 242,
-      "slain": 32,
+      "secs": 328,
+      "slain": 63,
+    }
+  `));
+  it('comp-shield seed 4', () => expect(summary('comp-shield', 4)).toMatchInlineSnapshot(`
+    {
+      "lost": 10,
+      "outcome": "victory",
+      "secs": 361,
+      "slain": 49,
+    }
+  `));
+  it('comp-skirmish seed 5', () => expect(summary('comp-skirmish', 5)).toMatchInlineSnapshot(`
+    {
+      "lost": 7,
+      "outcome": "victory",
+      "secs": 276,
+      "slain": 67,
     }
   `));
 });

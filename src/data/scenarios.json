@@ -1,6 +1,32 @@
 {
   "test-1": {
-    "name": "Test Battle: Visayan warband vs. Aswang",
+    "name": "Skirmish",
+    "player": [
+      {
+        "unit": "batukan",
+        "count": 6
+      },
+      {
+        "unit": "tigbangkaw",
+        "count": 4
+      },
+      {
+        "unit": "tigpana",
+        "count": 4
+      }
+    ],
+    "enemy": {
+      "brood": 22,
+      "kapre": 0,
+      "kapreWave": 5,
+      "night": false,
+      "waveInterval": 30,
+      "firstWaveAt": 5,
+      "baseWaveSize": 3
+    }
+  },
+  "test-night": {
+    "name": "Night raid",
     "player": [
       {
         "unit": "batukan",
@@ -18,15 +44,49 @@
     "enemy": {
       "brood": 20,
       "kapre": 0,
-      "kapreWave": 4,
+      "kapreWave": 5,
+      "night": true,
+      "waveInterval": 30,
+      "firstWaveAt": 5,
+      "baseWaveSize": 3
+    }
+  },
+  "test-kapre": {
+    "name": "Kapre encounter",
+    "player": [
+      {
+        "unit": "batukan",
+        "count": 7
+      },
+      {
+        "unit": "tigbangkaw",
+        "count": 5
+      },
+      {
+        "unit": "tigpana",
+        "count": 5
+      },
+      {
+        "unit": "tamingan",
+        "count": 3
+      },
+      {
+        "unit": "babaylan",
+        "count": 3
+      }
+    ],
+    "enemy": {
+      "brood": 62,
+      "kapre": 1,
+      "kapreWave": 5,
       "night": false,
       "waveInterval": 30,
       "firstWaveAt": 5,
       "baseWaveSize": 3
     }
   },
-  "test-night": {
-    "name": "Test Battle (night)",
+  "comp-balanced": {
+    "name": "Balanced warband",
     "player": [
       {
         "unit": "batukan",
@@ -39,36 +99,78 @@
       {
         "unit": "tigpana",
         "count": 4
+      },
+      {
+        "unit": "tamingan",
+        "count": 2
+      },
+      {
+        "unit": "babaylan",
+        "count": 2
       }
     ],
     "enemy": {
-      "brood": 19,
-      "kapre": 0,
-      "kapreWave": 4,
-      "night": true,
+      "brood": 60,
+      "kapre": 1,
+      "kapreWave": 5,
+      "night": false,
       "waveInterval": 30,
       "firstWaveAt": 5,
       "baseWaveSize": 3
     }
   },
-  "test-kapre": {
-    "name": "Test Battle: Kapre encounter (full army)",
+  "comp-shield": {
+    "name": "Shield wall",
     "player": [
       {
         "unit": "batukan",
-        "count": 10
+        "count": 8
       },
       {
-        "unit": "tigbangkaw",
-        "count": 7
+        "unit": "tamingan",
+        "count": 5
+      },
+      {
+        "unit": "babaylan",
+        "count": 3
       },
       {
         "unit": "tigpana",
-        "count": 7
+        "count": 2
       }
     ],
     "enemy": {
-      "brood": 31,
+      "brood": 48,
+      "kapre": 1,
+      "kapreWave": 5,
+      "night": false,
+      "waveInterval": 30,
+      "firstWaveAt": 5,
+      "baseWaveSize": 3
+    }
+  },
+  "comp-skirmish": {
+    "name": "Skirmishers",
+    "player": [
+      {
+        "unit": "tigpana",
+        "count": 8
+      },
+      {
+        "unit": "tigbangkaw",
+        "count": 6
+      },
+      {
+        "unit": "batukan",
+        "count": 2
+      },
+      {
+        "unit": "babaylan",
+        "count": 2
+      }
+    ],
+    "enemy": {
+      "brood": 66,
       "kapre": 1,
       "kapreWave": 5,
       "night": false,

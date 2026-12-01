@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { balance } from './data/types';
 import { Lifecycle } from './platform/Lifecycle';
+import { initNative } from './platform/native';
 import { computeLogicalSize, LOGICAL_HEIGHT, MIN_LOGICAL_WIDTH } from './platform/screen';
 import { BattleScene } from './scenes/BattleScene';
 import { BootScene } from './scenes/BootScene';
@@ -33,6 +34,7 @@ game.events.once('ready', () => { fit(); setTimeout(fit, 300); });
 const lifecycle = new Lifecycle();
 lifecycle.on('pause', () => game.loop.sleep());
 lifecycle.on('resume', () => game.loop.wake());
+initNative(lifecycle, game);
 
 declare global { interface Window { __game?: Phaser.Game } }
 window.__game = game; // handy for browser tests and debugging

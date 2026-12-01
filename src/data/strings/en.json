@@ -25,5 +25,14 @@
   "battle.seed": "Seed",
   "battle.reserve": "Reserve",
   "battle.aswangLeft": "Aswang left",
-  "battle.nextWave": "next wave in"
+  "battle.nextWave": "next wave in",
+  "menu.chooseBattle": "Choose a battle",
+  "battle.rally": "Rally",
+  "battle.morale": "Morale",
+  "battle.steady": "Steady",
+  "battle.shaken": "Shaken",
+  "battle.broken": "Broken",
+  "battle.commander": "Commander",
+  "battle.fell": "fell",
+  "battle.alive": "alive"
 }

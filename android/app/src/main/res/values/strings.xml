@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Gates of Biringan</string>
+    <string name="title_activity_main">Gates of Biringan</string>
+    <string name="package_name">app.gatesofbiringan.game</string>
+    <string name="custom_url_scheme">app.gatesofbiringan.game</string>
+</resources>

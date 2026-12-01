@@ -6,8 +6,8 @@ export interface LifecycleEvents {
 }
 
 /**
- * App pause/resume (SPEC §6.9). Web implementation uses `visibilitychange` and `pagehide`; a Capacitor
- * `App` pause/resume implementation joins it in Phase 2 with the APK build.
+ * App pause/resume (SPEC §6.9). Web implementation uses `visibilitychange` and `pagehide`; the Capacitor `App` state
+ * listener in native.ts drives the same pause/resume inside the Android app.
  */
 export class Lifecycle extends EventBus<LifecycleEvents> {
   private paused = false;
@@ -21,13 +21,13 @@ export class Lifecycle extends EventBus<LifecycleEvents> {
 
   get isPaused(): boolean { return this.paused; }
 
-  private pause(): void {
+  pause(): void {
     if (this.paused) return;
     this.paused = true;
     this.emit('pause', undefined);
   }
 
-  private resume(): void {
+  resume(): void {
     if (!this.paused) return;
     this.paused = false;
     this.emit('resume', undefined);

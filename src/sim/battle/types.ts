@@ -16,6 +16,9 @@ export interface UnitDef {
   armor: number;
   deployCost: number;
   cleave: number;
+  knockback: number;
+  healPerSec: number;
+  healRadius: number;
   broodCost: number;
   tags: readonly string[];
   color: number;
@@ -39,12 +42,21 @@ export interface EnemyScenario {
   brood: number; kapre: number; kapreWave: number; night: boolean;
   waveInterval: number; firstWaveAt: number; baseWaveSize: number;
 }
-export interface Scenario { name: string; player: ScenarioArmyEntry[]; enemy: EnemyScenario }
+export interface Scenario {
+  name: string; player: ScenarioArmyEntry[]; enemy: EnemyScenario;
+  /** Commander on the field from the start (default true). */
+  commander?: boolean;
+  /** Starting morale 0-100: the army's campaign Cohesion (default 100). */
+  cohesion?: number;
+}
+export type MoraleState = 'steady' | 'shaken' | 'broken';
 
 export type BattleEvent =
   | { t: 'deploy'; id: string }
   | { t: 'spawn'; id: string }
   | { t: 'attack'; from: string; to: string; ranged: boolean }
+  | { t: 'hit'; from: string; to: string; dmg: number }
+  | { t: 'rally' }
   | { t: 'death'; id: string; side: Side };
 
 export interface BattleState {
@@ -55,6 +67,10 @@ export interface BattleState {
   command: number;
   order: Order;
   frenzy: number;
+  /** Player-side morale 0-100 (SPEC §5.5). The Aswang use Frenzy instead. */
+  morale: number;
+  rallyCooldown: number;
+  commanderDied: boolean;
   night: boolean;
   /** Player soldiers not yet deployed, in deployment order. */
   reserve: { id: string; defId: string }[];
@@ -74,7 +90,8 @@ export interface BattleState {
 export type BattleCommand =
   | { type: 'deploy'; unitId: string }
   | { type: 'deployAll' }
-  | { type: 'order'; order: Order };
+  | { type: 'order'; order: Order }
+  | { type: 'rally' };
 
 export interface BattleResult {
   outcome: Outcome;
@@ -85,4 +102,6 @@ export interface BattleResult {
   /** Surviving player soldiers, including those never deployed. */
   survivors: { id: string; defId: string }[];
   enemyKilled: number;
+  commander: 'alive' | 'dead' | 'none';
+  finalMorale: number;
 }
