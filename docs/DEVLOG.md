@@ -22,3 +22,5 @@
 - `main` does not exist yet in the repo, so the Pages URL is not live until the first merge to `main`.
 
 **Open for the director:** merge to `main` (or tell me to) to produce the Pages URL, then device-test on the Redmi 14C.
+
+**Device test (Redmi 14C, 2026-12-01):** director confirmed the Pages build runs; menu and Test Battle open and both bases are visible. Touch-target size (96 px), pan feel and app-switch resume were not individually reported; re-check when Phase 1 adds real controls.
