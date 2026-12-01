@@ -27,7 +27,7 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     await page.evaluate(() => window.__game.scene.getScene('MainMenu').battleBtn.emit('pointerup'));
     await page.waitForFunction(() => window.__game.scene.isActive('Field'), null, { timeout: 10000 });
     const ui = () => page.evaluate(() => { const sc = window.__game.scene.getScene('Field'); const s = sc.state;
-      return { phase: s.phase, command: s.command, soldiers: s.regiments.reduce((n, r) => n + r.soldiers.length, 0), order: s.order,
+      return { phase: s.phase, command: s.command, soldiers: s.soldiers.length + s.spawning.reduce((n, j) => n + j.left, 0), order: s.order,
         tigbangkawEnabled: sc.deploy.button('tigbangkaw').alpha === 1, tamingan: sc.deploy.button('tamingan').alpha === 1 }; });
 
     // Start state: Ready, Command 10, enemy on the right (25 soldiers), Tigbangkaw (x0) disabled, order HOLD.
@@ -39,10 +39,10 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     await page.evaluate(() => window.__game.scene.getScene('Field').deploy.button('batukan').emit('pointerup'));
     await page.evaluate(() => window.__game.scene.getScene('Field').tactical.button('advance').emit('pointerup'));
     await page.waitForTimeout(4000);
-    const f = await page.evaluate(() => { const s = window.__game.scene.getScene('Field').state; const p = s.regiments.find((r) => r.side === 'player'); const e = s.regiments.filter((r) => r.side === 'enemy'); return { px: p?.x, ex: Math.max(...e.map((r) => r.x)), n: p?.soldiers.length, command: s.command, order: s.order, phase: s.phase }; });
-    if (!(f.px > 70) || f.px > 650) fail(`${tag}: player regiment did not advance from the left spawn (x=${f.px})`);
+    const f = await page.evaluate(() => { const s = window.__game.scene.getScene('Field').state; const p = s.soldiers.filter((o) => o.side === 'player'); const e = s.soldiers.filter((o) => o.side === 'enemy'); return { px: Math.max(...p.map((o) => o.x)), n: p.length, ex: Math.min(...e.map((o) => o.x)), command: s.command, order: s.order, phase: s.phase }; });
+    if (!(f.px > 100) || f.px > 800) fail(`${tag}: player soldiers did not advance from the left spawn (x=${f.px})`);
     if (f.n !== 12 || f.command !== 9 || f.order !== 'advance' || f.phase !== 'active') fail(`${tag}: deploy/order wrong ${JSON.stringify(f)}`);
-    if (!(f.ex < 1260)) fail(`${tag}: enemy did not advance from the right (x=${f.ex})`);
+    if (!(f.ex < 1200)) fail(`${tag}: enemy did not advance from the right (x=${f.ex})`);
 
     // Debug controls: LOSE 3 removes three player soldiers; RESET restores the initial test.
     await page.evaluate(() => window.__game.scene.getScene('Field').debug.lose.emit('pointerup'));

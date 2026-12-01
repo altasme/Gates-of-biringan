@@ -2,7 +2,7 @@ import balanceJson from './balance.json';
 import stringsJson from './strings/en.json';
 
 export interface Balance {
-  field: { width: number; depth: number; bands: number; playerSpawnX: number; enemySpawnX: number; regimentGap: number; rankSpacingFactor: number; soldierSpeedFactor: number };
+  field: { width: number; depth: number; playerSpawnX: number; enemySpawnX: number; soldierSpeedFactor: number; spawnSpread: number; meleeStandMin: number; meleeStandSpan: number; rangedStandFactor: number; spawnIntervalSecs: number; enemySpread: number };
   army: { maxSoldiers: number };
   battle: {
     fieldWidth: number; fieldHeight: number; stepHz: number; onFieldCap: number;

@@ -183,3 +183,20 @@ Findings: the Shield wall (Tamingan + Babaylan) is clearly the strongest composi
 - Balance: with the example army (Batukan, Tigpana, Tamingan, Babaylan vs 2 Balbal regiments and the Kapre) the AI wins every time in about 0:28 losing about 1 soldier. That is far from the 3-6 minute Gate A target. Tuning is data (regiment sizes, enemy composition, stats): needs the director's encounter numbers. I did not invent them.
 
 **Next:** director device test of the v4.0 checklist, then answers on morale/Rally/commander, Withdraw, regiment sizes and the encounter, then Gate A.
+
+
+## Session 7 — Line fights: regiment line style removed
+**Director instruction:** "Remove the regiment line style. We revert to the original stick war battle system with line fights. The difference is, all units should be able to join in on the fight in the front line instead of waiting in a queue to attack." Recorded as BV-7. It overrides v4.0 §4.3 (which had discarded overlapping melee); treated as the newer decision.
+
+**Removed:** formation slots and the formation module, regiment footprints, the two visual bands and lane queueing, contact-stop between regiment blocks, regiment labels, soldier reflow. `regiments.json` lost `frontage` and `spacing`.
+
+**How it works now (`src/sim/field/FieldSim.ts`):**
+- State is a flat list of soldiers (`group` records which deployed unit they came from, for campaign casualty write-back) plus a spawn queue.
+- Deploy: costs Command, consumes the quantity, and the unit's soldiers appear at the left spawn 0.12 s apart (small personal offset). They count on the HUD immediately, so the 60-soldier cap holds.
+- Movement: each soldier walks to its nearest foe (horizontal distance) and stops at its own stand-off spot: archers at 85% of their range, melee soldiers at 55-95% of their reach (a stable per-soldier hash, no RNG), so a crowd spreads along the front. No soldier blocks another, so the whole army reaches the fight.
+- Combat unchanged otherwise: each soldier attacks its nearest foe in reach at its attack rate; armor, double vs Large, archer half in melee, cleave, healing, Frenzy. A retreating army walks back left and does not fight.
+- `y` is a stable per-soldier visual depth offset (drawn smaller far, larger near); it never affects movement or combat. The side-on view and left/right orientation are unchanged.
+
+**Effects (for tuning):** with everyone hitting at once, fights are faster. 12 Batukan now beat the Kapre; the example army beats the example enemy in about 25 s losing about 6 soldiers (AI, 100% of seeds). That is still far below the 3-6 minute Gate A target; it is data (group sizes, enemy composition, stats), which needs the director's numbers. 76 automated tests plus the browser smoke pass, including a test that all 12 Batukan attack the same enemy at once.
+
+**Still open from earlier:** morale/Rally/commander (removed in Session 6), Withdraw rule, regiment sizes and the real encounter, Babaylan healing per soldier vs per group.

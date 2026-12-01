@@ -4,6 +4,7 @@ import { haptic } from '../platform/Haptics';
 import { sfx } from '../platform/Sfx';
 import { makeProjection, type Projection } from '../render/projection';
 import { SoldierRig } from '../render/SoldierRig';
+import { getDef } from '../sim/battle/defs';
 import { FIELD_TEST, getRegimentDef } from '../sim/field/defs';
 import { playerAI } from '../sim/field/FieldAI';
 import { applyFieldCommand, canDeploy, createField, DEPLOY_REASON, deployRegiment, FIELD_STEP, frontline, isOver, onFieldSoldiers, remaining, stepField } from '../sim/field/FieldSim';
@@ -19,9 +20,8 @@ const SOLDIER_SCALE = 1.0;
 const BANNER: Record<string, string> = { victory: 'VICTORY', defeat: 'DEFEAT', retreating: 'RETREATING' };
 
 /**
- * Battle prototype (Build Spec v3.5 on Battle System v3.4): a side-on battlefield, player on the LEFT advancing right,
- * Aswang on the RIGHT advancing left, regiments of individual soldiers, deployment with Command. No combat yet (the
- * rules are not approved): opposing regiments stop where they meet, which forms the frontline. Fixed 20 Hz simulation.
+ * Battle (Battle System v4.0 + line-fight update): a classic Stick War-style side-on battle. Player on the LEFT advancing right,
+ * Aswang on the RIGHT advancing left, every soldier its own unit in one fighting line, deployment with Command. Fixed 20 Hz simulation.
  */
 export class FieldScene extends Phaser.Scene {
   state!: FieldState;
@@ -33,7 +33,6 @@ export class FieldScene extends Phaser.Scene {
   private ground!: Phaser.GameObjects.Graphics;
   private line!: Phaser.GameObjects.Graphics;
   private rigs = new Map<string, SoldierRig>();
-  private banners = new Map<string, Phaser.GameObjects.Text>();
   private acc = 0;
   /** `?seed=N` fixes the battle's randomness; `?speed=N` runs the sim faster and `?auto=1` lets the battle AI play (tests, demos). */
   speed = 1;
@@ -47,7 +46,7 @@ export class FieldScene extends Phaser.Scene {
     const q = new URLSearchParams(location.search);
     this.state = createField(FIELD_TEST, q.has('seed') ? Number(q.get('seed')) : Date.now() % 100000, true);
     this.speed = Math.max(1, Math.min(16, Number(q.get('speed') ?? 1) || 1)); this.auto = q.get('auto') === '1';
-    this.acc = 0; this.rigs.clear(); this.banners.clear(); this.pending = []; this.floaters = 0; this.endHandled = false;
+    this.acc = 0; this.rigs.clear(); this.pending = []; this.floaters = 0; this.endHandled = false;
   }
 
   create(): void {
@@ -104,24 +103,16 @@ export class FieldScene extends Phaser.Scene {
     this.updateUi();
   }
 
+  /** One rig per living soldier, placed from the sim and interpolated between fixed steps. */
   private syncRigs(alpha: number, dt: number): void {
     const live = new Set<string>();
-    for (const r of this.state.regiments) {
-      const def = getRegimentDef(r.defId);
-      for (const s of r.soldiers) {
-        live.add(s.id);
-        let rig = this.rigs.get(s.id);
-        if (!rig) { rig = new SoldierRig(this, s, def); this.rigs.set(s.id, rig); }
-        const p = this.proj.project(s.px + (s.x - s.px) * alpha, s.py + (s.y - s.py) * alpha);
-        rig.place(p.sx, p.sy, p.scale, s.moving, dt, SOLDIER_SCALE);
-      }
-      let b = this.banners.get(r.id);
-      if (!b) { b = this.add.text(0, 0, '', { fontSize: '18px', color: '#ffffff', stroke: '#000000', strokeThickness: 4 }).setOrigin(0.5).setDepth(1500); this.banners.set(r.id, b); }
-      const retreating = r.side === 'player' && this.state.order === 'retreat' && !isOver(this.state);
-      const top = this.proj.project(r.px + (r.x - r.px) * alpha, 0);
-      b.setPosition(top.sx, 0).setText(`${retreating ? '« ' : ''}${def.name} ${r.soldiers.length}`).setColor(r.side === 'player' ? (retreating ? '#ffd27f' : '#cfe6ff') : '#ffb3b3').setVisible(r.soldiers.length > 0);
+    for (const u of this.state.soldiers) {
+      live.add(u.id);
+      let rig = this.rigs.get(u.id);
+      if (!rig) { rig = new SoldierRig(this, u, getDef(u.defId), getRegimentDef(u.defId)); this.rigs.set(u.id, rig); }
+      const p = this.proj.project(u.px + (u.x - u.px) * alpha, u.y);
+      rig.place(p.sx, p.sy, p.scale, u.moving, dt, SOLDIER_SCALE);
     }
-    this.stackBanners();
     for (const [id, rig] of this.rigs) if (!live.has(id)) { rig.die(); this.rigs.delete(id); }
   }
 
@@ -152,21 +143,6 @@ export class FieldScene extends Phaser.Scene {
     const a = this.add.rectangle(x1, y1 - 34, 16, 3, 0xf2e9d0).setDepth(1700);
     a.setScale(x2 > x1 ? 1 : -1, 1);
     this.tweens.add({ targets: a, x: x2, duration: Math.min(400, 60 + Math.abs(x2 - x1) * 0.8), onComplete: () => a.destroy() });
-  }
-
-  /** Stack labels that would overlap so every regiment stays readable. */
-  private stackBanners(): void {
-    const placed: { x: number; y: number; w: number }[] = [];
-    const base = this.proj.groundTop - 74;
-    for (const b of [...this.banners.values()].filter((t) => t.visible).sort((a, c) => a.x - c.x)) {
-      let y = base;
-      for (let guard = 0; guard < 8; guard++) {
-        const hit = placed.find((p) => Math.abs(p.x - b.x) < (p.w + b.width) / 2 + 4 && Math.abs(p.y - y) < 22);
-        if (!hit) break;
-        y -= 22;
-      }
-      b.setY(y); placed.push({ x: b.x, y, w: b.width });
-    }
   }
 
   /** The frontline is shown where the two armies meet (v3.4 §3), updated every frame. */

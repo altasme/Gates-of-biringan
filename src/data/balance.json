@@ -55,11 +55,14 @@
   "field": {
     "width": 1300,
     "depth": 220,
-    "bands": 2,
     "playerSpawnX": 70,
     "enemySpawnX": 1230,
-    "regimentGap": 4,
-    "rankSpacingFactor": 0.9,
-    "soldierSpeedFactor": 1.3
+    "soldierSpeedFactor": 1.3,
+    "spawnSpread": 30,
+    "meleeStandMin": 0.55,
+    "meleeStandSpan": 0.4,
+    "rangedStandFactor": 0.85,
+    "spawnIntervalSecs": 0.12,
+    "enemySpread": 50
   }
 }

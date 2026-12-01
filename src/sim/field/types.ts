@@ -1,45 +1,35 @@
 /**
- * Regiment battlefield (Battle System v3.4 / Build Spec v3.5). The combat axis is horizontal: x runs from the player
- * side (LEFT, x = 0) to the enemy side (RIGHT, x = width). `y` is only a visual band so several regiments can stand
- * side by side; it is not a second movement axis (free two-axis movement is not approved).
+ * Classic Stick War-style battlefield (Battle System v4.0 plus the director's line-fight update). The combat axis is
+ * horizontal: x runs from the player side (LEFT, x = 0) to the enemy side (RIGHT, x = width). Every soldier is its own
+ * unit in one fighting line; `y` is only a visual depth offset and never affects movement or combat.
  */
 export type FieldSide = 'player' | 'enemy';
 export type BattleOrder = 'hold' | 'advance' | 'retreat';
-/** Battle states (v3.5 §15). `retreating` is active while the army order is RETREAT. */
+/** Battle states (v4.0 §16). `retreating` is active while the army order is RETREAT. */
 export type BattlePhase = 'ready' | 'active' | 'retreating' | 'victory' | 'defeat' | 'resetting';
 
+/** A deployable group of soldiers (the campaign "regiment"): data-driven, deployed by one button. */
 export interface RegimentDef {
   id: string; name: string; archetype: string; faction: string; side: FieldSide; classId: string | null;
-  maxSoldiers: number; frontage: number; spacing: number; commandCost: number; color: number; weapon: string;
+  maxSoldiers: number; commandCost: number; color: number; weapon: string;
 }
 
 export interface Soldier {
   id: string;
+  /** The deployed group this soldier came from (for casualty write-back to the campaign army). */
+  group: string;
   /** Unit stat block (src/data/units.json) this soldier fights with. */
   defId: string;
+  side: FieldSide;
   hp: number;
   maxHp: number;
   cooldown: number;
-  x: number; y: number;
-  /** Position at the start of the last step, for render interpolation. */
-  px: number; py: number;
-  moving: boolean;
-}
-
-export interface Regiment {
-  id: string;
-  defId: string;
-  side: FieldSide;
-  /** Centre of the formation along the combat axis. */
   x: number;
-  px: number;
-  /** Visual band index and its world y. Fixed for the regiment's life. */
-  band: number;
+  /** Visual depth only. */
   y: number;
-  /** Player regiments face right (0), the enemy faces left (PI). */
-  facing: number;
-  /** Soldier i occupies formation slot i; losses are filled from the rear. */
-  soldiers: Soldier[];
+  /** Position at the start of the last step, for render interpolation. */
+  px: number;
+  moving: boolean;
 }
 
 export type FieldEvent =
@@ -49,26 +39,30 @@ export type FieldEvent =
 
 export interface ReserveEntry { id: string; defId: string }
 
+/** Soldiers of a deployed group still walking out of the spawn, one at a time. */
+export interface SpawnJob { group: string; defId: string; side: FieldSide; left: number; nextAt: number; index: number }
+
 export interface FieldState {
   time: number;
   tick: number;
   width: number;
   depth: number;
   phase: BattlePhase;
-  /** The player's single active tactical order (v3.5 §10.4). */
+  /** The player's single active tactical order (v4.0 §11.4). */
   order: BattleOrder;
   /** Battle-only deployment resource (SPEC §4.2); Gold never appears here. */
   command: number;
   commandCap: number;
-  /** Command per second; 0 = no regeneration (the prototype default, v3.5 §4.3). */
+  /** Command per second; 0 = no regeneration (the prototype default, v4.0 §6.3). */
   commandRegen: number;
-  /** Maximum living soldiers on the field, both sides (v3.5 §9). */
+  /** Maximum living soldiers on the field, both sides (v4.0 §10). */
   fieldLimit: number;
   /** Campaign regiments not yet deployed, in roster order. */
   reserve: ReserveEntry[];
   /** Unit ids whose deployment is switched off. */
   disabled: string[];
-  regiments: Regiment[];
+  soldiers: Soldier[];
+  spawning: SpawnJob[];
   deployCount: number;
   /** Seeded RNG state (damage variance), so a battle replays exactly from its seed and inputs. */
   seed: number;
@@ -84,5 +78,6 @@ export interface FieldSetup {
   fieldLimit: number;
   command: { start: number; cap: number; regenPerSecs: number };
   player: { unit: string; available: number; enabled?: boolean }[];
+  /** Enemy groups already on the battlefield around x (the right side). */
   enemy: { unit: string; x: number; soldiers?: number }[];
 }

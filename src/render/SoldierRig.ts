@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import type { UnitDef } from '../sim/battle/types';
 import type { RegimentDef, Soldier } from '../sim/field/types';
 
 /**
@@ -16,12 +17,12 @@ export class SoldierRig extends Phaser.GameObjects.Container {
   private flashLeft = 0;
   private readonly tinted: { part: Phaser.GameObjects.Shape; color: number }[] = [];
 
-  constructor(scene: Phaser.Scene, soldier: Soldier, def: RegimentDef) {
+  constructor(scene: Phaser.Scene, soldier: Soldier, unit: UnitDef, def: RegimentDef) {
     super(scene, 0, 0);
     this.soldierId = soldier.id;
     const color = def.color;
     const dark = Phaser.Display.Color.IntegerToColor(color).darken(35).color;
-    const big = def.maxSoldiers === 1;
+    const big = unit.scale > 1.5;
     this.legA = scene.add.rectangle(-3, -14, 5, 16, dark).setOrigin(0.5, 0);
     this.legB = scene.add.rectangle(3, -14, 5, 16, dark).setOrigin(0.5, 0);
     this.torso = scene.add.rectangle(0, -26, 14, 24, color).setStrokeStyle(2, dark);
@@ -42,7 +43,7 @@ export class SoldierRig extends Phaser.GameObjects.Container {
     for (const p of [this.torso, head, this.legA, this.legB]) this.tinted.push({ part: p, color: p.fillColor });
     this.setSize(24, 60);
     scene.add.existing(this);
-    this.facingSign = def.side === 'player' ? 1 : -1;
+    this.facingSign = soldier.side === 'player' ? 1 : -1;
     this.bigScale = big ? 2.2 : 1;
   }
 

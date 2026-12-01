@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — Line fights (director update to v4.0)
+- Removed the regiment line style: no formation blocks, ranks, visual bands, queues or regiment labels. Every soldier is its own unit in one fighting line.
+- All soldiers join the front-line fight: nobody blocks anybody, each soldier marches to its nearest foe and stops at a personal stand-off spot inside its reach (melee) or at 85% of its range (archers), so the army fans out along the front instead of queueing.
+- Deploying brings the unit's soldiers out of the left spawn one by one (0.12 s apart); the soldier counter includes those still walking out.
+
 ## Unreleased — Battle System v4.0 (final baseline)
 - The battle now follows v4.0: classic Stick War-style combat on the side-on battlefield (player LEFT, enemy RIGHT). Each soldier fights its nearest foe in reach with its own stats (range, armor, cleave, double vs Large, archer half in melee); archers stand and shoot once in range; regiments advance until their fronts meet; casualties are removed and the rear ranks close up; Babaylan heal; Aswang Frenzy; victory/defeat from the casualties.
 - Autoresolve and `npm run sim` now run this same simulation headless.

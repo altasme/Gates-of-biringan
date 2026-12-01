@@ -29,7 +29,9 @@ export function validateBalance(data: unknown): Issue[] {
   num(data, 'render.fpsCap', 15, 120, out, true);
   num(data, 'field.width', 400, 10000, out);
   num(data, 'field.depth', 50, 2000, out);
-  num(data, 'field.bands', 1, 6, out, true);
+  num(data, 'field.meleeStandMin', 0.1, 1, out);
+  num(data, 'field.meleeStandSpan', 0, 1, out);
+  num(data, 'field.rangedStandFactor', 0.1, 1, out);
   num(data, 'battle.baseXPlayer', 0, 2400, out);
   num(data, 'battle.baseXEnemy', 0, 2400, out);
   num(data, 'battle.spacing', 1, 100, out);
@@ -103,7 +105,7 @@ export function validateRegiments(data: unknown): Issue[] {
     if (r.side !== 'player' && r.side !== 'enemy') out.push(`regiment ${id}: side must be player or enemy`);
     for (const k of ['name', 'archetype', 'faction', 'weapon'] as const) if (typeof r[k] !== 'string' || !r[k]) out.push(`regiment ${id}: ${k} missing`);
     if (typeof r.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(r.color)) out.push(`regiment ${id}: color must be #rrggbb`);
-    num(r, 'soldiers', 1, 60, out, true); num(r, 'frontage', 1, 12, out, true); num(r, 'spacing', 8, 120, out); num(r, 'commandCost', 0, 10, out, true);
+    num(r, 'soldiers', 1, 60, out, true); num(r, 'commandCost', 0, 10, out, true);
   }
   return out;
 }
