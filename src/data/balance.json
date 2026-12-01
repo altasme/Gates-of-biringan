@@ -1,0 +1,14 @@
+{
+  "army": { "maxSoldiers": 24 },
+  "battle": {
+    "fieldWidth": 2400,
+    "fieldHeight": 540,
+    "stepHz": 20,
+    "onFieldCap": 30,
+    "command": { "start": 4, "regenPerSecs": 3, "cap": 10 },
+    "commanderCooldownSecs": 45,
+    "withdrawSafeRadius": 300,
+    "autoresolveCapMinutes": 10
+  },
+  "render": { "fpsCap": 60 }
+}

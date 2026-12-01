@@ -1,0 +1,37 @@
+import Phaser from 'phaser';
+import { balance } from './data/types';
+import { Lifecycle } from './platform/Lifecycle';
+import { computeLogicalSize, LOGICAL_HEIGHT, MIN_LOGICAL_WIDTH } from './platform/screen';
+import { BattleScene } from './scenes/BattleScene';
+import { BootScene } from './scenes/BootScene';
+import { MainMenuScene } from './scenes/MainMenuScene';
+
+const parent = document.getElementById('game') as HTMLElement;
+
+const game = new Phaser.Game({
+  type: Phaser.AUTO,
+  parent,
+  backgroundColor: '#0b0f14',
+  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH, width: MIN_LOGICAL_WIDTH, height: LOGICAL_HEIGHT },
+  // Render cap: 60 fps even on 120 Hz screens (SPEC §6.7, C10).
+  fps: { target: balance.render.fpsCap, limit: balance.render.fpsCap },
+  input: { activePointers: 3 },
+  scene: [BootScene, MainMenuScene, BattleScene],
+});
+
+// Height stays 720; width flexes 1280-1640 with the screen aspect ratio (SPEC §6.8).
+const fit = (): void => {
+  const { width, height } = computeLogicalSize(parent.clientWidth, parent.clientHeight);
+  if (game.scale.gameSize.width !== width || game.scale.gameSize.height !== height) game.scale.setGameSize(width, height);
+};
+window.addEventListener('resize', fit);
+window.addEventListener('orientationchange', fit);
+game.events.once('ready', fit);
+
+// Pause/resume: stop the loop while the app is hidden, resume without a time jump.
+const lifecycle = new Lifecycle();
+lifecycle.on('pause', () => game.loop.sleep());
+lifecycle.on('resume', () => game.loop.wake());
+
+declare global { interface Window { __game?: Phaser.Game } }
+window.__game = game; // handy for browser tests and debugging

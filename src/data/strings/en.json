@@ -1,0 +1,11 @@
+{
+  "game.title": "Gates of Biringan",
+  "game.disclaimer": "An alternate-history fantasy. Not a record of real events.",
+  "menu.startTestBattle": "Start Test Battle",
+  "battle.title": "Test Battle",
+  "battle.back": "Back",
+  "battle.panLeft": "◀",
+  "battle.panRight": "▶",
+  "battle.baseYou": "Your base",
+  "battle.baseEnemy": "Enemy base"
+}
