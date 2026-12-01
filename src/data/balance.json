@@ -1,14 +1,38 @@
 {
-  "army": { "maxSoldiers": 24 },
+  "army": {
+    "maxSoldiers": 24
+  },
   "battle": {
     "fieldWidth": 2400,
     "fieldHeight": 540,
     "stepHz": 20,
     "onFieldCap": 30,
-    "command": { "start": 4, "regenPerSecs": 3, "cap": 10 },
+    "command": {
+      "start": 4,
+      "regenPerSecs": 3,
+      "cap": 10
+    },
     "commanderCooldownSecs": 45,
     "withdrawSafeRadius": 300,
-    "autoresolveCapMinutes": 10
+    "autoresolveCapMinutes": 10,
+    "baseXPlayer": 120,
+    "baseXEnemy": 2280,
+    "spacing": 20,
+    "meleeThreshold": 40,
+    "frenzy": {
+      "start": 20,
+      "startNight": 50,
+      "perKill": 5,
+      "decayPerSec": 1,
+      "stepSize": 25,
+      "bonusPerStep": 0.1,
+      "max": 100
+    },
+    "enemyOnFieldCap": 30,
+    "spawnIntervalSecs": 0.5,
+    "damageVariance": 0.1
   },
-  "render": { "fpsCap": 60 }
+  "render": {
+    "fpsCap": 60
+  }
 }

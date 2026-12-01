@@ -11,6 +11,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "validate-data": "tsx tools/validate-data.ts",
+    "sim": "tsx tools/sim-runner.ts",
     "check": "npm run typecheck && npm run lint && npm run validate-data && npm test && npm run build"
   },
   "dependencies": {

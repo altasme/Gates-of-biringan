@@ -10,6 +10,8 @@ npm run dev         # dev server (reachable on the network)
 npm run check       # typecheck + lint + validate-data + tests + build (what CI runs)
 ```
 
+Headless battles: `npm run sim -- --scenario=test-1 --runs=1000` (scenarios: test-1, test-night, test-kapre).
+
 Other scripts: `npm run typecheck`, `npm run lint`, `npm run validate-data`, `npm test`, `npm run build`, `npm run preview`.
 
 ## Preview in GitHub Codespaces

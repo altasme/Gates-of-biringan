@@ -1,0 +1,23 @@
+{
+  "classes": {
+    "infantry": { "hp": 100, "dmg": 10, "atkPerSec": 1.0, "move": 45, "range": 24,  "armor": 0, "gold": 40,  "food": 2, "deploy": 1, "cleave": 1, "tags": ["melee"] },
+    "spearman": { "hp": 110, "dmg": 9,  "atkPerSec": 0.9, "move": 40, "range": 40,  "armor": 1, "gold": 50,  "food": 2, "deploy": 1, "cleave": 1, "tags": ["melee", "antiLarge"] },
+    "archer":   { "hp": 60,  "dmg": 8,  "atkPerSec": 0.8, "move": 45, "range": 320, "armor": 0, "gold": 55,  "food": 2, "deploy": 1, "cleave": 1, "tags": ["ranged"] },
+    "heavy":    { "hp": 260, "dmg": 24, "atkPerSec": 0.6, "move": 28, "range": 28,  "armor": 4, "gold": 140, "food": 4, "deploy": 3, "cleave": 2, "tags": ["melee"] },
+    "support":  { "hp": 70,  "dmg": 12, "atkPerSec": 0.7, "move": 40, "range": 160, "armor": 0, "gold": 90,  "food": 2, "deploy": 2, "cleave": 1, "tags": ["blessed"] }
+  },
+  "units": {
+    "batukan":     { "name": "Batukan",     "side": "player", "class": "infantry", "color": "#b5532e", "scale": 1 },
+    "tigbangkaw":  { "name": "Tigbangkaw",  "side": "player", "class": "spearman", "color": "#c9a24b", "scale": 1 },
+    "tigpana":     { "name": "Tigpana",     "side": "player", "class": "archer",   "color": "#4f8a5b", "scale": 1 },
+    "balbal": {
+      "name": "Balbal", "side": "enemy", "class": "infantry", "color": "#6b3f8c", "scale": 1,
+      "stats": { "hp": 90, "dmg": 12, "atkPerSec": 1.2, "move": 60 }, "tags": ["frenzy"], "broodCost": 1
+    },
+    "kapre": {
+      "name": "Kapre", "side": "enemy", "class": null, "color": "#2d3a2d", "scale": 2.2,
+      "stats": { "hp": 600, "dmg": 40, "atkPerSec": 0.5, "move": 25, "range": 28, "armor": 3, "cleave": 3 },
+      "tags": ["large", "terror", "frenzy"], "broodCost": 8
+    }
+  }
+}

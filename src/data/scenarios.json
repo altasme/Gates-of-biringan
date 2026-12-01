@@ -1,0 +1,80 @@
+{
+  "test-1": {
+    "name": "Test Battle: Visayan warband vs. Aswang",
+    "player": [
+      {
+        "unit": "batukan",
+        "count": 6
+      },
+      {
+        "unit": "tigbangkaw",
+        "count": 4
+      },
+      {
+        "unit": "tigpana",
+        "count": 4
+      }
+    ],
+    "enemy": {
+      "brood": 20,
+      "kapre": 0,
+      "kapreWave": 4,
+      "night": false,
+      "waveInterval": 30,
+      "firstWaveAt": 5,
+      "baseWaveSize": 3
+    }
+  },
+  "test-night": {
+    "name": "Test Battle (night)",
+    "player": [
+      {
+        "unit": "batukan",
+        "count": 6
+      },
+      {
+        "unit": "tigbangkaw",
+        "count": 4
+      },
+      {
+        "unit": "tigpana",
+        "count": 4
+      }
+    ],
+    "enemy": {
+      "brood": 19,
+      "kapre": 0,
+      "kapreWave": 4,
+      "night": true,
+      "waveInterval": 30,
+      "firstWaveAt": 5,
+      "baseWaveSize": 3
+    }
+  },
+  "test-kapre": {
+    "name": "Test Battle: Kapre encounter (full army)",
+    "player": [
+      {
+        "unit": "batukan",
+        "count": 10
+      },
+      {
+        "unit": "tigbangkaw",
+        "count": 7
+      },
+      {
+        "unit": "tigpana",
+        "count": 7
+      }
+    ],
+    "enemy": {
+      "brood": 31,
+      "kapre": 1,
+      "kapreWave": 5,
+      "night": false,
+      "waveInterval": 30,
+      "firstWaveAt": 5,
+      "baseWaveSize": 3
+    }
+  }
+}

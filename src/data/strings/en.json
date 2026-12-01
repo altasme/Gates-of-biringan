@@ -7,5 +7,21 @@
   "battle.panLeft": "◀",
   "battle.panRight": "▶",
   "battle.baseYou": "Your base",
-  "battle.baseEnemy": "Enemy base"
+  "battle.baseEnemy": "Enemy base",
+  "battle.command": "Command",
+  "battle.deployAll": "All",
+  "battle.hold": "Hold",
+  "battle.advance": "Advance",
+  "battle.retreat": "Retreat",
+  "battle.victory": "Victory",
+  "battle.defeat": "Defeat",
+  "battle.timeout": "Stalemate",
+  "battle.again": "Again",
+  "battle.menu": "Menu",
+  "battle.lost": "Soldiers lost",
+  "battle.survived": "Survivors",
+  "battle.enemiesSlain": "Enemies slain",
+  "battle.duration": "Duration",
+  "battle.seed": "Seed",
+  "battle.reserve": "Reserve"
 }

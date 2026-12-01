@@ -13,7 +13,7 @@ export class MainMenuScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(0x0b0f14);
     this.title = this.add.text(0, 0, t('game.title'), { fontFamily: 'serif', fontSize: '84px', color: '#e3c878' }).setOrigin(0.5);
     this.note = this.add.text(0, 0, t('game.disclaimer'), { fontFamily: 'sans-serif', fontSize: '26px', color: '#8a97a6' }).setOrigin(0.5);
-    this.start = new Button(this, 0, 0, t('menu.startTestBattle'), () => this.scene.start('Battle'), { width: 480 });
+    this.start = new Button(this, 0, 0, t('menu.startTestBattle'), () => this.scene.start('Battle', { scenarioId: 'test-1' }), { width: 480 });
     this.layout();
     this.scale.on('resize', this.layout, this);
     this.events.once('shutdown', () => this.scale.off('resize', this.layout, this));

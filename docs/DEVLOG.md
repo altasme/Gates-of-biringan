@@ -24,3 +24,28 @@
 **Open for the director:** merge to `main` (or tell me to) to produce the Pages URL, then device-test on the Redmi 14C.
 
 **Device test (Redmi 14C, 2026-12-01):** director confirmed the Pages build runs; menu and Test Battle open and both bases are visible. Touch-target size (96 px), pan feel and app-switch resume were not individually reported; re-check when Phase 1 adds real controls.
+
+
+## Session 2 — Phase 1 Battle prototype
+
+**Approved:** Phase 0 approved; U1 default confirmed by the director (Balbal = D5's Aswang; Kapre = encounter unit). "Aswang" is the enemy faction umbrella.
+
+**Assumptions to verify (Roster tab not supplied):**
+- Unit-to-class mapping inferred from Visayan word roots: Batukan = Infantry, Tigbangkaw = Spearman (bangkaw = spear), Tigpana = Archer (pana = bow/arrow). Flag for the cultural/linguistic review (SPEC §3.6) and correct if the Roster says otherwise.
+- Visayan faction trait (Blood Momentum) and its -10% HP cost are not applied yet; only the shared class stats are used. Trait work is scheduled with the faction systems.
+- Frenzy bonus (+10% per 25) is applied to attack speed and move speed. A Frenzy of 100 grants no knockback immunity yet because knockback arrives with hit feedback in Phase 2.
+- Morale (bar, Shaken/Broken) and Terror are Phase 2; Phase 1 outcomes are by annihilation only (Field win condition: enemy reserve empty and none on field).
+- Archers deal half damage if the target is within 40 units; unit spacing is 20 units (visual overlap at 14).
+- Battle is a pure 1-D lane; units are blocked by whatever is ahead of them, so only the front rank of melee units can fight. Ranged and spear range reach over it.
+- Autoresolve uses a simple deterministic player AI (mix of 40% infantry / 30% spear / 30% archers; holds until 6 deployed then advances).
+
+**Balance (1000 seeded runs per scenario, battle AI only):**
+| Scenario | Army | Win | Median length |
+| --- | --- | --- | --- |
+| test-1 | 14 vs 20 Balbal | 95.6% | 2:54 |
+| test-night | 14 vs 19 Balbal, night | ~60% | 2:12 |
+| test-kapre | 24 vs 31 Balbal + Kapre | ~60% | 4:27 |
+Outcomes are steep in enemy size (a few Brood points flips 95% to 5%), which is typical of line fights. test-1 and test-night finish under the 3-6 min target; lengthen with wave interval or bigger armies when tuning for Gate A on the device.
+Sim speed: about 12 ms per autoresolved battle.
+
+**Not done / deferred:** commander and Rally (P2), morale/Frenzy bars and knockback (P2), army picking UI and per-run scenario choice (P3 campaign launches battles), siege/defense/escort battle types.
