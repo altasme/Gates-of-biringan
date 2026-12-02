@@ -47,23 +47,23 @@
     "pool": [
       {
         "unit": "corrupted_soul",
-        "regiments": 3
+        "regiments": 4
       },
       {
         "unit": "manananggal",
-        "regiments": 3
+        "regiments": 4
       },
       {
         "unit": "tikbalang",
-        "regiments": 3
+        "regiments": 4
       },
       {
         "unit": "kapre",
-        "regiments": 3
+        "regiments": 4
       },
       {
         "unit": "mangkukulam",
-        "regiments": 3
+        "regiments": 4
       }
     ]
   }

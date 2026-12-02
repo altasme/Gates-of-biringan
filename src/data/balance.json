@@ -31,7 +31,7 @@
     },
     "spawnIntervalSecs": 0.5,
     "damageVariance": 0.1,
-    "clearFieldWaveDelaySecs": 4,
+    "clearFieldWaveDelaySecs": 25,
     "morale": {
       "shakenBelow": 50,
       "brokenBelow": 20,

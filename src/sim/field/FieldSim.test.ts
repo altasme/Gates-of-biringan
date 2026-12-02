@@ -30,7 +30,7 @@ describe('prototype configuration', () => {
     expect(onFieldSoldiers(s)).toBe(0); expect(s.soldiers).toHaveLength(0); expect(s.spawning).toHaveLength(0);
     expect(s.phase).toBe('ready'); expect(s.command).toBe(10); expect(s.commandCap).toBe(10); expect(s.commandRegen).toBe(3); expect(s.morale).toBe(100); expect(s.order).toBe('hold');
     expect(['pintado_warrior', 'pintado_marksman', 'pintado_spearman', 'pintado_berserker', 'pintado_shaman', 'commander'].map((u) => remaining(s, u))).toEqual([1, 1, 1, 1, 1, 1]); // groups available (test values)
-    expect(broodLeft(s)).toBe(3 * (10 + 3 + 1 + 1 + 1)); // three regiments of every Aswang unit: 48 soldiers
+    expect(broodLeft(s)).toBe(4 * (10 + 3 + 1 + 1 + 1)); // four regiments of every Aswang unit: 64 soldiers
   });
   it('regenerates Command at the configured rate (+1 per 3 s, cap 10) and not at all when set to 0', () => {
     const a = make({ command: { start: 10, cap: 10, regenPerSecs: 0 } }); deploy(a, 'pintado_warrior'); const c0 = a.command; run(a, 30); expect(a.command).toBe(c0);
@@ -365,10 +365,10 @@ describe('golden battles (seeded regression)', () => {
   it('test configuration, seed 2', () => { const { result } = autoresolveField(undefined, 2); expect({ phase: result.phase, secs: Math.round(result.durationSecs), lost: result.playerKilled, slain: result.enemyKilled, morale: result.finalMorale }).toMatchInlineSnapshot(`
     {
       "lost": 19,
-      "morale": 70,
+      "morale": 45,
       "phase": "defeat",
-      "secs": 137,
-      "slain": 36,
+      "secs": 374,
+      "slain": 62,
     }
   `); });
 });
