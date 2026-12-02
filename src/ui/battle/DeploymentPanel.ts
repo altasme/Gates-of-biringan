@@ -11,7 +11,7 @@ export class DeploymentPanel {
 
   constructor(scene: Phaser.Scene, unitIds: string[], onDeploy: (id: string) => void) {
     for (const id of unitIds) {
-      const b = new Button(scene, 0, 0, id, () => onDeploy(id), { width: 200, fontSize: 17 });
+      const b = new Button(scene, 0, 0, id, () => onDeploy(id), { width: 200, fontSize: 15 });
       b.setDepth(2000);
       this.buttons.set(id, b);
     }

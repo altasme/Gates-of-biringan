@@ -9,7 +9,7 @@ import type { FieldSetup } from '../src/sim/field/types';
 const CLASSES = ['infantry', 'archer', 'spearman', 'heavy', 'support'] as const;
 const UNIT: Record<string, string> = { infantry: 'tagalog_warrior', archer: 'tagalog_bowman', spearman: 'tagalog_spearman', heavy: 'tagalog_champion', support: 'tagalog_conjurer' };
 const N = Number(process.argv[2] ?? 8), RUNS = Number(process.argv[3] ?? 60);
-const NONE = { pool: [], drawOrder: ['corrupted_soul'], night: false, waveInterval: 30, firstWaveAt: 5, baseWaveSize: 3 };
+const NONE = { pool: [], night: false, waveInterval: 30, waveIntervalJitter: 0, firstWaveAt: 5, baseWaveSize: 3, waveJitter: 0 };
 
 function winRate(a: string, b: string): number {
   let wins = 0;

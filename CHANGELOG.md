@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — Random swarms, Aswang advantage, higher Manananggal
+- The Aswang now arrive as random swarms (random size, random mix of their units, random gap), seeded so a seed replays the same swarms.
+- Aswang unfair advantage as data: three regiments of each unit (placeholder). The battle AI wins about 15% of battles instead of 100%.
+- The Manananggal hovers higher (150 px). The commander is subject to the random 50% loss when withdrawing beyond 300 units.
+
 ## Unreleased — Correction: the roster number is troops per deploy
 - One tap on a unit button brings out the whole group (Warrior 8, Archer 5, Spearman 3, Heavy 1, Support 1; Aswang 10 / 3 / 1 / 1 / 1), for one Command cost. Buttons show name, class and troop count, groups left and cost. The quantity counts groups (test config: one of each).
 

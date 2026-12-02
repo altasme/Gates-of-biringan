@@ -41,26 +41,32 @@ export interface ReserveEntry { id: string; defId: string; troops: number }
 /** A deployed group still walking out of its base, one soldier at a time. */
 export interface SpawnJob { group: string; defId: string; side: FieldSide; left: number; nextAt: number; index: number }
 
-/** The Aswang's army, sent out in waves from their right-hand base (SPEC §4.2, §5.5). */
+/**
+ * The Aswang's army, sent out of their right-hand base as random swarms (SPEC §4.2, §5.5). The Aswang are not human: they have an
+ * unfair advantage by design (director), expressed here as more regiments of each roster unit than the player can field.
+ */
 export interface BroodConfig {
-  /** Units available to the Aswang in this battle (their roster quantities). */
-  pool: { unit: string; count: number }[];
-  /** Order in which waves draw from the pool: the list repeats, skipping units that are used up. Test data until approved. */
-  drawOrder: string[];
+  /** Regiments of each unit the Aswang can send; one regiment is the unit's roster number of troops (Corrupted Soul 10, Manananggal 3, ...). */
+  pool: { unit: string; regiments: number }[];
   night: boolean;
+  /** Seconds between swarms, plus or minus up to `waveIntervalJitter` (seeded). */
   waveInterval: number;
+  waveIntervalJitter: number;
   firstWaveAt: number;
+  /** A swarm has base + Frenzy/25 (+2 at night) + a random 0..waveJitter units, each drawn at random from what is left in the pool. */
   baseWaveSize: number;
+  waveJitter: number;
 }
 
 export interface BroodState {
+  /** Soldiers of each unit still to send. */
   pool: { unit: string; left: number }[];
-  drawOrder: string[];
-  drawIndex: number;
   waveIndex: number;
   nextWaveAt: number;
   waveInterval: number;
+  waveIntervalJitter: number;
   baseWaveSize: number;
+  waveJitter: number;
 }
 
 export interface Withdrawal { escaped: number; lost: number }

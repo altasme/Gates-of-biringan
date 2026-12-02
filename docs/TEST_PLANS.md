@@ -67,7 +67,8 @@ Menu -> BATTLE. Layout: top HUD (BACK, camera arrows, soldier counter, minimap, 
 ## Roster, matchups, morale and Withdraw device checklist (Redmi 14C)
 - [ ] Six deploy buttons: Commander (free), Pintado Warrior 8 troops, Marksman 5, Spearman 3, Berserker 1, Shaman 1, each with its class label, groups left and Command cost
 - [ ] One tap = the whole group walking out of your base one by one (Warrior 8, Marksman 5, Spearman 3, Berserker 1, Shaman 1); the ×groups counter counts down; Command refills +1 every 3 seconds
-- [ ] The Aswang come in waves from the right: Corrupted Souls first, then Manananggal hovering above the line (wings, tongue lashing down), later Tikbalang, Kapre, Mangkukulam
+- [ ] The Aswang come in RANDOM swarms from the right (mixed units, different sizes and gaps each battle): Corrupted Souls, Manananggal flying high above the line (wings, tongue lashing down), Tikbalang, Kapre, Mangkukulam
+- [ ] The Aswang feel unfairly strong (there are three times as many of them), but a good player can still win
 - [ ] MORALE bar: drops with losses and near the Kapre, goes Shaken then Broken; RALLY (needs the commander on the field) lifts it and shows its cooldown
 - [ ] RETREAT ends the battle at once as WITHDRAWN with how many escaped and were lost (soldiers within 300 units of your base always escape)
 - [ ] Units are clear at battlefield scale: can you tell Infantry, Archer, Spearman, Heavy, Support and the Aswang apart without reading the names?

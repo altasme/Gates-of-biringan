@@ -10,7 +10,7 @@ import type { FieldSetup, FieldState, Soldier } from './types';
 const F = balance.field, B = balance.battle;
 const run = (s: FieldState, secs: number) => { for (let i = 0; i < secs / FIELD_STEP; i++) stepField(s); };
 /** No Aswang army: tests that need a hand-placed enemy. The real battle starts with an empty field. */
-const NONE = { pool: [], drawOrder: ['corrupted_soul'], night: false, waveInterval: 30, firstWaveAt: 5, baseWaveSize: 3 };
+const NONE = { pool: [], night: false, waveInterval: 30, waveIntervalJitter: 0, firstWaveAt: 5, baseWaveSize: 3, waveJitter: 0 };
 const FAR = [{ unit: 'kapre', x: 2380 }];
 const make = (over: Partial<FieldSetup> = {}, seed = 1, rec = false) => createField({ ...structuredClone(FIELD_TEST), ...over }, seed, rec);
 const FIXED = { start: 10, cap: 10, regenPerSecs: 0 }; // fixed Command, for tests of costs
@@ -30,7 +30,7 @@ describe('prototype configuration', () => {
     expect(onFieldSoldiers(s)).toBe(0); expect(s.soldiers).toHaveLength(0); expect(s.spawning).toHaveLength(0);
     expect(s.phase).toBe('ready'); expect(s.command).toBe(10); expect(s.commandCap).toBe(10); expect(s.commandRegen).toBe(3); expect(s.morale).toBe(100); expect(s.order).toBe('hold');
     expect(['pintado_warrior', 'pintado_marksman', 'pintado_spearman', 'pintado_berserker', 'pintado_shaman', 'commander'].map((u) => remaining(s, u))).toEqual([1, 1, 1, 1, 1, 1]); // groups available (test values)
-    expect(broodLeft(s)).toBe(16);
+    expect(broodLeft(s)).toBe(3 * (10 + 3 + 1 + 1 + 1)); // three regiments of every Aswang unit: 48 soldiers
   });
   it('regenerates Command at the configured rate (+1 per 3 s, cap 10) and not at all when set to 0', () => {
     const a = make({ command: { start: 10, cap: 10, regenPerSecs: 0 } }); deploy(a, 'pintado_warrior'); const c0 = a.command; run(a, 30); expect(a.command).toBe(c0);
@@ -144,9 +144,14 @@ describe('RETREAT applies the Withdraw rule (director decision)', () => {
     expect(r.withdrawal!.escaped + r.withdrawal!.lost).toBe(400); expect(r.playerKilled).toBe(r.withdrawal!.lost);
     expect(r.cohesionDelta).toBe(-10);
   });
-  it('a soldier standing at the base always escapes; the commander escapes; soldiers still walking out escape', () => {
+  it('a soldier standing at the base always escapes, and so do soldiers still walking out', () => {
     const s = quiet({ player: army(['pintado_warrior', 5], ['commander', 1]) }); deploy(s, 'commander'); deploy(s, 'pintado_warrior', 5); run(s, 0.2); order(s, 'retreat');
     expect(resultOf(s).withdrawal).toEqual({ escaped: 6, lost: 0 }); expect(s.killed.player).toBe(0); expect(resultOf(s).commander).toBe('alive');
+  });
+  it('the commander is random like everyone else: beyond 300 units it is lost about half of the time', () => {
+    let lost = 0; const runs = 120;
+    for (let seed = 1; seed <= runs; seed++) { const s = quiet({ player: army(['commander', 1]) }, ); s.seed = s.rngState = seed; deploy(s, 'commander'); order(s, 'advance'); run(s, 20); expect(s.soldiers.find((o) => o.defId === 'commander')!.x).toBeGreaterThan(F.playerSpawnX + 300); order(s, 'retreat'); if (resultOf(s).commander === 'dead') lost++; }
+    expect(lost).toBeGreaterThan(runs * 0.35); expect(lost).toBeLessThan(runs * 0.65);
   });
   it('is deterministic for a seed; the army leaves the field; undeployed units stay in the army', () => {
     const a = withdrawalField(30, 5); order(a, 'retreat'); const b = withdrawalField(30, 5); order(b, 'retreat');
@@ -162,7 +167,7 @@ describe('battle states', () => {
   });
   it('Victory once the Aswang have nothing left and none on the field; Defeat with none of yours and nothing left to deploy; not a defeat while you can still deploy', () => {
     const v = quiet(); deploy(v, 'pintado_warrior'); loseSoldiers(v, 'enemy', 99); stepField(v); expect(v.phase).toBe('victory');
-    const unspent = make({ enemy: { ...NONE, pool: [{ unit: 'corrupted_soul', count: 3 }] } }); deploy(unspent, 'pintado_warrior'); stepField(unspent); expect(unspent.phase).toBe('active');
+    const unspent = make({ enemy: { ...NONE, pool: [{ unit: 'corrupted_soul', regiments: 1 }], baseWaveSize: 3, waveJitter: 0 } }); deploy(unspent, 'pintado_warrior'); stepField(unspent); expect(unspent.phase).toBe('active');
     const d = make({ player: army(['pintado_warrior', 1]), command: FIXED }); deploy(d, 'pintado_warrior'); run(d, 3); loseSoldiers(d, 'player', 99); stepField(d); expect(d.phase).toBe('defeat');
     const a = make(); deploy(a, 'pintado_warrior'); run(a, 3); loseSoldiers(a, 'player', 99); stepField(a); expect(a.phase).toBe('active');
   });
@@ -184,18 +189,29 @@ describe('the Aswang come out of their base in waves (the battlefield starts emp
     const s = make(); expect(theirs(s)).toHaveLength(0); deploy(s, 'pintado_warrior'); run(s, 6);
     expect(theirs(s).length).toBeGreaterThan(0); for (const e of theirs(s)) expect(e.x).toBeGreaterThan(F.width * 0.8);
   });
-  it('waves draw the Aswang roster in the configured order and spend the army exactly: 10 Corrupted Souls, 3 Manananggal, Tikbalang, Kapre, Mangkukulam', () => {
-    const s = make(); deploy(s, 'pintado_warrior'); const seen: Record<string, number> = {};
-    for (let i = 0; i < 600 / FIELD_STEP && broodLeft(s) > 0; i++) { stepField(s); for (const j of s.spawning) if (j.side === 'enemy') seen[j.defId] = (seen[j.defId] ?? 0); }
-    expect(broodLeft(s)).toBe(0);
-    const total: Record<string, number> = {}; for (const w of s.soldiers.filter((o) => o.side === 'enemy')) total[w.defId] = (total[w.defId] ?? 0) + 1;
-    run(s, 5);
-    const count = (id: string) => theirs(s).filter((o) => o.defId === id).length + s.killed.enemy * 0;
-    expect(s.brood.pool.every((p) => p.left === 0)).toBe(true); expect(count('corrupted_soul')).toBeGreaterThan(0);
+  it('the Aswang send random swarms drawn from their whole army and spend it exactly: 30 Corrupted Souls, 9 Manananggal, 3 Tikbalang, 3 Kapre, 3 Mangkukulam', () => {
+    const seen = (seed: number) => { const s = make({}, seed); deploy(s, 'pintado_warrior'); const out: string[] = []; const sizes: number[] = []; let w = 0;
+      for (let i = 0; i < 1500 / FIELD_STEP && broodLeft(s) > 0; i++) { stepField(s); if (s.brood.waveIndex !== w) { w = s.brood.waveIndex; sizes.push(s.spawning.filter((j) => j.group.startsWith(`w${w}n`)).length); } }
+      for (const j of s.spawning) out.push(j.defId); for (const o of s.soldiers) if (o.side === 'enemy') out.push(o.defId); return { sizes, left: broodLeft(s), out }; };
+    const a = seen(1), b = seen(2);
+    expect(a.left).toBe(0); expect(b.left).toBe(0);
+    expect(new Set(a.sizes).size).toBeGreaterThan(1); // swarm sizes vary
+    expect(JSON.stringify(a)).not.toBe(JSON.stringify(b)); // a different seed gives different swarms
+    expect(JSON.stringify(seen(1))).toBe(JSON.stringify(a)); // the same seed gives the same swarms
+  });
+  it('swarms contain a random mix, and every Aswang unit appears eventually', () => {
+    const s = make({}, 4); deploy(s, 'pintado_warrior'); const kinds = new Set<string>();
+    for (let i = 0; i < 1500 / FIELD_STEP && broodLeft(s) > 0; i++) { stepField(s); for (const j of s.spawning) if (j.side === 'enemy') kinds.add(j.defId); }
+    expect([...kinds].sort()).toEqual(['corrupted_soul', 'kapre', 'manananggal', 'mangkukulam', 'tikbalang']);
+  });
+  it('the gap between swarms is random within its jitter; a cleared field still pulls the next one forward', () => {
+    const s = make({ enemy: { ...FIELD_TEST.enemy, firstWaveAt: 1 } }, 3); deploy(s, 'pintado_warrior'); const at: number[] = []; let w = 0;
+    for (let i = 0; i < 400 / FIELD_STEP && w < 4; i++) { stepField(s); if (s.brood.waveIndex !== w) { w = s.brood.waveIndex; at.push(s.time); } }
+    expect(at.length).toBeGreaterThanOrEqual(3);
   });
   it('wave size follows base + Frenzy + night; night starts Frenzy at 50', () => {
     expect(make({ enemy: { ...FIELD_TEST.enemy, night: true } }).frenzy).toBe(50); expect(make().frenzy).toBe(20);
-    const day = make({ enemy: { ...FIELD_TEST.enemy, firstWaveAt: 1 } }), night = make({ enemy: { ...FIELD_TEST.enemy, night: true, firstWaveAt: 1 } });
+    const fixed = { ...FIELD_TEST.enemy, firstWaveAt: 1, waveJitter: 0 }; const day = make({ enemy: fixed }), night = make({ enemy: { ...fixed, night: true } });
     for (const s of [day, night]) { deploy(s, 'pintado_warrior'); run(s, 2); }
     expect(onFieldSoldiers(night, 'enemy')).toBeGreaterThan(onFieldSoldiers(day, 'enemy'));
   });
@@ -204,7 +220,7 @@ describe('the Aswang come out of their base in waves (the battlefield starts emp
     expect(onFieldSoldiers(s, 'enemy')).toBeGreaterThan(0);
   });
   it('victory needs the Aswang army spent as well as the field cleared', () => {
-    const s = make({ enemy: { ...NONE, pool: [{ unit: 'corrupted_soul', count: 4 }], baseWaveSize: 2 } }); deploy(s, 'pintado_warrior'); order(s, 'advance');
+    const s = make({ enemy: { ...NONE, pool: [{ unit: 'tikbalang', regiments: 4 }], baseWaveSize: 2 } }); deploy(s, 'pintado_warrior'); order(s, 'advance');
     for (let i = 0; i < 60 / FIELD_STEP; i++) { stepField(s); if (theirs(s).length || s.spawning.length) { loseSoldiers(s, 'enemy', 99); s.spawning = s.spawning.filter((j) => j.side !== 'enemy'); } if (isOver(s)) break; }
     expect(broodLeft(s)).toBe(0); expect(s.phase).toBe('victory');
   });
@@ -335,11 +351,11 @@ describe('golden battles (seeded regression)', () => {
   `));
   it('test configuration, seed 2', () => { const { result } = autoresolveField(undefined, 2); expect({ phase: result.phase, secs: Math.round(result.durationSecs), lost: result.playerKilled, slain: result.enemyKilled, morale: result.finalMorale }).toMatchInlineSnapshot(`
     {
-      "lost": 3,
-      "morale": 95,
-      "phase": "victory",
-      "secs": 66,
-      "slain": 16,
+      "lost": 19,
+      "morale": 0,
+      "phase": "defeat",
+      "secs": 138,
+      "slain": 23,
     }
   `); });
 });

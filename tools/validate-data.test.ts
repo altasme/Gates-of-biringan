@@ -24,10 +24,10 @@ describe('validate-data', () => {
   });
   it('validates the battle test config: unknown units, wrong faction, bad numbers', () => {
     expect(validateFieldTest(fieldTest, units)).toEqual([]);
-    const bad = structuredClone(fieldTest) as unknown as { player: { unit: string }[]; command: { start: number }; enemy: { pool: { unit: string; count: number }[]; drawOrder: string[]; baseWaveSize: number } };
-    bad.player[1]!.unit = 'pintado_warrior_x'; bad.player[2]!.unit = 'corrupted_soul'; bad.command.start = 99; bad.enemy.pool[0]!.unit = 'pintado_warrior'; bad.enemy.drawOrder.push('tagalog_warrior'); bad.enemy.baseWaveSize = 0;
+    const bad = structuredClone(fieldTest) as unknown as { player: { unit: string }[]; command: { start: number }; enemy: { pool: { unit: string; regiments: number }[]; baseWaveSize: number; waveInterval: number; waveIntervalJitter: number } };
+    bad.player[1]!.unit = 'pintado_warrior_x'; bad.player[2]!.unit = 'corrupted_soul'; bad.command.start = 99; bad.enemy.pool[0]!.unit = 'pintado_warrior'; bad.enemy.pool[1]!.regiments = 0; bad.enemy.baseWaveSize = 0; bad.enemy.waveIntervalJitter = 99;
     const msgs = validateFieldTest(bad, units).join('|');
-    expect(msgs).toMatch(/unknown unit pintado_warrior_x/); expect(msgs).toMatch(/belongs to the Aswang/); expect(msgs).toMatch(/exceeds/); expect(msgs).toMatch(/not an Aswang unit/); expect(msgs).toMatch(/not in the pool/); expect(msgs).toMatch(/baseWaveSize/);
+    expect(msgs).toMatch(/unknown unit pintado_warrior_x/); expect(msgs).toMatch(/belongs to the Aswang/); expect(msgs).toMatch(/exceeds/); expect(msgs).toMatch(/not an Aswang unit/); expect(msgs).toMatch(/regiments must be an integer/); expect(msgs).toMatch(/smaller than waveInterval/); expect(msgs).toMatch(/baseWaveSize/);
   });
   it('validates the class matchup table: complete, symmetric, in range', () => {
     expect(validateMatchups(matchups)).toEqual([]);

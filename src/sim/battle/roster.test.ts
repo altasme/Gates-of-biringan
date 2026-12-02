@@ -35,8 +35,10 @@ describe('faction rosters (director: Unit Class & Roster Revamp)', () => {
     const player = fieldTest.player as { unit: string; available: number }[];
     expect(player.map((p) => p.unit)).toEqual(['commander', 'pintado_warrior', 'pintado_marksman', 'pintado_spearman', 'pintado_berserker', 'pintado_shaman']);
     for (const p of player) expect(p.available).toBe(1); // groups available: a configurable test value
-    const pool = Object.fromEntries((fieldTest.enemy.pool as { unit: string; count: number }[]).map((p) => [getDef(p.unit).name, p.count]));
-    expect(pool).toEqual(Object.fromEntries((ROSTER.aswang as [ClassId, string, number][]).map(([, n, c]) => [n, c]))); // the Aswang bring their roster numbers
+    const pool = Object.fromEntries((fieldTest.enemy.pool as { unit: string; regiments: number }[]).map((p) => [getDef(p.unit).name, p.regiments]));
+    expect(Object.keys(pool).sort()).toEqual((ROSTER.aswang as [ClassId, string, number][]).map(([, n]) => n).sort());
+    // the Aswang are not human and are meant to have an unfair advantage: more regiments of every unit than the player's one
+    for (const n of Object.values(pool)) expect(n).toBeGreaterThan(1);
   });
   it('every faction inherits the same class stats and the same deploy costs (1 / 1 / 1 / 3 / 2) unless a stat block is carried over', () => {
     const cost: Record<ClassId, number> = { infantry: 1, archer: 1, spearman: 1, heavy: 3, support: 2 };
@@ -55,8 +57,8 @@ describe('faction rosters (director: Unit Class & Roster Revamp)', () => {
   it('abilities are not invented from names: only the Pintado Shaman heals; the other Support units have none', () => {
     for (const u of Object.values(UNIT_DEFS)) if (u.classId === 'support') expect(u.healPerSec > 0).toBe(u.id === 'pintado_shaman');
   });
-  it('the Manananggal is an aerial Archer that hovers above the ground line; no other unit hovers', () => {
-    const m = getDef('manananggal'); expect(m.classId).toBe('archer'); expect(m.tags).toContain('aerial'); expect(m.hover).toBeGreaterThan(0); expect(m.weapon).toBe('tongue');
+  it('the Manananggal is an aerial Archer that hovers high above the ground line (well over a standing soldier\'s height); no other unit hovers', () => {
+    const m = getDef('manananggal'); expect(m.classId).toBe('archer'); expect(m.tags).toContain('aerial'); expect(m.hover).toBeGreaterThanOrEqual(140); expect(m.weapon).toBe('tongue');
     expect(Object.values(UNIT_DEFS).filter((u) => u.hover > 0).map((u) => u.id)).toEqual(['manananggal']);
   });
   it('the Tikbalang towers over regular units and the Kapre over the Tikbalang', () => {

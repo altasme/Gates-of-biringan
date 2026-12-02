@@ -100,20 +100,17 @@ export function validateFieldTest(data: unknown, units: unknown): Issue[] {
     if (!Number.isInteger(e.available) || (e.available as number) < 0) out.push(`player ${e.unit}: available must be an integer >= 0`);
   }
   // The Aswang's army: the battlefield starts empty, they come out in waves.
-  for (const [k, lo, hi] of [['waveInterval', 1, 300], ['firstWaveAt', 0, 300], ['baseWaveSize', 1, 30]] as const) num(data, `enemy.${k}`, lo, hi, out);
+  for (const [k, lo, hi] of [['waveInterval', 5, 300], ['waveIntervalJitter', 0, 100], ['firstWaveAt', 0, 300], ['baseWaveSize', 1, 30], ['waveJitter', 0, 30]] as const) num(data, `enemy.${k}`, lo, hi, out);
   const en = isRec(data.enemy) ? data.enemy : {};
   if (typeof en.night !== 'boolean') out.push('enemy.night must be boolean');
+  if (typeof en.waveInterval === 'number' && typeof en.waveIntervalJitter === 'number' && en.waveIntervalJitter >= en.waveInterval) out.push('enemy.waveIntervalJitter must be smaller than waveInterval');
   const pool = Array.isArray(en.pool) ? (en.pool as unknown[]) : [];
   if (!pool.length) out.push('enemy.pool: needs at least one unit');
   for (const e of pool) {
     if (!isRec(e) || typeof e.unit !== 'string' || !(e.unit in defs)) { out.push(`enemy.pool: unknown unit ${isRec(e) ? String(e.unit) : '?'}`); continue; }
     if (isRec(defs[e.unit]) && (defs[e.unit] as Rec).faction !== 'aswang') out.push(`enemy.pool: unit ${e.unit} is not an Aswang unit`);
-    if (!Number.isInteger(e.count) || (e.count as number) < 1) out.push(`enemy.pool ${e.unit}: count must be an integer >= 1`);
+    if (!Number.isInteger(e.regiments) || (e.regiments as number) < 1) out.push(`enemy.pool ${e.unit}: regiments must be an integer >= 1`);
   }
-  const poolIds = new Set(pool.map((e) => (isRec(e) ? e.unit : undefined)));
-  const order = Array.isArray(en.drawOrder) ? (en.drawOrder as unknown[]) : [];
-  if (!order.length) out.push('enemy.drawOrder: needs at least one unit');
-  for (const o of order) if (!poolIds.has(o)) out.push(`enemy.drawOrder: ${String(o)} is not in the pool`);
   return out;
 }
 

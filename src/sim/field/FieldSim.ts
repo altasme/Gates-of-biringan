@@ -35,7 +35,7 @@ export function createField(setup: FieldSetup, seed = 1, recordEvents = false): 
     morale: setup.cohesion ?? 100, rallyCooldown: 0, commanderDied: false, hasCommander: setup.player.some((p) => isCommanderDef(p.unit) && p.available > 0),
     reserve: [], disabled: setup.player.filter((p) => p.enabled === false).map((p) => p.unit), soldiers: [], spawning: [], deployCount: 0,
     night: setup.enemy.night,
-    brood: { pool: setup.enemy.pool.map((p) => ({ unit: p.unit, left: p.count })), drawOrder: [...setup.enemy.drawOrder], drawIndex: 0, waveIndex: 0, nextWaveAt: setup.enemy.firstWaveAt, waveInterval: setup.enemy.waveInterval, baseWaveSize: setup.enemy.baseWaveSize },
+    brood: { pool: setup.enemy.pool.map((p) => ({ unit: p.unit, left: p.regiments * getDef(p.unit).troops })), waveIndex: 0, nextWaveAt: setup.enemy.firstWaveAt, waveInterval: setup.enemy.waveInterval, waveIntervalJitter: setup.enemy.waveIntervalJitter, baseWaveSize: setup.enemy.baseWaveSize, waveJitter: setup.enemy.waveJitter },
     seed, rngState: seed >>> 0, frenzy: setup.enemy.night ? B.frenzy.startNight : B.frenzy.start, killed: { player: 0, enemy: 0 }, recordEvents, events: [],
   };
   let n = 0;
@@ -137,7 +137,7 @@ export function loseSoldiers(s: FieldState, side: FieldSide, count: number): num
 
 /**
  * Withdraw (SPEC §4.2): the battle ends. Soldiers within `withdrawSafeRadius` of the player's base escape; every other soldier is lost
- * with a 50% chance (seeded). The commander and soldiers still walking out of the base escape. Undeployed units never left the reserve.
+ * with a 50% chance (seeded), the commander included (director: it is random). Soldiers still walking out of the base escape. Undeployed units never left the reserve.
  */
 export function withdraw(s: FieldState): void {
   if (isOver(s) || s.phase === 'resetting') return;
@@ -145,9 +145,10 @@ export function withdraw(s: FieldState): void {
   let escaped = s.spawning.filter((j) => j.side === 'player').reduce((n, j) => n + j.left, 0), lost = 0;
   for (const u of [...s.soldiers]) {
     if (u.side !== 'player') continue;
-    const safe = isCommanderDef(u.defId) || u.x - F.playerSpawnX <= B.withdrawSafeRadius;
+    const safe = u.x - F.playerSpawnX <= B.withdrawSafeRadius;
     if (safe || !rng.chance(0.5)) { escaped++; continue; }
     lost++; s.killed.player++;
+    if (isCommanderDef(u.defId)) s.commanderDied = true;
     s.soldiers = s.soldiers.filter((o) => o.id !== u.id);
     if (s.recordEvents) s.events.push({ t: 'death', id: u.id, side: 'player' });
   }
@@ -194,30 +195,26 @@ function standOff(u: Soldier, range: number): number {
 }
 
 /**
- * Send the next wave out of the right-hand base (SPEC §4.2): size = base + Frenzy/25 + 2 at night + 0-1, drawn from the Aswang's army in
- * its draw order. A cleared field pulls the next wave forward.
+ * Send the next random swarm out of the right-hand base (SPEC §4.2): size = base + floor(Frenzy/25) + 2 at night + random 0..jitter, each
+ * unit drawn at random from what is left of the Aswang army (weighted by how many remain). The gap to the next swarm is random too.
+ * A cleared field pulls the next swarm forward. Everything is seeded, so a seed replays the same swarms.
  */
 function sendWaves(s: FieldState, rng: Rng): void {
   const b = s.brood;
   if (broodLeft(s) <= 0) return;
   if (onFieldSoldiers(s, 'enemy') === 0 && b.nextWaveAt - s.time > B.clearFieldWaveDelaySecs) b.nextWaveAt = s.time + B.clearFieldWaveDelaySecs;
   if (s.time < b.nextWaveAt) return;
-  const size = b.baseWaveSize + Math.floor(s.frenzy / B.frenzy.stepSize) + (s.night ? 2 : 0) + rng.int(0, 1);
+  const size = b.baseWaveSize + Math.floor(s.frenzy / B.frenzy.stepSize) + (s.night ? 2 : 0) + rng.int(0, b.waveJitter);
   b.waveIndex++;
   let at = s.time;
-  for (let i = 0, guard = 0; i < size && broodLeft(s) > 0 && guard < 1000; guard++) {
-    const unit = b.drawOrder[b.drawIndex % b.drawOrder.length] as string;
-    b.drawIndex++;
-    const entry = b.pool.find((p) => p.unit === unit);
-    if (!entry || entry.left <= 0) {
-      if (b.pool.every((p) => p.left <= 0 || !b.drawOrder.includes(p.unit))) { const rest = b.pool.find((p) => p.left > 0); if (!rest) break; b.drawOrder.push(rest.unit); }
-      continue;
-    }
-    entry.left--; i++;
-    s.spawning.push({ group: `w${b.waveIndex}n${i}`, defId: unit, side: 'enemy', left: 1, nextAt: at, index: 1 });
+  for (let i = 1; i <= size && broodLeft(s) > 0; i++) {
+    let pick = rng.int(1, broodLeft(s));
+    const entry = b.pool.find((p) => (pick -= p.left) <= 0) ?? (b.pool.find((p) => p.left > 0) as { unit: string; left: number });
+    entry.left--;
+    s.spawning.push({ group: `w${b.waveIndex}n${i}`, defId: entry.unit, side: 'enemy', left: 1, nextAt: at, index: 1 });
     at += F.spawnIntervalSecs;
   }
-  b.nextWaveAt += b.waveInterval;
+  b.nextWaveAt += Math.max(B.clearFieldWaveDelaySecs, b.waveInterval + rng.int(-b.waveIntervalJitter, b.waveIntervalJitter));
 }
 
 /** Advance the battlefield by one fixed step. Pure TypeScript: no Phaser, no DOM. Nothing moves until the battle is Active. */

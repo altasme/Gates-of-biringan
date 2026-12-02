@@ -314,3 +314,13 @@ Recorded in `docs/ART_BIBLE.md`. The next art step per the production rule is **
 - Tests: 118 pass (new: each deploy spawns the roster number, one cost per group, quantity counts groups). Browser smoke updated (one tap = 8 Warriors).
 
 **Effect on the sample battle:** your army of 18 troops (plus the commander) now fights the 16 Aswang; the AI wins every time in about 1:07 losing about 4. Command regeneration (+1 per 3 s, BV-16) is no longer needed for this sample, because the whole army costs 8 Command, but it stays at the master-spec default; set `command.regenPerSecs` to 0 in `fieldTest.json` if you want it off.
+
+
+## Session 13 — Director's answers, random swarms, Aswang advantage
+**Answers applied (BV-19):** commander stats kept; melee can hit the Manananggal and it now hovers at 150 px (was 70); the commander's withdrawal is a random 50% beyond 300 units like everyone else; no new Support abilities; swarms are random.
+
+**Random swarms (seeded, `sendWaves` in `FieldSim.ts`):** swarm size = base 3 + floor(Frenzy/25) + 2 at night + random 0..5; every unit in a swarm is drawn at random from what is left of the Aswang army (weighted by how many remain), so the mix varies and Kapre and Tikbalang show up at random; the gap to the next swarm is 30 s plus or minus up to 10 s; a cleared field still pulls the next swarm forward to 4 s. The same seed replays the same swarms (tested). The fixed draw order is gone.
+
+**Aswang advantage (BV-20):** the director's note was a principle without numbers, so I did not touch unit stats. The advantage is in the army size, as data: three regiments of each Aswang unit (48 soldiers) vs your one regiment of each (18 + the commander). Battle AI results over 200 seeded runs, by Aswang regiments of each unit: 1 → AI wins 100% (the previous state, which contradicted the note); 2 → 58%; **3 → 15% (chosen placeholder)**; 4 → 3%. Median length with 3 is about 1:47 and the AI loses about 18 soldiers. A human player does better than the AI, so 15% for the AI is not a human win rate. Please set the real strength: regiments of each unit, swarm size and timing, or stat bonuses (none made).
+
+**Other:** deploy button text shrunk (15 px) so the class/troop line fits. 121 automated tests pass, browser smoke at both screen sizes (the sample battle now ends in defeat for the AI, as intended).

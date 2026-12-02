@@ -40,44 +40,31 @@
   "enemy": {
     "night": false,
     "waveInterval": 30,
+    "waveIntervalJitter": 10,
     "firstWaveAt": 5,
     "baseWaveSize": 3,
+    "waveJitter": 5,
     "pool": [
       {
         "unit": "corrupted_soul",
-        "count": 10
+        "regiments": 3
       },
       {
         "unit": "manananggal",
-        "count": 3
+        "regiments": 3
       },
       {
         "unit": "tikbalang",
-        "count": 1
+        "regiments": 3
       },
       {
         "unit": "kapre",
-        "count": 1
+        "regiments": 3
       },
       {
         "unit": "mangkukulam",
-        "count": 1
+        "regiments": 3
       }
-    ],
-    "drawOrder": [
-      "corrupted_soul",
-      "corrupted_soul",
-      "corrupted_soul",
-      "manananggal",
-      "corrupted_soul",
-      "corrupted_soul",
-      "tikbalang",
-      "corrupted_soul",
-      "manananggal",
-      "mangkukulam",
-      "corrupted_soul",
-      "manananggal",
-      "kapre"
     ]
   }
 }
