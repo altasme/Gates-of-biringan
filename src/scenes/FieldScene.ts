@@ -2,7 +2,9 @@ import Phaser from 'phaser';
 import { balance } from '../data/types';
 import { haptic } from '../platform/Haptics';
 import { sfx } from '../platform/Sfx';
-import { SoldierRig } from '../render/SoldierRig';
+import { UnitSprite } from '../render/UnitSprite';
+import { artIdFor, createUnitAnims, preloadUnitArt, textureKey, UNIT_ART } from '../render/unitArt';
+import { layer, preloadBattlefield } from '../render/battlefield';
 import { getDef } from '../sim/battle/defs';
 import { FIELD_TEST } from '../sim/field/defs';
 import { initialQuantities, playerAI } from '../sim/field/FieldAI';
@@ -14,6 +16,7 @@ import { DeploymentPanel, type DeployButtonState } from '../ui/battle/Deployment
 import { battleLayout, type BattleLayout } from '../ui/battle/layout';
 import { TacticalCommandPanel } from '../ui/battle/TacticalCommandPanel';
 import { Button } from '../ui/Button';
+import { UI_FONT } from '../ui/theme';
 
 const F = balance.field;
 const PAN_SPEED = 900; // world units per second while a pan button is held
@@ -34,12 +37,9 @@ export class FieldScene extends Phaser.Scene {
   tactical!: TacticalCommandPanel;
   debug!: DebugPanel;
   groundY = 0;
-  private world!: Phaser.GameObjects.Graphics;
-  private far!: Phaser.GameObjects.Graphics;
-  private mid!: Phaser.GameObjects.Graphics;
   private line!: Phaser.GameObjects.Graphics;
-  private labels: Phaser.GameObjects.Text[] = [];
-  private rigs = new Map<string, SoldierRig>();
+  private scenery: Phaser.GameObjects.GameObject[] = [];
+  private rigs = new Map<string, UnitSprite>();
   private acc = 0;
   /** `?seed=N` fixes the battle's randomness; `?speed=N` runs the sim faster and `?auto=1` lets the battle AI play (tests, demos). */
   speed = 1;
@@ -57,17 +57,25 @@ export class FieldScene extends Phaser.Scene {
     this.state = createField(FIELD_TEST, q.has('seed') ? Number(q.get('seed')) : Date.now() % 100000, true);
     this.speed = Math.max(1, Math.min(16, Number(q.get('speed') ?? 1) || 1)); this.auto = q.get('auto') === '1';
     this.initial = initialQuantities(this.state);
-    this.acc = 0; this.rigs.clear(); this.pending = []; this.floaters = 0; this.endHandled = false; this.lastPan = -Infinity; this.labels = [];
+    this.acc = 0; this.rigs.clear(); this.pending = []; this.floaters = 0; this.endHandled = false; this.lastPan = -Infinity; this.scenery = [];
+  }
+
+  /** Every figure this battle can show: the player's regiments (the commander in the army's faction) and the Aswang pool. */
+  private artIds(): string[] {
+    return [...FIELD_TEST.player.map((p) => artIdFor(p.unit, FIELD_TEST.faction)), ...FIELD_TEST.enemy.pool.map((p) => p.unit), ...(FIELD_TEST.placed ?? []).map((e) => e.unit)];
+  }
+
+  preload(): void {
+    preloadUnitArt(this, this.artIds());
+    preloadBattlefield(this);
   }
 
   create(): void {
+    createUnitAnims(this, this.artIds());
     this.cameras.main.setBackgroundColor(0x0d1218);
-    this.far = this.add.graphics().setScrollFactor(0.15).setDepth(0);
-    this.mid = this.add.graphics().setScrollFactor(0.4).setDepth(1);
-    this.world = this.add.graphics().setDepth(2);
     this.line = this.add.graphics().setDepth(4);
     this.hud = new BattleHUD(this, () => this.scene.start('MainMenu'));
-    this.deploy = new DeploymentPanel(this, FIELD_TEST.player.map((p) => p.unit), (id) => deployRegiment(this.state, id));
+    this.deploy = new DeploymentPanel(this, FIELD_TEST.player.map((p) => p.unit), (id) => deployRegiment(this.state, id), (id) => { const a = artIdFor(id, FIELD_TEST.faction); return [textureKey(a), 'idle_0', UNIT_ART[a]?.origin ?? [0.5, 1]]; });
     this.tactical = new TacticalCommandPanel(this, (order: BattleOrder) => applyFieldCommand(this.state, { type: 'order', order }), () => { if (applyFieldCommand(this.state, { type: 'rally' })) sfx.play('ui'); });
     this.debug = new DebugPanel(this, () => applyFieldCommand(this.state, { type: 'lose', side: 'player', count: 3 }), () => { this.state.phase = 'resetting'; this.scene.restart(); });
     // The interface stays fixed on screen while the camera moves along the lane.
@@ -100,39 +108,33 @@ export class FieldScene extends Phaser.Scene {
     this.drawScenery(l);
   }
 
-  /** Scenery stays simple and subordinate to the soldiers; none of it affects gameplay. */
+  /** Scenery stays subordinate to the soldiers (master art bible): a layered dusk backdrop with parallax, the earth path the
+   *  armies walk on, the player's kuta on the LEFT and the Gates of Biringan on the RIGHT. None of it affects gameplay. */
   private drawScenery(l: BattleLayout): void {
-    for (const t of this.labels) t.destroy();
-    this.labels = [];
-    const horizon = this.groundY - GROUND_THICKNESS / 2 - 6, top = l.fieldTop, W = F.width, g = this.world;
-    const far = this.far.clear(), mid = this.mid.clear();
-    g.clear();
-    // Sky, behind everything and fixed to the screen.
-    this.far.fillStyle(0x0d1c2e).fillRect(0, top, l.width + W, horizon - top).fillStyle(0x16304a).fillRect(0, horizon - 90, l.width + W, 90);
-    for (let x = -60; x < l.width + W * 0.2; x += 360) far.fillStyle(0x243f58).fillTriangle(x, horizon, x + 190, horizon - 130, x + 380, horizon); // distant mountains
-    for (let x = -40; x < l.width + W * 0.45; x += 260) mid.fillStyle(0x1d3a30).fillTriangle(x, horizon, x + 120, horizon - 56, x + 250, horizon); // nearer hills
-    // The lane: one ground line the soldiers stand on.
-    g.fillStyle(0x24402a).fillRect(0, horizon, W, l.fieldBottom - horizon + 40);
-    g.fillStyle(0x30502f).fillRect(0, horizon, W, 8);
-    g.fillStyle(0x1b3022).fillRect(0, this.groundY + GROUND_THICKNESS / 2 + 6, W, 4);
-    for (let i = 1; i < 3; i++) g.fillStyle(0x30502f, 0.5).fillRect((W / 3) * i - 1, horizon, 2, l.fieldBottom - horizon + 40); // thirds of the lane
-    for (let x = 140; x < W - 140; x += 90) g.fillStyle(0x2c4a31).fillRect(x + (x % 7) * 3, this.groundY + 14, 10, 3); // ground flecks
-    // Bases at both ends: player LEFT, Aswang RIGHT.
-    this.drawBase(g, 0, horizon, 0x2a4a6b, 0x6aa0d0, 1);
-    this.drawBase(g, W - 110, horizon, 0x5a2a2a, 0xd07070, -1);
-    this.labels.push(
-      this.add.text(10, horizon - 150, 'Your base', { fontSize: '22px', color: '#9cc3e8' }).setOrigin(0, 0.5).setDepth(3),
-      this.add.text(W - 10, horizon - 150, 'Enemy base', { fontSize: '22px', color: '#e8a0a0' }).setOrigin(1, 0.5).setDepth(3),
-    );
+    for (const o of this.scenery) o.destroy();
+    const horizon = this.groundY - GROUND_THICKNESS / 2 - 6, W = F.width;
+    const sky = layer(this, 'bf-sky', 0, horizon + 25, 0, 1).setScrollFactor(0).setDepth(-10);
+    sky.setDisplaySize(Math.max(l.width, sky.displayWidth), Math.max(horizon + 25, sky.displayHeight));
+    const playerBase = `bf-base-${FIELD_TEST.faction}`;
+    this.scenery = [
+      sky,
+      layer(this, 'bf-far', 0, horizon, 0, 1).setScrollFactor(0.15).setDepth(-9),
+      layer(this, 'bf-mid', 0, horizon + 14, 0, 1).setScrollFactor(0.4).setDepth(-8),
+      layer(this, 'bf-ground', 0, horizon - 30, 0, 0).setDepth(0),
+      layer(this, this.textures.exists(playerBase) ? playerBase : 'bf-base-tagalog', -20, this.groundY + 20, 0, 1).setDepth(1),
+      layer(this, 'bf-base-aswang', W - 240, this.groundY + 20, 0, 1).setDepth(1),
+      this.add.text(110, horizon - 280, 'YOUR BASE', { fontSize: '18px', color: '#f0dca8', fontStyle: 'bold', stroke: '#1a1222', strokeThickness: 4 }).setOrigin(0.5).setDepth(3),
+      this.uiShade(l),
+      this.add.text(W - 120, horizon - 300, 'GATES OF BIRINGAN', { fontSize: '18px', color: '#f0c0ec', fontStyle: 'bold', stroke: '#1a1222', strokeThickness: 4 }).setOrigin(0.5).setDepth(3),
+    ];
   }
 
-  /** A simple fort at one end of the lane; the door is where the soldiers walk out. `x0` is its left edge. */
-  private drawBase(g: Phaser.GameObjects.Graphics, x0: number, y: number, body: number, trim: number, doorSide: 1 | -1): void {
-    g.fillStyle(body).fillRect(x0, y - 96, 110, 100).lineStyle(3, trim).strokeRect(x0, y - 96, 110, 100);
-    g.fillStyle(trim).fillTriangle(x0 - 6, y - 96, x0 + 55, y - 136, x0 + 116, y - 96);
-    g.fillStyle(0x0d1218).fillRect(doorSide > 0 ? x0 + 70 : x0 + 10, y - 44, 30, 48);
-    g.lineStyle(3, trim).lineBetween(x0 + 55, y - 136, x0 + 55, y - 172);
-    g.fillStyle(trim).fillTriangle(x0 + 55, y - 172, x0 + 55 + doorSide * 30, y - 162, x0 + 55, y - 152);
+  /** Soft dark bands behind the HUD and the control rows so the interface reads over the scenery. */
+  private uiShade(l: BattleLayout): Phaser.GameObjects.Graphics {
+    const g = this.add.graphics().setScrollFactor(0).setDepth(1990), c = 0x0b0816;
+    g.fillGradientStyle(c, c, c, c, 0.6, 0.6, 0, 0).fillRect(0, 0, l.width + 4, l.fieldTop + 30);
+    g.fillGradientStyle(c, c, c, c, 0, 0, 0.85, 0.85).fillRect(0, l.deployY - 70, l.width + 4, l.height - l.deployY + 70);
+    return g;
   }
 
   override update(_t: number, delta: number): void {
@@ -156,7 +158,7 @@ export class FieldScene extends Phaser.Scene {
     for (const u of this.state.soldiers) {
       live.add(u.id);
       let rig = this.rigs.get(u.id);
-      if (!rig) { rig = new SoldierRig(this, u, getDef(u.defId)); this.rigs.set(u.id, rig); }
+      if (!rig) { rig = new UnitSprite(this, u, getDef(u.defId), FIELD_TEST.faction); this.rigs.set(u.id, rig); }
       rig.place(u.px + (u.x - u.px) * alpha, this.groundY + (u.y - F.depth / 2) * (GROUND_THICKNESS / F.depth), u.moving, dt, u.hp / u.maxHp);
     }
     for (const [id, rig] of this.rigs) if (!live.has(id)) { rig.die(); this.rigs.delete(id); }
@@ -183,12 +185,20 @@ export class FieldScene extends Phaser.Scene {
       if (e.t === 'attack') {
         const from = this.rigs.get(e.from), to = this.rigs.get(e.to);
         from?.attack(); sfx.play(e.ranged ? 'arrow' : 'attack');
-        if (e.ranged && from && to) { if (from.weaponKind === 'tongue') this.tongue(from.x, from.y, to.x, to.y); else this.arrow(from.x, from.y, to.x); }
+        // Projectiles leave on the attack clip's release frame, from where the shooter stands then.
+        if (e.ranged && from && to) {
+          const kind = from.weaponKind;
+          this.time.delayedCall(from.impactMs, () => {
+            if (!from.active || !to.active) return;
+            if (kind === 'tongue') this.tongue(from.x, from.y, to.x, to.y); else if (kind === 'bow') this.arrow(from.x, from.y, to.x, to.y); else this.bolt(from.x, from.y, to.x, to.y);
+          });
+        }
       } else if (e.t === 'hit') {
         const t = this.rigs.get(e.to); t?.flash(); sfx.play('hit');
+        if (t && this.floaters < 14) this.spark(t.x + (t.x < (this.rigs.get(e.from)?.x ?? t.x) ? 8 : -8), t.y - 40);
         if (t && this.floaters < 14) {
           this.floaters++;
-          const n = this.add.text(t.x, t.y - 96, String(Math.round(e.dmg)), { fontSize: '18px', color: '#ffffff', stroke: '#000000', strokeThickness: 3 }).setOrigin(0.5).setDepth(1800);
+          const n = this.add.text(t.x, t.y - 96, String(Math.round(e.dmg)), { fontFamily: UI_FONT, fontStyle: 'bold', fontSize: '18px', color: '#fff4dc', stroke: '#140f1c', strokeThickness: 4 }).setOrigin(0.5).setDepth(1800);
           this.tweens.add({ targets: n, y: n.y - 30, alpha: 0, duration: 500, onComplete: () => { n.destroy(); this.floaters--; } });
         }
       } else if (e.t === 'death') { sfx.play('death'); }
@@ -213,14 +223,35 @@ export class FieldScene extends Phaser.Scene {
     const cam = this.cameras.main;
     cam.flash(160, 227, 200, 120);
     if (!cmd) return;
-    const r = this.add.ellipse(cmd.x, this.groundY + 10, 40, 14, 0xe3c878, 0).setStrokeStyle(4, 0xe3c878).setDepth(1700);
+    const r = this.add.ellipse(cmd.x, this.groundY + 4, 40, 14, 0xe3c878, 0).setStrokeStyle(4, 0xe3c878).setDepth(1700);
     this.tweens.add({ targets: r, scaleX: 12, scaleY: 6, alpha: 0, duration: 650, onComplete: () => r.destroy() });
   }
 
-  private arrow(x1: number, y1: number, x2: number): void {
-    const a = this.add.rectangle(x1, y1 - 34, 16, 3, 0xf2e9d0).setDepth(1700);
-    a.setScale(x2 > x1 ? 1 : -1, 1);
-    this.tweens.add({ targets: a, x: x2, duration: Math.min(400, 60 + Math.abs(x2 - x1) * 0.8), onComplete: () => a.destroy() });
+  /** An arrow on a shallow arc, turning to follow its flight (shaft, steel head, pale fletching). */
+  private arrow(x1: number, y1: number, x2: number, y2: number): void {
+    const a = this.add.container(x1, y1 - 46).setDepth(1700);
+    a.add([this.add.rectangle(-9, 0, 20, 2.4, 0x8a6a3a), this.add.triangle(3, 0, 0, -3, 6, 0, 0, 3, 0xd8dde0), this.add.triangle(-19, 0, 0, -3, 5, 0, 0, 3, 0xe9e2cf)]);
+    const sx = x1, sy = y1 - 46, ex = x2, ey = y2 - 40, dist = Math.abs(ex - sx), lift = Math.min(70, 20 + dist * 0.12);
+    const dur = Math.min(520, 120 + dist * 0.7);
+    this.tweens.addCounter({ from: 0, to: 1, duration: dur, onUpdate: (tw) => {
+      const t = tw.getValue() ?? 0, x = sx + (ex - sx) * t, y = sy + (ey - sy) * t - lift * 4 * t * (1 - t);
+      const vx = ex - sx, vy = ey - sy - lift * 4 * (1 - 2 * t);
+      a.setPosition(x, y).setRotation(Math.atan2(vy, vx));
+    }, onComplete: () => a.destroy() });
+  }
+
+  /** A spell bolt for ranged casters: a small glowing orb with a short fading trail. */
+  private bolt(x1: number, y1: number, x2: number, y2: number): void {
+    const glow = this.add.circle(x1, y1 - 60, 7, 0xc04fb5, 0.35).setDepth(1700), core = this.add.circle(x1, y1 - 60, 3.5, 0xf3d9f0).setDepth(1701);
+    this.tweens.add({ targets: [glow, core], x: x2, y: y2 - 44, duration: Math.min(450, 120 + Math.abs(x2 - x1) * 0.6), onComplete: () => { glow.destroy(); core.destroy(); this.spark(x2, y2 - 44, 0xc04fb5); } });
+  }
+
+  /** A restrained hit spark: a few short streaks that vanish within a tenth of a second or two. */
+  private spark(x: number, y: number, color = 0xfff1c8): void {
+    const g = this.add.graphics().setDepth(1750).setPosition(x, y);
+    g.lineStyle(2, color, 0.95);
+    for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + Math.random() * 0.8; g.lineBetween(Math.cos(a) * 3, Math.sin(a) * 3, Math.cos(a) * 9, Math.sin(a) * 9); }
+    this.tweens.add({ targets: g, alpha: 0, scale: 1.6, duration: 160, onComplete: () => g.destroy() });
   }
 
   /** The frontline is shown where the two armies meet (v3.4 §3), updated every frame. */

@@ -17,7 +17,10 @@
     "smoke": "node tools/smoke.mjs",
     "check": "npm run typecheck && npm run lint && npm run validate-data && npm test && npm run build",
     "art:readability": "node tools/art/readability.mjs",
-    "art:colour": "node tools/art/colour.mjs"
+    "art:colour": "node tools/art/colour.mjs",
+    "art:sprites": "node tools/art/sprites.mjs",
+    "art:animsheet": "node tools/art/animsheet.mjs",
+    "art:battlefield": "node tools/art/battlefield.mjs"
   },
   "dependencies": {
     "@capacitor/android": "8.6.3",

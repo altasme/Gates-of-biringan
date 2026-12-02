@@ -59,7 +59,7 @@ ${band(1160, 'C. Clash with overlapping units; Aswang mirrored')}${clash}`;
 sheets.push(['colour-battlefield-scale', field('none'), 1640, 1230]);
 sheets.push(['colour-greyscale-check', field('grayscale(1)'), 1640, 1230]);
 
-const roles = ['cloth', 'cape', 'trim', 'head', 'shield', 'banner', 'feather', 'rim'];
+const roles = ['cloth', 'cape', 'trim', 'head', 'shield', 'banner', 'feather'];
 const sw = (c) => `<span style="display:inline-block;width:46px;height:30px;background:${c};border:1px solid #556;margin:3px;vertical-align:middle"></span>`;
 const base = [['Battlefield', '#20242C'], ['Antique Gold', '#B79A5B'], ['Blood Red', '#773E3B'], ['Forest Green', '#526B51'], ['Weathered Steel', '#7C898C'], ['Bone', '#C5BBA7']];
 const proposed = new Set(['#B8602E', '#A83A32', '#7A3B2A', '#D9803F', '#8F3B36', '#3F5A47', '#8FB596', '#9A5A34', '#6B4A2E', '#3F5F86', '#6F95BF', '#6B3D7A', '#4B2A5A', '#C04FB5', '#6B2340', '#B070C8', '#6B4A2E']);
@@ -75,3 +75,19 @@ for (const [name, html, w, h] of sheets) {
 }
 await browser.close();
 console.log(`wrote ${ids.length} coloured figures to ${OUT} and ${sheets.length} sheets`);
+
+// Detail pass (session 20): previous colour pass (left, uniform faction outline, crossed straps) against the detailed clothing and
+// weapons (right, no outline), plus the two revised silhouettes in ink. Previous files: docs/art/previous-detail-pass/.
+{
+  const prevC = (id, k) => readFileSync(`docs/art/previous-detail-pass/${id}.svg`, 'utf8').replace(/width="(\d+)" height="(\d+)"/, (_, w, h) => `width="${w * k}" height="${h * k}"`).replace(/id="rim"/g, `id="prev${id}"`).replace(/url\(#rim\)/g, `url(#prev${id})`);
+  const inkNow = (id, k) => readFileSync(`public/art/silhouettes/${id}.svg`, 'utf8').replace(/width="(\d+)" height="(\d+)"/, (_, w, h) => `width="${w * k}" height="${h * k}"`);
+  const pair = (a, b, label) => `<div class=cell style="display:inline-block;margin:0 18px 18px 0"><div style="display:flex;align-items:flex-end;border-bottom:3px solid #4a5a3c">${a}${b}</div><div class=lab><b>${label}</b><span>before / after</span></div></div>`;
+  const detail = ['tagalog_warrior', 'pintado_warrior', 'moro_infantry', 'bontoc_warrior', 'commander_cordillera', 'corrupted_soul', 'pintado_spearman', 'kapre'].map((id) => pair(prevC(id, 1.4), inline(id, 1.4), meta[id].name)).join('');
+  const ink = ['pintado_spearman', 'kapre'].map((id) => pair(prevC(`${id}.ink`, 1.4), inkNow(id, 1.4), `${meta[id].name} (silhouette)`)).join('');
+  const html = `<!doctype html><meta charset=utf-8><style>${css(NIGHT)}body{width:2400px}</style><h1>Detail pass: faction identity in clothing and weapons</h1><p class=s>Director: no faction outline; faction identity from detailed weapons and clothing. Left of each pair the previous colour pass, right the detail pass. Blades carry a bright edge, gold guards and pommels, wooden grips and shafts; Tagalog: painted kalasag, gold hem and baldric, kampilan tassel; Pintado: bordered bahag, red waist cloth, lacquered plate with rivets; Moro: gold-edged robes and waist sash, turban jewel, kris with gold hilt, crescent shield; Cordillera: woven stripes in bone, ink and indigo, painted shields, bead collars; Aswang: glowing eyes, ribs, claws, wing veins, club grain. Last row: the two revised silhouettes (Pintado Spearman thickened, Kapre club).</p><div style="padding:0 28px">${detail}</div><div style="margin:0 28px;padding:10px 0 0 10px;background:#8f8d88;color:#1c1a16;display:inline-block">${ink}</div>`;
+  const browser2 = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+  const page = await browser2.newPage({ viewport: { width: 2400, height: 800 } });
+  await page.setContent(html);
+  await page.screenshot({ path: 'docs/art/detail-pass.png', fullPage: true });
+  await browser2.close();
+}
