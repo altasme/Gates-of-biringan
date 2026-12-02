@@ -1,0 +1,11 @@
+{
+  "_note": "PLACEHOLDER naming system. Settlements get a generated name unless one is designed or the player renames it. These syllables are invented for testing; they are NOT historical or authentic names and carry no lore. The narrative stage replaces them. Names are generated once from the campaign seed and the settlement id, then stored in the campaign state.",
+  "placeholder": true,
+  "factions": {
+    "tagalog":    { "starts": ["Ba", "Ka", "Ma", "Sa", "Lu", "Ta", "Pa"], "mids": ["la", "ri", "ga", "no", "bu"], "ends": ["gan", "lan", "pang", "sig", "yan"] },
+    "pintado":    { "starts": ["Da", "Su", "Ha", "Ti", "Bi", "Ma", "Lo"], "mids": ["ga", "ni", "ro", "la", "ku"], "ends": ["pan", "yon", "bad", "gat", "lao"] },
+    "moro":       { "starts": ["Ma", "Ka", "Ja", "Ba", "Si", "Tu", "Da"], "mids": ["ra", "li", "ha", "mu", "sa"], "ends": ["wi", "bun", "sak", "dan", "rim"] },
+    "cordillera": { "starts": ["Ba", "Ki", "Sa", "Ta", "Bo", "Ma", "Ifu"], "mids": ["gu", "no", "ba", "ka", "li"], "ends": ["gad", "tok", "yao", "nit", "lay"] },
+    "aswang":     { "starts": ["Mor", "Kal", "Vel", "Gru", "Nox", "Zar", "Dre"], "mids": ["ku", "ra", "ho", "ve", "ul"], "ends": ["thar", "mok", "gul", "nax", "vur"] }
+  }
+}

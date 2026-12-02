@@ -1,4 +1,5 @@
 import { generateWorld, index, type World } from './world';
+import { generateSettlementName, cleanName } from './names';
 import { addStartingArmy, armyLayer, validateArmies } from './armies';
 import { emptyStock, START, tierDef, type Cost, type Stock, type TierId } from './catalog';
 
@@ -18,7 +19,7 @@ export interface BuildingState { id: string; level: number }
 export type SettlementStatus = 'normal' | 'besieged' | 'captured';
 
 export interface Settlement {
-  id: string; name: string; faction: string; col: number; row: number; tier: TierId;
+  id: string; name: string; /** 'generated' (placeholder random name), 'designed' (story data) or 'renamed' (player). Absent in older saves = keep the name as it is. */ nameSource?: 'generated' | 'designed' | 'renamed'; faction: string; col: number; row: number; tier: TierId;
   /** Population is tracked separately from the four stocked resources. */
   population: number;
   inventory: Stock;
@@ -50,10 +51,24 @@ export function createSettlement(id: string, name: string, faction: string, col:
   return { id, name, faction, col, row, tier, population: START.population, inventory: { ...START.inventory }, buildings: Array.from({ length: tierDef(tier).slots }, () => null), projects: [], nextProjectId: 1, status: 'normal' };
 }
 
+/** Add a settlement. With no name it gets a generated placeholder name (stored, unique); a given name is a designed one and is kept as is. */
+export function addSettlement(state: OverworldState, id: string, faction: string, col: number, row: number, opts: { name?: string; tier?: TierId } = {}): Settlement {
+  const taken = new Set(Object.values(state.settlements).map((s) => s.name));
+  const s = createSettlement(id, opts.name ?? generateSettlementName(state.seed, id, faction, taken), faction, col, row, opts.tier);
+  s.nameSource = opts.name ? 'designed' : 'generated'; state.settlements[id] = s; return s;
+}
+
+/** Player rename: the name stays with the settlement through ownership changes and saves, and is never regenerated. */
+export function renameSettlement(state: OverworldState, id: string, name: string): boolean {
+  const s = state.settlements[id], n = cleanName(name); if (!s || !n) return false;
+  if (Object.values(state.settlements).some((o) => o.id !== id && o.name === n)) return false;
+  s.name = n; s.nameSource = 'renamed'; return true;
+}
+
 /** A new campaign: the player's Small Village at the start hex (the approved start). */
 export function createOverworld(seed = 1): OverworldState {
   const w = generateWorld(seed);
-  const village = createSettlement('village-1', START.name, 'pintado', w.playerStart.col, w.playerStart.row);
+  const village = createSettlement('village-1', generateSettlementName(seed, 'village-1', 'pintado'), 'pintado', w.playerStart.col, w.playerStart.row); village.nameSource = 'generated';
   const st: OverworldState = { kind: 'overworld', v: 3, seed, turn: 1, faction: 'pintado', treasuries: { pintado: emptyStock() }, settlements: { [village.id]: village }, armies: {}, nextArmyId: 1, nextSquadId: 1 };
   addStartingArmy(st, village); return st;
 }
