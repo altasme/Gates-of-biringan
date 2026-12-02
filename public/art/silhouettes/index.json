@@ -1,0 +1,184 @@
+{
+  "tagalog_warrior": {
+    "name": "Tagalog Warrior",
+    "faction": "tagalog",
+    "cls": "Infantry",
+    "scale": 1,
+    "hover": 0
+  },
+  "tagalog_bowman": {
+    "name": "Tagalog Bowman",
+    "faction": "tagalog",
+    "cls": "Archer",
+    "scale": 1,
+    "hover": 0
+  },
+  "tagalog_spearman": {
+    "name": "Tagalog Spearman",
+    "faction": "tagalog",
+    "cls": "Spearman",
+    "scale": 1,
+    "hover": 0
+  },
+  "tagalog_champion": {
+    "name": "Tagalog Champion",
+    "faction": "tagalog",
+    "cls": "Heavy",
+    "scale": 1.25,
+    "hover": 0
+  },
+  "tagalog_conjurer": {
+    "name": "Tagalog Conjurer",
+    "faction": "tagalog",
+    "cls": "Support",
+    "scale": 1,
+    "hover": 0
+  },
+  "pintado_warrior": {
+    "name": "Pintado Warrior",
+    "faction": "pintado",
+    "cls": "Infantry",
+    "scale": 1,
+    "hover": 0
+  },
+  "pintado_marksman": {
+    "name": "Pintado Marksman",
+    "faction": "pintado",
+    "cls": "Archer",
+    "scale": 1,
+    "hover": 0
+  },
+  "pintado_spearman": {
+    "name": "Pintado Spearman",
+    "faction": "pintado",
+    "cls": "Spearman",
+    "scale": 1,
+    "hover": 0
+  },
+  "pintado_berserker": {
+    "name": "Pintado Berserker",
+    "faction": "pintado",
+    "cls": "Heavy",
+    "scale": 1.25,
+    "hover": 0
+  },
+  "pintado_shaman": {
+    "name": "Pintado Shaman",
+    "faction": "pintado",
+    "cls": "Support",
+    "scale": 1,
+    "hover": 0
+  },
+  "moro_infantry": {
+    "name": "Moro Infantry",
+    "faction": "moro",
+    "cls": "Infantry",
+    "scale": 1,
+    "hover": 0
+  },
+  "moro_ranger": {
+    "name": "Moro Ranger",
+    "faction": "moro",
+    "cls": "Archer",
+    "scale": 1,
+    "hover": 0
+  },
+  "moro_spearguard": {
+    "name": "Moro Spearguard",
+    "faction": "moro",
+    "cls": "Spearman",
+    "scale": 1,
+    "hover": 0
+  },
+  "moro_executioner": {
+    "name": "Moro Executioner",
+    "faction": "moro",
+    "cls": "Heavy",
+    "scale": 1.25,
+    "hover": 0
+  },
+  "moro_mystic": {
+    "name": "Moro Mystic",
+    "faction": "moro",
+    "cls": "Support",
+    "scale": 1,
+    "hover": 0
+  },
+  "bontoc_warrior": {
+    "name": "Bontoc Warrior",
+    "faction": "cordillera",
+    "cls": "Infantry",
+    "scale": 1,
+    "hover": 0
+  },
+  "kalinga_sharpshooter": {
+    "name": "Kalinga Sharpshooter",
+    "faction": "cordillera",
+    "cls": "Archer",
+    "scale": 1,
+    "hover": 0
+  },
+  "ifugao_pikeman": {
+    "name": "Ifugao Pikeman",
+    "faction": "cordillera",
+    "cls": "Spearman",
+    "scale": 1,
+    "hover": 0
+  },
+  "ifugao_aristocrat": {
+    "name": "Ifugao Aristocrat",
+    "faction": "cordillera",
+    "cls": "Heavy",
+    "scale": 1.25,
+    "hover": 0
+  },
+  "ibaloi_healer": {
+    "name": "Ibaloi Healer",
+    "faction": "cordillera",
+    "cls": "Support",
+    "scale": 1,
+    "hover": 0
+  },
+  "corrupted_soul": {
+    "name": "Corrupted Soul",
+    "faction": "aswang",
+    "cls": "Infantry",
+    "scale": 1,
+    "hover": 0
+  },
+  "manananggal": {
+    "name": "Manananggal",
+    "faction": "aswang",
+    "cls": "Archer",
+    "scale": 1,
+    "hover": 150
+  },
+  "tikbalang": {
+    "name": "Tikbalang",
+    "faction": "aswang",
+    "cls": "Spearman",
+    "scale": 1.6,
+    "hover": 0
+  },
+  "kapre": {
+    "name": "Kapre",
+    "faction": "aswang",
+    "cls": "Heavy",
+    "scale": 2.2,
+    "hover": 0
+  },
+  "mangkukulam": {
+    "name": "Mangkukulam",
+    "faction": "aswang",
+    "cls": "Support",
+    "scale": 1,
+    "hover": 0
+  },
+  "commander": {
+    "name": "Commander",
+    "faction": "any",
+    "cls": "Commander",
+    "scale": 1.2,
+    "hover": 0
+  }
+}

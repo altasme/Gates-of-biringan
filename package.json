@@ -13,6 +13,7 @@
     "validate-data": "tsx tools/validate-data.ts",
     "sim": "tsx tools/sim-runner.ts",
     "matchups": "tsx tools/matchup-report.ts",
+    "art:silhouettes": "node tools/art/silhouettes.mjs",
     "smoke": "node tools/smoke.mjs",
     "check": "npm run typecheck && npm run lint && npm run validate-data && npm test && npm run build"
   },

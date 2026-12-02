@@ -70,7 +70,13 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     if (end.killed.player + end.killed.enemy === 0) fail(`${tag}: battle ended with no combat`);
     await scene(page, () => window.__game.scene.getScene('Field').hud.back.emit('pointerup'));
     await page.waitForFunction(() => window.__game.scene.isActive('MainMenu'), null, { timeout: 10000 });
-    console.log(`✓ ${tag}: boots, empty start, deploy left, advance right, Aswang from the right, Rally, LOSE 3, RETREAT withdraws, RESET, battle played to ${end.phase}, back to menu`);
+    // The silhouette approval screen loads all 26 silhouettes and its zoom buttons work.
+    await scene(page, () => window.__game.scene.getScene('MainMenu').silhouetteBtn.emit('pointerup'));
+    await page.waitForFunction(() => window.__game.scene.isActive('Silhouettes'), null, { timeout: 15000 });
+    await page.waitForFunction(() => Object.keys(window.__game.textures.list).filter((k) => k.startsWith('sil-')).length === 26, null, { timeout: 15000 });
+    await scene(page, () => { const sc = window.__game.scene.getScene('Silhouettes'); sc.btns[2].emit('pointerup'); sc.btns[4].emit('pointerup'); sc.btns[0].emit('pointerup'); });
+    await page.waitForFunction(() => window.__game.scene.isActive('MainMenu'), null, { timeout: 10000 });
+    console.log(`✓ ${tag}: boots, empty start, deploy left, advance right, Aswang from the right, Rally, LOSE 3, RETREAT withdraws, RESET, battle played to ${end.phase}, silhouette screen, back to menu`);
   } catch (e) {
     fail(`${tag}: ${e.message}`);
   }
