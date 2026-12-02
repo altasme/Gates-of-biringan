@@ -23,5 +23,5 @@ export class DebugPanel {
   }
 
   /** Frames per second readout for device testing (Gate A asks for a 30 fps floor). */
-  setFps(fps: number, soldiers: number): void { this.fps.setText(`${Math.round(fps)} fps | ${soldiers} soldiers`).setColor(fps >= 50 ? '#9cd68c' : fps >= 30 ? '#e8d27a' : '#f08a7a'); }
+  setFps(fps: number, soldiers: number, secs: number): void { this.fps.setText(`${Math.round(fps)} fps | ${soldiers} soldiers | ${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')}`).setColor(fps >= 50 ? '#9cd68c' : fps >= 30 ? '#e8d27a' : '#f08a7a'); }
 }

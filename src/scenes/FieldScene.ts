@@ -169,7 +169,7 @@ export class FieldScene extends Phaser.Scene {
     this.autoFollow(delta);
     this.drawFrontline();
     this.updateUi();
-    if ((this.fpsTick = (this.fpsTick + 1) % 30) === 0) this.debug.setFps(this.game.loop.actualFps, this.state.soldiers.length);
+    if ((this.fpsTick = (this.fpsTick + 1) % 30) === 0) this.debug.setFps(this.game.loop.actualFps, this.state.soldiers.length, this.state.time);
   }
 
   /** One rig per living soldier standing on the ground line, interpolated between fixed steps. */
