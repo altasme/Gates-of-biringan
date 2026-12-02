@@ -30,9 +30,9 @@ Bottom-left, next to DEBUG: `fps | soldiers on the field | battle time` (green 5
 You have two groups of Pintado Warrior (8 each) and Marksman (5 each), and one group of the Commander, Spearman (3), Berserker (1) and Shaman (1). Command starts at 3 (cap 10) and builds +1 every 4 s; each enemy killed adds Command. Costs: Warrior 1, Marksman 2, Spearman 2, Shaman 3, Berserker 4, Commander free. The Aswang come in random swarms from the right, and the Aswang Lord waits at their gate: **killing the Lord is victory.** There is no army-building screen yet (that is the campaign), so "composition" here means what you deploy first and how you give orders.
 
 Three play styles to test (use each at least three times; the rest as you like):
-- **A. All-in:** deploy everything at once, ADVANCE straight away, use RALLY when morale drops.
-- **B. Hold and react:** deploy the Warriors, Spearmen and Marksmen, stay on HOLD until the first swarm arrives, then ADVANCE; add the Berserker and Shaman when Command allows.
-- **C. Commander and retreat:** deploy the Commander first, keep him alive, use RALLY on cooldown; when morale is Shaken, test RETREAT and read the withdrawal result.
+- **A. All-in:** deploy everything at once, CHARGE straight away, use RALLY when morale drops.
+- **B. Hold and react:** deploy the Warriors, Spearmen and Marksmen, stay on HOLD until the first swarm arrives, then CHARGE; add the Berserker and Shaman when Command allows.
+- **C. Commander and retreat:** deploy the Commander first, keep him alive, use RALLY on cooldown; when morale is Shaken, test RETREAT: your units should turn back and run to the base (the battle goes on); give CHARGE to send them out again.
 
 ## Battle log (fill one row per battle)
 | # | Style (A/B/C) | Result (win / loss / withdraw) | Length (m:ss) | Lowest fps seen | Most soldiers on screen | Understood what happened? (y/n) | Fun 1 to 5 | Notes (lag, confusing, boring, great moment) |
@@ -49,7 +49,7 @@ Three play styles to test (use each at least three times; the rest as you like):
 | 10 | | | | | | | | |
 
 ## Touch and phone checks (tick as you go)
-- [ ] Every button can be hit with a thumb without mis-taps (deploy row, HOLD / ADVANCE / RETREAT, RALLY).
+- [ ] Every button can be hit with a thumb without mis-taps (deploy row, HOLD / CHARGE / RETREAT, RALLY).
 - [ ] The camera follows the fight; the arrow buttons and dragging pan it; it does not lurch.
 - [ ] The whole interface is visible (nothing under the status bar, camera cut-out or navigation bar).
 - [ ] The text on the deploy buttons is readable at normal holding distance.

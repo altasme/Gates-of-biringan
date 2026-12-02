@@ -1,6 +1,6 @@
 /**
  * Browser smoke test (SPEC §6.5, Build Spec v4.0 §22): the game boots, the battle screen works (empty start, deploy, orders, Rally,
- * RETREAT = Withdraw, RESET), a battle can be played to its end by the battle AI, and the console stays clean,
+ * RETREAT = run back to base, RESET), a battle can be played to its end by the battle AI, and the console stays clean,
  * at 1280x720 and 1640x720. Runs against `npm run preview` on port 4173 (the CI job and `npm run smoke` start it).
  */
 import { chromium } from 'playwright';
@@ -36,20 +36,22 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
 
     // Deploy from the LEFT (one soldier per tap), ADVANCE to the RIGHT; the Aswang then walk out of the RIGHT-hand base.
     await deployBtn(page, 'commander'); await deployBtn(page, 'pintado_warrior'); // one tap = the whole group of 8 Warriors
-    await scene(page, () => window.__game.scene.getScene('Field').tactical.button('advance').emit('pointerup'));
+    await scene(page, () => window.__game.scene.getScene('Field').tactical.button('charge').emit('pointerup'));
     await page.waitForFunction(() => { const s = window.__game.scene.getScene('Field').state; const p = s.soldiers.filter((o) => o.side === 'player'); const e = s.soldiers.filter((o) => o.side === 'enemy');
       return p.length >= 9 && Math.max(...p.map((o) => o.x)) > 220 && e.length > 0 && Math.min(...e.map((o) => o.x)) < 3300; }, null, { timeout: 150000 }); // the Aswang gate is at x 3480 on the 3600-unit lane: 3300 means they have walked out
     const f = await ui();
-    if (f.command < 1.9 || f.command > 6 || f.soldiers < 9 || f.order !== 'advance' || f.phase !== 'active') fail(`${tag}: deploy/order wrong ${JSON.stringify(f)}`);
+    if (f.command < 1.9 || f.command > 6 || f.soldiers < 9 || f.order !== 'charge' || f.phase !== 'active') fail(`${tag}: deploy/order wrong ${JSON.stringify(f)}`);
 
     // Rally (the commander is on the field): cooldown starts.
     await scene(page, () => window.__game.scene.getScene('Field').tactical.rallyBtn.emit('pointerup'));
     if ((await ui()).cooldown < 40) fail(`${tag}: RALLY did not start its cooldown`);
 
-    // RETREAT applies the Withdraw rule: the battle ends as a withdrawal and locks.
+    // RETREAT is an ordinary order: the army turns back and runs to its base, and the battle goes on (it does not end or withdraw).
+    const frontBefore = await scene(page, () => Math.max(...window.__game.scene.getScene('Field').state.soldiers.filter((o) => o.side === 'player').map((o) => o.x)));
     await scene(page, () => window.__game.scene.getScene('Field').tactical.button('retreat').emit('pointerup'));
-    const wd = await scene(page, () => { const s = window.__game.scene.getScene('Field').state; return { phase: s.phase, w: s.withdrawal }; });
-    if (wd.phase !== 'withdrawn' || !wd.w) fail(`${tag}: RETREAT did not withdraw ${JSON.stringify(wd)}`);
+    await page.waitForTimeout(2500);
+    const rt = await scene(page, () => { const s = window.__game.scene.getScene('Field').state; return { phase: s.phase, order: s.order, front: Math.max(...s.soldiers.filter((o) => o.side === 'player').map((o) => o.x)) }; });
+    if (rt.phase !== 'active' || rt.order !== 'retreat' || !(rt.front < frontBefore)) fail(`${tag}: RETREAT did not turn the army back ${JSON.stringify({ frontBefore, ...rt })}`);
 
     // RESET restores the initial test.
     await scene(page, () => window.__game.scene.getScene('Field').debug.reset.emit('pointerup'));
@@ -80,7 +82,7 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     await page.waitForFunction(() => Object.keys(window.__game.textures.list).filter((k) => k.startsWith('sil-')).length === 32, null, { timeout: 15000 });
     await scene(page, () => { const sc = window.__game.scene.getScene('Silhouettes'); sc.btns[2].emit('pointerup'); sc.btns[4].emit('pointerup'); sc.btns[0].emit('pointerup'); });
     await page.waitForFunction(() => window.__game.scene.isActive('MainMenu'), null, { timeout: 10000 });
-    console.log(`✓ ${tag}: boots, empty start, deploy left, advance right, Aswang from the right, Rally, RETREAT withdraws, RESET, battle played to ${end.phase}, silhouette screen, back to menu`);
+    console.log(`✓ ${tag}: boots, empty start, deploy left, advance right, Aswang from the right, Rally, RETREAT runs back, RESET, battle played to ${end.phase}, silhouette screen, back to menu`);
   } catch (e) {
     fail(`${tag}: ${e.message}`);
   }

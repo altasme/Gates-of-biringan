@@ -148,7 +148,6 @@ export function applyFieldCommand(s: FieldState, cmd: FieldCommand): boolean {
     case 'rally': return rally(s) === 'ok';
     case 'order':
       s.order = cmd.order;
-      if (cmd.order === 'retreat') withdraw(s); // RETREAT invokes the established Withdraw rule and ends the battle
       return true;
   }
 }
@@ -164,7 +163,7 @@ export function loseSoldiers(s: FieldState, side: FieldSide, count: number): num
 }
 
 /**
- * Withdraw (SPEC §4.2): the battle ends. Soldiers within `withdrawSafeRadius` of the player's base escape; every other soldier is lost
+ * Withdraw (SPEC §4.2), kept for a later 'leave the battle' feature (RETREAT no longer triggers it, director): the battle ends. Soldiers within `withdrawSafeRadius` of the player's base escape; every other soldier is lost
  * with a 50% chance (seeded), the commander included (director: it is random). Soldiers still walking out of the base escape. Undeployed units never left the reserve.
  */
 export function withdraw(s: FieldState): void {
@@ -303,8 +302,8 @@ export function stepField(s: FieldState, dt = FIELD_STEP): void {
     u.px = u.x; u.moving = false;
     const def = getDef(u.defId);
     const player = u.side === 'player';
-    let order: BattleOrder = player ? s.order : 'advance'; // the Aswang always press forward
-    if (player && broken) { if (u.hp < u.maxHp * M.fleeHpFraction) order = 'retreat'; else if (order === 'advance') order = 'hold'; } // Broken: the wounded flee, the rest ignore ADVANCE
+    let order: BattleOrder = player ? s.order : 'charge'; // the Aswang always press forward
+    if (player && broken) { if (u.hp < u.maxHp * M.fleeHpFraction) order = 'retreat'; else if (order === 'charge') order = 'hold'; } // Broken: the wounded flee, the rest ignore ADVANCE
     if (order === 'hold') continue;
     const speed = def.move * frenzyMultiplier(def, s.frenzy) * (player && shaken ? M.shakenSpeed : 1) * dt;
     if (order === 'retreat') {
@@ -325,10 +324,12 @@ export function stepField(s: FieldState, dt = FIELD_STEP): void {
   // class matchup first (advantaged classes first, src/data/matchups.json), then by distance.
   const damage = new Map<string, number>();
   const hits: { from: string; to: string; dmg: number }[] = [];
+  // RETREAT (director): units disengage, turn back and run to the base; they do not fight while running. Once at the base they stand and defend it.
+  const disengaging = (u: Soldier) => u.side === 'player' && s.order === 'retreat' && u.x > F.playerSpawnX + 2;
   const fleeing = (u: Soldier) => u.side === 'player' && broken && u.hp < u.maxHp * M.fleeHpFraction;
   for (const u of s.soldiers) {
     u.cooldown = Math.max(0, u.cooldown - dt);
-    if (fleeing(u) || u.cooldown > 0) continue;
+    if (fleeing(u) || disengaging(u) || u.cooldown > 0) continue;
     const def = getDef(u.defId);
     const foes = u.side === 'player' ? enemies : players;
     const inReach = foes.filter((f) => Math.abs(f.x - u.x) <= def.range);

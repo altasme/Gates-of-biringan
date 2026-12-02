@@ -4,7 +4,7 @@ import { getDef } from '../battle/defs';
 import { damageBetween } from '../battle/rules';
 import { autoresolveField } from './FieldAI';
 import { FIELD_TEST } from './defs';
-import { applyFieldCommand, broodLeft, canDeploy, createField, deployRegiment, FIELD_STEP, frontline, isOver, loseSoldiers, moraleOf, onFieldSoldiers, rally, remaining, resultOf, stepField } from './FieldSim';
+import { applyFieldCommand, broodLeft, canDeploy, createField, deployRegiment, FIELD_STEP, frontline, isOver, loseSoldiers, moraleOf, onFieldSoldiers, rally, remaining, resultOf, stepField, withdraw } from './FieldSim';
 import type { FieldSetup, FieldState, Soldier } from './types';
 
 const F = balance.field, B = balance.battle;
@@ -20,7 +20,7 @@ const army = (...units: [string, number][]) => units.map(([unit, available]) => 
 const quiet = (over: Partial<FieldSetup> = {}) => make({ enemy: NONE, placed: FAR, ...over }); // a battle where nothing arrives
 const mine = (s: FieldState) => s.soldiers.filter((o) => o.side === 'player');
 const theirs = (s: FieldState) => s.soldiers.filter((o) => o.side === 'enemy');
-const order = (s: FieldState, o: 'hold' | 'advance' | 'retreat') => applyFieldCommand(s, { type: 'order', order: o });
+const order = (s: FieldState, o: 'hold' | 'charge' | 'retreat') => applyFieldCommand(s, { type: 'order', order: o });
 const maxX = (xs: Soldier[]) => Math.max(...xs.map((o) => o.x));
 const minX = (xs: Soldier[]) => Math.min(...xs.map((o) => o.x));
 const deploy = (s: FieldState, unit: string, n = 1) => { for (let i = 0; i < n; i++) expect(deployRegiment(s, unit)).toBe('ok'); };
@@ -46,18 +46,18 @@ describe('orientation: player LEFT, enemy RIGHT, one fighting line', () => {
     expect(theirs(s).length).toBeGreaterThan(0); for (const u of theirs(s)) expect(u.x).toBeGreaterThan(F.width * 0.7);
   });
   it('the player advances right and the Aswang advance left', () => {
-    const s = make(); deploy(s, 'pintado_warrior'); order(s, 'advance'); run(s, 7);
+    const s = make(); deploy(s, 'pintado_warrior'); order(s, 'charge'); run(s, 7);
     const p0 = maxX(mine(s)), e0 = minX(theirs(s)); run(s, 4);
     expect(maxX(mine(s))).toBeGreaterThan(p0); expect(minX(theirs(s))).toBeLessThan(e0);
   });
   it('visual depth never changes and stays on the thin ground band', () => {
-    const s = quiet({ player: army(['pintado_warrior', 6]) }); deploy(s, 'pintado_warrior', 6); order(s, 'advance'); run(s, 2);
+    const s = quiet({ player: army(['pintado_warrior', 6]) }); deploy(s, 'pintado_warrior', 6); order(s, 'charge'); run(s, 2);
     const y0 = new Map(mine(s).map((o) => [o.id, o.y])); run(s, 15);
     for (const o of mine(s)) if (y0.has(o.id)) expect(o.y).toBe(y0.get(o.id));
     for (const o of s.soldiers) { expect(o.y).toBeGreaterThan(0); expect(o.y).toBeLessThan(F.depth); }
   });
   it('soldiers stay on the battlefield', () => {
-    const s = quiet({ player: army(['pintado_warrior', 1]) }); deploy(s, 'pintado_warrior'); order(s, 'advance'); run(s, 200);
+    const s = quiet({ player: army(['pintado_warrior', 1]) }); deploy(s, 'pintado_warrior'); order(s, 'charge'); run(s, 200);
     for (const o of s.soldiers) { expect(o.x).toBeGreaterThanOrEqual(0); expect(o.x).toBeLessThanOrEqual(F.width); }
   });
 });
@@ -115,49 +115,49 @@ describe('tactical orders', () => {
   it('HOLD is the default; HOLD keeps position, ADVANCE moves right; later deployments obey the current order', () => {
     const s = quiet({ player: army(['pintado_warrior', 2]) }); expect(s.order).toBe('hold'); deploy(s, 'pintado_warrior'); run(s, 3);
     const x0 = maxX(mine(s)); run(s, 3); expect(maxX(mine(s))).toBe(x0);
-    order(s, 'advance'); run(s, 6); expect(maxX(mine(s))).toBeGreaterThan(x0 + 100);
+    order(s, 'charge'); run(s, 6); expect(maxX(mine(s))).toBeGreaterThan(x0 + 100);
     deploy(s, 'pintado_warrior'); run(s, 6); expect(mine(s).every((o) => o.x > F.playerSpawnX + F.spawnSpread)).toBe(true);
     order(s, 'hold'); const held = maxX(mine(s)); run(s, 3); expect(maxX(mine(s))).toBe(held);
   });
   it('only one order is active', () => {
-    const s = make(); order(s, 'advance'); expect(s.order).toBe('advance'); order(s, 'hold'); expect(s.order).toBe('hold');
+    const s = make(); order(s, 'charge'); expect(s.order).toBe('charge'); order(s, 'hold'); expect(s.order).toBe('hold');
   });
 });
 
-describe('RETREAT applies the Withdraw rule (director decision)', () => {
+describe('the Withdraw rule (kept for a later leave-the-battle feature; RETREAT no longer triggers it)', () => {
   const withdrawalField = (n: number, seed = 1) => {
     const s = make({ enemy: NONE, placed: FAR, player: army(['pintado_warrior', n], ['commander', 1]), command: { start: 500, cap: 500, regenPerSecs: 0 } }, seed);
-    deploy(s, 'commander'); deploy(s, 'pintado_warrior', n); order(s, 'advance'); run(s, 14); return s;
+    deploy(s, 'commander'); deploy(s, 'pintado_warrior', n); order(s, 'charge'); run(s, 14); return s;
   };
-  it('RETREAT ends the battle as a withdrawal; no further orders or deployments', () => {
-    const s = withdrawalField(10); order(s, 'retreat');
+  it('withdrawing ends the battle as a withdrawal; no further orders or deployments', () => {
+    const s = withdrawalField(10); withdraw(s);
     expect(s.phase).toBe('withdrawn'); expect(isOver(s)).toBe(true);
     expect(order(s, 'hold')).toBe(false); expect(canDeploy(s, 'pintado_marksman')).toBe('battle-over');
   });
   it('soldiers within 300 units of the base escape; farther ones are each lost with a 50% chance', () => {
     const s = make({ enemy: NONE, placed: FAR, player: army(['pintado_warrior', 400]), command: { start: 999, cap: 999, regenPerSecs: 0 } }, 3);
-    order(s, 'advance'); for (let k = 0; k < 25; k++) { deploy(s, 'pintado_warrior', 16); run(s, 1); } // a stream of soldiers spread across the lane, before anything meets the Kapre
+    order(s, 'charge'); for (let k = 0; k < 25; k++) { deploy(s, 'pintado_warrior', 16); run(s, 1); } // a stream of soldiers spread across the lane, before anything meets the Kapre
     const near = mine(s).filter((o) => o.x - F.playerSpawnX <= B.withdrawSafeRadius).length, far = mine(s).length - near;
     expect(near).toBeGreaterThan(0); expect(far).toBeGreaterThan(100);
-    order(s, 'retreat');
+    withdraw(s);
     const r = resultOf(s);
     expect(r.withdrawal!.lost).toBeGreaterThan(far * 0.4); expect(r.withdrawal!.lost).toBeLessThan(far * 0.6);
     expect(r.withdrawal!.escaped + r.withdrawal!.lost).toBe(400); expect(r.playerKilled).toBe(r.withdrawal!.lost);
     expect(r.cohesionDelta).toBe(-10);
   });
   it('a soldier standing at the base always escapes, and so do soldiers still walking out', () => {
-    const s = quiet({ player: army(['pintado_warrior', 5], ['commander', 1]) }); deploy(s, 'commander'); deploy(s, 'pintado_warrior', 5); run(s, 0.2); order(s, 'retreat');
+    const s = quiet({ player: army(['pintado_warrior', 5], ['commander', 1]) }); deploy(s, 'commander'); deploy(s, 'pintado_warrior', 5); run(s, 0.2); withdraw(s);
     expect(resultOf(s).withdrawal).toEqual({ escaped: 6, lost: 0 }); expect(s.killed.player).toBe(0); expect(resultOf(s).commander).toBe('alive');
   });
   it('the commander is random like everyone else: beyond 300 units it is lost about half of the time', () => {
     let lost = 0; const runs = 120;
-    for (let seed = 1; seed <= runs; seed++) { const s = quiet({ player: army(['commander', 1]) }, ); s.seed = s.rngState = seed; deploy(s, 'commander'); order(s, 'advance'); run(s, 20); expect(s.soldiers.find((o) => o.defId === 'commander')!.x).toBeGreaterThan(F.playerSpawnX + 300); order(s, 'retreat'); if (resultOf(s).commander === 'dead') lost++; }
+    for (let seed = 1; seed <= runs; seed++) { const s = quiet({ player: army(['commander', 1]) }, ); s.seed = s.rngState = seed; deploy(s, 'commander'); order(s, 'charge'); run(s, 20); expect(s.soldiers.find((o) => o.defId === 'commander')!.x).toBeGreaterThan(F.playerSpawnX + 300); withdraw(s); if (resultOf(s).commander === 'dead') lost++; }
     expect(lost).toBeGreaterThan(runs * 0.35); expect(lost).toBeLessThan(runs * 0.65);
   });
   it('is deterministic for a seed; the army leaves the field; undeployed units stay in the army', () => {
-    const a = withdrawalField(30, 5); order(a, 'retreat'); const b = withdrawalField(30, 5); order(b, 'retreat');
+    const a = withdrawalField(30, 5); withdraw(a); const b = withdrawalField(30, 5); withdraw(b);
     expect(resultOf(a)).toEqual(resultOf(b)); expect(mine(a)).toHaveLength(0);
-    const c = make(); deploy(c, 'pintado_warrior'); order(c, 'retreat'); expect(resultOf(c).survivors).toBe(16 + 10 + 3 + 1 + 1); // every soldier survives: two Warrior and two Marksman groups, one each of the rest (the commander is separate)
+    const c = make(); deploy(c, 'pintado_warrior'); withdraw(c); expect(resultOf(c).survivors).toBe(16 + 10 + 3 + 1 + 1); // every soldier survives: two Warrior and two Marksman groups, one each of the rest (the commander is separate)
   });
 });
 
@@ -173,7 +173,7 @@ describe('battle states', () => {
     const a = make(); deploy(a, 'pintado_warrior'); run(a, 3); loseSoldiers(a, 'player', 99); stepField(a); expect(a.phase).toBe('active');
   });
   it('loseSoldiers (test helper) takes soldiers front-most first, never the commander, and only what remains when fewer', () => {
-    const s = quiet({ player: army(['pintado_warrior', 4], ['commander', 1]) }); deploy(s, 'commander'); deploy(s, 'pintado_warrior', 4); order(s, 'advance'); run(s, 6);
+    const s = quiet({ player: army(['pintado_warrior', 4], ['commander', 1]) }); deploy(s, 'commander'); deploy(s, 'pintado_warrior', 4); order(s, 'charge'); run(s, 6);
     const front = [...mine(s)].filter((o) => o.defId !== 'commander').sort((a, b) => b.x - a.x).slice(0, 3).map((o) => o.id);
     expect(loseSoldiers(s, 'player', 3)).toBe(3);
     expect(mine(s)).toHaveLength(2); expect(mine(s).some((o) => front.includes(o.id))).toBe(false); expect(mine(s).some((o) => o.defId === 'commander')).toBe(true);
@@ -193,7 +193,7 @@ describe('battle states', () => {
     expect(hp('t-400')).toBe(10000); // far away
   });
   it('a fresh battle restores the identical initial test state', () => {
-    const s = make(); deploy(s, 'pintado_warrior'); order(s, 'advance'); run(s, 20);
+    const s = make(); deploy(s, 'pintado_warrior'); order(s, 'charge'); run(s, 20);
     expect(make()).toEqual(make()); expect(make().phase).toBe('ready'); expect(make().command).toBe(10); expect(make().morale).toBe(100);
   });
 });
@@ -234,7 +234,7 @@ describe('the Aswang come out of their base in waves (the battlefield starts emp
     expect(onFieldSoldiers(s, 'enemy')).toBeGreaterThan(0);
   });
   it('victory needs the Aswang army spent as well as the field cleared', () => {
-    const s = make({ enemy: { ...NONE, pool: [{ unit: 'tikbalang', regiments: 4 }], baseWaveSize: 2 } }); deploy(s, 'pintado_warrior'); order(s, 'advance');
+    const s = make({ enemy: { ...NONE, pool: [{ unit: 'tikbalang', regiments: 4 }], baseWaveSize: 2 } }); deploy(s, 'pintado_warrior'); order(s, 'charge');
     for (let i = 0; i < 60 / FIELD_STEP; i++) { stepField(s); if (theirs(s).length || s.spawning.length) { loseSoldiers(s, 'enemy', 99); s.spawning = s.spawning.filter((j) => j.side !== 'enemy'); } if (isOver(s)) break; }
     expect(broodLeft(s)).toBe(0); expect(s.phase).toBe('victory');
   });
@@ -244,14 +244,14 @@ describe('the Aswang come out of their base in waves (the battlefield starts emp
 function fight(units: [string, number][], enemies: { unit: string; x: number; count: number }[], seed = 1, setup: Partial<FieldSetup> = {}) {
   const s = createField({ command: { start: 500, cap: 500, regenPerSecs: 0 }, player: army(...units), enemy: NONE, placed: enemies, ...setup }, seed);
   for (const [u, n] of units) deploy(s, u, n);
-  order(s, 'advance');
+  order(s, 'charge');
   while (!isOver(s) && s.time < 300) stepField(s);
   return s;
 }
 
 describe('line fights: every soldier joins the front', () => {
   it('no soldier waits in a queue: all 12 attack the same Kapre', () => {
-    const s = make({ enemy: NONE, placed: [{ unit: 'kapre', x: 1000 }], player: army(['pintado_warrior', 12]), command: { start: 50, cap: 50, regenPerSecs: 0 } }, 1, true); deploy(s, 'pintado_warrior', 12); order(s, 'advance');
+    const s = make({ enemy: NONE, placed: [{ unit: 'kapre', x: 1000 }], player: army(['pintado_warrior', 12]), command: { start: 50, cap: 50, regenPerSecs: 0 } }, 1, true); deploy(s, 'pintado_warrior', 12); order(s, 'charge');
     const attackers = new Set<string>(); let peak = 0;
     for (let i = 0; i < 60 / FIELD_STEP && !isOver(s); i++) {
       stepField(s); for (const e of s.events) if (e.t === 'attack' && e.from.startsWith('p')) attackers.add(e.from); s.events = [];
@@ -260,13 +260,13 @@ describe('line fights: every soldier joins the front', () => {
     expect(attackers.size).toBe(12); expect(peak).toBeGreaterThanOrEqual(10);
   });
   it('soldiers fan out along the front instead of stacking on one spot', () => {
-    const s = make({ enemy: NONE, placed: [{ unit: 'kapre', x: 1100 }], player: army(['pintado_warrior', 12]), command: { start: 50, cap: 50, regenPerSecs: 0 } }); deploy(s, 'pintado_warrior', 12); order(s, 'advance');
+    const s = make({ enemy: NONE, placed: [{ unit: 'kapre', x: 1100 }], player: army(['pintado_warrior', 12]), command: { start: 50, cap: 50, regenPerSecs: 0 } }); deploy(s, 'pintado_warrior', 12); order(s, 'charge');
     let spots = 0, count = 0;
     for (let i = 0; i < 40 / FIELD_STEP && !isOver(s); i++) { stepField(s); const k = theirs(s)[0]; if (!k) break; const near = mine(s).filter((o) => Math.abs(o.x - k.x) <= 30); if (near.length >= 10) { count = near.length; spots = new Set(near.map((o) => Math.round(o.x))).size; break; } }
     expect(count).toBeGreaterThanOrEqual(10); expect(spots).toBeGreaterThan(4);
   });
   it('archers stand and shoot from far away; they stop walking once in range', () => {
-    const s = make({ enemy: NONE, placed: [{ unit: 'corrupted_soul', x: 2300, count: 3 }], player: army(['pintado_marksman', 3]) }); deploy(s, 'pintado_marksman', 3); order(s, 'advance');
+    const s = make({ enemy: NONE, placed: [{ unit: 'corrupted_soul', x: 2300, count: 3 }], player: army(['pintado_marksman', 3]) }); deploy(s, 'pintado_marksman', 3); order(s, 'charge');
     let gap = -1; for (let i = 0; i < 80 / FIELD_STEP && gap < 0; i++) { stepField(s); if (theirs(s).some((o) => o.hp < o.maxHp)) gap = minX(theirs(s)) - maxX(mine(s)); }
     expect(gap).toBeGreaterThan(100); run(s, 6); const x = maxX(mine(s)); run(s, 3); expect(maxX(mine(s))).toBeLessThanOrEqual(x + 1);
   });
@@ -276,9 +276,20 @@ describe('line fights: every soldier joins the front', () => {
     expect(fight([['pintado_spearman', 8]], [{ unit: 'kapre', x: 1100, count: 1 }]).phase).toBe('victory'); // 8 hitting at once are
     expect(fight([['pintado_warrior', 2]], [{ unit: 'corrupted_soul', x: 1100, count: 8 }]).phase).toBe('defeat');
   });
-  it('a retreating army does not stand and fight (it withdraws instead)', () => {
-    const s = make({ enemy: NONE, placed: [{ unit: 'corrupted_soul', x: 500, count: 3 }] }); deploy(s, 'pintado_warrior'); order(s, 'retreat'); run(s, 30);
-    expect(s.killed.enemy).toBe(0); expect(s.phase).toBe('withdrawn');
+  it('RETREAT (director): units disengage, turn back and run to the base; they do not fight while running, and the battle goes on', () => {
+    const s = make({ enemy: NONE, placed: [{ unit: 'corrupted_soul', x: 2000, count: 3 }] }); deploy(s, 'pintado_warrior'); run(s, 2);
+    for (const o of s.soldiers) if (o.side === 'player') o.x = o.px = 1000; for (const o of s.soldiers) if (o.side === 'enemy') o.x = o.px = 1020;
+    order(s, 'retreat'); expect(s.order).toBe('retreat'); run(s, 3);
+    expect(s.killed.enemy).toBe(0); expect(Math.max(...mine(s).map((o) => o.x))).toBeLessThan(1000 - 100); expect(s.phase).toBe('active');
+    expect(canDeploy(s, 'pintado_marksman')).toBe('ok'); expect(order(s, 'hold')).toBe(true); // not over: new orders and deployments still work
+  });
+  it('retreating soldiers reach the base and stop there; at the base they defend it; CHARGE sends them out again', () => {
+    const s = make({ enemy: NONE, placed: [{ unit: 'corrupted_soul', x: 3500, count: 2 }] }); deploy(s, 'pintado_warrior'); run(s, 2); // the enemies start far away at their gate
+    for (const o of s.soldiers) if (o.side === 'player') o.x = o.px = 700;
+    order(s, 'retreat'); run(s, 25);
+    expect(Math.max(...mine(s).map((o) => o.x))).toBeLessThan(F.playerSpawnX + 40); expect(mine(s).length).toBe(8); expect(s.phase).toBe('active');
+    const raider = s.soldiers.find((o) => o.side === 'enemy')!; raider.x = raider.px = F.playerSpawnX + 30; run(s, 6); expect(s.killed.enemy).toBeGreaterThan(0); // the base is defended (the other enemy is still far away, so the battle goes on)
+    order(s, 'charge'); run(s, 5); expect(Math.max(...mine(s).map((o) => o.x))).toBeGreaterThan(F.playerSpawnX + 100);
   });
   it('the Pintado Shaman heals allies in reach at 6 HP/s, never above max; two Shamans stack', () => {
     const s = quiet({ player: army(['pintado_shaman', 1], ['pintado_berserker', 1]) }); deploy(s, 'pintado_shaman'); deploy(s, 'pintado_berserker'); run(s, 3);
@@ -296,7 +307,7 @@ describe('line fights: every soldier joins the front', () => {
     expect(damageBetween(ar, cs, 300)).toBe(8); expect(damageBetween(ar, cs, 20)).toBe(4);
   });
   it('the Manananggal fights from the air without changing the combat simulation: it is hit and hits like any Archer', () => {
-    const s = make({ enemy: NONE, placed: [{ unit: 'manananggal', x: 900, count: 2 }], player: army(['pintado_warrior', 6]), command: { start: 50, cap: 50, regenPerSecs: 0 } }); deploy(s, 'pintado_warrior', 6); order(s, 'advance');
+    const s = make({ enemy: NONE, placed: [{ unit: 'manananggal', x: 900, count: 2 }], player: army(['pintado_warrior', 6]), command: { start: 50, cap: 50, regenPerSecs: 0 } }); deploy(s, 'pintado_warrior', 6); order(s, 'charge');
     while (!isOver(s) && s.time < 120) stepField(s);
     expect(s.killed.enemy).toBe(2); expect(getDef('manananggal').tags).toContain('aerial');
   });
@@ -324,11 +335,11 @@ describe('morale, Rally and the commander (director: restore all three)', () => 
   });
   it('Shaken soldiers deal 15% less damage', () => {
     const hit = (morale: number) => { const s = make({ enemy: NONE, placed: [{ unit: 'corrupted_soul', x: 400 }], player: army(['pintado_warrior', 1]) }); deploy(s, 'pintado_warrior'); const v = B.damageVariance; (balance.battle as { damageVariance: number }).damageVariance = 0;
-      order(s, 'advance'); run(s, 0.3); s.morale = morale; const e = theirs(s)[0]!; e.x = mine(s)[0]!.x + 10; e.hp = e.maxHp = 1000; run(s, 1.2); (balance.battle as { damageVariance: number }).damageVariance = v; return 1000 - e.hp; };
+      order(s, 'charge'); run(s, 0.3); s.morale = morale; const e = theirs(s)[0]!; e.x = mine(s)[0]!.x + 10; e.hp = e.maxHp = 1000; run(s, 1.2); (balance.battle as { damageVariance: number }).damageVariance = v; return 1000 - e.hp; };
     expect(hit(40)).toBeCloseTo(hit(100) * (1 - 0.15) , 0);
   });
   it('Broken: wounded soldiers flee to the base, the rest ignore ADVANCE', () => {
-    const s = quiet({ player: army(['pintado_warrior', 2]) }); deploy(s, 'pintado_warrior', 2); order(s, 'advance'); run(s, 8);
+    const s = quiet({ player: army(['pintado_warrior', 2]) }); deploy(s, 'pintado_warrior', 2); order(s, 'charge'); run(s, 8);
     const [hurt, fit] = mine(s) as [Soldier, Soldier]; hurt.hp = 20; s.morale = 10; const hx = hurt.x, fx = fit.x; run(s, 3);
     expect(hurt.x).toBeLessThan(hx); expect(fit.x).toBe(fx);
   });
@@ -340,7 +351,7 @@ describe('morale, Rally and the commander (director: restore all three)', () => 
 describe('determinism and autoresolve', () => {
   it('the same seed and inputs end the same way; autoresolve is the same simulation', () => {
     const a = autoresolveField(undefined, 7).result, b = autoresolveField(undefined, 7).result; expect(a).toEqual(b);
-    const play = () => { const s = make({}, 5); deploy(s, 'pintado_warrior'); order(s, 'advance'); run(s, 30); return s; };
+    const play = () => { const s = make({}, 5); deploy(s, 'pintado_warrior'); order(s, 'charge'); run(s, 30); return s; };
     expect(play()).toEqual(play());
   });
   it('autoresolve always ends inside the 10-minute cap', () => {
@@ -376,7 +387,7 @@ describe('golden battles (seeded regression)', () => {
 
 describe('frontline marker', () => {
   it('sits between the foremost soldiers of both sides and shows contact', () => {
-    const s = make({ enemy: NONE, placed: [{ unit: 'corrupted_soul', x: 1100 }] }); deploy(s, 'pintado_warrior'); order(s, 'advance'); run(s, 3);
+    const s = make({ enemy: NONE, placed: [{ unit: 'corrupted_soul', x: 1100 }] }); deploy(s, 'pintado_warrior'); order(s, 'charge'); run(s, 3);
     const fl = frontline(s)!; expect(fl.x).toBeGreaterThan(maxX(mine(s))); expect(fl.x).toBeLessThan(minX(theirs(s))); expect(fl.contact).toBe(false);
   });
 });

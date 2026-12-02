@@ -18,7 +18,7 @@ const withTroops = (setup: FieldSetup, n: number): FieldSetup => ({ ...setup, en
 describe('Field Battle against the Aswang: kill the Aswang Lord', () => {
   it('the Lord stays at his base, does not walk, and the objective is not met while he lives', () => {
     const s = start(aswangBattle()); const x0 = lord(s)!.x;
-    applyFieldCommand(s, { type: 'order', order: 'advance' });
+    applyFieldCommand(s, { type: 'order', order: 'charge' });
     for (let i = 0; i < 100; i++) stepField(s);
     expect(lord(s)!.x).toBe(x0); expect(objectiveMet(s)).toBe(false);
   });
@@ -41,7 +41,7 @@ describe('Field Battle against the Aswang: kill the Aswang Lord', () => {
   });
   it('the Lord fights when the player reaches his base', () => {
     const s = createField(aswangBattle({ enemy: { ...NO_BROOD, leader: { unit: 'aswang_lord', x: 400 } } }), 1);
-    deployRegiment(s, 'pintado_warrior'); applyFieldCommand(s, { type: 'order', order: 'advance' });
+    deployRegiment(s, 'pintado_warrior'); applyFieldCommand(s, { type: 'order', order: 'charge' });
     for (let i = 0; i < 200; i++) stepField(s);
     expect(s.soldiers.filter((o) => o.side === 'player').some((o) => o.hp < o.maxHp) || s.killed.player > 0).toBe(true);
   });

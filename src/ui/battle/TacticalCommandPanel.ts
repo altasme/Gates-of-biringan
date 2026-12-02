@@ -4,9 +4,9 @@ import { Button } from '../Button';
 import type { BattleLayout } from './layout';
 import { MARGIN } from './layout';
 
-const ORDERS: { order: BattleOrder; label: string }[] = [{ order: 'hold', label: 'HOLD' }, { order: 'advance', label: 'ADVANCE' }, { order: 'retreat', label: 'RETREAT' }];
+const ORDERS: { order: BattleOrder; label: string }[] = [{ order: 'hold', label: 'HOLD' }, { order: 'charge', label: 'CHARGE' }, { order: 'retreat', label: 'RETREAT' }];
 
-/** Bottom tactical row (v3.5 §10): HOLD / ADVANCE / RETREAT, exactly one highlighted. */
+/** Bottom tactical row (v3.5 §10): HOLD / CHARGE / RETREAT, exactly one highlighted. */
 export class TacticalCommandPanel {
   private readonly buttons = new Map<BattleOrder, Button>();
   readonly rallyBtn: Button;

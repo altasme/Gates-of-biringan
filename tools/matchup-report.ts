@@ -17,7 +17,7 @@ function winRate(a: string, b: string): number {
     const setup: FieldSetup = { command: { start: 999, cap: 999, regenPerSecs: 0 }, player: [{ unit: UNIT[a] as string, available: N }], enemy: NONE, placed: [{ unit: UNIT[b] as string, x: 1100, count: N }] };
     const s = createField(setup, seed);
     for (let i = 0; i < N; i++) deployRegiment(s, UNIT[a] as string);
-    applyFieldCommand(s, { type: 'order', order: 'advance' });
+    applyFieldCommand(s, { type: 'order', order: 'charge' });
     while (!isOver(s) && s.time < 300) stepField(s);
     if (s.phase === 'victory') wins++;
   }

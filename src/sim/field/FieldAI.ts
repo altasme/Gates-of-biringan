@@ -14,7 +14,7 @@ export function playerAI(s: FieldState, initial: Record<string, number>): void {
     if (!best || ratio > best.ratio + 1e-9) best = { id, ratio };
   }
   if (best) deployRegiment(s, best.id);
-  if (s.deployCount > 0 && s.order === 'hold') applyFieldCommand(s, { type: 'order', order: 'advance' });
+  if (s.deployCount > 0 && s.order === 'hold') applyFieldCommand(s, { type: 'order', order: 'charge' });
 }
 
 /** The starting quantities of each unit type, for the AI's proportions. */

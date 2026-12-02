@@ -4,9 +4,9 @@
  * fighting line; `y` is only a visual depth offset and never affects movement or combat. The battlefield starts empty.
  */
 export type FieldSide = 'player' | 'enemy';
-export type BattleOrder = 'hold' | 'advance' | 'retreat';
+export type BattleOrder = 'hold' | 'charge' | 'retreat';
 /**
- * Battle states (v4.0 §16). RETREAT applies the Withdraw rule (SPEC §4.2) and ends the battle as `withdrawn`.
+ * Battle states (v4.0 §16). `withdrawn` is only reached through the Withdraw rule (`withdraw`), which no order triggers any more: RETREAT is an ordinary order.
  */
 export type BattlePhase = 'ready' | 'active' | 'victory' | 'defeat' | 'withdrawn' | 'resetting';
 export type MoraleState = 'steady' | 'shaken' | 'broken';
@@ -87,7 +87,7 @@ export interface FieldState {
   width: number;
   depth: number;
   phase: BattlePhase;
-  /** The player's single active tactical order (v4.0 §11.4). RETREAT withdraws and ends the battle. */
+  /** The player's single active tactical order (v4.0 §11.4). HOLD stands, CHARGE attacks, RETREAT makes units disengage and run back to the base (it never ends the battle). */
   order: BattleOrder;
   /** Battle-only deployment resource (SPEC §4.2); Gold never appears here. */
   command: number;
