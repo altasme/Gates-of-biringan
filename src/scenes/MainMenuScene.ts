@@ -14,6 +14,7 @@ const HOVER: Record<string, number> = { manananggal: 150 };
 /** Main menu: the single battle prototype entry (Battle System v4.0). */
 export class MainMenuScene extends Phaser.Scene {
   private title!: Phaser.GameObjects.Text;
+  private stamp!: Phaser.GameObjects.Text;
   private note!: Phaser.GameObjects.Text;
   private scenery: Phaser.GameObjects.GameObject[] = [];
   battleBtn!: Button;
@@ -31,6 +32,7 @@ export class MainMenuScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(0x0b0f14);
     this.title = this.add.text(0, 0, t('game.title').toUpperCase(), { fontFamily: TITLE_FONT, fontStyle: 'bold', fontSize: '84px', color: UI.goldText, stroke: '#140f1c', strokeThickness: 10 }).setOrigin(0.5).setDepth(10);
     this.title.setShadow(0, 6, '#000000', 18, true, true);
+    this.stamp = this.add.text(0, 0, '', { fontFamily: UI_FONT, fontSize: '13px', color: UI.textDim, stroke: '#0c0a12', strokeThickness: 2 }).setOrigin(0, 1).setDepth(10).setAlpha(0.75);
     this.note = this.add.text(0, 0, t('game.disclaimer'), { fontFamily: UI_FONT, fontSize: '18px', color: UI.textDim, stroke: '#0c0a12', strokeThickness: 3 }).setOrigin(0.5).setDepth(10);
     this.battleBtn = new Button(this, 0, 0, 'BATTLE', () => this.scene.start('Field'), { width: 420, height: 96, fontSize: 40 });
     this.silhouetteBtn = new Button(this, 0, 0, 'UNIT ART VIEWER', () => this.scene.start('Silhouettes'), { width: 360, fontSize: 24 });
@@ -69,6 +71,9 @@ export class MainMenuScene extends Phaser.Scene {
     this.title.setPosition(width / 2, height * 0.2);
     this.battleBtn.setPosition(width / 2, height * 0.42);
     this.silhouetteBtn.setPosition(width / 2, height * 0.42 + this.battleBtn.height / 2 + this.silhouetteBtn.height / 2 + 18);
-    this.note.setPosition(width / 2, height - 22);
+    this.note.setPosition(width / 2, height - 40);
+    // Build and screen readout (for telling builds apart and diagnosing fit problems on a device): commit, window size and ratio, and the insets the game area keeps clear.
+    const g = document.getElementById('game')?.getBoundingClientRect();
+    this.stamp.setText(`build ${__BUILD__} | ${window.innerWidth}x${window.innerHeight} @${window.devicePixelRatio.toFixed(1)} | insets T${Math.round(g?.top ?? 0)} R${Math.round(window.innerWidth - (g?.right ?? window.innerWidth))} B${Math.round(window.innerHeight - (g?.bottom ?? window.innerHeight))} L${Math.round(g?.left ?? 0)} | logical ${width}x${height}`).setPosition(10, height - 8);
   }
 }

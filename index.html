@@ -8,7 +8,11 @@
     <link rel="icon" href="data:,">
     <style>
       html, body { margin: 0; height: 100%; background: #0b0f14; overflow: hidden; overscroll-behavior: none; touch-action: none; user-select: none; -webkit-user-select: none; }
-      #game { position: fixed; inset: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); box-sizing: border-box; }
+      /* The game area is inset by the system bars and the display cutout. Android WebViews that do not support env() get the same insets from
+         Capacitor's SystemBars plugin as --safe-area-inset-* variables (dp = CSS px); take whichever is larger. */
+      :root { --sat: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)); --sar: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px));
+              --sab: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)); --sal: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px)); }
+      #game { position: fixed; top: var(--sat); right: var(--sar); bottom: var(--sab); left: var(--sal); }
     </style>
   </head>
   <body>
