@@ -35,7 +35,7 @@ On a conflict the latest explicit director decision wins for gameplay and roster
 - **Pintado:** forward lean, bare limbs, long hair or top-knot with headbands (no crown shapes), one shoulder plate, bolo/sword.
 - **Moro:** slender, long layered robes, turbans, kris/barong, round bossed shields, crescents.
 - **Cordillera:** stocky, short-legged, hourglass shields, head-axes; Aristocrat has a kadangyan-style hornbill-beak headdress (Ifugao museum records); the Cordillera Commander design is an assumption (no source found).
-- **Aswang:** hunched, asymmetric, non-human; Manananggal wings, Tikbalang horse head, Kapre giant, Mangkukulam floating hooded sorcerer.
+- **Aswang (redesigned as monsters, BV-36):** hunched predators built from sinew, bone, claws, fangs, spines and tatters with glowing eyes; Corrupted Soul ghoul, Manananggal winged severed torso with entrails, Tikbalang horse-skull giant on hooves, Kapre shaggy giant with cigar and club, Mangkukulam floating four-armed skull witch, Commander antlered skull lord. Drawn with the organic tools in `figures.mjs` (`taper`, `bez`, `claw`, `fur`, `fangs`, `tatters`).
 
 ## Files and commands
 | What | Where |
@@ -57,6 +57,7 @@ On a conflict the latest explicit director decision wins for gameplay and roster
 CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome npm run art:silhouettes
 CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome npm run art:colour
 CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome npm run art:sprites      # after any figure or clip change
+CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome QUALITY=low npm run art:sprites   # the LOW quality set too
 CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome npm run art:animsheet
 CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome npm run art:battlefield
 npm run check
@@ -66,7 +67,7 @@ Unit IDs live in `src/data/units.json`; the commander unit is `commander`, drawn
 ## Open decisions for the director
 1. Review the detail pass (`docs/art/detail-pass.png`, colour sheets) and the animation (`docs/art/animation-*.png`, viewer ANIMATE, battle).
 2. Approve or change the battlefield, title screen and UI art (BV-29).
-3. Review the Pintado tattoos (BV-31) and the charging advance (BV-32) in battle and in the viewer.
+3. Review the Pintado tattoos (BV-31), the charging advance (BV-32) and the Aswang redesign (BV-36, `docs/art/aswang-redesign.png`).
 4. Special class per faction: deferred (BV-26).
 5. Phone test at battle scale on the director's device (pipeline step 6); texture memory per battle is about 50 MB with the test armies.
 6. Real Aswang strength and matchup multipliers are gameplay decisions, not art; leave them.

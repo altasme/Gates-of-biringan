@@ -756,7 +756,7 @@
         "frames": 12,
         "fps": 12,
         "loop": true,
-        "stride": 57.9
+        "stride": 55.1
       },
       "attack": {
         "frames": 6,
@@ -830,7 +830,7 @@
         "frames": 12,
         "fps": 12,
         "loop": true,
-        "stride": 60.7
+        "stride": 63.4
       },
       "attack": {
         "frames": 6,
