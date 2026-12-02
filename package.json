@@ -12,6 +12,7 @@
     "test": "vitest run",
     "validate-data": "tsx tools/validate-data.ts",
     "sim": "tsx tools/sim-runner.ts",
+    "matchups": "tsx tools/matchup-report.ts",
     "smoke": "node tools/smoke.mjs",
     "check": "npm run typecheck && npm run lint && npm run validate-data && npm test && npm run build"
   },

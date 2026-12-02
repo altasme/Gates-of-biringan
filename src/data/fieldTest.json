@@ -2,42 +2,82 @@
   "command": {
     "start": 10,
     "cap": 10,
-    "regenPerSecs": 0
+    "regenPerSecs": 3
   },
+  "faction": "pintado",
   "player": [
     {
-      "unit": "batukan",
+      "unit": "commander",
       "available": 1,
       "enabled": true
     },
     {
-      "unit": "tigbangkaw",
-      "available": 0,
+      "unit": "pintado_warrior",
+      "available": 8,
       "enabled": true
     },
     {
-      "unit": "tigpana",
+      "unit": "pintado_marksman",
+      "available": 5,
+      "enabled": true
+    },
+    {
+      "unit": "pintado_spearman",
+      "available": 3,
+      "enabled": true
+    },
+    {
+      "unit": "pintado_berserker",
       "available": 1,
       "enabled": true
     },
     {
-      "unit": "tamingan",
-      "available": 1,
-      "enabled": true
-    },
-    {
-      "unit": "babaylan",
+      "unit": "pintado_shaman",
       "available": 1,
       "enabled": true
     }
   ],
   "enemy": {
-    "brood": 30,
-    "kapre": 1,
-    "kapreWave": 4,
     "night": false,
     "waveInterval": 30,
     "firstWaveAt": 5,
-    "baseWaveSize": 3
+    "baseWaveSize": 3,
+    "pool": [
+      {
+        "unit": "corrupted_soul",
+        "count": 10
+      },
+      {
+        "unit": "manananggal",
+        "count": 3
+      },
+      {
+        "unit": "tikbalang",
+        "count": 1
+      },
+      {
+        "unit": "kapre",
+        "count": 1
+      },
+      {
+        "unit": "mangkukulam",
+        "count": 1
+      }
+    ],
+    "drawOrder": [
+      "corrupted_soul",
+      "corrupted_soul",
+      "corrupted_soul",
+      "manananggal",
+      "corrupted_soul",
+      "corrupted_soul",
+      "tikbalang",
+      "corrupted_soul",
+      "manananggal",
+      "mangkukulam",
+      "corrupted_soul",
+      "manananggal",
+      "kapre"
+    ]
   }
 }

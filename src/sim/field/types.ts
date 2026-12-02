@@ -1,24 +1,21 @@
 /**
- * Classic Stick War-style battlefield (Battle System v4.0 plus the director's line-fight update). The combat axis is
- * horizontal: x runs from the player side (LEFT, x = 0) to the enemy side (RIGHT, x = width). Every soldier is its own
- * unit in one fighting line; `y` is only a visual depth offset and never affects movement or combat.
+ * Classic Stick War-style battlefield (Battle System v4.0 plus the director's updates). The combat axis is horizontal:
+ * x runs from the player side (LEFT, x = 0) to the enemy side (RIGHT, x = width). Every soldier is its own unit in one
+ * fighting line; `y` is only a visual depth offset and never affects movement or combat. The battlefield starts empty.
  */
 export type FieldSide = 'player' | 'enemy';
 export type BattleOrder = 'hold' | 'advance' | 'retreat';
-/** Battle states (v4.0 §16). `retreating` is active while the army order is RETREAT. */
-export type BattlePhase = 'ready' | 'active' | 'retreating' | 'victory' | 'defeat' | 'resetting';
-
-/** A deployable group of soldiers (the campaign "regiment"): data-driven, deployed by one button. */
-export interface RegimentDef {
-  id: string; name: string; archetype: string; faction: string; side: FieldSide; classId: string | null;
-  maxSoldiers: number; commandCost: number; color: number; weapon: string;
-}
+/**
+ * Battle states (v4.0 §16). RETREAT applies the Withdraw rule (SPEC §4.2) and ends the battle as `withdrawn`.
+ */
+export type BattlePhase = 'ready' | 'active' | 'victory' | 'defeat' | 'withdrawn' | 'resetting';
+export type MoraleState = 'steady' | 'shaken' | 'broken';
 
 export interface Soldier {
   id: string;
-  /** The deployed group this soldier came from (for casualty write-back to the campaign army). */
+  /** The deployment that brought this soldier out (reserve id), for casualty write-back to the campaign army. */
   group: string;
-  /** Unit stat block (src/data/units.json) this soldier fights with. */
+  /** Unit definition (src/data/units.json) this soldier fights with. */
   defId: string;
   side: FieldSide;
   hp: number;
@@ -35,20 +32,20 @@ export interface Soldier {
 export type FieldEvent =
   | { t: 'attack'; from: string; to: string; ranged: boolean }
   | { t: 'hit'; from: string; to: string; dmg: number }
-  | { t: 'death'; id: string; side: FieldSide };
+  | { t: 'death'; id: string; side: FieldSide }
+  | { t: 'rally' };
 
 export interface ReserveEntry { id: string; defId: string }
 
-/** Soldiers of a deployed group still walking out of the spawn, one at a time. */
+/** A deployed soldier still walking out of its base. */
 export interface SpawnJob { group: string; defId: string; side: FieldSide; left: number; nextAt: number; index: number }
 
-/** The Aswang's Brood: a budget spent in waves out of the right-hand base (SPEC §4.2, §5.5). The battlefield itself starts empty. */
+/** The Aswang's army, sent out in waves from their right-hand base (SPEC §4.2, §5.5). */
 export interface BroodConfig {
-  /** Balbal soldiers the Aswang can send in total (1 point each). */
-  brood: number;
-  /** Kapre encounter units, each arriving after wave `kapreWave` (or when the Brood runs out). */
-  kapre: number;
-  kapreWave: number;
+  /** Units available to the Aswang in this battle (their roster quantities). */
+  pool: { unit: string; count: number }[];
+  /** Order in which waves draw from the pool: the list repeats, skipping units that are used up. Test data until approved. */
+  drawOrder: string[];
   night: boolean;
   waveInterval: number;
   firstWaveAt: number;
@@ -56,9 +53,16 @@ export interface BroodConfig {
 }
 
 export interface BroodState {
-  budget: number; kapreLeft: number; kapreWave: number; waveIndex: number;
-  nextWaveAt: number; waveInterval: number; baseWaveSize: number;
+  pool: { unit: string; left: number }[];
+  drawOrder: string[];
+  drawIndex: number;
+  waveIndex: number;
+  nextWaveAt: number;
+  waveInterval: number;
+  baseWaveSize: number;
 }
+
+export interface Withdrawal { escaped: number; lost: number }
 
 export interface FieldState {
   time: number;
@@ -66,14 +70,20 @@ export interface FieldState {
   width: number;
   depth: number;
   phase: BattlePhase;
-  /** The player's single active tactical order (v4.0 §11.4). */
+  /** The player's single active tactical order (v4.0 §11.4). RETREAT withdraws and ends the battle. */
   order: BattleOrder;
   /** Battle-only deployment resource (SPEC §4.2); Gold never appears here. */
   command: number;
   commandCap: number;
-  /** Command per second; 0 = no regeneration (the prototype default, v4.0 §6.3). */
+  /** Command per second; 0 = no regeneration (the prototype default). */
   commandRegen: number;
-  /** Campaign regiments not yet deployed, in roster order. */
+  /** Player army morale 0-100 (SPEC §5.5); the Aswang use Frenzy instead. Starts at the army's campaign Cohesion. */
+  morale: number;
+  rallyCooldown: number;
+  commanderDied: boolean;
+  /** The army has a commander available (deployed free like any unit). */
+  hasCommander: boolean;
+  /** Campaign units not yet deployed, in roster order. */
   reserve: ReserveEntry[];
   /** Unit ids whose deployment is switched off. */
   disabled: string[];
@@ -82,7 +92,8 @@ export interface FieldState {
   deployCount: number;
   night: boolean;
   brood: BroodState;
-  /** Seeded RNG state (damage variance), so a battle replays exactly from its seed and inputs. */
+  withdrawal?: Withdrawal;
+  /** Seeded RNG state (damage variance, wave jitter, withdrawal rolls), so a battle replays exactly from its seed and inputs. */
   seed: number;
   rngState: number;
   /** Aswang Frenzy 0-100 (SPEC §5.5). No UI: it only strengthens Frenzy-tagged enemy units. */
@@ -94,9 +105,12 @@ export interface FieldState {
 
 export interface FieldSetup {
   command: { start: number; cap: number; regenPerSecs: number };
+  /** Starting morale: the army's campaign Cohesion (default 100). */
+  cohesion?: number;
+  /** The player's army: one entry per unit type, `available` soldiers each (one deploy tap brings one soldier). */
   player: { unit: string; available: number; enabled?: boolean }[];
-  /** The Aswang's Brood; their soldiers walk out of the right-hand base once the battle is Active. */
+  /** The Aswang's army, walking out of the right-hand base once the battle is Active. */
   enemy: BroodConfig;
-  /** Test and debug only: enemy groups already standing on the field around x. The real battle starts empty. */
-  placed?: { unit: string; x: number; soldiers?: number }[];
+  /** Test and debug only: enemy soldiers already standing on the field around x. The real battle starts empty. */
+  placed?: { unit: string; x: number; count?: number }[];
 }

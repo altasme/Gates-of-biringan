@@ -57,55 +57,80 @@ const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !
 
 export function validateUnits(data: unknown): Issue[] {
   const out: Issue[] = [];
-  if (!isRec(data) || !isRec(data.classes) || !isRec(data.units)) return ['units: needs "classes" and "units" objects'];
+  if (!isRec(data) || !isRec(data.classes) || !isRec(data.units) || !isRec(data.factions)) return ['units: needs "classes", "factions" and "units" objects'];
   for (const c of Object.values(data.classes)) {
     num(c, 'hp', 1, 5000, out); num(c, 'dmg', 0, 1000, out); num(c, 'atkPerSec', 0.1, 10, out); num(c, 'move', 0, 300, out);
     num(c, 'range', 1, 2400, out); num(c, 'armor', 0, 100, out); num(c, 'deploy', 0, 10, out, true); num(c, 'cleave', 1, 10, out, true);
     if (!isRec(c) || !Array.isArray(c.tags)) out.push('tags missing');
+    if (!isRec(c) || typeof c.label !== 'string' || !c.label) out.push('class label missing');
   }
+  for (const [fid, f] of Object.entries(data.factions)) if (!isRec(f) || typeof f.name !== 'string' || (f.side !== 'player' && f.side !== 'enemy')) out.push(`faction ${fid}: needs a name and a side`);
   for (const [id, u] of Object.entries(data.units)) {
     if (!isRec(u)) { out.push(`unit ${id}: not an object`); continue; }
-    if (u.side !== 'player' && u.side !== 'enemy') out.push(`unit ${id}: side must be player or enemy`);
     if (typeof u.name !== 'string' || !u.name) out.push(`unit ${id}: name missing`);
+    if (typeof u.faction !== 'string' || (!(u.faction in data.factions) && u.faction !== 'any')) out.push(`unit ${id}: unknown faction ${String(u.faction)}`);
     if (u.class !== null && (typeof u.class !== 'string' || !(u.class in data.classes))) out.push(`unit ${id}: unknown class ${String(u.class)}`);
     if (u.class === null && !isRec(u.stats)) out.push(`unit ${id}: classless units need full stats`);
     if (typeof u.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(u.color)) out.push(`unit ${id}: color must be #rrggbb`);
+    if (typeof u.weapon !== 'string' || !u.weapon) out.push(`unit ${id}: weapon missing`);
     if (typeof u.scale !== 'number' || u.scale <= 0) out.push(`unit ${id}: scale must be > 0`);
+  }
+  // Every faction has the five standard classes exactly once (the Special slot is intentionally not defined yet).
+  for (const [fid, f] of Object.entries(data.factions)) {
+    if (!isRec(f)) continue;
+    const mine = Object.values(data.units).filter((u) => isRec(u) && u.faction === fid).map((u) => (isRec(u) ? u.class : undefined));
+    for (const c of Object.keys(data.classes)) if (mine.filter((x) => x === c).length !== 1) out.push(`faction ${fid}: needs exactly one ${c} unit`);
   }
   return out;
 }
 
-export function validateFieldTest(data: unknown, regiments: unknown): Issue[] {
+export function validateFieldTest(data: unknown, units: unknown): Issue[] {
   const out: Issue[] = [];
   if (!isRec(data)) return ['fieldTest: must be an object'];
-  const defs = isRec(regiments) && isRec(regiments.regiments) ? regiments.regiments : {};
+  const defs = isRec(units) && isRec(units.units) ? units.units : {};
   num(data, 'command.start', 0, 100, out); num(data, 'command.cap', 1, 100, out); num(data, 'command.regenPerSecs', 0, 600, out);
   const cmd = isRec(data.command) ? data.command : {};
   if (typeof cmd.start === 'number' && typeof cmd.cap === 'number' && cmd.start > cmd.cap) out.push('command.start exceeds command.cap');
-  const list = data.player;
-  if (!Array.isArray(list)) out.push('player: must be an array');
-  else for (const e of list as unknown[]) {
-    if (!isRec(e) || typeof e.unit !== 'string' || !(e.unit in defs)) { out.push(`player: unknown regiment ${isRec(e) ? String(e.unit) : '?'}`); continue; }
+  if (!Array.isArray(data.player)) out.push('player: must be an array');
+  else for (const e of data.player as unknown[]) {
+    if (!isRec(e) || typeof e.unit !== 'string' || !(e.unit in defs)) { out.push(`player: unknown unit ${isRec(e) ? String(e.unit) : '?'}`); continue; }
     const d = defs[e.unit];
-    if (isRec(d) && d.side !== 'player') out.push(`player: regiment ${e.unit} belongs to the ${String(d.side)} side`);
+    if (isRec(d) && d.faction === 'aswang') out.push(`player: unit ${e.unit} belongs to the Aswang`);
     if (!Number.isInteger(e.available) || (e.available as number) < 0) out.push(`player ${e.unit}: available must be an integer >= 0`);
   }
-  // The Aswang's Brood: the battlefield starts empty, they come out in waves.
-  for (const [k, lo, hi] of [['brood', 0, 500], ['kapre', 0, 10], ['kapreWave', 1, 50], ['waveInterval', 1, 300], ['firstWaveAt', 0, 300], ['baseWaveSize', 1, 30]] as const) num(data, `enemy.${k}`, lo, hi, out);
-  if (!isRec(data.enemy) || typeof data.enemy.night !== 'boolean') out.push('enemy.night must be boolean');
+  // The Aswang's army: the battlefield starts empty, they come out in waves.
+  for (const [k, lo, hi] of [['waveInterval', 1, 300], ['firstWaveAt', 0, 300], ['baseWaveSize', 1, 30]] as const) num(data, `enemy.${k}`, lo, hi, out);
+  const en = isRec(data.enemy) ? data.enemy : {};
+  if (typeof en.night !== 'boolean') out.push('enemy.night must be boolean');
+  const pool = Array.isArray(en.pool) ? (en.pool as unknown[]) : [];
+  if (!pool.length) out.push('enemy.pool: needs at least one unit');
+  for (const e of pool) {
+    if (!isRec(e) || typeof e.unit !== 'string' || !(e.unit in defs)) { out.push(`enemy.pool: unknown unit ${isRec(e) ? String(e.unit) : '?'}`); continue; }
+    if (isRec(defs[e.unit]) && (defs[e.unit] as Rec).faction !== 'aswang') out.push(`enemy.pool: unit ${e.unit} is not an Aswang unit`);
+    if (!Number.isInteger(e.count) || (e.count as number) < 1) out.push(`enemy.pool ${e.unit}: count must be an integer >= 1`);
+  }
+  const poolIds = new Set(pool.map((e) => (isRec(e) ? e.unit : undefined)));
+  const order = Array.isArray(en.drawOrder) ? (en.drawOrder as unknown[]) : [];
+  if (!order.length) out.push('enemy.drawOrder: needs at least one unit');
+  for (const o of order) if (!poolIds.has(o)) out.push(`enemy.drawOrder: ${String(o)} is not in the pool`);
   return out;
 }
 
-export function validateRegiments(data: unknown): Issue[] {
+const CLASSES = ['infantry', 'archer', 'spearman', 'heavy', 'support'];
+
+/** The matchup table must be complete, valid and consistent: A strong against B exactly when B is weak against A. */
+export function validateMatchups(data: unknown): Issue[] {
   const out: Issue[] = [];
-  if (!isRec(data) || !isRec(data.regiments)) return ['regiments: needs a "regiments" object'];
-  for (const [id, r] of Object.entries(data.regiments)) {
-    if (!isRec(r)) { out.push(`regiment ${id}: not an object`); continue; }
-    if (r.side !== 'player' && r.side !== 'enemy') out.push(`regiment ${id}: side must be player or enemy`);
-    for (const k of ['name', 'archetype', 'faction', 'weapon'] as const) if (typeof r[k] !== 'string' || !r[k]) out.push(`regiment ${id}: ${k} missing`);
-    if (typeof r.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(r.color)) out.push(`regiment ${id}: color must be #rrggbb`);
-    num(r, 'soldiers', 1, 60, out, true); num(r, 'commandCost', 0, 10, out, true);
+  if (!isRec(data) || !isRec(data.relations)) return ['matchups: needs a "relations" object'];
+  const rel = data.relations;
+  for (const c of CLASSES) {
+    const r = rel[c];
+    if (!isRec(r) || !Array.isArray(r.strong) || !Array.isArray(r.weak)) { out.push(`matchups ${c}: needs strong[] and weak[]`); continue; }
+    for (const t of [...(r.strong as unknown[]), ...(r.weak as unknown[])]) if (!CLASSES.includes(t as string) || t === c) out.push(`matchups ${c}: invalid target ${String(t)}`);
+    for (const t of r.strong as string[]) { const back = rel[t]; if (isRec(back) && Array.isArray(back.weak) && !back.weak.includes(c)) out.push(`matchups: ${c} is strong against ${t}, but ${t} is not weak against ${c}`); }
+    for (const t of r.weak as string[]) { const back = rel[t]; if (isRec(back) && Array.isArray(back.strong) && !back.strong.includes(c)) out.push(`matchups: ${c} is weak against ${t}, but ${t} is not strong against ${c}`); }
   }
+  for (const key of ['multipliers', 'proposed'] as const) { num(data, `${key}.strong`, 0.5, 3, out); num(data, `${key}.weak`, 0.1, 1.5, out); }
   return out;
 }
 
@@ -132,10 +157,10 @@ export function validateAll(dir = root): Issue[] {
     issues.push(...validateUnits(units).map((i) => `units.json ${i}`));
   } catch (e) { issues.push(`units: ${(e as Error).message}`); }
   try {
-    const regs = readJson(join(dir, 'regiments.json'));
-    issues.push(...validateRegiments(regs).map((i) => `regiments.json ${i}`));
-    issues.push(...validateFieldTest(readJson(join(dir, 'fieldTest.json')), regs).map((i) => `fieldTest.json ${i}`));
-  } catch (e) { issues.push(`regiments/fieldTest: ${(e as Error).message}`); }
+    const units = readJson(join(dir, 'units.json'));
+    issues.push(...validateFieldTest(readJson(join(dir, 'fieldTest.json')), units).map((i) => `fieldTest.json ${i}`));
+    issues.push(...validateMatchups(readJson(join(dir, 'matchups.json'))).map((i) => `matchups.json ${i}`));
+  } catch (e) { issues.push(`fieldTest/matchups: ${(e as Error).message}`); }
   try { issues.push(...validateStrings(readJson(join(dir, 'strings', 'en.json'))).map((i) => `en.json ${i}`)); }
   catch (e) { issues.push(`strings/en.json: ${(e as Error).message}`); }
   return issues;

@@ -28,3 +28,29 @@ Every name with meaning and source tradition; flag names needing cultural review
 
 | Term | Meaning | Source tradition | Review status |
 | --- | --- | --- | --- |
+
+
+---
+
+## Master art direction (director, adopted as BV-17)
+Full text: `docs/directives/MASTER_ART_DIRECTION.md`. Reference sheet: `docs/art/stick-war-reference-art-bible.webp`.
+
+**Identity:** Stick War-inspired readability x Filipino mythological identity x original dark fantasy world. Original designs only: nothing copied from Stick War or any reference.
+
+**Priorities for every character, in order:** 1 silhouette, 2 weapon identity, 3 class recognition, 4 faction identity, 5 colour, 6 detail. Readable at small size; no texture or ornament over readability.
+
+**Faction identity:** Tagalog: disciplined, royal, balanced. Visayan Pintado: aggressive, tattooed, fierce. Moro Sultanate: refined martial, distinctive weapons, disciplined. Cordillera Highland Alliance: rugged highland, practical equipment. Aswang: unnatural, corrupted, monstrous, supernatural silhouettes.
+
+**Proportion tiers (reference sheet):** Standard (Infantry, Archer, Spearman), Elite (Heavy, Support), Signature (Tikbalang, Kapre).
+
+**Combat visuals:** clear, fast to read, readable in groups, distinct by class, consistent timing; attacks show impact; movement shows direction and intent; death clear but brief. Animation set: idle, walk, run, attack, hit, death.
+
+**Environment:** subdued, atmospheric, simple terrain silhouettes, depth without clutter. **Effects:** restrained; no excessive particles, glow or persistent effects; magic feels mythological.
+
+**Palette direction (from the reference sheet):** Battlefield #20242C, Antique Gold #B79A5B, Blood Red #773E3B, Forest Green #526B51, Weathered Steel #7C898C, Bone #C5BBA7.
+
+**Production rule:** silhouette -> approve -> faction identity -> colour -> animation -> test on the actual battlefield on a phone. No detailed art before a unit works at gameplay scale. A unit that only looks good zoomed in is not approved.
+
+**Roster notes for art (from the roster brief):** Corrupted Soul: zombie-like corrupted creature. Manananggal: aerial skirmisher in the upper lane, thread-like tongue striking diagonally downward. Tikbalang: tall, muscular, horse head and hooves, massive wooden spear. Kapre: towering bearded forest giant, glowing cigar (tabako), sharpened ironwood trunk as a spear. Mangkukulam: Support caster, abilities undefined. Cultural review (SPEC §3.6) applies to all faction designs.
+
+**Status:** the rigs in the game are generic placeholders (class weapon + faction colour). Silhouettes for the 25 units are not made yet.

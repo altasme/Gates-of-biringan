@@ -241,3 +241,64 @@ Findings: the Shield wall (Tamingan + Babaylan) is clearly the strongest composi
 **Done:** removed `fieldLimit` (state, setup, `fieldTest.json`, validator, HUD) and the `field-full` deploy result; removed `enemyOnFieldCap` and the rule that held an Aswang wave back while the field was full. The HUD reads "Soldiers on field N". Tests: 78 pass, including a 200-soldier deployment and a huge enemy wave coming out in full.
 
 **Performance note (measured):** the simulation is cheap: 451 soldiers on the field cost 0.25 ms per 20 Hz tick on average and 3.3 ms worst on this machine (budget 50 ms). Drawing is the risk: each soldier is a rig of about 14 Phaser objects, so 400+ soldiers means 5000+ objects, which will likely fall under 30 fps on the Redmi 14C. The earlier performance budget (SPEC §6.7: at most 30 soldiers per side) no longer protects the phone. Options if needed, none started: pool rigs, draw far or small soldiers as simpler sprites, bake each unit type into a texture, or cap the on-screen rig count. Needs device measurements first.
+
+
+## Session 11 — Roster revamp, class matchups, morale/Rally/commander, Withdraw, art direction
+**Inputs:** the director's answers (restore morale/Rally/commander; RETREAT applies Withdraw; the Decisions and Risk register exports are not complete in the repo and will not be supplied: the placeholders stay), the Unit Class & Roster Revamp, the Class Matchup addendum, the Master Art Direction and the reference sheet. Copies are in `docs/directives/` and `docs/art/`. Decisions BV-12 to BV-17.
+
+### Approach (explained before changing architecture, as the roster brief asks)
+- One roster data file: `src/data/units.json` now holds the five standard classes (with UI labels), five factions and all 26 units (25 faction units plus the commander). `regiments.json` is gone: deploy cost comes from the class (1/1/1/3/2), visuals from the unit entry. Unit stats are inherited from the class; the only overrides are the stat blocks that already existed (Pintado = old Batukan/Tigpana/Tigbangkaw/Tamingan/Babaylan, Corrupted Soul = old Balbal, Kapre), so there is **no balance change** from the revamp itself.
+- One soldier per deploy (BV-14). The group-of-soldiers-per-tap placeholders (12/10/8/8/4) and the `group` accounting are gone. The reserve holds one entry per available soldier.
+- The Aswang army is the Aswang roster (10 Corrupted Souls, 3 Manananggal, Tikbalang, Kapre, Mangkukulam), sent in waves drawn from `fieldTest.json` (`pool` and `drawOrder`). The wave-size rule is unchanged (base + Frenzy/25 + night + 0-1; a cleared field pulls the next wave forward).
+- Manananggal: aerial is data (`tags: aerial`, `hover: 70`). It hovers 70 px above the ground line with wings, a shadow on the ground and a small bob, and its attack is a thread-like tongue lashing diagonally down. **The combat simulation is unchanged**: it is still the one lane, so melee units can hit it from below. (Whether melee should be unable to reach flyers is a design decision, below.)
+- Matchups: `src/data/matchups.json` plus `src/sim/battle/matchups.ts`. Units only have a class; `damageBetween` multiplies by the configured value; target choice among enemies already in reach prefers advantaged classes (`targeting.preferAdvantaged`). Movement still goes to the nearest foe.
+- Morale, Rally, commander: ported from the Phase 2 simulation into the flat soldier model (`FieldSim.ts`). HUD: a MORALE bar under COMMAND, a RALLY button (cooldown shown) next to the orders, a "Commander" deploy button (free).
+- Withdraw: RETREAT calls `withdraw()`: seeded 50% loss beyond 300 units of the base, result `withdrawn` with escaped/lost counts and `cohesionDelta` (win +10, loss -20, withdraw -10 as in the master spec).
+- Defeat now also applies when you have nothing on the field and cannot afford anything while Command is not regenerating (fixes a battle that could never end).
+
+### Matchup report (director: values need approval)
+Seeded 8 v 8 fights, same faction stats on both sides, row beats column. Regenerate with `npm run matchups`.
+
+**Active multipliers (strong 1, weak 1)** (row beats column, 8 v 8, 60 seeded runs)
+
+| | infantry | archer | spearman | heavy | support |
+| --- | --- | --- | --- | --- | --- |
+| infantry | - | 100% | 100% | 0% | 100% |
+| archer | 0% | - | 0% | 0% | 100% |
+| spearman | 7% | 100% | - | 0% | 100% |
+| heavy | 100% | 100% | 100% | - | 100% |
+| support | 60% | 0% | 48% | 0% | - |
+
+**Proposed multipliers (strong 1.25, weak 0.8)** (row beats column, 8 v 8, 60 seeded runs)
+
+| | infantry | archer | spearman | heavy | support |
+| --- | --- | --- | --- | --- | --- |
+| infantry | - | 0% | 100% | 0% | 100% |
+| archer | 100% | - | 0% | 0% | 100% |
+| spearman | 0% | 100% | - | 0% | 0% |
+| heavy | 100% | 100% | 100% | - | 100% |
+| support | 0% | 0% | 100% | 0% | - |
+
+
+**Reading it:**
+- The current stat blocks do NOT produce the intended wheel. With neutral multipliers: Heavy beats everything (including Spearmen and Support, which should beat it), Archers lose to Infantry (they should win), Spearmen lose to Infantry only 7% of the time but also beat Archer, Support beats Infantry 60%.
+- Proposed 1.25 strong / 0.8 weak fixes 16 of the 20 relations. The four that still fail all involve the Heavy: **Spearman vs Heavy, Support vs Heavy (both should win) and Heavy vs Spearman, Heavy vs Support (both should lose)**. Heavy HP 260 and armor 4 swamp a 25% bonus.
+- Results are close to 0% or 100% in 8 v 8: with every soldier joining the fight, equal numbers make a favourable matchup an automatic win. Mixed armies and cost-weighted comparisons would show softer outcomes.
+- **Director must choose:** (a) approve strong 1.25 / weak 0.8; (b) a Heavy-specific treatment (examples, none implemented: Spearman/Support armor-piercing against Heavy, or lower Heavy armor/HP, or a larger multiplier only for Heavy pairs); (c) whether favourable matchups should be softer than the numbers above.
+
+### Decisions that need the director (not assumed)
+1. Matchup multipliers and the Heavy problem above (the system ships neutral).
+2. Commander stats (160 HP, 14 damage, Infantry-like) and whether Rally has any other effect.
+3. Withdraw: the commander always escapes and soldiers still walking out escape; is that right?
+4. Aerial Manananggal: may melee units hit it? (today yes). Should only ranged/Spearman units reach the upper lane?
+5. Abilities not invented: only the Pintado Shaman heals (it inherits the old Babaylan 6 HP/s). Tagalog Conjurer, Moro Mystic, Ibaloi Healer and the Mangkukulam have no abilities until defined. Tikbalang, Kapre, Manananggal have the Frenzy tag from the master spec; Kapre keeps Terror and Large.
+6. The Aswang wave composition (`drawOrder` in `fieldTest.json`) and the test army sizes are placeholders.
+7. The Special slot is not defined for any faction (nothing created).
+8. Faction colours: from the reference sheet's palette family; purely placeholder pending silhouette approval.
+9. Command regeneration is on (+1 per 3 s, BV-16) because the master spec defines it; say so if you want it off.
+
+### Art direction (BV-17)
+Recorded in `docs/ART_BIBLE.md`. The next art step per the production rule is **silhouette approval**: nothing detailed has been made. The rigs on screen are generic placeholders (class weapon + faction colour). Proposed next step: a silhouette sheet of the 25 units at real battlefield scale on the phone for approval.
+
+### Verification
+116 automated tests (roster, matchups, withdrawal, morale, Rally, Brood, combat, goldens, data validation), build, and the browser smoke at 1280x720 and 1640x720 (empty start, deploy, Aswang from the right, Rally, LOSE 3, RETREAT withdraws, RESET, a whole battle). Not yet device-tested.

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — Roster revamp, class matchups, morale/Rally/commander, Withdraw
+- New roster: five factions (Tagalog, Visayan Pintado, Moro Sultanate, Cordillera Highland Alliance, Aswang) with the standard classes Infantry, Archer, Spearman, Heavy, Support (Special undefined). One deploy tap brings one soldier; quantities come from data (8/5/3/1/1; Aswang 10/3/1/1/1). Deploy buttons show name, class label, quantity and cost. `regiments.json` removed.
+- Aswang army replaces Balbal/Kapre: Corrupted Soul, Manananggal (aerial lane, hovering with wings, tongue strike), Tikbalang, Kapre (Heavy), Mangkukulam, sent in waves.
+- Class matchup system: `src/data/matchups.json` (validated and symmetric), inherited by all units; multipliers neutral until approved; target preference among enemies in reach. `npm run matchups` reports win rates.
+- Morale (bar), Rally (button) and the commander (free deploy) restored.
+- RETREAT now applies the Withdraw rule and ends the battle (escape within 300 units, 50% loss beyond, result with Cohesion -10).
+- Command regenerates +1 per 3 s (master spec). Defeat when nothing is left on the field and nothing is affordable.
+
 ## Unreleased — No soldier limit
 - Removed the 60-soldier field limit and the 30-soldier enemy cap: deployment is paced only by Command and unit quantity, Aswang waves only by their Brood. The counter now reads "Soldiers on field N". Removed the "field full" deploy state and `fieldLimit` / `enemyOnFieldCap` from the data.
 

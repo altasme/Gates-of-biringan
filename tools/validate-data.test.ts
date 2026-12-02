@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import balance from '../src/data/balance.json';
-import units from '../src/data/units.json';
 import fieldTest from '../src/data/fieldTest.json';
-import regiments from '../src/data/regiments.json';
-import { validateFieldTest, validateRegiments, validateAll, validateBalance, validateStrings, validateUnits } from './validate-data';
+import matchups from '../src/data/matchups.json';
+import units from '../src/data/units.json';
+import { validateAll, validateBalance, validateFieldTest, validateMatchups, validateStrings, validateUnits } from './validate-data';
 
 describe('validate-data', () => {
   it('accepts the shipped data', () => { expect(validateAll()).toEqual([]); });
@@ -16,22 +16,24 @@ describe('validate-data', () => {
     expect(validateBalance(bad)).toHaveLength(2);
   });
   it('rejects empty strings', () => { expect(validateStrings({ a: '' })).toHaveLength(1); });
-  it('catches unknown classes in unit definitions', () => {
-    const badUnits = structuredClone(units) as unknown as { units: Record<string, { class: string }> };
-    (badUnits.units.batukan as { class: string }).class = 'infantri';
-    expect(validateUnits(badUnits).join()).toMatch(/unknown class infantri/);
+  it('catches unknown classes, factions and missing standard classes in the roster', () => {
+    const bad = structuredClone(units) as unknown as { units: Record<string, { class: string | null; faction: string }> };
+    bad.units.pintado_warrior!.class = 'infantri'; bad.units.moro_ranger!.faction = 'mooro';
+    const msgs = validateUnits(bad).join('|');
+    expect(msgs).toMatch(/unknown class infantri/); expect(msgs).toMatch(/unknown faction mooro/); expect(msgs).toMatch(/faction pintado: needs exactly one infantry/);
   });
-  it('validates the field test config: unknown regiments, wrong side, bad numbers', () => {
-    expect(validateFieldTest(fieldTest, regiments)).toEqual([]);
-    const bad = structuredClone(fieldTest) as unknown as { player: { unit: string }[]; command: { start: number } };
-    bad.player[0]!.unit = 'batukann'; bad.player[1]!.unit = 'balbal'; bad.command.start = 99; (bad as unknown as { enemy: { brood: number } }).enemy.brood = -5;
-    const msgs = validateFieldTest(bad, regiments).join('|');
-    expect(msgs).toMatch(/unknown regiment batukann/); expect(msgs).toMatch(/belongs to the enemy side/); expect(msgs).toMatch(/enemy.brood/); expect(msgs).toMatch(/exceeds/);
+  it('validates the battle test config: unknown units, wrong faction, bad numbers', () => {
+    expect(validateFieldTest(fieldTest, units)).toEqual([]);
+    const bad = structuredClone(fieldTest) as unknown as { player: { unit: string }[]; command: { start: number }; enemy: { pool: { unit: string; count: number }[]; drawOrder: string[]; baseWaveSize: number } };
+    bad.player[1]!.unit = 'pintado_warrior_x'; bad.player[2]!.unit = 'corrupted_soul'; bad.command.start = 99; bad.enemy.pool[0]!.unit = 'pintado_warrior'; bad.enemy.drawOrder.push('tagalog_warrior'); bad.enemy.baseWaveSize = 0;
+    const msgs = validateFieldTest(bad, units).join('|');
+    expect(msgs).toMatch(/unknown unit pintado_warrior_x/); expect(msgs).toMatch(/belongs to the Aswang/); expect(msgs).toMatch(/exceeds/); expect(msgs).toMatch(/not an Aswang unit/); expect(msgs).toMatch(/not in the pool/); expect(msgs).toMatch(/baseWaveSize/);
   });
-  it('validates regiment definitions', () => {
-    expect(validateRegiments(regiments)).toEqual([]);
-    const bad = structuredClone(regiments) as unknown as { regiments: Record<string, { soldiers: number; commandCost: number }> };
-    bad.regiments.batukan!.soldiers = 0; bad.regiments.batukan!.commandCost = -1;
-    expect(validateRegiments(bad)).toHaveLength(2);
+  it('validates the class matchup table: complete, symmetric, in range', () => {
+    expect(validateMatchups(matchups)).toEqual([]);
+    const bad = structuredClone(matchups) as unknown as { relations: Record<string, { strong: string[]; weak: string[] }>; multipliers: { strong: number } };
+    bad.relations.infantry!.strong.push('heavy'); bad.relations.archer!.weak = ['archer']; bad.multipliers.strong = 9;
+    const msgs = validateMatchups(bad).join('|');
+    expect(msgs).toMatch(/infantry is strong against heavy/); expect(msgs).toMatch(/invalid target archer/); expect(msgs).toMatch(/multipliers.strong/);
   });
 });

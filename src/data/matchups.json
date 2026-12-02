@@ -1,0 +1,75 @@
+{
+  "_comment": "Class matchup and counter system (director addendum). Every faction unit inherits these relations through its class; nothing is duplicated per unit.",
+  "classes": [
+    "infantry",
+    "archer",
+    "spearman",
+    "heavy",
+    "support"
+  ],
+  "relations": {
+    "infantry": {
+      "strong": [
+        "support",
+        "spearman"
+      ],
+      "weak": [
+        "archer",
+        "heavy"
+      ]
+    },
+    "archer": {
+      "strong": [
+        "infantry",
+        "support"
+      ],
+      "weak": [
+        "spearman",
+        "heavy"
+      ]
+    },
+    "spearman": {
+      "strong": [
+        "archer",
+        "heavy"
+      ],
+      "weak": [
+        "infantry",
+        "support"
+      ]
+    },
+    "heavy": {
+      "strong": [
+        "infantry",
+        "archer"
+      ],
+      "weak": [
+        "spearman",
+        "support"
+      ]
+    },
+    "support": {
+      "strong": [
+        "heavy",
+        "spearman"
+      ],
+      "weak": [
+        "infantry",
+        "archer"
+      ]
+    }
+  },
+  "multipliers": {
+    "strong": 1.0,
+    "weak": 1.0,
+    "_note": "ACTIVE values. Neutral (1.0) until the director approves numbers: no balance change ships with the system."
+  },
+  "proposed": {
+    "strong": 1.25,
+    "weak": 0.8,
+    "_note": "PROPOSED, NOT ACTIVE. Awaiting director approval; see docs/DEVLOG.md for simulated effects."
+  },
+  "targeting": {
+    "preferAdvantaged": true
+  }
+}

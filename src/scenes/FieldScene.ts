@@ -4,9 +4,9 @@ import { haptic } from '../platform/Haptics';
 import { sfx } from '../platform/Sfx';
 import { SoldierRig } from '../render/SoldierRig';
 import { getDef } from '../sim/battle/defs';
-import { FIELD_TEST, getRegimentDef } from '../sim/field/defs';
-import { playerAI } from '../sim/field/FieldAI';
-import { applyFieldCommand, canDeploy, createField, DEPLOY_REASON, deployRegiment, FIELD_STEP, frontline, isOver, onFieldSoldiers, remaining, stepField } from '../sim/field/FieldSim';
+import { FIELD_TEST } from '../sim/field/defs';
+import { initialQuantities, playerAI } from '../sim/field/FieldAI';
+import { applyFieldCommand, canDeploy, createField, DEPLOY_REASON, deployRegiment, FIELD_STEP, frontline, isOver, moraleOf, onFieldSoldiers, remaining, resultOf, stepField } from '../sim/field/FieldSim';
 import type { BattleOrder, FieldEvent, FieldState } from '../sim/field/types';
 import { BattleHUD } from '../ui/battle/BattleHUD';
 import { DebugPanel } from '../ui/battle/DebugPanel';
@@ -18,7 +18,8 @@ import { Button } from '../ui/Button';
 const F = balance.field;
 const PAN_SPEED = 900; // world units per second while a pan button is held
 const GROUND_THICKNESS = 30; // screen pixels the ground band gives a crowd, so overlapping soldiers stay readable
-const BANNER: Record<string, string> = { victory: 'VICTORY', defeat: 'DEFEAT', retreating: 'RETREATING' };
+const BANNER: Record<string, string> = { victory: 'VICTORY', defeat: 'DEFEAT', withdrawn: 'WITHDRAWN' };
+const MORALE_COLOR = { steady: 0x4f86c6, shaken: 0xd9a33c, broken: 0xc94c4c } as const;
 
 /**
  * The battle, restored to the original Stick War-style view (master spec §4.2): one horizontal lane, 2400 units wide (about
@@ -47,6 +48,7 @@ export class FieldScene extends Phaser.Scene {
   private floaters = 0;
   private endHandled = false;
   private lastPan = -Infinity;
+  private initial: Record<string, number> = {};
 
   constructor() { super('Field'); }
 
@@ -54,6 +56,7 @@ export class FieldScene extends Phaser.Scene {
     const q = new URLSearchParams(location.search);
     this.state = createField(FIELD_TEST, q.has('seed') ? Number(q.get('seed')) : Date.now() % 100000, true);
     this.speed = Math.max(1, Math.min(16, Number(q.get('speed') ?? 1) || 1)); this.auto = q.get('auto') === '1';
+    this.initial = initialQuantities(this.state);
     this.acc = 0; this.rigs.clear(); this.pending = []; this.floaters = 0; this.endHandled = false; this.lastPan = -Infinity; this.labels = [];
   }
 
@@ -65,7 +68,7 @@ export class FieldScene extends Phaser.Scene {
     this.line = this.add.graphics().setDepth(4);
     this.hud = new BattleHUD(this, () => this.scene.start('MainMenu'));
     this.deploy = new DeploymentPanel(this, FIELD_TEST.player.map((p) => p.unit), (id) => deployRegiment(this.state, id));
-    this.tactical = new TacticalCommandPanel(this, (order: BattleOrder) => applyFieldCommand(this.state, { type: 'order', order }));
+    this.tactical = new TacticalCommandPanel(this, (order: BattleOrder) => applyFieldCommand(this.state, { type: 'order', order }), () => { if (applyFieldCommand(this.state, { type: 'rally' })) sfx.play('ui'); });
     this.debug = new DebugPanel(this, () => applyFieldCommand(this.state, { type: 'lose', side: 'player', count: 3 }), () => { this.state.phase = 'resetting'; this.scene.restart(); });
     // The interface stays fixed on screen while the camera moves along the lane.
     for (const o of this.children.list as (Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.ScrollFactor & Phaser.GameObjects.Components.Depth)[]) if (o.depth >= 2000) o.setScrollFactor(0);
@@ -136,7 +139,7 @@ export class FieldScene extends Phaser.Scene {
     this.acc += (Math.min(delta, 250) / 1000) * this.speed;
     let steps = 0;
     while (this.acc >= FIELD_STEP && steps++ < 400) {
-      if (this.auto) playerAI(this.state);
+      if (this.auto) playerAI(this.state, this.initial);
       stepField(this.state); this.acc -= FIELD_STEP;
       this.pending.push(...this.state.events); this.state.events = [];
     }
@@ -153,7 +156,7 @@ export class FieldScene extends Phaser.Scene {
     for (const u of this.state.soldiers) {
       live.add(u.id);
       let rig = this.rigs.get(u.id);
-      if (!rig) { rig = new SoldierRig(this, u, getDef(u.defId), getRegimentDef(u.defId)); this.rigs.set(u.id, rig); }
+      if (!rig) { rig = new SoldierRig(this, u, getDef(u.defId)); this.rigs.set(u.id, rig); }
       rig.place(u.px + (u.x - u.px) * alpha, this.groundY + (u.y - F.depth / 2) * (GROUND_THICKNESS / F.depth), u.moving, dt, u.hp / u.maxHp);
     }
     for (const [id, rig] of this.rigs) if (!live.has(id)) { rig.die(); this.rigs.delete(id); }
@@ -180,7 +183,7 @@ export class FieldScene extends Phaser.Scene {
       if (e.t === 'attack') {
         const from = this.rigs.get(e.from), to = this.rigs.get(e.to);
         from?.attack(); sfx.play(e.ranged ? 'arrow' : 'attack');
-        if (e.ranged && from && to) this.arrow(from.x, from.y, to.x);
+        if (e.ranged && from && to) { if (from.weaponKind === 'tongue') this.tongue(from.x, from.y, to.x, to.y); else this.arrow(from.x, from.y, to.x); }
       } else if (e.t === 'hit') {
         const t = this.rigs.get(e.to); t?.flash(); sfx.play('hit');
         if (t && this.floaters < 14) {
@@ -189,11 +192,29 @@ export class FieldScene extends Phaser.Scene {
           this.tweens.add({ targets: n, y: n.y - 30, alpha: 0, duration: 500, onComplete: () => { n.destroy(); this.floaters--; } });
         }
       } else if (e.t === 'death') { sfx.play('death'); }
+      else if (e.t === 'rally') { this.rallyRing(); sfx.play('rally'); haptic('heavy'); }
     }
     this.pending = [];
     if ((this.state.phase === 'victory' || this.state.phase === 'defeat') && !this.endHandled) {
       this.endHandled = true; sfx.play(this.state.phase); haptic(this.state.phase === 'victory' ? 'light' : 'heavy');
     }
+  }
+
+  /** The Manananggal's thread-like tongue, lashing diagonally down from the air to its target. */
+  private tongue(x1: number, y1: number, x2: number, y2: number): void {
+    const g = this.add.graphics().setDepth(1700);
+    g.lineStyle(3, 0xd05080, 0.95).lineBetween(x1, y1 - 40, x2, y2 - 20);
+    this.tweens.add({ targets: g, alpha: 0, duration: 220, onComplete: () => g.destroy() });
+  }
+
+  /** Rally: a gold ring spreading from the commander, and a brief warm flash. */
+  private rallyRing(): void {
+    const cmd = this.state.soldiers.find((o) => o.side === 'player' && getDef(o.defId).tags.includes('commander'));
+    const cam = this.cameras.main;
+    cam.flash(160, 227, 200, 120);
+    if (!cmd) return;
+    const r = this.add.ellipse(cmd.x, this.groundY + 10, 40, 14, 0xe3c878, 0).setStrokeStyle(4, 0xe3c878).setDepth(1700);
+    this.tweens.add({ targets: r, scaleX: 12, scaleY: 6, alpha: 0, duration: 650, onComplete: () => r.destroy() });
   }
 
   private arrow(x1: number, y1: number, x2: number): void {
@@ -213,15 +234,20 @@ export class FieldScene extends Phaser.Scene {
 
   private updateUi(): void {
     const s = this.state, cam = this.cameras.main;
-    this.hud.update(onFieldSoldiers(s), s.command, s.commandCap, BANNER[s.phase] ?? '');
+    const m = moraleOf(s);
+    let banner = BANNER[s.phase] ?? '';
+    if (s.phase === 'withdrawn') { const r = resultOf(s); banner += `\n${r.withdrawal?.escaped ?? 0} escaped · ${r.withdrawal?.lost ?? 0} lost · cohesion ${r.cohesionDelta}`; }
+    this.hud.update(onFieldSoldiers(s), s.command, s.commandCap, s.morale, m.toUpperCase(), MORALE_COLOR[m], banner);
     this.hud.drawMinimap(s.soldiers, cam.scrollX, cam.width, F.width);
     const states: Record<string, DeployButtonState> = {};
     for (const p of FIELD_TEST.player) {
-      const def = getRegimentDef(p.unit), r = canDeploy(s, p.unit);
-      states[p.unit] = { name: def.name, quantity: remaining(s, p.unit), cost: def.commandCost, reason: r === 'ok' ? undefined : DEPLOY_REASON[r] };
+      const def = getDef(p.unit), r = canDeploy(s, p.unit);
+      states[p.unit] = { name: def.name, classLabel: def.classLabel, quantity: remaining(s, p.unit), cost: def.deployCost, reason: r === 'ok' ? undefined : DEPLOY_REASON[r] };
     }
     this.deploy.update(states);
-    this.tactical.update(s.order, !isOver(s));
+    const hasCmd = s.soldiers.some((o) => o.side === 'player' && getDef(o.defId).tags.includes('commander'));
+    const rallyLabel = hasCmd && s.rallyCooldown > 0 ? `RALLY ${Math.ceil(s.rallyCooldown)}s` : 'RALLY';
+    this.tactical.update(s.order, !isOver(s), rallyLabel, hasCmd && s.rallyCooldown <= 0);
     this.debug.setEnabled(!isOver(s));
   }
 }

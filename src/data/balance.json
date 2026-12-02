@@ -46,7 +46,12 @@
       "rally": 20,
       "fleeHpFraction": 0.5
     },
-    "knockbackLargeFactor": 0.25
+    "knockbackLargeFactor": 0.25,
+    "cohesion": {
+      "win": 10,
+      "loss": -20,
+      "withdraw": -10
+    }
   },
   "render": {
     "fpsCap": 60

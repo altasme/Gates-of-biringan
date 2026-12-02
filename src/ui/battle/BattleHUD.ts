@@ -6,13 +6,14 @@ import { Button } from '../Button';
 import type { BattleLayout } from './layout';
 import { MARGIN, ROW } from './layout';
 
-/** Top HUD: BACK, camera pan buttons, "Soldiers on field N", the minimap strip, COMMAND n/max with a bar, and the battle-state banner. */
+/** Top HUD: BACK, camera pan buttons, "Soldiers on field N", the minimap strip, COMMAND and MORALE bars, and the battle-state banner. */
 export class BattleHUD {
   readonly back: Button;
   readonly panLeft: Button;
   readonly panRight: Button;
   private readonly soldiers: Phaser.GameObjects.Text;
   private readonly command: Bar;
+  private readonly morale: Bar;
   private readonly banner: Phaser.GameObjects.Text;
   private readonly mini: Phaser.GameObjects.Graphics;
   private miniRect = { x: 0, y: 0, w: 0, h: 22 };
@@ -22,10 +23,11 @@ export class BattleHUD {
     this.panLeft = new Button(scene, 0, 0, t('battle.panLeft'), () => undefined, { width: ROW });
     this.panRight = new Button(scene, 0, 0, t('battle.panRight'), () => undefined, { width: ROW });
     this.soldiers = scene.add.text(0, 0, '', { fontSize: '22px', color: '#f2e9d0' }).setOrigin(0, 0.5);
-    this.command = new Bar(scene, 300, 34, 0xe3c878);
+    this.command = new Bar(scene, 300, 30, 0xe3c878);
+    this.morale = new Bar(scene, 300, 30, 0x4f86c6);
     this.mini = scene.add.graphics();
     this.banner = scene.add.text(0, 0, '', { fontFamily: 'serif', fontSize: '44px', color: '#e3c878', stroke: '#000000', strokeThickness: 6 }).setOrigin(0.5);
-    for (const o of [this.back, this.panLeft, this.panRight, this.soldiers, this.command, this.mini, this.banner]) o.setDepth(2000);
+    for (const o of [this.back, this.panLeft, this.panRight, this.soldiers, this.command, this.morale, this.mini, this.banner]) o.setDepth(2000);
   }
 
   layout(l: BattleLayout): void {
@@ -34,15 +36,17 @@ export class BattleHUD {
     this.panRight.setPosition(MARGIN + 140 + 8 + ROW + 8 + ROW / 2, l.hudY);
     const textX = MARGIN + 140 + 8 + ROW * 2 + 8 + 16;
     this.soldiers.setPosition(textX, l.hudY);
-    this.command.setPosition(l.width - MARGIN - 150, l.hudY);
+    this.command.setPosition(l.width - MARGIN - 150, l.hudY - 17);
+    this.morale.setPosition(l.width - MARGIN - 150, l.hudY + 17);
     const mx = textX + 322, mr = l.width - MARGIN - 300 - 16;
     this.miniRect = { x: mx, y: l.hudY - 11, w: Math.max(60, mr - mx), h: 22 };
     this.banner.setPosition(l.width / 2, l.fieldTop + 56);
   }
 
-  update(soldiers: number, command: number, cap: number, banner: string): void {
+  update(soldiers: number, command: number, cap: number, morale: number, moraleLabel: string, moraleColor: number, banner: string): void {
     this.soldiers.setText(`Soldiers on field ${soldiers}`);
     this.command.set(command / cap, `COMMAND ${Math.floor(command)}/${cap}`);
+    this.morale.set(morale / 100, `MORALE ${Math.round(morale)} · ${moraleLabel}`, moraleColor);
     this.banner.setText(banner);
   }
 

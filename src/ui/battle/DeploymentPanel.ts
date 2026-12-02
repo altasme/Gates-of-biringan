@@ -3,7 +3,7 @@ import { Button } from '../Button';
 import type { BattleLayout } from './layout';
 import { MARGIN } from './layout';
 
-export interface DeployButtonState { name: string; quantity: number; cost: number; reason?: string }
+export interface DeployButtonState { name: string; classLabel: string; quantity: number; cost: number; reason?: string }
 
 /** Bottom deployment row (v3.5 §7): one button per unit with its name, remaining quantity and Command cost. */
 export class DeploymentPanel {
@@ -11,7 +11,7 @@ export class DeploymentPanel {
 
   constructor(scene: Phaser.Scene, unitIds: string[], onDeploy: (id: string) => void) {
     for (const id of unitIds) {
-      const b = new Button(scene, 0, 0, id, () => onDeploy(id), { width: 200, fontSize: 18 });
+      const b = new Button(scene, 0, 0, id, () => onDeploy(id), { width: 200, fontSize: 17 });
       b.setDepth(2000);
       this.buttons.set(id, b);
     }
@@ -30,7 +30,7 @@ export class DeploymentPanel {
     for (const [id, b] of this.buttons) {
       const st = states[id];
       if (!st) continue;
-      const lines = [st.name, `×${st.quantity}`, `COMMAND: ${st.cost}`];
+      const lines = [st.name, `${st.classLabel.toUpperCase()} · ×${st.quantity}`, `COMMAND: ${st.cost}`];
       if (st.reason) lines.push(st.reason);
       b.setLabel(lines.join('\n')).setEnabled(!st.reason);
     }

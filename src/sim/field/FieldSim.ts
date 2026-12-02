@@ -1,16 +1,19 @@
 import { balance } from '../../data/types';
 import { getDef, hasTag } from '../battle/defs';
+import { targetRank } from '../battle/matchups';
 import { damageBetween, frenzyMultiplier } from '../battle/rules';
-import { createRng } from '../core/rng';
+import { createRng, type Rng } from '../core/rng';
 import { hash01 } from '../core/hash';
-import { getRegimentDef } from './defs';
-import type { BattleOrder, FieldSetup, FieldSide, FieldState, Soldier } from './types';
+import type { BattleOrder, FieldSetup, FieldSide, FieldState, MoraleState, Soldier, Withdrawal } from './types';
 
 const F = balance.field;
 const B = balance.battle;
+const M = B.morale;
 export const FIELD_STEP = 1 / B.stepHz;
-export const isOver = (s: FieldState): boolean => s.phase === 'victory' || s.phase === 'defeat';
+export const COMMANDER = 'commander';
+export const isOver = (s: FieldState): boolean => s.phase === 'victory' || s.phase === 'defeat' || s.phase === 'withdrawn';
 const RANGED_FROM = 100; // units with at least this range stop and shoot instead of walking into melee
+const isCommanderDef = (defId: string): boolean => hasTag(getDef(defId), 'commander');
 
 /** Visual depth for a soldier on the thin ground band: a stable personal offset so a crowd stays readable; never used by movement or combat. */
 const depthOf = (id: string): number => 1 + hash01(`${id}:y`) * (F.depth - 2);
@@ -21,32 +24,37 @@ function makeSoldier(group: string, index: number, defId: string, side: FieldSid
   return { id, group, defId, side, hp, maxHp: hp, cooldown: 0, x, y: depthOf(id), px: x, moving: false };
 }
 
-/** Where a newly spawned soldier appears: around its side's spawn point, spread a little so a group is not one stack. */
+/** Where a newly spawned soldier appears: around its side's base door, spread a little so a group is not one stack. */
 const spawnX = (side: FieldSide, id: string, around: number): number => around + (hash01(`${id}:x`) - 0.5) * 2 * (side === 'player' ? F.spawnSpread : F.enemySpread);
 
-/** A fresh battle in the Ready state: the enemy on the RIGHT, nothing of the player's deployed yet. */
+/** A fresh battle in the Ready state: an EMPTY battlefield, nothing of either side on it yet. */
 export function createField(setup: FieldSetup, seed = 1, recordEvents = false): FieldState {
   const s: FieldState = {
     time: 0, tick: 0, width: F.width, depth: F.depth, phase: 'ready', order: 'hold',
     command: setup.command.start, commandCap: setup.command.cap, commandRegen: setup.command.regenPerSecs,
+    morale: setup.cohesion ?? 100, rallyCooldown: 0, commanderDied: false, hasCommander: setup.player.some((p) => isCommanderDef(p.unit) && p.available > 0),
     reserve: [], disabled: setup.player.filter((p) => p.enabled === false).map((p) => p.unit), soldiers: [], spawning: [], deployCount: 0,
     night: setup.enemy.night,
-    brood: { budget: setup.enemy.brood, kapreLeft: setup.enemy.kapre, kapreWave: setup.enemy.kapreWave, waveIndex: 0, nextWaveAt: setup.enemy.firstWaveAt, waveInterval: setup.enemy.waveInterval, baseWaveSize: setup.enemy.baseWaveSize },
+    brood: { pool: setup.enemy.pool.map((p) => ({ unit: p.unit, left: p.count })), drawOrder: [...setup.enemy.drawOrder], drawIndex: 0, waveIndex: 0, nextWaveAt: setup.enemy.firstWaveAt, waveInterval: setup.enemy.waveInterval, baseWaveSize: setup.enemy.baseWaveSize },
     seed, rngState: seed >>> 0, frenzy: setup.enemy.night ? B.frenzy.startNight : B.frenzy.start, killed: { player: 0, enemy: 0 }, recordEvents, events: [],
   };
   let n = 0;
   for (const p of setup.player) for (let i = 0; i < p.available; i++) s.reserve.push({ id: `p${++n}`, defId: p.unit });
   (setup.placed ?? []).forEach((e, g) => {
-    const group = `e${g + 1}`, count = e.soldiers ?? getRegimentDef(e.unit).maxSoldiers;
-    for (let i = 1; i <= count; i++) s.soldiers.push(makeSoldier(group, i, e.unit, 'enemy', spawnX('enemy', `${group}s${i}`, e.x)));
+    for (let i = 1; i <= (e.count ?? 1); i++) s.soldiers.push(makeSoldier(`e${g + 1}`, i, e.unit, 'enemy', spawnX('enemy', `e${g + 1}s${i}`, e.x)));
   });
   return s;
 }
 
-/** Living soldiers on the field plus those still walking out of the spawn: the number shown as "Soldiers on field N". There is no limit. */
+/** Living soldiers on the field plus those still walking out of their base: the number shown as "Soldiers on field N". There is no limit. */
 export const onFieldSoldiers = (s: FieldState, side?: FieldSide): number =>
   s.soldiers.filter((o) => !side || o.side === side).length + s.spawning.filter((j) => !side || j.side === side).reduce((n, j) => n + j.left, 0);
 export const remaining = (s: FieldState, defId: string): number => s.reserve.filter((r) => r.defId === defId).length;
+export const broodLeft = (s: FieldState): number => s.brood.pool.reduce((n, p) => n + p.left, 0);
+
+export function moraleOf(s: FieldState): MoraleState {
+  return s.morale < M.brokenBelow ? 'broken' : s.morale < M.shakenBelow ? 'shaken' : 'steady';
+}
 
 export type DeployResult = 'ok' | 'battle-over' | 'disabled' | 'no-reserve' | 'no-command';
 
@@ -60,15 +68,15 @@ function plan(s: FieldState, defId: string): { result: DeployResult; index?: num
   if (s.disabled.includes(defId)) return { result: 'disabled' };
   const index = s.reserve.findIndex((r) => r.defId === defId);
   if (index < 0) return { result: 'no-reserve' };
-  const def = getRegimentDef(defId);
-  if (s.command < def.commandCost) return { result: 'no-command' };
-  return { result: 'ok', index, cost: def.commandCost };
+  const cost = getDef(defId).deployCost;
+  if (s.command < cost) return { result: 'no-command' };
+  return { result: 'ok', index, cost };
 }
 
 /** What deploying this unit would do right now, without doing it (for greying out buttons). */
 export const canDeploy = (s: FieldState, defId: string): DeployResult => plan(s, defId).result;
 
-/** Deploy the next reserve group of this type: its soldiers walk out of the player's LEFT spawn one by one. Costs Command, never Gold. */
+/** Deploy one soldier of this type: it walks out of the player's LEFT base. Costs Command, never Gold. */
 export function deployRegiment(s: FieldState, defId: string): DeployResult {
   const p = plan(s, defId);
   if (p.result !== 'ok' || p.index === undefined || p.cost === undefined) return p.result;
@@ -77,51 +85,99 @@ export function deployRegiment(s: FieldState, defId: string): DeployResult {
   s.command -= p.cost;
   s.reserve.splice(p.index, 1);
   s.deployCount++;
-  s.spawning.push({ group: entry.id, defId, side: 'player', left: getRegimentDef(defId).maxSoldiers, nextAt: s.time, index: 1 });
-  if (s.phase === 'ready') s.phase = s.order === 'retreat' ? 'retreating' : 'active';
+  s.spawning.push({ group: entry.id, defId, side: 'player', left: 1, nextAt: s.time, index: 1 });
+  if (s.phase === 'ready') s.phase = 'active';
   return 'ok';
 }
 
+export type RallyResult = 'ok' | 'battle-over' | 'on-cooldown' | 'no-commander';
+
 export type FieldCommand =
   | { type: 'order'; order: BattleOrder }
-  /** Debug (v4.0 §13.1): remove `count` living soldiers of a side, front-most first. */
+  | { type: 'rally' }
+  /** Debug (v4.0 §13.1): remove `count` living player soldiers (not the commander), front-most first. */
   | { type: 'lose'; side: FieldSide; count: number };
+
+/** The Rally ability: the commander steadies the army (+morale), then needs the cooldown (SPEC §5.5, §5.10). */
+export function rally(s: FieldState): RallyResult {
+  if (isOver(s) || s.phase === 'resetting') return 'battle-over';
+  if (!s.soldiers.some((o) => o.side === 'player' && isCommanderDef(o.defId))) return 'no-commander';
+  if (s.rallyCooldown > 0) return 'on-cooldown';
+  s.morale = Math.min(100, s.morale + M.rally);
+  s.rallyCooldown = B.commanderCooldownSecs;
+  if (s.recordEvents) s.events.push({ t: 'rally' });
+  return 'ok';
+}
 
 export function applyFieldCommand(s: FieldState, cmd: FieldCommand): boolean {
   if (isOver(s) || s.phase === 'resetting') return false;
-  if (cmd.type === 'order') {
-    s.order = cmd.order;
-    if (s.phase === 'active' || s.phase === 'retreating') s.phase = cmd.order === 'retreat' ? 'retreating' : 'active';
-    return true;
+  switch (cmd.type) {
+    case 'rally': return rally(s) === 'ok';
+    case 'order':
+      s.order = cmd.order;
+      if (cmd.order === 'retreat') withdraw(s); // RETREAT invokes the established Withdraw rule and ends the battle
+      return true;
+    case 'lose':
+      loseSoldiers(s, cmd.side, cmd.count);
+      evaluate(s);
+      return true;
   }
-  loseSoldiers(s, cmd.side, cmd.count);
-  evaluate(s);
-  return true;
 }
 
-/** Take `count` soldiers of a side, the front-most first; stops when none remain. Returns how many were removed. */
+/** Take `count` soldiers of a side (never the commander), the front-most first; returns how many were removed. */
 export function loseSoldiers(s: FieldState, side: FieldSide, count: number): number {
   const dir = side === 'player' ? -1 : 1; // front-most = furthest toward the enemy
-  const victims = s.soldiers.filter((o) => o.side === side).sort((a, b) => dir * (a.x - b.x) || (a.id < b.id ? -1 : 1)).slice(0, count);
+  const victims = s.soldiers.filter((o) => o.side === side && !isCommanderDef(o.defId)).sort((a, b) => dir * (a.x - b.x) || (a.id < b.id ? -1 : 1)).slice(0, count);
   const ids = new Set(victims.map((v) => v.id));
   s.soldiers = s.soldiers.filter((o) => !ids.has(o.id));
-  for (const v of victims) { s.killed[side]++; if (s.recordEvents) s.events.push({ t: 'death', id: v.id, side }); }
+  for (const v of victims) { s.killed[side]++; applyMoraleForDeath(s, v); if (s.recordEvents) s.events.push({ t: 'death', id: v.id, side }); }
   return victims.length;
 }
 
 /**
- * Victory when no enemy soldier is left; defeat when the player has deployed and has no soldiers left on the field and
- * nothing deployable in reserve (SPEC §4.2 field win/loss).
+ * Withdraw (SPEC §4.2): the battle ends. Soldiers within `withdrawSafeRadius` of the player's base escape; every other soldier is lost
+ * with a 50% chance (seeded). The commander and soldiers still walking out of the base escape. Undeployed units never left the reserve.
+ */
+export function withdraw(s: FieldState): void {
+  if (isOver(s) || s.phase === 'resetting') return;
+  const rng = createRng(s.seed, s.rngState);
+  let escaped = s.spawning.filter((j) => j.side === 'player').reduce((n, j) => n + j.left, 0), lost = 0;
+  for (const u of [...s.soldiers]) {
+    if (u.side !== 'player') continue;
+    const safe = isCommanderDef(u.defId) || u.x - F.playerSpawnX <= B.withdrawSafeRadius;
+    if (safe || !rng.chance(0.5)) { escaped++; continue; }
+    lost++; s.killed.player++;
+    s.soldiers = s.soldiers.filter((o) => o.id !== u.id);
+    if (s.recordEvents) s.events.push({ t: 'death', id: u.id, side: 'player' });
+  }
+  s.soldiers = s.soldiers.filter((o) => o.side !== 'player'); // the surviving army leaves the field
+  s.spawning = s.spawning.filter((j) => j.side !== 'player');
+  s.rngState = rng.getState();
+  s.withdrawal = { escaped, lost };
+  s.phase = 'withdrawn';
+}
+
+function applyMoraleForDeath(s: FieldState, dead: Soldier): void {
+  if (dead.side === 'player') {
+    s.frenzy = Math.min(B.frenzy.max, s.frenzy + B.frenzy.perKill);
+    if (isCommanderDef(dead.defId)) { s.commanderDied = true; s.morale += M.commanderDeath; } else s.morale += M.allyDeath;
+  } else s.morale += M.kill;
+  s.morale = Math.max(0, Math.min(100, s.morale));
+}
+
+/**
+ * Victory when the Aswang have nothing left to send and none on the field; defeat when the player has deployed and has no soldiers left
+ * on the field and nothing deployable in reserve (SPEC §4.2 field win/loss).
  */
 export function evaluate(s: FieldState): void {
-  if (s.phase !== 'active' && s.phase !== 'retreating') return;
-  const b = s.brood;
-  if (onFieldSoldiers(s, 'enemy') === 0 && b.budget <= 0 && b.kapreLeft <= 0) { s.phase = 'victory'; return; }
-  const canStillDeploy = s.reserve.some((r) => !s.disabled.includes(r.defId));
+  if (s.phase !== 'active') return;
+  if (onFieldSoldiers(s, 'enemy') === 0 && broodLeft(s) <= 0) { s.phase = 'victory'; return; }
+  // Nothing left to deploy also means nothing affordable: without regeneration, Command you cannot refill is gone for good.
+  const canStillDeploy = s.reserve.some((r) => !s.disabled.includes(r.defId) && (s.command >= getDef(r.defId).deployCost || s.commandRegen > 0));
   if (s.deployCount > 0 && onFieldSoldiers(s, 'player') === 0 && !canStillDeploy) s.phase = 'defeat';
 }
 
-/** Nearest opposing soldier by horizontal distance (ties: closer in visual depth, then id), for range and stop decisions. */
+/** Nearest opposing soldier by horizontal distance (ties: closer in visual depth, then id), for movement and stand-off decisions. */
 function nearestFoe(foes: Soldier[], x: number, y: number): { foe: Soldier; dx: number } | undefined {
   let best: { foe: Soldier; dx: number; dy: number } | undefined;
   for (const f of foes) {
@@ -136,37 +192,48 @@ function standOff(u: Soldier, range: number): number {
   return range >= RANGED_FROM ? range * F.rangedStandFactor : range * (F.meleeStandMin + F.meleeStandSpan * hash01(`${u.id}:stand`));
 }
 
-/** Spend the Aswang's Brood in waves at the right-hand base (SPEC §4.2): size = base + Frenzy/25 + 2 at night + 0-1, a Kapre after its wave. */
-function sendWaves(s: FieldState, rng: ReturnType<typeof createRng>): void {
+/**
+ * Send the next wave out of the right-hand base (SPEC §4.2): size = base + Frenzy/25 + 2 at night + 0-1, drawn from the Aswang's army in
+ * its draw order. A cleared field pulls the next wave forward.
+ */
+function sendWaves(s: FieldState, rng: Rng): void {
   const b = s.brood;
-  if (b.budget <= 0 && b.kapreLeft <= 0) return;
-  const enemies = onFieldSoldiers(s, 'enemy');
-  if (enemies === 0 && b.nextWaveAt - s.time > B.clearFieldWaveDelaySecs) b.nextWaveAt = s.time + B.clearFieldWaveDelaySecs; // a cleared field pulls the next wave forward
+  if (broodLeft(s) <= 0) return;
+  if (onFieldSoldiers(s, 'enemy') === 0 && b.nextWaveAt - s.time > B.clearFieldWaveDelaySecs) b.nextWaveAt = s.time + B.clearFieldWaveDelaySecs;
   if (s.time < b.nextWaveAt) return;
-  const size = Math.min(b.budget, b.baseWaveSize + Math.floor(s.frenzy / B.frenzy.stepSize) + (s.night ? 2 : 0) + rng.int(0, 1));
-  const kapre = b.kapreLeft > 0 && (b.waveIndex + 1 >= b.kapreWave || b.budget - size <= 0) ? 1 : 0;
+  const size = b.baseWaveSize + Math.floor(s.frenzy / B.frenzy.stepSize) + (s.night ? 2 : 0) + rng.int(0, 1);
   b.waveIndex++;
-  if (size > 0) s.spawning.push({ group: `w${b.waveIndex}`, defId: 'balbal', side: 'enemy', left: size, nextAt: s.time, index: 1 });
-  if (kapre) s.spawning.push({ group: `k${b.waveIndex}`, defId: 'kapre', side: 'enemy', left: 1, nextAt: s.time + size * F.spawnIntervalSecs, index: 1 });
-  b.budget -= size; b.kapreLeft -= kapre; b.nextWaveAt += b.waveInterval;
+  let at = s.time;
+  for (let i = 0, guard = 0; i < size && broodLeft(s) > 0 && guard < 1000; guard++) {
+    const unit = b.drawOrder[b.drawIndex % b.drawOrder.length] as string;
+    b.drawIndex++;
+    const entry = b.pool.find((p) => p.unit === unit);
+    if (!entry || entry.left <= 0) {
+      if (b.pool.every((p) => p.left <= 0 || !b.drawOrder.includes(p.unit))) { const rest = b.pool.find((p) => p.left > 0); if (!rest) break; b.drawOrder.push(rest.unit); }
+      continue;
+    }
+    entry.left--; i++;
+    s.spawning.push({ group: `w${b.waveIndex}n${i}`, defId: unit, side: 'enemy', left: 1, nextAt: at, index: 1 });
+    at += F.spawnIntervalSecs;
+  }
+  b.nextWaveAt += b.waveInterval;
 }
 
 /** Advance the battlefield by one fixed step. Pure TypeScript: no Phaser, no DOM. Nothing moves until the battle is Active. */
 export function stepField(s: FieldState, dt = FIELD_STEP): void {
   if (isOver(s) || s.phase === 'resetting') return;
-  const live = s.phase === 'active' || s.phase === 'retreating';
-  if (!live) { for (const u of s.soldiers) { u.px = u.x; u.moving = false; } return; }
+  if (s.phase !== 'active') { for (const u of s.soldiers) { u.px = u.x; u.moving = false; } return; }
   s.time += dt;
   s.tick++;
   if (s.commandRegen > 0) s.command = Math.min(s.commandCap, s.command + dt / s.commandRegen);
   s.frenzy = Math.max(0, s.frenzy - B.frenzy.decayPerSec * dt);
-
+  s.rallyCooldown = Math.max(0, s.rallyCooldown - dt);
   const rng = createRng(s.seed, s.rngState);
 
-  // 0. The Aswang's Brood: waves walk out of the right-hand base (sized by Frenzy and night); a cleared field pulls the next wave forward.
+  // 0. The Aswang's army walks out of the right-hand base in waves.
   sendWaves(s, rng);
 
-  // 1. Spawning: a deployed group walks out of its base one soldier at a time.
+  // 1. Spawning: a deployed soldier walks out of its base door, one at a time.
   for (const j of s.spawning) {
     while (j.left > 0 && s.time >= j.nextAt) {
       const sol = makeSoldier(j.group, j.index, j.defId, j.side, 0);
@@ -177,19 +244,25 @@ export function stepField(s: FieldState, dt = FIELD_STEP): void {
   }
   s.spawning = s.spawning.filter((j) => j.left > 0);
 
-  // 2. Movement: every soldier marches on its own to its nearest foe. Nobody blocks anybody, so the whole army reaches the front.
-  const foesOf = (side: FieldSide): Soldier[] => s.soldiers.filter((o) => o.side !== side);
-  const players = foesOf('enemy'), enemies = foesOf('player');
+  // 2. Morale: a Terror monster near the army drains it; a Support unit on the field halves that (SPEC §5.2 "-Terror").
+  const players = s.soldiers.filter((o) => o.side === 'player'), enemies = s.soldiers.filter((o) => o.side === 'enemy');
+  if (enemies.some((e) => hasTag(getDef(e.defId), 'terror') && players.some((p) => Math.abs(p.x - e.x) <= M.terrorRadius))) {
+    const eased = players.some((p) => getDef(p.defId).classId === 'support');
+    s.morale = Math.max(0, s.morale - M.terrorPerSec * dt * (eased ? M.supportTerrorFactor : 1));
+  }
+  const shaken = s.morale < M.shakenBelow, broken = s.morale < M.brokenBelow;
+
+  // 3. Movement: every soldier marches on its own to its nearest foe. Nobody blocks anybody, so the whole army reaches the front.
   for (const u of s.soldiers) {
     u.px = u.x; u.moving = false;
     const def = getDef(u.defId);
     const player = u.side === 'player';
-    const order: BattleOrder = player ? s.order : 'advance'; // the Aswang always press forward
+    let order: BattleOrder = player ? s.order : 'advance'; // the Aswang always press forward
+    if (player && broken) { if (u.hp < u.maxHp * M.fleeHpFraction) order = 'retreat'; else if (order === 'advance') order = 'hold'; } // Broken: the wounded flee, the rest ignore ADVANCE
     if (order === 'hold') continue;
-    const speed = def.move * frenzyMultiplier(def, s.frenzy) * dt;
+    const speed = def.move * frenzyMultiplier(def, s.frenzy) * (player && shaken ? M.shakenSpeed : 1) * dt;
     if (order === 'retreat') {
-      const home = F.playerSpawnX;
-      if (u.x > home) { u.x = Math.max(home, u.x - speed); u.moving = true; }
+      if (u.x > F.playerSpawnX) { u.x = Math.max(F.playerSpawnX, u.x - speed); u.moving = true; }
       continue;
     }
     const near = nearestFoe(player ? enemies : players, u.x, u.y);
@@ -202,42 +275,41 @@ export function stepField(s: FieldState, dt = FIELD_STEP): void {
     }
   }
 
-  // 3. Combat: every soldier within reach of a foe attacks it (classic per-unit melee and ranged combat).
+  // 4. Combat: every soldier within reach of a foe attacks it (classic per-unit melee and ranged combat). Targets in reach are ordered by
+  // class matchup first (advantaged classes first, src/data/matchups.json), then by distance.
   const damage = new Map<string, number>();
   const hits: { from: string; to: string; dmg: number }[] = [];
+  const fleeing = (u: Soldier) => u.side === 'player' && broken && u.hp < u.maxHp * M.fleeHpFraction;
   for (const u of s.soldiers) {
     u.cooldown = Math.max(0, u.cooldown - dt);
-    if (u.side === 'player' && s.order === 'retreat') continue; // a retreating army does not stand and fight
-    const foes = u.side === 'player' ? enemies : players;
+    if (fleeing(u) || u.cooldown > 0) continue;
     const def = getDef(u.defId);
-    const near = nearestFoe(foes, u.x, u.y);
-    if (!near || near.dx > def.range || u.cooldown > 0) continue;
-    const inReach = foes.filter((f) => Math.abs(f.x - u.x) <= def.range)
-      .sort((a, b) => Math.abs(a.x - u.x) - Math.abs(b.x - u.x) || (a.id < b.id ? -1 : 1)).slice(0, def.cleave);
-    for (const f of inReach) {
-      const dmg = damageBetween(def, getDef(f.defId), Math.abs(f.x - u.x), 1 + (rng.next() * 2 - 1) * B.damageVariance);
+    const foes = u.side === 'player' ? enemies : players;
+    const inReach = foes.filter((f) => Math.abs(f.x - u.x) <= def.range);
+    if (!inReach.length) continue;
+    inReach.sort((a, b) => targetRank(def, getDef(a.defId)) - targetRank(def, getDef(b.defId)) || Math.abs(a.x - u.x) - Math.abs(b.x - u.x) || Math.abs(a.y - u.y) - Math.abs(b.y - u.y) || (a.id < b.id ? -1 : 1));
+    const weak = u.side === 'player' && shaken ? M.shakenDamage : 1;
+    for (const f of inReach.slice(0, def.cleave)) {
+      const dmg = damageBetween(def, getDef(f.defId), Math.abs(f.x - u.x), (1 + (rng.next() * 2 - 1) * B.damageVariance) * weak);
       damage.set(f.id, (damage.get(f.id) ?? 0) + dmg);
       if (s.recordEvents) hits.push({ from: u.id, to: f.id, dmg });
     }
     u.cooldown = 1 / (def.atkPerSec * frenzyMultiplier(def, s.frenzy));
-    if (s.recordEvents) s.events.push({ t: 'attack', from: u.id, to: near.foe.id, ranged: hasTag(def, 'ranged') });
+    if (s.recordEvents) s.events.push({ t: 'attack', from: u.id, to: (inReach[0] as Soldier).id, ranged: hasTag(def, 'ranged') });
   }
   for (const h of hits) s.events.push({ t: 'hit', ...h });
   for (const u of s.soldiers) u.hp -= damage.get(u.id) ?? 0;
   const dead = s.soldiers.filter((u) => u.hp <= 0);
   if (dead.length) {
     s.soldiers = s.soldiers.filter((u) => u.hp > 0);
-    for (const d of dead) {
-      s.killed[d.side]++;
-      if (d.side === 'player') s.frenzy = Math.min(B.frenzy.max, s.frenzy + B.frenzy.perKill);
-      if (s.recordEvents) s.events.push({ t: 'death', id: d.id, side: d.side });
-    }
+    for (const d of dead) { s.killed[d.side]++; applyMoraleForDeath(s, d); if (s.recordEvents) s.events.push({ t: 'death', id: d.id, side: d.side }); }
   }
-  // Healers (Babaylan) restore allies in reach. A healing group is ONE source: its aura heals an ally once per second, however many of
-  // its soldiers are alive; separate groups stack.
-  const healers = new Map<string, { side: FieldSide; perSec: number; radius: number; xs: number[] }>();
-  for (const h of s.soldiers) { const hd = getDef(h.defId); if (hd.healPerSec > 0) { const e = healers.get(h.group) ?? { side: h.side, perSec: hd.healPerSec, radius: hd.healRadius, xs: [] }; e.xs.push(h.x); healers.set(h.group, e); } }
-  for (const a of s.soldiers) for (const e of healers.values()) if (e.side === a.side && e.xs.some((x) => Math.abs(a.x - x) <= e.radius)) a.hp = Math.min(a.maxHp, a.hp + e.perSec * dt);
+  // Healers restore allies in reach. A healing unit is one source: its aura heals an ally once, however it was built; separate sources stack.
+  for (const h of s.soldiers) {
+    const hd = getDef(h.defId);
+    if (hd.healPerSec <= 0) continue;
+    for (const a of s.soldiers) if (a.side === h.side && Math.abs(a.x - h.x) <= hd.healRadius) a.hp = Math.min(a.maxHp, a.hp + hd.healPerSec * dt);
+  }
   s.rngState = rng.getState();
   evaluate(s);
 }
@@ -255,9 +327,22 @@ export interface FieldResult {
   durationSecs: number;
   playerKilled: number;
   enemyKilled: number;
+  /** Soldiers that live on in the campaign army: those alive, escaped or never deployed (the commander is separate). */
   survivors: number;
+  commander: 'alive' | 'dead' | 'none';
+  finalMorale: number;
+  withdrawal?: Withdrawal;
+  /** Campaign Cohesion change to write back (SPEC §4.3): +10 win, -20 loss, -10 withdraw. */
+  cohesionDelta: number;
 }
 
-export const resultOf = (s: FieldState): FieldResult => ({
-  phase: s.phase, durationSecs: Math.round(s.time * 100) / 100, playerKilled: s.killed.player, enemyKilled: s.killed.enemy, survivors: onFieldSoldiers(s, 'player') + s.reserve.length,
-});
+export function resultOf(s: FieldState): FieldResult {
+  const delta = s.phase === 'victory' ? B.cohesion.win : s.phase === 'defeat' ? B.cohesion.loss : s.phase === 'withdrawn' ? B.cohesion.withdraw : 0;
+  const alive = s.soldiers.filter((o) => o.side === 'player' && !isCommanderDef(o.defId)).length + s.reserve.filter((r) => !isCommanderDef(r.defId)).length;
+  const escaped = s.withdrawal?.escaped ?? 0;
+  return {
+    phase: s.phase, durationSecs: Math.round(s.time * 100) / 100, playerKilled: s.killed.player, enemyKilled: s.killed.enemy,
+    survivors: alive + escaped, commander: !s.hasCommander ? 'none' : s.commanderDied ? 'dead' : 'alive', finalMorale: Math.round(s.morale),
+    withdrawal: s.withdrawal, cohesionDelta: delta,
+  };
+}
