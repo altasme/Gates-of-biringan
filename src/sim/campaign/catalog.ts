@@ -17,7 +17,7 @@ export interface Effect { type: string; status: EffectStatus; resource?: Resourc
 export interface Requirement { building: string; level: number }
 export interface LevelDef { cost: Cost; turns: number; effects: Effect[]; requires: Requirement[]; placeholder?: boolean; approved?: string; mapping?: boolean; source?: string }
 export interface BuildingDef { id: string; name: string; names: Record<string, string>; category: Category; minTier: TierId; description: string; levels: LevelDef[] }
-export interface TierDef { id: TierId; name: string; /** Construction slots: room for NEW (non-carried) buildings. Not a cap on total retained buildings. */ constructionSlots: number; /** Simultaneous construction projects. */ constructionCapacity: number; baseStorage: Stock; basePopulationCapacity: number; placeholder?: boolean; approvedSlots?: string }
+export interface TierDef { id: TierId; name: string; /** Building slots: room for NEW (non-carried) buildings. Not a cap on total retained buildings. */ buildingSlots: number; /** Simultaneous construction projects. */ constructionCapacity: number; baseStorage: Stock; basePopulationCapacity: number; placeholder?: boolean; approvedSlots?: string }
 export interface TierUpgrade { from: TierId; to: TierId; population: number; resources: Cost & Partial<Stock>; buildings: Requirement[]; placeholder?: boolean }
 
 export const BUILDINGS = buildingsJson.buildings as unknown as BuildingDef[];

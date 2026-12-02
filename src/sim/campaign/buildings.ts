@@ -55,7 +55,7 @@ export const productionOf = (s: Settlement): Partial<Record<Resource, number>> =
 
 /** Slots in use: built buildings that are not carried, plus new buildings under construction. Carried buildings do not count (BV-55). */
 export const slotsUsed = (s: Settlement): number => s.buildings.filter((b) => b !== null && !b.carried).length + s.projects.filter((p) => p.kind === 'build').length;
-export const freeSlots = (s: Settlement): number => Math.max(0, tierDef(s.tier).constructionSlots - slotsUsed(s));
+export const freeSlots = (s: Settlement): number => Math.max(0, tierDef(s.tier).buildingSlots - slotsUsed(s));
 export const carriedCount = (s: Settlement): number => s.buildings.filter((b) => b?.carried).length;
 
 export const constructionCapacity = (s: Settlement): number => tierDef(s.tier).constructionCapacity;
@@ -78,7 +78,7 @@ export function validateSettlements(state: OverworldState): string[] {
   const out: string[] = [];
   for (const s of Object.values(state.settlements)) {
     const fresh = s.buildings.filter((b) => b !== null && !b.carried).length;
-    if (fresh > tierDef(s.tier).constructionSlots) out.push(`${s.id}: ${fresh} non-carried buildings exceed ${tierDef(s.tier).constructionSlots} construction slots`);
+    if (fresh > tierDef(s.tier).buildingSlots) out.push(`${s.id}: ${fresh} non-carried buildings exceed ${tierDef(s.tier).buildingSlots} building slots`);
     for (const id of Object.keys(LIMITS)) { if (id.startsWith('_')) continue; const l = LIMITS[id]!; if (l.perSettlement !== undefined && countBuilt(state, s.faction, id, s.id) > l.perSettlement) out.push(`${s.id}: too many ${id}`); }
   }
   for (const faction of new Set(Object.values(state.settlements).map((s) => s.faction))) for (const id of Object.keys(LIMITS)) { if (id.startsWith('_')) continue; const l = LIMITS[id]!; if (l.perFaction !== undefined && countBuilt(state, faction, id) > l.perFaction) out.push(`${faction}: more than ${l.perFaction} ${id}`); }
@@ -98,7 +98,7 @@ export function canBuild(state: OverworldState, s: Settlement, buildingId: strin
   if (slot < 0 || slot >= s.buildings.length) return fail('That is not a building slot of this settlement.');
   if (s.buildings[slot]) reasons.push('That slot already holds a building.');
   if (projectAt(s, slot)) reasons.push('That slot already has a project.');
-  if (freeSlots(s) <= 0) reasons.push(`No free building slot (${tierDef(s.tier).constructionSlots} for a ${tierDef(s.tier).name}).`);
+  if (freeSlots(s) <= 0) reasons.push(`No free building slot (${tierDef(s.tier).buildingSlots} for a ${tierDef(s.tier).name}).`);
   if (tierRank(s.tier) < tierRank(def.minTier)) reasons.push(`Needs a ${tierDef(def.minTier).name}.`);
   for (const r of missing(s, levelDef(def, 1).requires)) reasons.push(`Needs ${buildingDef(r.building).name} level ${r.level}.`);
   reasons.push(...limitReasons(state, s, buildingId));
@@ -149,7 +149,7 @@ export function demolish(state: OverworldState, settlementId: string, slot: numb
 }
 /** After a demolition, drop trailing empty entries that no slot or carried building needs (never an entry a project points at). */
 function trimSlots(s: Settlement): void {
-  while (s.buildings.length > tierDef(s.tier).constructionSlots + carriedCount(s) && s.buildings[s.buildings.length - 1] === null && !s.projects.some((p) => p.slot === s.buildings.length - 1)) s.buildings.pop();
+  while (s.buildings.length > tierDef(s.tier).buildingSlots + carriedCount(s) && s.buildings[s.buildings.length - 1] === null && !s.projects.some((p) => p.slot === s.buildings.length - 1)) s.buildings.pop();
 }
 const levelsPaid = (b: { id: string; level: number }): Cost => { const t: Record<string, number> = {}; for (let l = 1; l <= b.level; l++) for (const [k, v] of Object.entries(buildingDef(b.id).levels[l - 1]!.cost)) t[k] = (t[k] ?? 0) + (v ?? 0); return t; };
 function refund(state: OverworldState, s: Settlement, cost: Cost, fraction: number): void { creditRefund(state, s, cost, fraction); }
@@ -231,6 +231,6 @@ export function upgradeTier(state: OverworldState, settlementId: string): Result
   const paid = spend(state, s.id, cost); if (!paid.ok) return fail(`Not enough ${paid.short.join(', ')}.`);
   // BV-55: the prerequisite buildings stay built and keep their effects but stop occupying slots; the new tier's slots are all free for new buildings.
   for (const r of up.buildings) { const i = s.buildings.findIndex((b, k) => b !== null && b.id === r.building && b.level >= r.level && isActive(s, k)); if (i >= 0) s.buildings[i] = { ...s.buildings[i]!, carried: true }; }
-  s.tier = t.next; while (s.buildings.length < tierDef(s.tier).constructionSlots + carriedCount(s)) s.buildings.push(null);
+  s.tier = t.next; while (s.buildings.length < tierDef(s.tier).buildingSlots + carriedCount(s)) s.buildings.push(null);
   syncStorage(state); startQueued(s); return OK;
 }

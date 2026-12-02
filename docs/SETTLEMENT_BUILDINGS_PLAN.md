@@ -1,4 +1,4 @@
-> **BV-56 update:** `slots` is now `constructionSlots` (room for new buildings only; carried buildings may exceed it) and building limits count carried buildings (see DECISIONS BV-56).
+> **BV-56 update:** `slots` is now `buildingSlots` (room for new buildings only; carried buildings may exceed it) and building limits count carried buildings (see DECISIONS BV-56).
 >
 > **BV-55 update:** slots are 1/2/3/4/5, the Treasury is additional per-resource storage, and population growth is deferred (see DECISIONS BV-55). The older text below that says otherwise is superseded.
 >

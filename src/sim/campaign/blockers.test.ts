@@ -31,12 +31,12 @@ describe('population: growth is deferred, requirements stay', () => {
 
 describe('building slots 1 / 2 / 3 / 4 / 5', () => {
   it('the five tiers have the approved slot counts, configured in one place', () => {
-    expect(TIERS.map((t) => [t.id, t.constructionSlots])).toEqual([['smallVillage', 1], ['largeVillage', 2], ['town', 3], ['city', 4], ['capitol', 5]]);
-    for (const t of TIERS) expect(createSettlement('x', 'x', 'pintado', 0, 0, t.id).buildings).toHaveLength(t.constructionSlots);
+    expect(TIERS.map((t) => [t.id, t.buildingSlots])).toEqual([['smallVillage', 1], ['largeVillage', 2], ['town', 3], ['city', 4], ['capitol', 5]]);
+    for (const t of TIERS) expect(createSettlement('x', 'x', 'pintado', 0, 0, t.id).buildings).toHaveLength(t.buildingSlots);
   });
   it('prerequisite buildings are carried, so each tier\'s new prerequisites always fit in that tier\'s free slots', () => {
     const carried = new Set<string>();
-    for (const u of TIER_UPGRADES) { const fresh = u.buildings.filter((b) => !carried.has(b.building)); expect(fresh.length).toBeLessThanOrEqual(tierDef(u.from).constructionSlots); for (const b of u.buildings) carried.add(b.building); }
+    for (const u of TIER_UPGRADES) { const fresh = u.buildings.filter((b) => !carried.has(b.building)); expect(fresh.length).toBeLessThanOrEqual(tierDef(u.from).buildingSlots); for (const b of u.buildings) carried.add(b.building); }
   });
   it('REAL progression with no demolition: the Farm stays built and keeps producing, and the Large Village\'s two slots hold Warehouse and Barracks', () => {
     const s = fresh(), v = village(s); rich(v); v.inventory.food = 0;
@@ -138,21 +138,21 @@ describe('Treasury data: all four resources are configured separately', () => {
 
 import { validateSettlements, countBuilt, limitReasons } from './buildings';
 import { LIMITS, TIERS as ALLTIERS } from './catalog';
-describe('BV-55 additional: construction slots versus retained buildings; limits count carried buildings', () => {
-  it('the data separates construction slots (1/2/3/4/5) from simultaneous construction capacity (1/1/2/2/3, unchanged)', () => {
-    expect(ALLTIERS.map((t) => t.constructionSlots)).toEqual([1, 2, 3, 4, 5]); expect(ALLTIERS.map((t) => t.constructionCapacity)).toEqual([1, 1, 2, 2, 3]);
+describe('BV-55 additional: building slots versus retained buildings; limits count carried buildings', () => {
+  it('the data separates building slots (1/2/3/4/5) from simultaneous construction capacity (1/1/2/2/3, unchanged)', () => {
+    expect(ALLTIERS.map((t) => t.buildingSlots)).toEqual([1, 2, 3, 4, 5]); expect(ALLTIERS.map((t) => t.constructionCapacity)).toEqual([1, 1, 2, 2, 3]);
   });
-  it('total retained buildings may exceed the new tier\'s construction slots; nothing is removed or deactivated; new construction is refused until a slot is free', () => {
+  it('total retained buildings may exceed the new tier\'s building slots; nothing is removed or deactivated; new construction is refused until a slot is free', () => {
     const s = fresh(), v = village(s); rich(v); v.buildings[0] = { id: 'farm', level: 1 }; v.population = 25; upgradeTier(s, v.id);
-    v.buildings[1] = { id: 'warehouse', level: 1 }; v.buildings[2] = { id: 'barracks', level: 1 }; // 3 buildings, 2 construction slots
-    expect(v.buildings.filter((b) => b).length).toBe(3); expect(tierDef('largeVillage').constructionSlots).toBe(2); expect(freeSlots(v)).toBe(0);
+    v.buildings[1] = { id: 'warehouse', level: 1 }; v.buildings[2] = { id: 'barracks', level: 1 }; // 3 buildings, 2 building slots
+    expect(v.buildings.filter((b) => b).length).toBe(3); expect(tierDef('largeVillage').buildingSlots).toBe(2); expect(freeSlots(v)).toBe(0);
     expect(validateSettlements(s)).toEqual([]); expect(canBuild(s, v, 'granary', 0).reasons.join()).toMatch(/No free building slot/);
     advanceTurn(s); expect(v.buildings.filter((b) => b).length).toBe(3); // still all there
     v.population = 50; rich(v); expect(upgradeTier(s, v.id).ok).toBe(true); expect(v.buildings.filter((b) => b).length).toBe(3); expect(v.buildings.filter((b) => b?.carried).length).toBe(3);
   });
   it('validation flags too many NEW buildings but never too many carried ones', () => {
     const s = fresh(), v = village(s); v.buildings = [{ id: 'farm', level: 1, carried: true }, { id: 'warehouse', level: 1, carried: true }, { id: 'barracks', level: 1, carried: true }]; expect(validateSettlements(s)).toEqual([]);
-    v.buildings = [{ id: 'farm', level: 1 }, { id: 'warehouse', level: 1 }]; expect(validateSettlements(s).join()).toMatch(/exceed 1 construction slots/);
+    v.buildings = [{ id: 'farm', level: 1 }, { id: 'warehouse', level: 1 }]; expect(validateSettlements(s).join()).toMatch(/exceed 1 building slots/);
   });
   it('a carried Treasury still counts toward the one-Treasury-per-faction limit', () => {
     expect(LIMITS.treasury!.perFaction).toBe(1);
@@ -168,5 +168,24 @@ describe('BV-55 additional: construction slots versus retained buildings; limits
     const s = fresh(), cap = createSettlement('cap-1', 'C', 'pintado', 6, 6, 'capitol'); cap.buildings = [{ id: 'warehouse', level: 1 }, null, null, null, null]; s.settlements[cap.id] = cap; rich(cap);
     expect(queueBuild(s, cap.id, 'treasury', 1).ok).toBe(true); expect(canBuild(s, cap, 'treasury', 2).ok).toBe(false);
     cap.buildings[2] = { id: 'treasury', level: 1, carried: true }; cap.buildings[3] = { id: 'treasury', level: 1, carried: true }; expect(validateSettlements(s).join()).toMatch(/more than 1 treasury/);
+  });
+});
+
+describe('BV-57: building slots and construction capacity are separate', () => {
+  it('pins both columns of the approved table', () => {
+    expect(ALLTIERS.map((t) => [t.id, t.buildingSlots, t.constructionCapacity])).toEqual([['smallVillage', 1, 1], ['largeVillage', 2, 1], ['town', 3, 2], ['city', 4, 2], ['capitol', 5, 3]]);
+    expect((ALLTIERS[0] as unknown as Record<string, unknown>).constructionSlots).toBeUndefined(); expect((ALLTIERS[0] as unknown as Record<string, unknown>).slots).toBeUndefined();
+  });
+  it('capacity limits simultaneous projects only, slots limit new buildings only (a Town: 3 slots, 2 at a time)', () => {
+    const s = fresh(), v = village(s); v.tier = 'town'; v.buildings = [null, null, null]; rich(v);
+    expect(queueBuild(s, v.id, 'farm', 0).ok).toBe(true); expect(queueBuild(s, v.id, 'barracks', 1).ok).toBe(true); expect(queueBuild(s, v.id, 'warehouse', 2).ok).toBe(true);
+    expect(v.projects.map((p) => p.state)).toEqual(['active', 'active', 'queued']); // 3 slots in use, only 2 projects at once
+    expect(freeSlots(v)).toBe(0);
+  });
+  it('a Large Village has 2 building slots but runs 1 project at a time; a Capitol 5 slots and 3 projects', () => {
+    const lv = fresh(), a = village(lv); a.tier = 'largeVillage'; a.buildings = [null, null]; rich(a); queueBuild(lv, a.id, 'farm', 0); queueBuild(lv, a.id, 'warehouse', 1);
+    expect(a.projects.filter((p) => p.state === 'active')).toHaveLength(1);
+    const cp = fresh(), c = village(cp); c.tier = 'capitol'; c.buildings = [null, null, null, null, null]; rich(c); for (const [i, id] of ['farm', 'warehouse', 'barracks', 'granary'].entries()) queueBuild(cp, c.id, id, i);
+    expect(c.projects.filter((p) => p.state === 'active')).toHaveLength(3); expect(c.projects).toHaveLength(4);
   });
 });

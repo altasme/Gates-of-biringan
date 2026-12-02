@@ -49,7 +49,7 @@ export interface OverworldState {
 export const HUMAN_FACTIONS = ['tagalog', 'pintado', 'moro', 'cordillera'];
 
 export function createSettlement(id: string, name: string, faction: string, col: number, row: number, tier: TierId = 'smallVillage'): Settlement {
-  return { id, name, faction, col, row, tier, population: START.population, inventory: { ...START.inventory }, buildings: Array.from({ length: tierDef(tier).constructionSlots }, () => null), projects: [], nextProjectId: 1, status: 'normal' };
+  return { id, name, faction, col, row, tier, population: START.population, inventory: { ...START.inventory }, buildings: Array.from({ length: tierDef(tier).buildingSlots }, () => null), projects: [], nextProjectId: 1, status: 'normal' };
 }
 
 /** Add a settlement. With no name it gets a generated placeholder name (stored, unique); a given name is a designed one and is kept as is. */

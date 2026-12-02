@@ -14,7 +14,7 @@
    "basePopulationCapacity": 30,
    "placeholder": true,
    "approvedSlots": "BV-55 (director): initial configurable slot progression 1/2/3/4/5, not final balance",
-   "constructionSlots": 1
+   "buildingSlots": 1
   },
   {
    "id": "largeVillage",
@@ -29,7 +29,7 @@
    "basePopulationCapacity": 60,
    "placeholder": true,
    "approvedSlots": "BV-55 (director): initial configurable slot progression 1/2/3/4/5, not final balance",
-   "constructionSlots": 2
+   "buildingSlots": 2
   },
   {
    "id": "town",
@@ -44,7 +44,7 @@
    },
    "basePopulationCapacity": 120,
    "placeholder": true,
-   "constructionSlots": 3
+   "buildingSlots": 3
   },
   {
    "id": "city",
@@ -59,7 +59,7 @@
    "basePopulationCapacity": 240,
    "placeholder": true,
    "approvedSlots": "BV-55 (director): initial configurable slot progression 1/2/3/4/5, not final balance",
-   "constructionSlots": 4
+   "buildingSlots": 4
   },
   {
    "id": "capitol",
@@ -74,7 +74,7 @@
    "basePopulationCapacity": 480,
    "placeholder": true,
    "approvedSlots": "BV-55 (director): initial configurable slot progression 1/2/3/4/5, not final balance",
-   "constructionSlots": 5
+   "buildingSlots": 5
   }
  ],
  "upgrades": [
@@ -186,5 +186,5 @@
   "repairCostFraction": 0,
   "_note": "Capture damage values are not approved; zero until the director decides."
  },
- "_slotsNote": "constructionSlots = how many NEW (non-carried) buildings a settlement of this tier can hold or have under construction. It is NOT a cap on total retained buildings: buildings carried over from earlier tiers stay built, stay active, and do not count. constructionCapacity = how many construction projects can run at the same time (a different number; 1/1/2/2/3 is preserved). Upgrading an existing building uses neither a new slot nor an extra project slot beyond the project capacity."
+ "_slotsNote": "buildingSlots = how many NEW (non-carried) buildings a settlement of this tier can hold or have under construction. It is NOT a cap on total retained buildings: buildings carried over from earlier tiers stay built, stay active, and do not count. constructionCapacity = how many construction projects can run at the same time (a different, separate system; 1/1/2/2/3 is preserved). Upgrading an existing building uses neither a new slot nor an extra project slot beyond the project capacity."
 }
