@@ -18,7 +18,9 @@ export interface UnitDef {
   move: number;
   range: number;
   armor: number;
-  /** Command cost to deploy one soldier. */
+  /** Troops that come out of the base in one deploy (the roster number: Warrior 8, Archer 5, Spearman 3, Heavy 1, Support 1). */
+  troops: number;
+  /** Command cost of one deploy (a whole group). */
   deployCost: number;
   cleave: number;
   healPerSec: number;

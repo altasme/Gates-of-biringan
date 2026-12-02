@@ -3,7 +3,7 @@ import { Button } from '../Button';
 import type { BattleLayout } from './layout';
 import { MARGIN } from './layout';
 
-export interface DeployButtonState { name: string; classLabel: string; quantity: number; cost: number; reason?: string }
+export interface DeployButtonState { name: string; classLabel: string; troops: number; quantity: number; cost: number; reason?: string }
 
 /** Bottom deployment row (v3.5 §7): one button per unit with its name, remaining quantity and Command cost. */
 export class DeploymentPanel {
@@ -30,7 +30,7 @@ export class DeploymentPanel {
     for (const [id, b] of this.buttons) {
       const st = states[id];
       if (!st) continue;
-      const lines = [st.name, `${st.classLabel.toUpperCase()} · ×${st.quantity}`, `COMMAND: ${st.cost}`];
+      const lines = [st.name, `${st.classLabel.toUpperCase()} · ${st.troops} ${st.troops === 1 ? 'TROOP' : 'TROOPS'}`, `×${st.quantity} · COMMAND: ${st.cost}`];
       if (st.reason) lines.push(st.reason);
       b.setLabel(lines.join('\n')).setEnabled(!st.reason);
     }

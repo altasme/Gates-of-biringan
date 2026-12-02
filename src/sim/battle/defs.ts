@@ -3,7 +3,7 @@ import type { ClassId, UnitDef } from './types';
 
 interface RawClass { label: string; hp: number; dmg: number; atkPerSec: number; move: number; range: number; armor: number; deploy: number; cleave: number; tags: string[] }
 interface RawUnit {
-  name: string; faction: string; class: string | null; color: string; weapon: string; scale: number;
+  name: string; faction: string; class: string | null; color: string; weapon: string; scale: number; troops: number;
   stats?: Partial<Omit<RawClass, 'tags' | 'deploy' | 'label'>>; tags?: string[]; deploy?: number; hover?: number; heal?: { perSec: number; radius: number };
 }
 
@@ -19,7 +19,7 @@ function resolve(id: string, raw: RawUnit): UnitDef {
   return {
     id, name: raw.name, faction: raw.faction, factionName: faction?.name ?? 'Any', classId: (raw.class as ClassId | null), classLabel: base?.label ?? 'Commander',
     hp: s.hp, dmg: s.dmg, atkPerSec: s.atkPerSec, move: s.move, range: s.range, armor: s.armor, cleave: s.cleave,
-    deployCost: raw.deploy ?? base?.deploy ?? 1, healPerSec: raw.heal?.perSec ?? 0, healRadius: raw.heal?.radius ?? 0,
+    troops: raw.troops, deployCost: raw.deploy ?? base?.deploy ?? 1, healPerSec: raw.heal?.perSec ?? 0, healRadius: raw.heal?.radius ?? 0,
     tags: [...new Set([...(base?.tags ?? []), ...(raw.tags ?? [])])],
     color: parseInt(raw.color.replace('#', ''), 16), weapon: raw.weapon, scale: raw.scale, hover: raw.hover ?? 0,
   };

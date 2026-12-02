@@ -14,7 +14,8 @@ const NONE = { pool: [], drawOrder: ['corrupted_soul'], night: false, waveInterv
 const FAR = [{ unit: 'kapre', x: 2380 }];
 const make = (over: Partial<FieldSetup> = {}, seed = 1, rec = false) => createField({ ...structuredClone(FIELD_TEST), ...over }, seed, rec);
 const FIXED = { start: 10, cap: 10, regenPerSecs: 0 }; // fixed Command, for tests of costs
-const army = (...units: [string, number][]) => units.map(([unit, available]) => ({ unit, available }));
+/** Test armies: `n` groups of ONE soldier each, so older tests can count single soldiers. Roster-sized groups are tested separately. */
+const army = (...units: [string, number][]) => units.map(([unit, available]) => ({ unit, available, troops: 1 }));
 const quiet = (over: Partial<FieldSetup> = {}) => make({ enemy: NONE, placed: FAR, ...over }); // a battle where nothing arrives
 const mine = (s: FieldState) => s.soldiers.filter((o) => o.side === 'player');
 const theirs = (s: FieldState) => s.soldiers.filter((o) => o.side === 'enemy');
@@ -24,11 +25,11 @@ const minX = (xs: Soldier[]) => Math.min(...xs.map((o) => o.x));
 const deploy = (s: FieldState, unit: string, n = 1) => { for (let i = 0; i < n; i++) expect(deployRegiment(s, unit)).toBe('ok'); };
 
 describe('prototype configuration', () => {
-  it('starts Ready on an EMPTY battlefield: Command 10/10 regenerating +1 per 3 s (master spec), full morale, the example army', () => {
+  it('starts Ready on an EMPTY battlefield: Command 10/10 regenerating +1 per 3 s (master spec), full morale, one group of each unit', () => {
     const s = make();
     expect(onFieldSoldiers(s)).toBe(0); expect(s.soldiers).toHaveLength(0); expect(s.spawning).toHaveLength(0);
     expect(s.phase).toBe('ready'); expect(s.command).toBe(10); expect(s.commandCap).toBe(10); expect(s.commandRegen).toBe(3); expect(s.morale).toBe(100); expect(s.order).toBe('hold');
-    expect(['pintado_warrior', 'pintado_marksman', 'pintado_spearman', 'pintado_berserker', 'pintado_shaman', 'commander'].map((u) => remaining(s, u))).toEqual([8, 5, 3, 1, 1, 1]);
+    expect(['pintado_warrior', 'pintado_marksman', 'pintado_spearman', 'pintado_berserker', 'pintado_shaman', 'commander'].map((u) => remaining(s, u))).toEqual([1, 1, 1, 1, 1, 1]); // groups available (test values)
     expect(broodLeft(s)).toBe(16);
   });
   it('regenerates Command at the configured rate (+1 per 3 s, cap 10) and not at all when set to 0', () => {
@@ -40,7 +41,7 @@ describe('prototype configuration', () => {
 describe('orientation: player LEFT, enemy RIGHT, one fighting line', () => {
   it('player soldiers walk out at the left, the Aswang at the right', () => {
     const s = make(); deploy(s, 'pintado_warrior'); run(s, 7);
-    expect(mine(s)).toHaveLength(1); for (const u of mine(s)) expect(u.x).toBeLessThan(F.width / 2);
+    expect(mine(s)).toHaveLength(8); for (const u of mine(s)) expect(u.x).toBeLessThan(F.width / 2); // the whole Warrior group of 8
     expect(theirs(s).length).toBeGreaterThan(0); for (const u of theirs(s)) expect(u.x).toBeGreaterThan(F.width * 0.7);
   });
   it('the player advances right and the Aswang advance left', () => {
@@ -60,26 +61,35 @@ describe('orientation: player LEFT, enemy RIGHT, one fighting line', () => {
   });
 });
 
-describe('deployment: one soldier per tap (quantity x8, x5, x3, x1, x1)', () => {
-  it('deploying costs the class Command (1 / 1 / 1 / 3 / 2, the commander is free), uses one of the quantity and the soldier counts at once', () => {
+describe('deployment: one tap brings the whole group (Warrior 8, Archer 5, Spearman 3, Heavy 1, Support 1)', () => {
+  it('each deploy spawns the roster number of troops: Pintado 8 / 5 / 3 / 1 / 1, commander 1', () => {
+    const want: Record<string, number> = { pintado_warrior: 8, pintado_marksman: 5, pintado_spearman: 3, pintado_berserker: 1, pintado_shaman: 1, commander: 1 };
+    for (const [unit, n] of Object.entries(want)) {
+      const s = make({ command: FIXED }); deploy(s, unit); expect(onFieldSoldiers(s)).toBe(n); // counted at once
+      run(s, 3); expect(mine(s)).toHaveLength(n); expect(new Set(mine(s).map((o) => o.group)).size).toBe(1); // one group
+    }
+  });
+  it('a deploy costs the class Command ONCE for the whole group (1 / 1 / 1 / 3 / 2, the commander is free) and uses up one group of the quantity', () => {
     const s = make({ command: FIXED });
-    expect(deployRegiment(s, 'commander')).toBe('ok'); expect(s.command).toBe(10); expect(remaining(s, 'commander')).toBe(0);
-    deploy(s, 'pintado_warrior'); expect(s.command).toBe(9); expect(remaining(s, 'pintado_warrior')).toBe(7);
-    deploy(s, 'pintado_berserker'); expect(s.command).toBe(6);
-    deploy(s, 'pintado_shaman'); expect(s.command).toBe(4);
-    deploy(s, 'pintado_marksman'); deploy(s, 'pintado_spearman'); expect(s.command).toBe(2);
-    expect(onFieldSoldiers(s)).toBe(6); expect(mine(s)).toHaveLength(0); // all still walking out
-    run(s, 1); expect(mine(s).length).toBeGreaterThan(0); run(s, 3); expect(mine(s)).toHaveLength(6);
+    deploy(s, 'commander'); expect(s.command).toBe(10); expect(remaining(s, 'commander')).toBe(0);
+    deploy(s, 'pintado_warrior'); expect(s.command).toBe(9); expect(remaining(s, 'pintado_warrior')).toBe(0);
+    deploy(s, 'pintado_berserker'); expect(s.command).toBe(6); deploy(s, 'pintado_shaman'); expect(s.command).toBe(4); deploy(s, 'pintado_marksman'); deploy(s, 'pintado_spearman'); expect(s.command).toBe(2);
+    expect(onFieldSoldiers(s)).toBe(1 + 8 + 1 + 1 + 5 + 3); expect(mine(s)).toHaveLength(0); // all still walking out
+    run(s, 0.5); expect(mine(s).length).toBeGreaterThan(0); expect(mine(s).length).toBeLessThan(19); run(s, 4); expect(mine(s)).toHaveLength(19);
+  });
+  it('the quantity counts groups and is configurable: with 3 groups available the Warrior button can be used three times', () => {
+    const s = make({ player: [{ unit: 'pintado_warrior', available: 3 }], command: FIXED }); expect(remaining(s, 'pintado_warrior')).toBe(3);
+    deploy(s, 'pintado_warrior', 3); expect(onFieldSoldiers(s)).toBe(24); expect(deployRegiment(s, 'pintado_warrior')).toBe('no-reserve');
   });
   it('fails with insufficient Command and changes nothing; fails with none left; cannot deploy twice', () => {
     const s = make({ command: FIXED }); s.command = 2; const snap = structuredClone(s);
     expect(deployRegiment(s, 'pintado_berserker')).toBe('no-command'); expect(s).toEqual(snap);
     expect(deployRegiment(s, 'pintado_shaman')).toBe('ok'); expect(s.command).toBe(0);
-    expect(deployRegiment(s, 'pintado_shaman')).toBe('no-reserve');
+    expect(deployRegiment(s, 'pintado_shaman')).toBe('no-reserve'); // the only Shaman group is out
     expect(deployRegiment(s, 'tagalog_warrior')).toBe('no-reserve'); // not in this army
   });
   it('there is no limit on soldiers on the field', () => {
-    const s = make({ player: army(['pintado_warrior', 150]), command: { start: 500, cap: 500, regenPerSecs: 0 } });
+    const s = make({ player: army(['pintado_warrior', 150]), command: { start: 500, cap: 500, regenPerSecs: 0 } }); // 150 groups of one soldier
     deploy(s, 'pintado_warrior', 150); expect(onFieldSoldiers(s)).toBeGreaterThan(60); run(s, 25); expect(mine(s)).toHaveLength(150);
   });
   it('with no Command regeneration, an army that cannot afford anything and has nobody left on the field is defeated, not stuck', () => {
@@ -325,10 +335,10 @@ describe('golden battles (seeded regression)', () => {
   `));
   it('test configuration, seed 2', () => { const { result } = autoresolveField(undefined, 2); expect({ phase: result.phase, secs: Math.round(result.durationSecs), lost: result.playerKilled, slain: result.enemyKilled, morale: result.finalMorale }).toMatchInlineSnapshot(`
     {
-      "lost": 8,
-      "morale": 55,
+      "lost": 3,
+      "morale": 95,
       "phase": "victory",
-      "secs": 81,
+      "secs": 66,
       "slain": 16,
     }
   `); });

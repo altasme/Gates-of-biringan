@@ -35,9 +35,10 @@ export type FieldEvent =
   | { t: 'death'; id: string; side: FieldSide }
   | { t: 'rally' };
 
-export interface ReserveEntry { id: string; defId: string }
+/** One deployable group (a regiment): `troops` soldiers walk out when it is deployed. */
+export interface ReserveEntry { id: string; defId: string; troops: number }
 
-/** A deployed soldier still walking out of its base. */
+/** A deployed group still walking out of its base, one soldier at a time. */
 export interface SpawnJob { group: string; defId: string; side: FieldSide; left: number; nextAt: number; index: number }
 
 /** The Aswang's army, sent out in waves from their right-hand base (SPEC §4.2, §5.5). */
@@ -107,8 +108,8 @@ export interface FieldSetup {
   command: { start: number; cap: number; regenPerSecs: number };
   /** Starting morale: the army's campaign Cohesion (default 100). */
   cohesion?: number;
-  /** The player's army: one entry per unit type, `available` soldiers each (one deploy tap brings one soldier). */
-  player: { unit: string; available: number; enabled?: boolean }[];
+  /** The player's army: one entry per unit type; `available` groups (regiments) of that unit, each deploy bringing `troops` soldiers (default: the roster number). */
+  player: { unit: string; available: number; enabled?: boolean; troops?: number }[];
   /** The Aswang's army, walking out of the right-hand base once the battle is Active. */
   enemy: BroodConfig;
   /** Test and debug only: enemy soldiers already standing on the field around x. The real battle starts empty. */

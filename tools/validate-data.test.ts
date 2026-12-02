@@ -18,9 +18,9 @@ describe('validate-data', () => {
   it('rejects empty strings', () => { expect(validateStrings({ a: '' })).toHaveLength(1); });
   it('catches unknown classes, factions and missing standard classes in the roster', () => {
     const bad = structuredClone(units) as unknown as { units: Record<string, { class: string | null; faction: string }> };
-    bad.units.pintado_warrior!.class = 'infantri'; bad.units.moro_ranger!.faction = 'mooro';
+    bad.units.pintado_warrior!.class = 'infantri'; bad.units.moro_ranger!.faction = 'mooro'; (bad.units.moro_ranger as unknown as { troops: number }).troops = 0;
     const msgs = validateUnits(bad).join('|');
-    expect(msgs).toMatch(/unknown class infantri/); expect(msgs).toMatch(/unknown faction mooro/); expect(msgs).toMatch(/faction pintado: needs exactly one infantry/);
+    expect(msgs).toMatch(/unknown class infantri/); expect(msgs).toMatch(/unknown faction mooro/); expect(msgs).toMatch(/troops must be an integer/); expect(msgs).toMatch(/faction pintado: needs exactly one infantry/);
   });
   it('validates the battle test config: unknown units, wrong faction, bad numbers', () => {
     expect(validateFieldTest(fieldTest, units)).toEqual([]);

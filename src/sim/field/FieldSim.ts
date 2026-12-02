@@ -39,7 +39,7 @@ export function createField(setup: FieldSetup, seed = 1, recordEvents = false): 
     seed, rngState: seed >>> 0, frenzy: setup.enemy.night ? B.frenzy.startNight : B.frenzy.start, killed: { player: 0, enemy: 0 }, recordEvents, events: [],
   };
   let n = 0;
-  for (const p of setup.player) for (let i = 0; i < p.available; i++) s.reserve.push({ id: `p${++n}`, defId: p.unit });
+  for (const p of setup.player) for (let i = 0; i < p.available; i++) s.reserve.push({ id: `p${++n}`, defId: p.unit, troops: p.troops ?? getDef(p.unit).troops });
   (setup.placed ?? []).forEach((e, g) => {
     for (let i = 1; i <= (e.count ?? 1); i++) s.soldiers.push(makeSoldier(`e${g + 1}`, i, e.unit, 'enemy', spawnX('enemy', `e${g + 1}s${i}`, e.x)));
   });
@@ -49,6 +49,7 @@ export function createField(setup: FieldSetup, seed = 1, recordEvents = false): 
 /** Living soldiers on the field plus those still walking out of their base: the number shown as "Soldiers on field N". There is no limit. */
 export const onFieldSoldiers = (s: FieldState, side?: FieldSide): number =>
   s.soldiers.filter((o) => !side || o.side === side).length + s.spawning.filter((j) => !side || j.side === side).reduce((n, j) => n + j.left, 0);
+/** Groups (regiments) of this type still available to deploy. */
 export const remaining = (s: FieldState, defId: string): number => s.reserve.filter((r) => r.defId === defId).length;
 export const broodLeft = (s: FieldState): number => s.brood.pool.reduce((n, p) => n + p.left, 0);
 
@@ -76,7 +77,7 @@ function plan(s: FieldState, defId: string): { result: DeployResult; index?: num
 /** What deploying this unit would do right now, without doing it (for greying out buttons). */
 export const canDeploy = (s: FieldState, defId: string): DeployResult => plan(s, defId).result;
 
-/** Deploy one soldier of this type: it walks out of the player's LEFT base. Costs Command, never Gold. */
+/** Deploy one group of this type: its soldiers walk out of the player's LEFT base one by one. Costs Command, never Gold. */
 export function deployRegiment(s: FieldState, defId: string): DeployResult {
   const p = plan(s, defId);
   if (p.result !== 'ok' || p.index === undefined || p.cost === undefined) return p.result;
@@ -85,7 +86,7 @@ export function deployRegiment(s: FieldState, defId: string): DeployResult {
   s.command -= p.cost;
   s.reserve.splice(p.index, 1);
   s.deployCount++;
-  s.spawning.push({ group: entry.id, defId, side: 'player', left: 1, nextAt: s.time, index: 1 });
+  s.spawning.push({ group: entry.id, defId, side: 'player', left: entry.troops, nextAt: s.time, index: 1 });
   if (s.phase === 'ready') s.phase = 'active';
   return 'ok';
 }
@@ -338,7 +339,7 @@ export interface FieldResult {
 
 export function resultOf(s: FieldState): FieldResult {
   const delta = s.phase === 'victory' ? B.cohesion.win : s.phase === 'defeat' ? B.cohesion.loss : s.phase === 'withdrawn' ? B.cohesion.withdraw : 0;
-  const alive = s.soldiers.filter((o) => o.side === 'player' && !isCommanderDef(o.defId)).length + s.reserve.filter((r) => !isCommanderDef(r.defId)).length;
+  const alive = s.soldiers.filter((o) => o.side === 'player' && !isCommanderDef(o.defId)).length + s.reserve.filter((r) => !isCommanderDef(r.defId)).reduce((n, r) => n + r.troops, 0);
   const escaped = s.withdrawal?.escaped ?? 0;
   return {
     phase: s.phase, durationSecs: Math.round(s.time * 100) / 100, playerKilled: s.killed.player, enemyKilled: s.killed.enemy,

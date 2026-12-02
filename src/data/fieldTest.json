@@ -13,17 +13,17 @@
     },
     {
       "unit": "pintado_warrior",
-      "available": 8,
+      "available": 1,
       "enabled": true
     },
     {
       "unit": "pintado_marksman",
-      "available": 5,
+      "available": 1,
       "enabled": true
     },
     {
       "unit": "pintado_spearman",
-      "available": 3,
+      "available": 1,
       "enabled": true
     },
     {

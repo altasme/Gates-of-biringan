@@ -302,3 +302,15 @@ Recorded in `docs/ART_BIBLE.md`. The next art step per the production rule is **
 
 ### Verification
 116 automated tests (roster, matchups, withdrawal, morale, Rally, Brood, combat, goldens, data validation), build, and the browser smoke at 1280x720 and 1640x720 (empty start, deploy, Aswang from the right, Rally, LOSE 3, RETREAT withdraws, RESET, a whole battle). Not yet device-tested.
+
+
+## Session 12 — Correction: roster numbers are troops per deploy (BV-18)
+**Director:** "The unit numbers are the number of troops that spawn... when I click to spawn this unit, it spawns a whole regiment of 8 Pintado Warriors, not 1 click = 1 unit." My Session 11 reading (one tap = one soldier, roster number = how many taps) was wrong.
+
+**Changed**
+- `units.json` has `troops` per unit (the roster number; commander 1). One deploy spawns `troops` soldiers (walking out 0.12 s apart); the reserve holds groups, and `remaining()` counts groups. The test config (`fieldTest.json`) offers `available: 1` group of each unit (a configurable test value; the v4.0 example had 1, 0, 1, 1, 1). The setup can override `troops` per entry (used by tests that need single soldiers).
+- Deploy buttons now read: unit name / `CLASS · N TROOPS` / `×groups · COMMAND: cost`. The Aswang pool counts are the same roster numbers, so one full Aswang army = 10 + 3 + 1 + 1 + 1 = 16 soldiers sent in waves.
+- Withdraw and results count a group's soldiers: `survivors` adds the undeployed troops.
+- Tests: 118 pass (new: each deploy spawns the roster number, one cost per group, quantity counts groups). Browser smoke updated (one tap = 8 Warriors).
+
+**Effect on the sample battle:** your army of 18 troops (plus the commander) now fights the 16 Aswang; the AI wins every time in about 1:07 losing about 4. Command regeneration (+1 per 3 s, BV-16) is no longer needed for this sample, because the whole army costs 8 Command, but it stays at the master-spec default; set `command.regenPerSecs` to 0 in `fieldTest.json` if you want it off.

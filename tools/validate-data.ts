@@ -74,6 +74,7 @@ export function validateUnits(data: unknown): Issue[] {
     if (typeof u.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(u.color)) out.push(`unit ${id}: color must be #rrggbb`);
     if (typeof u.weapon !== 'string' || !u.weapon) out.push(`unit ${id}: weapon missing`);
     if (typeof u.scale !== 'number' || u.scale <= 0) out.push(`unit ${id}: scale must be > 0`);
+    if (!Number.isInteger(u.troops) || (u.troops as number) < 1) out.push(`unit ${id}: troops must be an integer >= 1`);
   }
   // Every faction has the five standard classes exactly once (the Special slot is intentionally not defined yet).
   for (const [fid, f] of Object.entries(data.factions)) {

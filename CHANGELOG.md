@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased — Correction: the roster number is troops per deploy
+- One tap on a unit button brings out the whole group (Warrior 8, Archer 5, Spearman 3, Heavy 1, Support 1; Aswang 10 / 3 / 1 / 1 / 1), for one Command cost. Buttons show name, class and troop count, groups left and cost. The quantity counts groups (test config: one of each).
+
 ## Unreleased — Roster revamp, class matchups, morale/Rally/commander, Withdraw
 - New roster: five factions (Tagalog, Visayan Pintado, Moro Sultanate, Cordillera Highland Alliance, Aswang) with the standard classes Infantry, Archer, Spearman, Heavy, Support (Special undefined). One deploy tap brings one soldier; quantities come from data (8/5/3/1/1; Aswang 10/3/1/1/1). Deploy buttons show name, class label, quantity and cost. `regiments.json` removed.
 - Aswang army replaces Balbal/Kapre: Corrupted Soul, Manananggal (aerial lane, hovering with wings, tongue strike), Tikbalang, Kapre (Heavy), Mangkukulam, sent in waves.

@@ -35,12 +35,12 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     if (start.phase !== 'ready' || start.command !== 10 || start.morale !== 100 || start.soldiers !== 0 || start.order !== 'hold' || start.buttons.includes(false)) fail(`${tag}: unexpected start ${JSON.stringify(start)}`);
 
     // Deploy from the LEFT (one soldier per tap), ADVANCE to the RIGHT; the Aswang then walk out of the RIGHT-hand base.
-    await deployBtn(page, 'commander'); for (let i = 0; i < 4; i++) await deployBtn(page, 'pintado_warrior');
+    await deployBtn(page, 'commander'); await deployBtn(page, 'pintado_warrior'); // one tap = the whole group of 8 Warriors
     await scene(page, () => window.__game.scene.getScene('Field').tactical.button('advance').emit('pointerup'));
     await page.waitForFunction(() => { const s = window.__game.scene.getScene('Field').state; const p = s.soldiers.filter((o) => o.side === 'player'); const e = s.soldiers.filter((o) => o.side === 'enemy');
-      return p.length >= 5 && Math.max(...p.map((o) => o.x)) > 220 && e.length > 0 && Math.min(...e.map((o) => o.x)) < 2200; }, null, { timeout: 60000 });
+      return p.length >= 9 && Math.max(...p.map((o) => o.x)) > 220 && e.length > 0 && Math.min(...e.map((o) => o.x)) < 2200; }, null, { timeout: 60000 });
     const f = await ui();
-    if (f.command < 5.9 || f.command > 9.5 || f.order !== 'advance' || f.phase !== 'active') fail(`${tag}: deploy/order wrong ${JSON.stringify(f)}`);
+    if (f.command < 8.9 || f.command > 10 || f.soldiers < 9 || f.order !== 'advance' || f.phase !== 'active') fail(`${tag}: deploy/order wrong ${JSON.stringify(f)}`);
 
     // Rally (the commander is on the field): cooldown starts.
     await scene(page, () => window.__game.scene.getScene('Field').tactical.rallyBtn.emit('pointerup'));

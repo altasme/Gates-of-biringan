@@ -29,13 +29,14 @@ describe('faction rosters (director: Unit Class & Roster Revamp)', () => {
   it('class labels are the five standard ones, shown in the deploy UI', () => {
     for (const u of Object.values(UNIT_DEFS)) if (u.classId) expect(u.classLabel).toBe(u.classId[0]!.toUpperCase() + u.classId.slice(1));
   });
-  it('the player roster quantities in the test config follow the listed counts; the Aswang pool matches the Aswang counts', () => {
-    const player = Object.fromEntries((fieldTest.player as { unit: string; available: number }[]).map((p) => [p.unit, p.available]));
-    const want = ROSTER.pintado as [ClassId, string, number][];
-    for (const [c, name, n] of want) { const id = rosterOf('pintado').find((u) => u.classId === c)!.id; expect(getDef(id).name).toBe(name); expect(player[id]).toBe(n); }
-    expect(player.commander).toBe(1);
+  it('troops per deploy are the roster numbers (one tap brings the whole group); the test config offers one group of each unit', () => {
+    for (const [faction, list] of Object.entries(ROSTER)) for (const [c, name, n] of list) { const u = rosterOf(faction).find((x) => x.classId === c)!; expect(u.name).toBe(name); expect(u.troops).toBe(n); }
+    expect(getDef('commander').troops).toBe(1);
+    const player = fieldTest.player as { unit: string; available: number }[];
+    expect(player.map((p) => p.unit)).toEqual(['commander', 'pintado_warrior', 'pintado_marksman', 'pintado_spearman', 'pintado_berserker', 'pintado_shaman']);
+    for (const p of player) expect(p.available).toBe(1); // groups available: a configurable test value
     const pool = Object.fromEntries((fieldTest.enemy.pool as { unit: string; count: number }[]).map((p) => [getDef(p.unit).name, p.count]));
-    expect(pool).toEqual(Object.fromEntries((ROSTER.aswang as [ClassId, string, number][]).map(([, n, c]) => [n, c])));
+    expect(pool).toEqual(Object.fromEntries((ROSTER.aswang as [ClassId, string, number][]).map(([, n, c]) => [n, c]))); // the Aswang bring their roster numbers
   });
   it('every faction inherits the same class stats and the same deploy costs (1 / 1 / 1 / 3 / 2) unless a stat block is carried over', () => {
     const cost: Record<ClassId, number> = { infantry: 1, archer: 1, spearman: 1, heavy: 3, support: 2 };

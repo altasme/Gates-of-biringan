@@ -242,7 +242,7 @@ export class FieldScene extends Phaser.Scene {
     const states: Record<string, DeployButtonState> = {};
     for (const p of FIELD_TEST.player) {
       const def = getDef(p.unit), r = canDeploy(s, p.unit);
-      states[p.unit] = { name: def.name, classLabel: def.classLabel, quantity: remaining(s, p.unit), cost: def.deployCost, reason: r === 'ok' ? undefined : DEPLOY_REASON[r] };
+      states[p.unit] = { name: def.name, classLabel: def.classLabel, troops: def.troops, quantity: remaining(s, p.unit), cost: def.deployCost, reason: r === 'ok' ? undefined : DEPLOY_REASON[r] };
     }
     this.deploy.update(states);
     const hasCmd = s.soldiers.some((o) => o.side === 'player' && getDef(o.defId).tags.includes('commander'));
