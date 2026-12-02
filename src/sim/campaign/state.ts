@@ -15,7 +15,8 @@ export interface Project {
   /** True when a siege or capture paused it; it never restarts by itself. */
   interrupted?: boolean;
 }
-export interface BuildingState { id: string; level: number }
+/** `carried`: a tier-upgrade prerequisite that stays built and keeps its effects after the upgrade but no longer occupies one of the tier's building slots (BV-55). */
+export interface BuildingState { id: string; level: number; carried?: boolean }
 export type SettlementStatus = 'normal' | 'besieged' | 'captured';
 
 export interface Settlement {

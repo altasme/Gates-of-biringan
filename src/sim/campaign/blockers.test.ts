@@ -1,7 +1,8 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { cancelProject, demolish, queueBuild, queueUpgrade, tierRequirements, upgradeTier, canBuild } from './buildings';
+import { cancelProject, demolish, queueBuild, queueUpgrade, tierRequirements, upgradeTier, canBuild, freeSlots, slotsUsed } from './buildings';
+import { devSetPopulation } from './dev';
 import { TIERS, TIER_UPGRADES, tierDef } from './catalog';
 import { credit, factionCeiling, factionStock, localCapacity, spend, treasuryCapacity, treasuryCaps } from './inventory';
 import { advanceTurn } from './turns';
@@ -33,20 +34,47 @@ describe('building slots 1 / 2 / 3 / 4 / 5', () => {
     expect(TIERS.map((t) => [t.id, t.slots])).toEqual([['smallVillage', 1], ['largeVillage', 2], ['town', 3], ['city', 4], ['capitol', 5]]);
     for (const t of TIERS) expect(createSettlement('x', 'x', 'pintado', 0, 0, t.id).buildings).toHaveLength(t.slots);
   });
-  it('every tier upgrade\'s building prerequisites fit in the slots of the tier it upgrades from', () => {
-    for (const u of TIER_UPGRADES) expect(new Set(u.buildings.map((b) => b.building)).size).toBeLessThanOrEqual(tierDef(u.from).slots);
+  it('prerequisite buildings are carried, so each tier\'s new prerequisites always fit in that tier\'s free slots', () => {
+    const carried = new Set<string>();
+    for (const u of TIER_UPGRADES) { const fresh = u.buildings.filter((b) => !carried.has(b.building)); expect(fresh.length).toBeLessThanOrEqual(tierDef(u.from).slots); for (const b of u.buildings) carried.add(b.building); }
   });
-  it('a Large Village holds Warehouse and Barracks, so its upgrade prerequisite can be met', () => {
-    const s = fresh(), v = village(s); v.tier = 'largeVillage'; v.buildings = [null, null]; rich(v); v.population = 50;
-    expect(queueBuild(s, v.id, 'warehouse', 0).ok).toBe(true); expect(queueBuild(s, v.id, 'barracks', 1).ok).toBe(true);
-    for (let i = 0; i < 12; i++) advanceTurn(s);
-    expect(v.buildings.map((b) => b?.id)).toEqual(['warehouse', 'barracks']); rich(v); expect(upgradeTier(s, v.id).ok).toBe(true); expect(v.tier).toBe('town');
+  it('REAL progression with no demolition: the Farm stays built and keeps producing, and the Large Village\'s two slots hold Warehouse and Barracks', () => {
+    const s = fresh(), v = village(s); rich(v); v.inventory.food = 0;
+    expect(queueBuild(s, v.id, 'farm', 0).ok).toBe(true); for (let i = 0; i < 3; i++) advanceTurn(s);
+    expect(v.buildings[0]).toEqual({ id: 'farm', level: 1 }); v.population = 25; rich(v);
+    expect(upgradeTier(s, v.id).ok).toBe(true); expect(v.tier).toBe('largeVillage');
+    expect(v.buildings[0]).toEqual({ id: 'farm', level: 1, carried: true }); expect(slotsUsed(v)).toBe(0); expect(freeSlots(v)).toBe(2);
+    const food = v.inventory.food; advanceTurn(s); expect(v.inventory.food).toBeGreaterThan(food); // the Farm still works
+    const free = () => v.buildings.map((b, i) => (b === null && !v.projects.some((q) => q.slot === i) ? i : -1)).filter((i) => i >= 0);
+    expect(queueBuild(s, v.id, 'warehouse', free()[0]!).ok).toBe(true); expect(queueBuild(s, v.id, 'barracks', free()[0]!).ok).toBe(true);
+    expect(canBuild(s, v, 'granary', free()[0] ?? 0).reasons.join()).toMatch(/No free building slot|already has a project|already holds/); // exactly two slots
+    for (let i = 0; i < 8; i++) advanceTurn(s); expect(v.buildings.filter((b) => b && !b.carried).map((b) => b!.id).sort()).toEqual(['barracks', 'warehouse']);
+    v.population = 50; rich(v); expect(upgradeTier(s, v.id).ok).toBe(true); expect(v.tier).toBe('town'); expect(freeSlots(v)).toBe(3);
+    expect(v.buildings.filter((b) => b?.carried).map((b) => b!.id).sort()).toEqual(['barracks', 'farm', 'warehouse']);
   });
-  it('upgrading a building uses no extra slot, and a tier change keeps every building where it was', () => {
+  it('the whole chain Small Village to Capitol works with real building and upgrading and no demolition (population via the dev tool only)', () => {
+    const s = fresh(), v = village(s); const place = (id: string): void => { rich(v); const slot = v.buildings.findIndex((b, i) => b === null && !v.projects.some((p) => p.slot === i)); const r = queueBuild(s, v.id, id, slot); expect(r.reasons).toEqual([]); for (let i = 0; i < 8; i++) advanceTurn(s); };
+    const up = (id: string, times: number): void => { for (let k = 0; k < times; k++) { rich(v); const slot = v.buildings.findIndex((b) => b?.id === id); expect(queueUpgrade(s, v.id, slot).ok).toBe(true); for (let i = 0; i < 8; i++) advanceTurn(s); } };
+    const tier = (pop: number): void => { devSetPopulation(s, v.id, pop); rich(v); expect(upgradeTier(s, v.id).reasons).toEqual([]); };
+    const before = (): string[] => v.buildings.filter((b) => b).map((b) => b!.id);
+    place('farm'); tier(25); place('warehouse'); place('barracks'); const kept1 = before(); tier(50); expect(before()).toEqual(kept1);
+    place('granary'); up('granary', 1); up('barracks', 1); const kept2 = before(); tier(100); expect(before()).toEqual(kept2);
+    place('administrative_hall'); up('warehouse', 2); tier(200); expect(v.tier).toBe('capitol'); expect(freeSlots(v)).toBe(5 - 0);
+    expect(v.buildings.filter((b) => b).length).toBe(5); // farm, warehouse, barracks, granary, administrative hall: nothing demolished
+  });
+  it('building upgrades use no extra slot; a tier change removes nothing and carries the prerequisite', () => {
     const s = fresh(), v = village(s); rich(v); v.buildings[0] = { id: 'farm', level: 1 }; expect(queueUpgrade(s, v.id, 0).ok).toBe(true);
     expect(v.projects[0]!.slot).toBe(0); expect(v.buildings).toHaveLength(1); expect(canBuild(s, v, 'farm', 0).ok).toBe(false);
     for (let i = 0; i < 4; i++) advanceTurn(s); expect(v.buildings[0]).toEqual({ id: 'farm', level: 2 });
-    v.population = 25; rich(v); expect(upgradeTier(s, v.id).ok).toBe(true); expect(v.buildings).toEqual([{ id: 'farm', level: 2 }, null]);
+    v.population = 25; rich(v); expect(upgradeTier(s, v.id).ok).toBe(true); expect(v.buildings).toEqual([{ id: 'farm', level: 2, carried: true }, null, null]);
+  });
+  it('a carried building can be demolished like any other, and then leaves no stray slot', () => {
+    const s = fresh(), v = village(s); rich(v); v.buildings[0] = { id: 'farm', level: 1 }; v.population = 25; upgradeTier(s, v.id);
+    expect(demolish(s, v.id, 0).ok).toBe(true); expect(v.buildings.every((b) => b === null)).toBe(true); expect(freeSlots(v)).toBe(2); expect(v.buildings.length).toBeLessThanOrEqual(3);
+  });
+  it('carried state survives save and load', () => {
+    const s = fresh(), v = village(s); rich(v); v.buildings[0] = { id: 'farm', level: 1 }; v.population = 25; upgradeTier(s, v.id);
+    const back = migrateOverworld(JSON.parse(JSON.stringify(s)))!; expect(back.settlements['village-1']!.buildings[0]).toEqual({ id: 'farm', level: 1, carried: true });
   });
 });
 
@@ -94,5 +122,16 @@ describe('regression: demolish and cancel still refund nothing and keep slots va
   it('cancel and demolish (refund 0 placeholders)', () => {
     const s = fresh(), v = village(s); rich(v); queueBuild(s, v.id, 'farm', 0); const gold = v.inventory.gold; cancelProject(s, v.id, v.projects[0]!.id); expect(v.inventory.gold).toBe(gold);
     v.buildings[0] = { id: 'farm', level: 1 }; expect(demolish(s, v.id, 0).ok).toBe(true); expect(v.buildings).toEqual([null]); expect(v.inventory.gold).toBe(gold);
+  });
+});
+
+import { validateSettlementData } from '../../../tools/validate-data';
+import buildingsJson from '../../data/buildings.json';
+import settlementsJson from '../../data/settlements.json';
+describe('Treasury data: all four resources are configured separately', () => {
+  it('the validator accepts the data and rejects a Treasury missing a resource', () => {
+    expect(validateSettlementData(buildingsJson, settlementsJson)).toEqual([]);
+    const bad = JSON.parse(JSON.stringify(buildingsJson)); const list = Array.isArray(bad) ? bad : bad.buildings; delete list.find((b: { id: string }) => b.id === 'treasury').levels[0].effects[0].capacities.food;
+    expect(validateSettlementData(bad, settlementsJson).join()).toMatch(/needs its own capacity for food/);
   });
 });

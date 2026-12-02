@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeBuilding, isActive, queueBuild, tierRequirements, upgradeTier } from './buildings';
+import { freeSlots, describeBuilding, isActive, queueBuild, tierRequirements, upgradeTier } from './buildings';
 import { BUILDINGS, buildingDef, tierDef, TIER_IDS, TIER_UPGRADES } from './catalog';
 import { devSetPopulation } from './dev';
 import { credit, creditRefund, factionCeiling, factionStock, localCapacity, spend } from './inventory';
@@ -52,14 +52,13 @@ describe('every tier transition (population set with the DEV mechanism)', () => 
     const s = fresh(), v = village(s);
     expect(upgradeTier(s, v.id).ok).toBe(false); // the starting 20 population cannot reach 25: higher tiers stay gated until a population system is approved (BV-55)
     for (let i = 0; i < TIER_UPGRADES.length; i++) {
-      const up = TIER_UPGRADES[i]!; expect(v.tier).toBe(up.from);
-      for (let k = 0; k < v.buildings.length; k++) if (v.buildings[k] && !up.buildings.some((r) => r.building === v.buildings[k]!.id)) v.buildings[k] = null; // a building that is not needed for the next step is demolished to free its slot (Large Village: Farm makes way for Warehouse and Barracks)
-      for (const r of up.buildings) { const have = v.buildings.findIndex((b) => b?.id === r.building), slot = have >= 0 ? have : v.buildings.findIndex((b) => b === null); expect(slot).toBeGreaterThanOrEqual(0); set(v, slot, r.building, Math.max(r.level, v.buildings[slot]?.level ?? 0)); } // BV-55: every prerequisite fits in the tier's slots, upgrading in place
+      const up = TIER_UPGRADES[i]!; expect(v.tier).toBe(up.from); const had = v.buildings.filter((b) => b).map((b) => b!.id);
+      for (const r of up.buildings) { const have = v.buildings.findIndex((b) => b?.id === r.building); if (have >= 0) set(v, have, r.building, Math.max(r.level, v.buildings[have]!.level)); else { const slot = v.buildings.findIndex((b) => b === null); expect(slot).toBeGreaterThanOrEqual(0); expect(freeSlots(v)).toBeGreaterThan(0); set(v, slot, r.building, r.level); } }
       v.inventory = { gold: 5000, lumber: 5000, iron: 5000, food: 0 };
       expect(upgradeTier(s, v.id).ok).toBe(false);
       expect(devSetPopulation(s, v.id, up.population)).toBe(true);
       expect(upgradeTier(s, v.id).ok).toBe(true); expect(v.tier).toBe(up.to);
-      expect(v.buildings).toHaveLength(tierDef(up.to).slots);
+      expect(freeSlots(v)).toBe(tierDef(up.to).slots); expect(v.buildings.filter((b) => b).map((b) => b!.id).sort()).toEqual([...had, ...up.buildings.map((b) => b.building).filter((x) => !had.includes(x))].sort()); // nothing demolished
     }
     expect(v.tier).toBe('capitol'); expect(upgradeTier(s, v.id).ok).toBe(false);
     expect(TIER_IDS).toHaveLength(5);

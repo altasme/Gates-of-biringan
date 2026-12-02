@@ -152,6 +152,7 @@ export function validateSettlementData(buildings: unknown, settlements: unknown)
     if (!l.approved && !l.placeholder) out.push(`${b.id} level ${i + 1} is neither approved nor flagged placeholder`);
     if (l.mapping && !l.source) out.push(`${b.id} level ${i + 1} is a mapping without a source`);
   });
+  for (const b of list as { id: string; levels: { effects: { type: string; capacities?: Record<string, number> }[] }[] }[]) if (b.id === 'treasury') b.levels.forEach((l, i) => { const c = l.effects.find((e) => e.type === 'treasuryCapacity')?.capacities; for (const r of ['gold', 'food', 'lumber', 'iron']) if (typeof c?.[r] !== 'number' || c[r]! < 0) out.push(`treasury level ${i + 1} needs its own capacity for ${r}`); });
   const s = settlements as { tiers?: { id: string; placeholder?: boolean; approvedSlots?: string; slotsMapping?: boolean }[]; cancelRefundFraction?: { unapprovedBalancePlaceholder?: boolean }; demolishRefundFraction?: { unapprovedBalancePlaceholder?: boolean } };
   for (const t of s.tiers ?? []) if (!t.placeholder && !t.approvedSlots) out.push(`tier ${t.id} is neither approved nor flagged placeholder`);
   if (!s.cancelRefundFraction?.unapprovedBalancePlaceholder || !s.demolishRefundFraction?.unapprovedBalancePlaceholder) out.push('refund values must be flagged unapproved placeholders');

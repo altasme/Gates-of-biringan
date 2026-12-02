@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { BUILDINGS, buildingDef, displayName, RESOURCES, tierDef, type Effect, type Resource } from '../sim/campaign/catalog';
-import { canBuild, describeBuilding, canUpgrade, cancelProject, constructionCapacity, demolish, moveProject, pauseProject, populationCapacity, queueBuild, queueUpgrade, resumeProject, tierRequirements, upgradeTier } from '../sim/campaign/buildings';
+import { canBuild, describeBuilding, canUpgrade, cancelProject, constructionCapacity, demolish, moveProject, pauseProject, populationCapacity, carriedCount, slotsUsed, queueBuild, queueUpgrade, resumeProject, tierRequirements, upgradeTier } from '../sim/campaign/buildings';
 import { factionCeiling, factionOverCapacity, factionStock, localCapacity, overCapacity } from '../sim/campaign/inventory';
 import { recruitableUnits } from '../sim/campaign/recruitment';
 import type { OverworldState, Settlement } from '../sim/campaign/state';
@@ -47,11 +47,12 @@ export class SettlementPanel {
     this.text(24, 108, `Faction (all stores + Treasury): ${RESOURCES.map((r) => `${r} ${factionStock(this.state, s.faction, r)}/${factionCeiling(this.state, s.faction, r)}${factionOverCapacity(this.state, s.faction, r) ? " OVER" : ""}`).join('   ')}`, 20, UI.textDim);
     this.button(width - 240, 12, 'CLOSE', () => { this.destroy(); this.onClose(); }, 216, false, 24);
     this.button(width - 460, 12, this.mode === 'tier' ? 'SLOTS' : 'TIER', () => { this.mode = this.mode === 'tier' ? 'main' : 'tier'; this.msg = ''; this.render(); }, 200, this.mode === 'tier', 24);
-    // Slot strip (touch buttons are at least 96 px, so slots are a row of numbered buttons; the list below names them)
-    this.text(24, 140, `Building slots (${s.buildings.length}) - tap a number`, 20, UI.goldText);
+    // Slot strip (touch buttons are at least 96 px, so slots are rows of numbered buttons; the list below names them). Carried buildings (kept after a tier upgrade) have a button too but use no slot.
+    const used = slotsUsed(s), capSlots = tier.slots, carried = carriedCount(s), per = 6, rows = Math.ceil(s.buildings.length / per);
+    this.text(24, 140, `Slots ${used}/${capSlots} used${carried ? `, ${carried} carried building${carried > 1 ? 's' : ''} (no slot)` : ''} - tap a number`, 20, UI.goldText);
     if (this.slot >= s.buildings.length) this.slot = 0;
-    s.buildings.forEach((b, i) => this.button(24 + i * 104, 168, String(i + 1), () => { this.slot = i; this.mode = 'main'; this.msg = ''; this.confirmDemolish = false; this.render(); }, 96, this.slot === i, 28));
-    this.text(24, 282, s.buildings.map((b, i) => { const p = s.projects.find((x) => x.slot === i); return `${i + 1}. ${b ? `${buildingDef(b.id).name} L${b.level}  ${stateTag(s, i)}` : p ? `${buildingDef(p.building).name} (under construction)` : 'Empty'}${p ? `  [${p.state} ${p.turnsLeft}t]` : ''}`; }).join('\n'), 20, UI.text, 620);
+    s.buildings.forEach((b, i) => this.button(24 + (i % per) * 104, 168 + Math.floor(i / per) * 100, String(i + 1), () => { this.slot = i; this.mode = 'main'; this.msg = ''; this.confirmDemolish = false; this.render(); }, 96, this.slot === i, 28));
+    this.text(24, 168 + rows * 100 + 8, s.buildings.map((b, i) => { const p = s.projects.find((x) => x.slot === i); return `${i + 1}. ${b ? `${buildingDef(b.id).name} L${b.level}${b.carried ? ' (carried)' : ''}  ${stateTag(s, i)}` : p ? `${buildingDef(p.building).name} (under construction)` : 'Empty'}${p ? `  [${p.state} ${p.turnsLeft}t]` : ''}`; }).join('\n'), rows > 1 ? 18 : 20, UI.text, 620);
     if (this.mode === 'pick') this.renderPick(width); else if (this.mode === 'tier') this.renderTier(width); else this.renderSlot(width);
     this.text(24, height - 34, this.msg, 20, '#f0b080', width - 48);
   }
