@@ -440,3 +440,8 @@ The director's stricter brief (`SETTLEMENT_BUILDINGS_TASK_v2.md`) answered most 
 **Reused:** settlement state (name, faction, tier), the settlement panel, the army markers and the tap logic.
 **Not done:** a day/night state (none exists), final art, Aswang settlement rules (none), settlement capture visuals beyond ownership change.
 
+## Session — Campaign Turn System and Day/Night
+**Built:** `gameSetup.json` and `gameSetup.ts`, `turnManager.ts`, `processFactionEconomy` in `turns.ts`, state v4 (setup, turnState) with the v3 migration, WorldScene turn playback (banners, night overlay, input lock, indicator), `turnManager.test.ts`, a smoke step.
+**Notes:** the engine runs a whole round synchronously and the result is saved before the picture plays, so a reload during the animation lands on a stable state; the scene replays only banners and the fade. `advanceTurn` is now a wrapper over `endPlayerTurn`. Several existing tests needed no change; two version assertions moved to v4.
+**Remaining:** AI behaviour, the Conquer setup screen, campaign scenario data, other map sizes, a settlement-owner capture hook for the economy.
+

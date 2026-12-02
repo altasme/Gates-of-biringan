@@ -1,5 +1,7 @@
 import { generateWorld, index, type World } from './world';
 import { generateSettlementName, cleanName } from './names';
+import { buildGameSetup, defaultGameSetup, validateGameSetup, type GameSetup, type SetupOptions } from './gameSetup';
+import { runUntilPlayer, validateTurnState, type TurnState } from './turnManager';
 import { addStartingArmy, armyLayer, validateArmies } from './armies';
 import { emptyStock, START, tierDef, type Cost, type Stock, type TierId } from './catalog';
 
@@ -37,13 +39,17 @@ export interface Squad { id: string; unitId: string; soldiers: number }
 export interface Army { id: string; faction: string; col: number; row: number; squads: Squad[]; movementAllowance: number; remainingMovement: number; refreshedTurn: number }
 
 export interface OverworldState {
-  kind: 'overworld'; v: 3; seed: number; turn: number; faction: string;
+  kind: 'overworld'; v: 4; seed: number; turn: number; faction: string;
   /** Treasury shared storage per faction: real resources held faction-wide (never a copy of the local totals). Every human faction has its own. */
   treasuries: Record<string, Stock>;
   settlements: Record<string, Settlement>;
   /** The authoritative armies (the world's army layer is derived from this). */
   armies: Record<string, Army>;
   nextArmyId: number; nextSquadId: number;
+  /** How this game is configured (mode, human factions, player, difficulty, map size, turn order). */
+  setup: GameSetup;
+  /** The faction turn engine's state (`turn` above is the round number). */
+  turnState: TurnState;
 }
 
 export const HUMAN_FACTIONS = ['tagalog', 'pintado', 'moro', 'cordillera'];
@@ -66,15 +72,20 @@ export function renameSettlement(state: OverworldState, id: string, name: string
   s.name = n; s.nameSource = 'renamed'; return true;
 }
 
-/** A new campaign: the player's Small Village at the start hex (the approved start). */
-export function createOverworld(seed = 1): OverworldState {
-  const w = generateWorld(seed);
-  const village = createSettlement('village-1', generateSettlementName(seed, 'village-1', 'pintado'), 'pintado', w.playerStart.col, w.playerStart.row); village.nameSource = 'generated';
-  const st: OverworldState = { kind: 'overworld', v: 3, seed, turn: 1, faction: 'pintado', treasuries: { pintado: emptyStock() }, settlements: { [village.id]: village }, armies: {}, nextArmyId: 1, nextSquadId: 1 };
-  addStartingArmy(st, village); return st;
+/**
+ * A new campaign for any valid setup. The player's Small Village is at the start hex (the approved start) and starts with its army. The player's
+ * first turn is already processed (no free production on turn 1); human factions that come before the player in the order take their turn first.
+ */
+export function createOverworld(seed = 1, setupOptions?: SetupOptions): OverworldState {
+  const built = setupOptions ? buildGameSetup(setupOptions) : { ok: true as const, setup: defaultGameSetup() };
+  if (!built.ok) throw new Error(`invalid game setup: ${built.issues.join('; ')}`);
+  const setup = built.setup, player = setup.playerFaction, w = generateWorld(seed);
+  const village = createSettlement('village-1', generateSettlementName(seed, 'village-1', player), player, w.playerStart.col, w.playerStart.row); village.nameSource = 'generated';
+  const st: OverworldState = { kind: 'overworld', v: 4, seed, turn: 1, faction: player, treasuries: { [player]: emptyStock() }, settlements: { [village.id]: village }, armies: {}, nextArmyId: 1, nextSquadId: 1, setup, turnState: { index: 0, phase: 'pending', night: false, economyRound: { [player]: 1 } } };
+  addStartingArmy(st, village); runUntilPlayer(st); return st;
 }
 
-export const isOverworldState = (s: unknown): s is OverworldState => typeof s === 'object' && s !== null && (s as { kind?: unknown }).kind === 'overworld' && (s as { v?: unknown }).v === 3 && typeof (s as { treasuries?: unknown }).treasuries === 'object' && typeof (s as { armies?: unknown }).armies === 'object';
+export const isOverworldState = (s: unknown): s is OverworldState => { const o = s as Partial<OverworldState> | null; return typeof o === 'object' && o !== null && o.kind === 'overworld' && o.v === 4 && typeof o.treasuries === 'object' && typeof o.armies === 'object' && typeof o.setup === 'object' && typeof o.turnState === 'object'; };
 
 /** The faction's Treasury shared storage (created empty on first use). */
 export function treasuryOf(state: OverworldState, faction: string): Stock { return (state.treasuries[faction] ??= emptyStock()); }
@@ -90,11 +101,16 @@ export function migrateOverworld(raw: unknown): OverworldState | undefined {
     const { treasury, ...rest } = r; r = { ...rest, v: 2, treasuries: { [r.faction!]: { ...emptyStock(), ...(treasury as Stock) } } };
   }
   if (r.v === 2 && typeof r.treasuries === 'object') { // v2 -> v3: armies. The starting army is added ONCE, because a v2 save genuinely has no army data
-    const st = { ...r, v: 3, armies: {}, nextArmyId: 1, nextSquadId: 1 } as unknown as OverworldState;
+    const st = { ...r, v: 3, armies: {}, nextArmyId: 1, nextSquadId: 1 } as unknown as OverworldState & { v: number };
     const home = settlementsOf(st, st.faction)[0]; if (home) addStartingArmy(st, home);
-    return validateArmies(st).length ? undefined : st;
+    r = st as unknown as typeof r;
   }
-  if (r.v === 3 && isOverworldState(r)) return validateArmies(r).length ? undefined : r;
+  if (r.v === 3 && typeof r.armies === 'object') { // v3 -> v4: the turn engine. The default setup (the player faction plus the Aswang); the player's current turn counts as already processed, so nothing repeats
+    const s3 = r as unknown as OverworldState & { v: number }, setup = buildGameSetup({ humanFactions: [s3.faction], playerFaction: s3.faction });
+    if (!setup.ok) return undefined;
+    r = { ...r, v: 4, setup: setup.setup, turnState: { index: 0, phase: 'action', night: false, economyRound: { [s3.faction]: s3.turn } } };
+  }
+  if (r.v === 4 && isOverworldState(r)) return validateArmies(r).length || validateTurnState(r).length || validateGameSetup(r.setup).length ? undefined : r;
   return undefined;
 }
 

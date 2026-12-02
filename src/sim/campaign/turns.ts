@@ -1,21 +1,24 @@
 import { RESOURCES, type Resource } from './catalog';
 import { productionOf, progressConstruction, managed } from './buildings';
-import { refreshMovement } from './armies';
 import { credit } from './inventory';
+import { endPlayerTurn, type TurnEvent } from './turnManager';
 import { settlementsOf, type OverworldState } from './state';
 
 /**
- * The single campaign-turn function (the turn manager step extends this one: faction order, the Aswang last, day and night). For now one
- * turn means: every managed settlement, in ascending id, produces from its ACTIVE buildings, then its construction advances. A building
- * finished this turn starts producing next turn.
+ * Settlement production and construction for ONE faction, at the start of that faction's turn, in ascending settlement id. Only that faction's
+ * settlements are processed and a faction is processed once per round (guarded by `economyRound`, which is saved), so a reload or a repeated
+ * call never doubles production or construction. A building finished this turn starts producing next turn.
  */
-export function advanceTurn(state: OverworldState): void {
-  for (const s of settlementsOf(state)) {
+export function processFactionEconomy(state: OverworldState, faction: string): void {
+  if (state.turnState.economyRound[faction] === state.turn) return;
+  for (const s of settlementsOf(state, faction)) {
     if (!managed(s)) continue;
     const prod = productionOf(s);
     for (const r of RESOURCES) credit(state, s, r as Resource, prod[r] ?? 0);
     progressConstruction(state, s);
   }
-  state.turn += 1;
-  refreshMovement(state, state.faction); // only the player faction's armies, at the start of its next turn; the future turn manager calls this per faction
+  state.turnState.economyRound[faction] = state.turn;
 }
+
+/** The player ends their turn: the faction queue runs (AI factions and the Aswang act or no-op) until the player's next turn. Returns the events for the interface to play. */
+export const advanceTurn = (state: OverworldState): TurnEvent[] => endPlayerTurn(state);

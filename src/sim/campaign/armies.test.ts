@@ -157,7 +157,7 @@ describe('save migration', () => {
   });
   it('v1 chains through v2 to v3', () => {
     const v1 = JSON.parse(JSON.stringify(fresh())); delete v1.treasuries; delete v1.armies; delete v1.nextArmyId; delete v1.nextSquadId; v1.v = 1; v1.treasury = { gold: 3, lumber: 0, iron: 0, food: 0 };
-    const m = migrateOverworld(v1)!; expect(m.v).toBe(3); expect(m.treasuries.pintado!.gold).toBe(3); expect(Object.keys(m.armies)).toHaveLength(1);
+    const m = migrateOverworld(v1)!; expect(m.v).toBe(4); expect(m.treasuries.pintado!.gold).toBe(3); expect(Object.keys(m.armies)).toHaveLength(1);
   });
   it('persists army state through JSON, and refuses corrupt army data without crashing', () => {
     const s = fresh(), a = start(s); moveArmy(s, a.id, [...reachable(s, a).values()][0]!.hex); createArmy(s, 'pintado', a, warriors(2));

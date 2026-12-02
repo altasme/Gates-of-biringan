@@ -97,6 +97,14 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
       return { moved: a.col !== w.game_state.settlements['village-1'].col || a.row !== w.game_state.settlements['village-1'].row, rem: a.remainingMovement, layer: Object.keys(w.world.armies).length }; });
     if (!ar2.moved || ar2.rem >= 4 || ar2.layer !== 1) fail(`${tag}: army move wrong ${JSON.stringify(ar2)}`);
     await scene(page, () => { const w = window.__game.scene.getScene('World'); w.selectArmy(undefined); });
+    // Turns: END TURN runs the queue (the Aswang act last, at night), plays banners and a night fade with input locked, and ends on the player's turn in daytime.
+    const tn = await scene(page, () => { const w = window.__game.scene.getScene('World'); w.instantTurns = false; const r0 = w.game_state.turn; w.endTurn(); const e = w.settleImgs[0]; w.tapWorld({ x: e.label.x, y: e.label.y - 40 });
+      return { r0, locked: w.locked, banner: w.banner.visible, text: w.banner.text, panel: !!w.settlementPanel, state: w.game_state.turn }; });
+    if (!tn.locked || !tn.banner || !tn.text.includes('ASWANG') || tn.panel || tn.state !== tn.r0 + 1) fail(`${tag}: turn playback wrong ${JSON.stringify(tn)}`);
+    await page.waitForFunction(() => !window.__game.scene.getScene('World').locked, null, { timeout: 12000 });
+    const tn2 = await scene(page, () => { const w = window.__game.scene.getScene('World'); return { info: w.turnInfo.text, overlay: w.nightOverlay.alpha, banner: w.banner.visible, night: w.night, end: w.endBtn.alpha }; });
+    if (!tn2.info.includes('you') || !tn2.info.includes('Day') || tn2.overlay !== 0 || tn2.banner || tn2.night) fail(`${tag}: after the turn wrong ${JSON.stringify(tn2)}`);
+    await scene(page, () => { window.__game.scene.getScene('World').instantTurns = true; });
     // Settlement buildings: the village opens its panel, a Farm is queued, END TURN builds it, resources show in the top bar.
     const sb = await scene(page, () => { const w = window.__game.scene.getScene('World'); const v = w.game_state.settlements['village-1']; w.openSettlement('village-1'); const p = w.settlementPanel; const had = p.btns.length;
       p.slot = 0; p.mode = 'pick'; p.render(); const picks = p.btns.length; const r = (window.__farm = { gold0: v.inventory.gold }); void r; return { slots: v.buildings.length, had, picks, tier: v.tier, pop: v.population }; });
@@ -104,7 +112,7 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     const sb2 = await scene(page, () => { const w = window.__game.scene.getScene('World'); const v = w.game_state.settlements['village-1']; const p = w.settlementPanel;
       let fb; for (let pg = 0; pg < 4 && !fb; pg++) { p.page = pg; p.render(); fb = p.btns.find((b) => b.list[1].text.startsWith('Farm')); } fb.emit('pointerup'); const queued = v.projects.length; p.destroy(); w.settlementPanel = undefined;
       for (let i = 0; i < 2; i++) w.btns[3].emit('pointerup'); return { queued, built: v.buildings[0]?.id, turn: w.game_state.turn, top: w.topBar.text }; });
-    if (sb2.queued !== 1 || sb2.built !== 'farm' || sb2.turn !== 3 || !sb2.top.includes('Gold 20')) fail(`${tag}: settlement build/turn wrong ${JSON.stringify(sb2)}`);
+    if (sb2.queued !== 1 || sb2.built !== 'farm' || sb2.turn !== 4 || !sb2.top.includes('Gold 20')) fail(`${tag}: settlement build/turn wrong ${JSON.stringify(sb2)}`);
     // (The earlier 12-hex campaign slice stays reachable until the new battle integration replaces it.)
     await scene(page, () => window.__game.scene.start('Campaign'));
     await page.waitForFunction(() => window.__game.scene.isActive('Campaign') && window.__game.scene.getScene('Campaign').state, null, { timeout: 15000 });

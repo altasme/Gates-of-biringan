@@ -35,6 +35,6 @@ describe('names and ownership stay in the authoritative state', () => {
     captureSettlement(s, 'village-2', 'aswang'); v.tier = 'town';
     const back = migrateOverworld(JSON.parse(JSON.stringify(s)))!;
     expect(back.settlements['village-1']!.name).toBe('Placeholder One'); expect(back.settlements['village-2']!.name).toBe('Placeholder Two'); expect(back.settlements['village-2']!.faction).toBe('aswang');
-    expect(back.settlements['village-1']!.tier).toBe('town'); expect(back.v).toBe(3); // no save-format change
+    expect(back.settlements['village-1']!.tier).toBe('town'); expect(back.v).toBe(4);
   });
 });

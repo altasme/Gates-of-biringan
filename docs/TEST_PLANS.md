@@ -127,3 +127,10 @@ Menu -> BATTLE. Layout: top HUD (BACK, camera arrows, soldier counter, minimap, 
 - [ ] BV-56: the panel header reads 'Building slots n/N used. Buildings: M (C carried, no slot)'; after a tier upgrade carried buildings stay and work; with no free slot BUILD lists every building with 'No free building slot'.
 - [ ] A second Treasury is refused in any settlement of the faction while one exists, even if it was carried over.
 
+## Turn system and day/night (BV-58)
+- [ ] The top right shows 'Round 1 | Visayan Pintado (you) | Day'. END TURN: the Aswang banner appears, the map darkens with a faint fog and the top-right text turns purple 'Aswang (AI) | Night'; END TURN and map taps do nothing meanwhile; then the map brightens and 'Your turn - Round 2' shows; Round increases by one.
+- [ ] Settlement production and construction happen once per END TURN, at your turn; the army's movement refreshes to its allowance.
+- [ ] Reload the page after END TURN: round, resources and army are as left, and it is your turn in daytime.
+- [ ] Settlement windows are lit during the night fade.
+- [ ] Automated: `turnManager.test.ts` (queue, rotation, hooks, no-op and failing AI, day/night, save/load mid-round and on the Aswang turn, army and settlement integration, migration) and the smoke turn-playback step.
+

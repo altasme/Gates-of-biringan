@@ -9,6 +9,9 @@ import { SettlementPanel } from '../ui/SettlementPanel';
 import { IndexedDbSaveStorage } from '../platform/IndexedDbSaveStorage';
 import { SaveManager } from '../platform/SaveManager';
 import { advanceTurn } from '../sim/campaign/turns';
+import { activeFaction, isNight, isPlayerTurn, resumeTurns, type TurnEvent } from '../sim/campaign/turnManager';
+import { SETUP_RULES } from '../sim/campaign/gameSetup';
+import { FACTIONS } from '../sim/battle/defs';
 import { createOverworld, migrateOverworld, worldFor, type OverworldState } from '../sim/campaign/state';
 import { factionStock } from '../sim/campaign/inventory';
 import { settlementTexture } from '../render/SettlementArt';
@@ -18,7 +21,6 @@ import { armiesAt, armiesList, moveArmy, reachable } from '../sim/campaign/armie
 import { ArmyPanel } from '../ui/ArmyPanel';
 import { rosterOf } from '../sim/battle/defs';
 
-const FACTION_NAME = 'Pintado'; // the starting human faction (placeholder until the acts and stories are organised)
 
 /**
  * The campaign overworld (Civilization-style): a large hex world you pan and zoom (drag, wheel, two-finger pinch) and tap to inspect.
@@ -39,6 +41,16 @@ export class WorldScene extends Phaser.Scene {
   private armyMarkers: Phaser.GameObjects.GameObject[] = [];
   private reachImgs: Phaser.GameObjects.Image[] = [];
   private armyMsg = '';
+  /** True while AI turns or a day/night transition play: the player's actions are ignored. Camera pan and zoom stay free. */
+  locked = false;
+  /** Test hook: skip the turn banners and the day/night fade (the state is identical either way). */
+  instantTurns = false;
+  private turnInfo!: Phaser.GameObjects.Text;
+  private banner!: Phaser.GameObjects.Text;
+  private nightOverlay!: Phaser.GameObjects.Rectangle;
+  private nightFog!: Phaser.GameObjects.Rectangle;
+  private endBtn!: Button;
+  private playbackTimer?: Phaser.Time.TimerEvent;
   selected?: { col: number; row: number };
   private terrainView!: WorldRenderer;
   private ui!: Phaser.Cameras.Scene2D.Camera;
@@ -62,7 +74,8 @@ export class WorldScene extends Phaser.Scene {
     if (!this.scene.isActive()) return;
     st = st ?? createOverworld((this.registry.get('worldSeed') as number | undefined) ?? (Date.now() % 100000));
     this.game_state = st; this.registry.set('overworld', st); this.registry.set('worldSeed', st.seed);
-    this.build();
+    const pending = isPlayerTurn(st) ? [] : resumeTurns(st); // a save made between turns or during an AI turn is completed once, repeating nothing
+    this.build(); if (pending.length) void this.autosave(); this.applyNight(isNight(st), true);
   }
 
   private async autosave(): Promise<void> { try { await this.saves.autosave(this.game_state.seed, this.game_state); } catch { /* the next action saves again */ } }
@@ -103,8 +116,12 @@ export class WorldScene extends Phaser.Scene {
     const back = this.addUi(new Button(this, width - 110, height - 56, 'MENU', () => this.scene.start('MainMenu'), { width: 180, fontSize: 26 }).setDepth(12));
     const zin = this.addUi(new Button(this, width - 60, 130, '+', () => this.zoomTo(this.cameras.main.zoom * 1.25), { width: 96, fontSize: 40 }).setDepth(12));
     const zout = this.addUi(new Button(this, width - 60, 238, '−', () => this.zoomTo(this.cameras.main.zoom / 1.25), { width: 96, fontSize: 40 }).setDepth(12));
-    const end = this.addUi(new Button(this, width - 110, height - 120, 'END TURN', () => { advanceTurn(this.game_state); this.armyMsg = ''; this.afterArmyChange(); }, { width: 180, fontSize: 24 }).setDepth(12));
-    this.btns = [back, zin, zout, end]; void bar;
+    this.turnInfo = this.addUi(this.add.text(width - 18, 15, '', { fontFamily: UI_FONT, fontSize: '21px', fontStyle: 'bold', color: UI.goldText, stroke: '#0c0a12', strokeThickness: 4 }).setOrigin(1, 0).setDepth(11));
+    this.nightOverlay = this.addUi(this.add.rectangle(0, 0, width, height, parseInt(SETUP_RULES.visual.nightOverlay.slice(1), 16), 1).setOrigin(0, 0).setDepth(9).setBlendMode(Phaser.BlendModes.MULTIPLY).setAlpha(0));
+    this.nightFog = this.addUi(this.add.rectangle(0, 0, width, height, 0xb8c8ff, 1).setOrigin(0, 0).setDepth(9).setAlpha(0));
+    this.banner = this.addUi(this.add.text(width / 2, height / 2 - 40, '', { fontFamily: TITLE_FONT, fontSize: '54px', fontStyle: 'bold', color: '#f2e9d0', stroke: '#0c0a12', strokeThickness: 8, backgroundColor: '#0b0816cc', padding: { x: 28, y: 14 } }).setOrigin(0.5).setDepth(20).setVisible(false));
+    const end = this.addUi(new Button(this, width - 110, height - 120, 'END TURN', () => this.endTurn(), { width: 180, fontSize: 24 }).setDepth(12));
+    this.btns = [back, zin, zout, end]; this.endBtn = end; void bar;
     this.cursor = this.add.image(0, 0, bake(this, 'world:cursor', HEX_W + 16, 2 * MAP.hexSize + 16, (g) => {
       const pts = Array.from({ length: 6 }, (_, i) => { const a = (Math.PI / 180) * (60 * i - 30); return new Phaser.Math.Vector2(HEX_W / 2 + 8 + MAP.hexSize * Math.cos(a), MAP.hexSize + 8 + MAP.hexSize * Math.sin(a)); });
       g.lineStyle(5, 0xf0d48a, 1).strokePoints(pts, true, true); g.lineStyle(2, 0x140f1c, 0.7).strokePoints(pts.map((p) => new Phaser.Math.Vector2(HEX_W / 2 + 8 + (p.x - HEX_W / 2 - 8) * 0.92, MAP.hexSize + 8 + (p.y - MAP.hexSize - 8) * 0.92)), true, true);
@@ -120,7 +137,10 @@ export class WorldScene extends Phaser.Scene {
     this.updateSettlementZoom();
     this.terrainView.show(mx - hw - 60, my - hh - 60, mx + hw + 60, my + hh + 60);
     const g = this.game_state, f = g.faction, pop = Object.values(g.settlements).filter((s) => s.faction === f);
-    this.topBar.setText(`Turn ${g.turn}  |  ${FACTION_NAME}  |  Gold ${factionStock(g, f, 'gold')}  Food ${factionStock(g, f, 'food')}  Lumber ${factionStock(g, f, 'lumber')}  Iron ${factionStock(g, f, 'iron')}  Pop ${pop.reduce((n, s) => n + s.population, 0)}/${pop.reduce((n, s) => n + populationCapacity(s), 0)}`);
+    const af = activeFaction(g), mine = af === g.setup.playerFaction, name = FACTIONS[af]?.name ?? af;
+    this.turnInfo.setText(`Round ${g.turn}  |  ${name} (${mine ? 'you' : 'AI'})  |  ${isNight(g) ? 'Night' : 'Day'}`).setColor(af === 'aswang' ? '#c9a0ff' : UI.goldText);
+    this.endBtn.setEnabled(!this.locked && isPlayerTurn(g));
+    this.topBar.setText(`Gold ${factionStock(g, f, 'gold')}  Food ${factionStock(g, f, 'food')}  Lumber ${factionStock(g, f, 'lumber')}  Iron ${factionStock(g, f, 'iron')}  Pop ${pop.reduce((n, s) => n + s.population, 0)}/${pop.reduce((n, s) => n + populationCapacity(s), 0)}`);
   }
 
   zoomTo(z: number, around?: { x: number; y: number }): void {
@@ -158,6 +178,7 @@ export class WorldScene extends Phaser.Scene {
 
   /** A tap at a world point: army marker, move, settlement or hex inspection (also the test hook). */
   tapWorld(w: { x: number; y: number }): void {
+    if (this.locked || !isPlayerTurn(this.game_state)) return; // no actions during AI turns or transitions
     const h = pixelToHex(w.x, w.y, MAP.hexSize);
     if (!inBounds(this.world, h)) return;
     const here = armiesList(this.game_state).filter((x) => x.col === h.col && x.row === h.row), st = Object.values(this.game_state.settlements).find((s) => s.col === h.col && s.row === h.row);
@@ -223,6 +244,43 @@ export class WorldScene extends Phaser.Scene {
       g.fillStyle(0x7fd37a, 0.34).fillPoints(pts, true, true); g.lineStyle(3, 0xc8f0a0, 0.9).strokePoints(pts, true, true);
     });
     for (const r of reachable(this.game_state, a).values()) { const p = hexToPixel(r.hex, MAP.hexSize), im = this.add.image(p.x, p.y, tex).setDepth(3); this.ui.ignore(im); this.worldObjects.push(im); this.reachImgs.push(im); }
+  }
+
+  /** The player ends their turn: the engine runs every faction until the player's next turn, the result is saved at once (a stable state), then the turns are played as banners and the day/night fade. */
+  endTurn(): void {
+    if (this.locked || !isPlayerTurn(this.game_state)) return;
+    this.settlementPanel?.destroy(); this.settlementPanel = undefined; this.armyPanel.hide(); this.selectedArmy = undefined; this.armyMsg = '';
+    const events = advanceTurn(this.game_state); this.world = worldFor(this.game_state);
+    this.drawArmies(); this.drawReach(); this.drawSettlements(); void this.autosave();
+    this.playTurns(events);
+  }
+
+  private nightNow = false;
+  /** Show the night look (overlay, fog and lit settlement windows) or the day look; the overlay fades over the configured time unless `instant`. */
+  private applyNight(on: boolean, instant = false): void {
+    const v = SETUP_RULES.visual, dur = instant || this.instantTurns ? 0 : v.transitionMs;
+    this.tweens.killTweensOf([this.nightOverlay, this.nightFog]);
+    if (dur === 0) { this.nightOverlay.setAlpha(on ? v.nightAlpha : 0); this.nightFog.setAlpha(on ? 0.07 : 0); }
+    else { this.tweens.add({ targets: this.nightOverlay, alpha: on ? v.nightAlpha : 0, duration: dur }); this.tweens.add({ targets: this.nightFog, alpha: on ? 0.07 : 0, duration: dur }); }
+    if (on !== this.nightNow) { this.nightNow = on; this.night = on; if (this.settleImgs.length) this.drawSettlements(); }
+  }
+
+  /** Play the turn sequence: a banner per other faction's turn (the Aswang turn at night), then the player's turn. Always ends unlocked, even if a timer is lost. */
+  private playTurns(events: TurnEvent[]): void {
+    const steps = events.filter((e) => e.type === 'turnStart'), g = this.game_state, v = SETUP_RULES.visual;
+    if (this.instantTurns || !steps.length) { this.applyNight(isNight(g), true); this.afterArmyChange(); return; }
+    this.locked = true; this.endBtn.setEnabled(false);
+    const done = (): void => { this.playbackTimer?.remove(); this.banner.setVisible(false); this.locked = false; this.applyNight(isNight(g), true); this.refreshView(); };
+    this.playbackTimer = this.time.delayedCall(steps.length * (v.bannerMs + v.transitionMs) + 1500, done); // failsafe: never stuck locked
+    let i = 0;
+    const next = (): void => {
+      const e = steps[i++]; if (!e) { done(); return; }
+      const mine = e.faction === g.setup.playerFaction, name = FACTIONS[e.faction]?.name ?? e.faction;
+      this.turnInfo.setText(`Round ${e.round}  |  ${name} (${mine ? 'you' : 'AI'})  |  ${e.night ? 'Night' : 'Day'}`).setColor(e.faction === 'aswang' ? '#c9a0ff' : UI.goldText);
+      this.applyNight(e.night); this.banner.setText(mine ? `Your turn - Round ${e.round}` : `${name.toUpperCase()}${e.faction === 'aswang' ? ' - NIGHT' : ''}`).setColor(e.faction === 'aswang' ? '#c9a0ff' : '#f2e9d0').setVisible(true);
+      this.time.delayedCall(mine ? v.bannerMs * 0.7 : v.bannerMs, () => (mine ? done() : next()));
+    };
+    next();
   }
 
   /** Open the building panel of a settlement. Changes autosave. */
