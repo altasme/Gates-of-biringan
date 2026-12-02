@@ -1,0 +1,17 @@
+# Backlog (parked by the director, not scheduled)
+
+Parked on 2026-12-02. None of these is started.
+
+| Item | Why it is parked / what is needed |
+|---|---|
+| Rebalance after the 3600-unit lane | The battle AI's sample win rate fell from about 13.4% to 5.5%. Options: earlier first swarm, smaller Aswang army, other timing. Needs the target win rate. |
+| Smooth Aswang Frenzy | The bonus jumps at 25 points (first player death takes it from 20 to 25). Make it continuous, start lower, or leave. |
+| Build stamp on the main menu | Commit and date, so the director can tell whether a device runs the newest build. |
+| Commander choice | Which faction's commander the player gets (army faction or menu). May already be handled by the art chat (see BV decisions). |
+| Special class | "Special TBD" per faction in the master art bible; needs the director's definition. |
+| Animation test with an image/video tool | Two units through SpriteCook, Agent Sprite Forge or sprite-gen versus the current frame animation, at 75 px on the phone (needs the director's account). |
+| Real Aswang strength, matchup multipliers, the Heavy counter problem | Gameplay numbers awaiting the director (BV-20, BV-15). |
+| Withdraw details | Open details of the RETREAT rule (BV decisions). |
+| Gate A device test | Needs the director on the Redmi 14C (see SPEC section 7.2). |
+
+Next on the master roadmap (SPEC section 7.1): Gate A, then P3 Campaign map.
