@@ -48,8 +48,8 @@ export class SettlementPanel {
     this.button(width - 240, 12, 'CLOSE', () => { this.destroy(); this.onClose(); }, 216, false, 24);
     this.button(width - 460, 12, this.mode === 'tier' ? 'SLOTS' : 'TIER', () => { this.mode = this.mode === 'tier' ? 'main' : 'tier'; this.msg = ''; this.render(); }, 200, this.mode === 'tier', 24);
     // Slot strip (touch buttons are at least 96 px, so slots are rows of numbered buttons; the list below names them). Carried buildings (kept after a tier upgrade) have a button too but use no slot.
-    const used = slotsUsed(s), capSlots = tier.slots, carried = carriedCount(s), per = 6, rows = Math.ceil(s.buildings.length / per);
-    this.text(24, 140, `Slots ${used}/${capSlots} used${carried ? `, ${carried} carried building${carried > 1 ? 's' : ''} (no slot)` : ''} - tap a number`, 20, UI.goldText);
+    const used = slotsUsed(s), capSlots = tier.constructionSlots, carried = carriedCount(s), per = 6, rows = Math.ceil(s.buildings.length / per);
+    this.text(24, 140, `Construction slots ${used}/${capSlots} used. Buildings: ${s.buildings.filter((b) => b).length} (${carried} carried, no slot) - tap a number`, 20, UI.goldText);
     if (this.slot >= s.buildings.length) this.slot = 0;
     s.buildings.forEach((b, i) => this.button(24 + (i % per) * 104, 168 + Math.floor(i / per) * 100, String(i + 1), () => { this.slot = i; this.mode = 'main'; this.msg = ''; this.confirmDemolish = false; this.render(); }, 96, this.slot === i, 28));
     this.text(24, 168 + rows * 100 + 8, s.buildings.map((b, i) => { const p = s.projects.find((x) => x.slot === i); return `${i + 1}. ${b ? `${buildingDef(b.id).name} L${b.level}${b.carried ? ' (carried)' : ''}  ${stateTag(s, i)}` : p ? `${buildingDef(p.building).name} (under construction)` : 'Empty'}${p ? `  [${p.state} ${p.turnsLeft}t]` : ''}`; }).join('\n'), rows > 1 ? 18 : 20, UI.text, 620);
@@ -106,7 +106,7 @@ export class SettlementPanel {
     this.text(x, 142, `Upgrade to ${tierDef(t.next).name}${t.placeholder ? ' [placeholder requirements]' : ''}`, 22, UI.goldText);
     this.text(x, 180, t.items.map((i) => `${i.met ? 'OK ' : 'NEED'}  ${i.label}: ${i.have}/${i.need}`).join('\n'), 19, UI.text, width - x - 24);
     if (!t.items[0]!.met) this.text(x, 180 + t.items.length * 28 + 70, 'Population growth is not implemented yet, so this cannot be met in normal play (unresolved design blocker).', 18, '#f0b080', width - x - 24);
-    this.text(x, 180 + t.items.length * 28 + 10, `New tier: ${tierDef(t.next).slots} slots (${tierDef(t.next).placeholder ? 'placeholder' : 'approved'}). Resources are spent when the upgrade starts.`, 18, UI.textDim, width - x - 24);
+    this.text(x, 180 + t.items.length * 28 + 10, `New tier: ${tierDef(t.next).constructionSlots} construction slots (${tierDef(t.next).placeholder ? 'placeholder' : 'approved'}). Resources are spent when the upgrade starts.`, 18, UI.textDim, width - x - 24);
     if (this.dev) this.button(x + 320, 500, `DEV: POP ${t.items[0]!.need}`, () => { devSetPopulation(this.state, this.id, t.items[0]!.need); this.msg = 'DEV ONLY: population set directly (growth is not implemented).'; this.onChange(); this.render(); }, 300, false, 20);
     this.button(x, 500, 'UPGRADE TIER', () => this.act(() => upgradeTier(this.state, this.id), 'Settlement upgraded.'), 300, t.ok, 24);
   }

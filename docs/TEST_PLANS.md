@@ -124,4 +124,6 @@ Menu -> BATTLE. Layout: top HUD (BACK, camera arrows, soldier counter, minimap, 
 - [ ] With `?dev=1`: DEV: POP lets you walk the tiers; Large Village shows 2 slots, Town 3, City 4, Capitol 5, and earlier buildings stay in their slots.
 - [ ] A faction with a Treasury shows a faction ceiling that is the sum of all local storage plus the Treasury's capacity.
 - [ ] Automated: `blockers.test.ts` and the revised tier walk in `review.test.ts`.
+- [ ] BV-56: the panel header reads 'Construction slots n/N used. Buildings: M (C carried, no slot)'; after a tier upgrade carried buildings stay and work; with no free slot BUILD lists every building with 'No free building slot'.
+- [ ] A second Treasury is refused in any settlement of the faction while one exists, even if it was carried over.
 

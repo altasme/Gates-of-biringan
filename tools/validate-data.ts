@@ -148,12 +148,14 @@ export function validateSettlementData(buildings: unknown, settlements: unknown)
   for (const id of APPROVED_BUILDINGS) if (!ids.includes(id)) out.push(`missing approved building ${id}`);
   for (const id of ids) if (!APPROVED_BUILDINGS.includes(id)) out.push(`unapproved building ${id}`);
   if (new Set(ids).size !== ids.length) out.push('duplicate building id');
+  const lim = ((buildings as { limits?: Record<string, unknown> }).limits ?? {}) as Record<string, unknown>; for (const k of Object.keys(lim)) if (!k.startsWith('_') && !ids.includes(k)) out.push(`limit for unknown building ${k}`);
   for (const b of list) b.levels.forEach((l, i) => {
     if (!l.approved && !l.placeholder) out.push(`${b.id} level ${i + 1} is neither approved nor flagged placeholder`);
     if (l.mapping && !l.source) out.push(`${b.id} level ${i + 1} is a mapping without a source`);
   });
   for (const b of list as { id: string; levels: { effects: { type: string; capacities?: Record<string, number> }[] }[] }[]) if (b.id === 'treasury') b.levels.forEach((l, i) => { const c = l.effects.find((e) => e.type === 'treasuryCapacity')?.capacities; for (const r of ['gold', 'food', 'lumber', 'iron']) if (typeof c?.[r] !== 'number' || c[r]! < 0) out.push(`treasury level ${i + 1} needs its own capacity for ${r}`); });
   const s = settlements as { tiers?: { id: string; placeholder?: boolean; approvedSlots?: string; slotsMapping?: boolean }[]; cancelRefundFraction?: { unapprovedBalancePlaceholder?: boolean }; demolishRefundFraction?: { unapprovedBalancePlaceholder?: boolean } };
+  for (const t of (s.tiers ?? []) as { id: string; constructionSlots?: number; constructionCapacity?: number }[]) { if (!Number.isInteger(t.constructionSlots) || t.constructionSlots! < 1) out.push(`tier ${t.id} needs integer constructionSlots`); if (!Number.isInteger(t.constructionCapacity) || t.constructionCapacity! < 1) out.push(`tier ${t.id} needs integer constructionCapacity`); }
   for (const t of s.tiers ?? []) if (!t.placeholder && !t.approvedSlots) out.push(`tier ${t.id} is neither approved nor flagged placeholder`);
   if (!s.cancelRefundFraction?.unapprovedBalancePlaceholder || !s.demolishRefundFraction?.unapprovedBalancePlaceholder) out.push('refund values must be flagged unapproved placeholders');
   return out;

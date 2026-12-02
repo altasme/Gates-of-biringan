@@ -1362,5 +1362,11 @@
     }
    ]
   }
- ]
+ ],
+ "limits": {
+  "_note": "Building limits count EVERY existing building of the faction (or settlement), carried over from an earlier tier or not, plus buildings under construction. These are the existing limits only; no new caps are approved.",
+  "treasury": {
+   "perFaction": 1
+  }
+ }
 }

@@ -17,10 +17,12 @@ export interface Effect { type: string; status: EffectStatus; resource?: Resourc
 export interface Requirement { building: string; level: number }
 export interface LevelDef { cost: Cost; turns: number; effects: Effect[]; requires: Requirement[]; placeholder?: boolean; approved?: string; mapping?: boolean; source?: string }
 export interface BuildingDef { id: string; name: string; names: Record<string, string>; category: Category; minTier: TierId; description: string; levels: LevelDef[] }
-export interface TierDef { id: TierId; name: string; slots: number; constructionCapacity: number; baseStorage: Stock; basePopulationCapacity: number; placeholder?: boolean; approvedSlots?: string }
+export interface TierDef { id: TierId; name: string; /** Construction slots: room for NEW (non-carried) buildings. Not a cap on total retained buildings. */ constructionSlots: number; /** Simultaneous construction projects. */ constructionCapacity: number; baseStorage: Stock; basePopulationCapacity: number; placeholder?: boolean; approvedSlots?: string }
 export interface TierUpgrade { from: TierId; to: TierId; population: number; resources: Cost & Partial<Stock>; buildings: Requirement[]; placeholder?: boolean }
 
 export const BUILDINGS = buildingsJson.buildings as unknown as BuildingDef[];
+/** Building limits (existing ones only): they count every building of the scope, carried or not, plus buildings under construction. */
+export const LIMITS = (buildingsJson as unknown as { limits: Record<string, { perFaction?: number; perSettlement?: number }> }).limits;
 export const TIERS = settlementsJson.tiers as unknown as TierDef[];
 export const TIER_UPGRADES = settlementsJson.upgrades as unknown as TierUpgrade[];
 export const START = settlementsJson.start as unknown as { placeholder: boolean; population: number; inventory: Stock; name: string };

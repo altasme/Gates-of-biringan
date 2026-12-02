@@ -4,7 +4,6 @@
   {
    "id": "smallVillage",
    "name": "Small Village",
-   "slots": 1,
    "constructionCapacity": 1,
    "baseStorage": {
     "gold": 100,
@@ -14,12 +13,12 @@
    },
    "basePopulationCapacity": 30,
    "placeholder": true,
-   "approvedSlots": "BV-55 (director): initial configurable slot progression 1/2/3/4/5, not final balance"
+   "approvedSlots": "BV-55 (director): initial configurable slot progression 1/2/3/4/5, not final balance",
+   "constructionSlots": 1
   },
   {
    "id": "largeVillage",
    "name": "Large Village",
-   "slots": 2,
    "constructionCapacity": 1,
    "baseStorage": {
     "gold": 200,
@@ -29,12 +28,12 @@
    },
    "basePopulationCapacity": 60,
    "placeholder": true,
-   "approvedSlots": "BV-55 (director): initial configurable slot progression 1/2/3/4/5, not final balance"
+   "approvedSlots": "BV-55 (director): initial configurable slot progression 1/2/3/4/5, not final balance",
+   "constructionSlots": 2
   },
   {
    "id": "town",
    "name": "Town",
-   "slots": 3,
    "approvedSlots": "BV-55 (director): initial configurable slot progression 1/2/3/4/5, not final balance",
    "constructionCapacity": 2,
    "baseStorage": {
@@ -44,12 +43,12 @@
     "food": 400
    },
    "basePopulationCapacity": 120,
-   "placeholder": true
+   "placeholder": true,
+   "constructionSlots": 3
   },
   {
    "id": "city",
    "name": "City",
-   "slots": 4,
    "constructionCapacity": 2,
    "baseStorage": {
     "gold": 800,
@@ -59,12 +58,12 @@
    },
    "basePopulationCapacity": 240,
    "placeholder": true,
-   "approvedSlots": "BV-55 (director): initial configurable slot progression 1/2/3/4/5, not final balance"
+   "approvedSlots": "BV-55 (director): initial configurable slot progression 1/2/3/4/5, not final balance",
+   "constructionSlots": 4
   },
   {
    "id": "capitol",
    "name": "Capitol",
-   "slots": 5,
    "constructionCapacity": 3,
    "baseStorage": {
     "gold": 1600,
@@ -74,7 +73,8 @@
    },
    "basePopulationCapacity": 480,
    "placeholder": true,
-   "approvedSlots": "BV-55 (director): initial configurable slot progression 1/2/3/4/5, not final balance"
+   "approvedSlots": "BV-55 (director): initial configurable slot progression 1/2/3/4/5, not final balance",
+   "constructionSlots": 5
   }
  ],
  "upgrades": [
@@ -185,5 +185,6 @@
   "progressLossFraction": 0,
   "repairCostFraction": 0,
   "_note": "Capture damage values are not approved; zero until the director decides."
- }
+ },
+ "_slotsNote": "constructionSlots = how many NEW (non-carried) buildings a settlement of this tier can hold or have under construction. It is NOT a cap on total retained buildings: buildings carried over from earlier tiers stay built, stay active, and do not count. constructionCapacity = how many construction projects can run at the same time (a different number; 1/1/2/2/3 is preserved). Upgrading an existing building uses neither a new slot nor an extra project slot beyond the project capacity."
 }

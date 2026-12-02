@@ -58,7 +58,7 @@ describe('every tier transition (population set with the DEV mechanism)', () => 
       expect(upgradeTier(s, v.id).ok).toBe(false);
       expect(devSetPopulation(s, v.id, up.population)).toBe(true);
       expect(upgradeTier(s, v.id).ok).toBe(true); expect(v.tier).toBe(up.to);
-      expect(freeSlots(v)).toBe(tierDef(up.to).slots); expect(v.buildings.filter((b) => b).map((b) => b!.id).sort()).toEqual([...had, ...up.buildings.map((b) => b.building).filter((x) => !had.includes(x))].sort()); // nothing demolished
+      expect(freeSlots(v)).toBe(tierDef(up.to).constructionSlots); expect(v.buildings.filter((b) => b).map((b) => b!.id).sort()).toEqual([...had, ...up.buildings.map((b) => b.building).filter((x) => !had.includes(x))].sort()); // nothing demolished
     }
     expect(v.tier).toBe('capitol'); expect(upgradeTier(s, v.id).ok).toBe(false);
     expect(TIER_IDS).toHaveLength(5);
