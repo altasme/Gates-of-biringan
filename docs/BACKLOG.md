@@ -20,3 +20,5 @@ Next on the master roadmap (SPEC section 7.1): Gate A, then P3 Campaign map.
 Done: the lower-density option (see BV-34).
 
 Parked by the director (2026-12-02): the Special class, the commander choice, the animation-tool test, Frenzy smoothing, the Siege Attack and Siege Defense battles (after Phase 3).
+
+Campaign map redesign: owned by the design chat (see docs/ART_HANDOFF.md); the first slice stays as the working placeholder until then.

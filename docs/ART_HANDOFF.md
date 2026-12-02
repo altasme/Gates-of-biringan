@@ -1,6 +1,6 @@
-# Art handoff: silhouette and character design
+# Art and campaign-map handoff
 
-Read this first in a new art-focused session. Updated after Session 31 (see `docs/DEVLOG.md`). The director approves every step; do not skip ahead.
+Read this first in a new art-focused session. Updated after Session 32 (see `docs/DEVLOG.md`): the director has decided to **redesign the campaign map** (next section). The director approves every step; do not skip ahead.
 
 ## Where things stand
 | Step (master pipeline) | Status |
@@ -11,6 +11,25 @@ Read this first in a new art-focused session. Updated after Session 31 (see `doc
 | 4. Animation | **Done, awaiting review** (BV-27; walk rebuilt as a speed-synced charge, BV-32): real frames (idle 4, walk 8, attack 6, hit 2, death 6) for all 25 units and 5 commanders, wired into the battle (`src/render/UnitSprite.ts`). Sheets: `docs/art/animation-<faction>.png`; viewer ANIMATE toggle. |
 | 5. Battlefield | **First pass, awaiting approval** (BV-29): dusk backdrop, earth path, kuta and Gates of Biringan (`docs/art/battlefield.png`). UI art pass and title screen in the same decision. |
 | 6 to 8. Mobile test on a real phone, performance, final approval | Not started; needs the director's device. |
+
+## NEW: campaign map redesign (director's decision, after the first slice)
+The first playable campaign map (Phase 3, BV for Session 31) was built with **placeholder design**. The director is redesigning it; this chat owns the redesign (layout, look, rules the director chooses). Do not treat anything below as final, and do not start Phase 4 (economy) or the siege battles: both come later, in the director's order (Phase 3 first, then the siege battles).
+
+**What exists now (all placeholder, change freely once the director decides):**
+| What | Where |
+|---|---|
+| Map data: 12 hexes (odd-r, 4 columns by 3 rows, west to east), ids, English placeholder names, terrain, owner, Aswang garrison in regiments of each Aswang unit, the win hex (`gate`), the start army (soldiers per unit, plus the Commander), moves per turn (1) | `src/data/campaign.json` |
+| Pure rules: adjacency from hex distance, `moveArmy`, `endTurn`, capture, `battleSetup` (army to a field battle: groups of the roster number, a smaller last group, the Commander; garrison to enemy regiments; the Aswang Lord leads), `survivorsOf`, `applyBattleResult` (dead soldiers gone, Cohesion +10 win / -20 loss, a win takes the hex, a defeat destroys the army), win and loss | `src/sim/campaign/CampaignSim.ts`, `types.ts` |
+| Tests | `src/sim/campaign/CampaignSim.test.ts`, `src/platform/CampaignSave.test.ts`; the smoke test (`tools/smoke.mjs`, "campaign" step) uses the ids `home`, `rice-fields`, `haunted-plain` and 12 hexes: **update it if you change them** |
+| Map screen | `src/scenes/CampaignScene.ts` (baked hex textures, army token, MOVE / ATTACK, END TURN, MENU, NEW CAMPAIGN); the main menu button is `CAMPAIGN` |
+| Battle launch and return | `FieldScene` takes `{ setup, request }` and ends a campaign battle with CONTINUE, which starts `Campaign` with `{ result }` |
+| Saves | autosave after every move, turn and battle through `SaveManager` (3 rolling slots; manual-slot screen not built); the state carries `v: 1`, so **a change to the saved shape needs a version bump and a migration** (`src/sim/core/save.ts`) |
+
+**Rules that must keep holding:** the sim stays pure TypeScript (no Phaser, no DOM, lint enforces it); draw static shapes as baked textures (`src/ui/bake.ts`), never as Graphics redrawn every frame (that was the cause of the phone lag); keep the interface inside the phone's safe area (`index.html`); the master spec says Release 0.5 has about 12 hexes (SPEC 5.1, 7.3), the full campaign about 30.
+
+**Decisions the director still owes (ask, do not assume):** the map layout and the hex names (cultural names go through the validation in SPEC 3.6); terrain effects (SPEC 5.3 has Cordillera and Moro terrain traits); which hexes the Aswang hold and how strong each garrison is; the number and start of the player's armies; movement limits beyond one hex a turn; what happens to a defeated army (SPEC 4.2: withdrawing armies retreat to an adjacent owned hex); recruitment and income (Phase 4); Aswang movement and Taint (Phase 5); settlements; the win and loss conditions; whether the map gets its own art pass in the master art bible's style (Art Bible section 8 is the battlefield, not the map).
+
+**Other things that changed in the game since the art handoff was first written (so the art matches):** the orders are HOLD / CHARGE / RETREAT (RETREAT makes units turn around and run to the base; the battle goes on); against the Aswang the battle is won by killing the Aswang Lord at the gate, who is drawn with the Aswang Commander figure until he gets his own art (BV Field Battle); Command starts at 3, builds slowly, better units cost more and kills add Command; the lane is 3600 units long; the interface is baked textures; HIGH and LOW picture quality exist (Settings, device test); Gate A is passed.
 
 ## Reference hierarchy (BV-21)
 1. **Master:** `docs/art/stick-war-reference-art-bible.webp` (visual source of truth), plus `docs/directives/MASTER_ART_DIRECTION.md`.
