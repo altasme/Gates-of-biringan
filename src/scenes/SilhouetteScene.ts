@@ -24,7 +24,6 @@ const artOf = (id: string): Art => {
 export class SilhouetteScene extends Phaser.Scene {
   private zoom = 1;
   private crowd = false;
-  private art = true; // true: the painted roster art; false: the plain silhouettes
   private layer!: Phaser.GameObjects.Container;
   btns: Button[] = [];
   private contentHeight = 0;
@@ -32,10 +31,7 @@ export class SilhouetteScene extends Phaser.Scene {
   constructor() { super('Silhouettes'); }
 
   preload(): void {
-    for (const id of [...Object.keys(UNIT_DEFS), ...COMMANDER_ART]) {
-      if (!this.textures.exists(`sil-${id}`)) this.load.svg(`sil-${id}`, `art/silhouettes/${id}.svg`, { scale: TEXTURE_SCALE });
-      if (!this.textures.exists(`unit-${id}`)) this.load.image(`unit-${id}`, `art/units/${id}.png`);
-    }
+    for (const id of [...Object.keys(UNIT_DEFS), ...COMMANDER_ART]) if (!this.textures.exists(`sil-${id}`)) this.load.svg(`sil-${id}`, `art/silhouettes/${id}.svg`, { scale: TEXTURE_SCALE });
   }
 
   create(): void {
@@ -46,7 +42,6 @@ export class SilhouetteScene extends Phaser.Scene {
       new Button(this, 0, 0, 'BACK', () => this.scene.start('MainMenu'), { width: 140, fontSize: 26 }),
       ...[1, 2, 3].map((z) => new Button(this, 0, 0, `×${z}`, () => { this.zoom = z; this.crowd = false; this.build(); }, { width: 110, fontSize: 28 })),
       new Button(this, 0, 0, 'CROWD', () => { this.crowd = true; this.build(); }, { width: 170, fontSize: 26 }),
-      new Button(this, 0, 0, 'ART / SIL', () => { this.art = !this.art; this.build(); }, { width: 190, fontSize: 24 }),
     ];
     for (const b of this.btns) b.setScrollFactor(0).setDepth(100);
     let dragY: number | undefined;
@@ -62,9 +57,7 @@ export class SilhouetteScene extends Phaser.Scene {
 
   private putUnit(id: string, x: number, ground: number, z: number): Phaser.GameObjects.Image {
     const u = artOf(id);
-    const img = this.art
-      ? this.add.image(x, ground - u.hover * z, `unit-${id}`).setOrigin(0.5, 1).setScale(0.55 * z)
-      : this.add.image(x, ground - u.hover * z, `sil-${id}`).setOrigin(0.5, 1).setScale((PX_PER_UNIT * z) / TEXTURE_SCALE);
+    const img = this.add.image(x, ground - u.hover * z, `sil-${id}`).setOrigin(0.5, 1).setScale((PX_PER_UNIT * z) / TEXTURE_SCALE);
     this.layer.add(img);
     return img;
   }
@@ -90,8 +83,7 @@ export class SilhouetteScene extends Phaser.Scene {
       const colW = width / COLS;
       for (const f of ORDER) {
         const list = this.unitsOf(f);
-        const heightOf = (u: Art): number => (this.art ? this.textures.get(`unit-${u.id}`).getSourceImage().height * 0.55 + u.hover : ART_H * u.scale * PX_PER_UNIT + u.hover) * z;
-        const rowH = Math.max(...list.map(heightOf)) + 52;
+        const rowH = Math.max(...list.map((u) => (ART_H * u.scale * PX_PER_UNIT + u.hover) * z)) + 52;
         const ground = y + rowH - 40;
         this.layer.add(this.add.text(14, y - 6, FACTIONS[f]?.name ?? f, { fontSize: '20px', color: '#2b1c1c', fontStyle: 'bold' }).setOrigin(0, 0));
         this.layer.add(this.add.rectangle(width / 2, ground + 3, width - 20, 3, 0x46563a));
@@ -106,9 +98,9 @@ export class SilhouetteScene extends Phaser.Scene {
       this.contentHeight = y;
     }
     cam.setBounds(0, 0, width, Math.max(height, this.contentHeight));
-    const bw = [140, 110, 110, 110, 170, 190];
+    const bw = [140, 110, 110, 110, 170];
     let x = 24;
     this.btns.forEach((b, i) => { b.setPosition(x + (bw[i] as number) / 2, 72); x += (bw[i] as number) + 10; });
-    this.btns.forEach((b, i) => b.setHighlighted(i >= 1 && i <= 3 ? !this.crowd && this.zoom === i : i === 4 ? this.crowd : i === 5 && this.art));
+    this.btns.forEach((b, i) => b.setHighlighted(i >= 1 && i <= 3 ? !this.crowd && this.zoom === i : i === 4 && this.crowd));
   }
 }
