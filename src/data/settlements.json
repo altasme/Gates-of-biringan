@@ -1,0 +1,183 @@
+{
+ "_note": "Settlement tiers (data-driven). Everything marked placeholder is NOT a balance decision. Town's 2 slots are approved (SPEC 5.4); that sits awkwardly with five ascending tiers (Large Village cannot have fewer than Small Village and still be lower than a 2-slot Town), flagged for review. Tier upgrades spend their resource requirement; the requirement lists exact building ids and levels.",
+ "tiers": [
+  {
+   "id": "smallVillage",
+   "name": "Small Village",
+   "slots": 1,
+   "constructionCapacity": 1,
+   "baseStorage": {
+    "gold": 100,
+    "lumber": 100,
+    "iron": 100,
+    "food": 100
+   },
+   "basePopulationCapacity": 30,
+   "placeholder": true
+  },
+  {
+   "id": "largeVillage",
+   "name": "Large Village",
+   "slots": 1,
+   "constructionCapacity": 1,
+   "baseStorage": {
+    "gold": 200,
+    "lumber": 200,
+    "iron": 200,
+    "food": 200
+   },
+   "basePopulationCapacity": 60,
+   "placeholder": true
+  },
+  {
+   "id": "town",
+   "name": "Town",
+   "slots": 2,
+   "approvedSlots": "SPEC 5.4: Town has 2 building slots",
+   "constructionCapacity": 2,
+   "baseStorage": {
+    "gold": 400,
+    "lumber": 400,
+    "iron": 400,
+    "food": 400
+   },
+   "basePopulationCapacity": 120,
+   "placeholder": true
+  },
+  {
+   "id": "city",
+   "name": "City",
+   "slots": 4,
+   "constructionCapacity": 2,
+   "baseStorage": {
+    "gold": 800,
+    "lumber": 800,
+    "iron": 800,
+    "food": 800
+   },
+   "basePopulationCapacity": 240,
+   "placeholder": true
+  },
+  {
+   "id": "capitol",
+   "name": "Capitol",
+   "slots": 6,
+   "constructionCapacity": 3,
+   "baseStorage": {
+    "gold": 1600,
+    "lumber": 1600,
+    "iron": 1600,
+    "food": 1600
+   },
+   "basePopulationCapacity": 480,
+   "placeholder": true
+  }
+ ],
+ "upgrades": [
+  {
+   "from": "smallVillage",
+   "to": "largeVillage",
+   "population": 25,
+   "resources": {
+    "gold": 100,
+    "lumber": 100
+   },
+   "buildings": [
+    {
+     "building": "farm",
+     "level": 1
+    }
+   ],
+   "placeholder": true
+  },
+  {
+   "from": "largeVillage",
+   "to": "town",
+   "population": 50,
+   "resources": {
+    "gold": 250,
+    "lumber": 250
+   },
+   "buildings": [
+    {
+     "building": "warehouse",
+     "level": 1
+    },
+    {
+     "building": "barracks",
+     "level": 1
+    }
+   ],
+   "placeholder": true
+  },
+  {
+   "from": "town",
+   "to": "city",
+   "population": 100,
+   "resources": {
+    "gold": 600,
+    "lumber": 500,
+    "iron": 200
+   },
+   "buildings": [
+    {
+     "building": "granary",
+     "level": 2
+    },
+    {
+     "building": "barracks",
+     "level": 2
+    }
+   ],
+   "placeholder": true
+  },
+  {
+   "from": "city",
+   "to": "capitol",
+   "population": 200,
+   "resources": {
+    "gold": 1500,
+    "lumber": 1000,
+    "iron": 500
+   },
+   "buildings": [
+    {
+     "building": "administrative_hall",
+     "level": 1
+    },
+    {
+     "building": "warehouse",
+     "level": 3
+    }
+   ],
+   "placeholder": true
+  }
+ ],
+ "start": {
+  "placeholder": true,
+  "population": 20,
+  "inventory": {
+   "gold": 100,
+   "lumber": 100,
+   "iron": 0,
+   "food": 50
+  },
+  "name": "Starting Village"
+ },
+ "cancelRefundFraction": {
+  "placeholder": true,
+  "value": 0
+ },
+ "demolishRefundFraction": {
+  "placeholder": true,
+  "value": 0
+ },
+ "capture": {
+  "placeholder": true,
+  "buildingDamageChance": 0,
+  "levelLoss": 0,
+  "progressLossFraction": 0,
+  "repairCostFraction": 0,
+  "_note": "Capture damage values are not approved; zero until the director decides."
+ }
+}

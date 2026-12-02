@@ -1,0 +1,200 @@
+import { buildingDef, CANCEL_REFUND, CAPTURE, DEMOLISH_REFUND, nextTier, RESOURCES, tierDef, tierRank, tierUpgradeFor, type BuildingDef, type Cost, type Effect, type Requirement, type Resource, type TierId } from './catalog';
+import { spend, syncStorage } from './inventory';
+import { HUMAN_FACTIONS, type OverworldState, type Project, type Settlement } from './state';
+
+/** Building rules: slots, prerequisites, construction and upgrade projects, queues, demolition, effects, tier progression. Pure; one implementation shared by every human faction. */
+export interface Result { ok: boolean; reasons: string[] }
+const fail = (...reasons: string[]): Result => ({ ok: false, reasons });
+const OK: Result = { ok: true, reasons: [] };
+
+export const managed = (s: Settlement): boolean => HUMAN_FACTIONS.includes(s.faction); // the Aswang do not use this system
+
+/** A building is ACTIVE when every requirement of its current level is met by another active building (checked fresh, never stored). */
+export function isActive(s: Settlement, slot: number, depth = 0): boolean {
+  const b = s.buildings[slot]; if (!b || depth > 8) return false;
+  return buildingDef(b.id).levels[b.level - 1]!.requires.every((r) => meets(s, r, depth + 1));
+}
+function meets(s: Settlement, r: Requirement, depth: number): boolean {
+  return s.buildings.some((b, i) => b !== null && b.id === r.building && b.level >= r.level && isActive(s, i, depth));
+}
+export const levelOf = (s: Settlement, id: string): number => Math.max(0, ...s.buildings.map((b) => (b && b.id === id ? b.level : 0)));
+export const missing = (s: Settlement, requires: Requirement[]): Requirement[] => requires.filter((r) => !meets(s, r, 0));
+
+/** The effects that currently do something: the current level of every ACTIVE building, effects whose status is 'active' only. */
+export function activeEffects(s: Settlement): { building: string; level: number; effect: Effect }[] {
+  const out: { building: string; level: number; effect: Effect }[] = [];
+  s.buildings.forEach((b, i) => { if (b && isActive(s, i)) for (const e of buildingDef(b.id).levels[b.level - 1]!.effects) if (e.status === 'active') out.push({ building: b.id, level: b.level, effect: e }); });
+  return out;
+}
+/** Pending effects of built buildings: shown honestly, never applied. */
+export function pendingEffects(s: Settlement): { building: string; level: number; effect: Effect }[] {
+  const out: { building: string; level: number; effect: Effect }[] = [];
+  s.buildings.forEach((b, i) => { if (b) for (const e of buildingDef(b.id).levels[b.level - 1]!.effects) if (e.status === 'pending') out.push({ building: b.id, level: b.level, effect: e }); void i; });
+  return out;
+}
+
+export const populationCapacity = (s: Settlement): number => tierDef(s.tier).basePopulationCapacity + activeEffects(s).filter((x) => x.effect.type === 'populationCapacity').reduce((n, x) => n + (x.effect.amount ?? 0), 0);
+/** Settlement defense for the siege battles to read: the summed rating and the base-HP bonus percentage of the active defense buildings. */
+export function defenseOf(s: Settlement): { rating: number; baseHpBonusPct: number } {
+  const d = activeEffects(s).filter((x) => x.effect.type === 'defense');
+  return { rating: d.reduce((n, x) => n + (x.effect.value ?? 0), 0), baseHpBonusPct: d.reduce((n, x) => n + (x.effect.baseHpBonusPct ?? 0), 0) };
+}
+export const productionOf = (s: Settlement): Partial<Record<Resource, number>> => {
+  const out: Partial<Record<Resource, number>> = {};
+  for (const x of activeEffects(s)) if (x.effect.type === 'produce' && x.effect.resource) out[x.effect.resource] = (out[x.effect.resource] ?? 0) + (x.effect.amount ?? 0);
+  return out;
+};
+
+export const constructionCapacity = (s: Settlement): number => tierDef(s.tier).constructionCapacity;
+/** Projects that occupy a construction slot: active and paused (a paused project keeps its slot and its progress). */
+export const runningProjects = (s: Settlement): Project[] => s.projects.filter((p) => p.state !== 'queued');
+export const projectAt = (s: Settlement, slot: number): Project | undefined => s.projects.find((p) => p.slot === slot);
+const levelDef = (b: BuildingDef, level: number) => b.levels[level - 1]!;
+export const treasuryOwned = (state: OverworldState, faction: string): boolean => Object.values(state.settlements).some((s) => s.faction === faction && (s.buildings.some((b) => b?.id === 'treasury') || s.projects.some((p) => p.building === 'treasury')));
+
+/** Start queued projects while construction capacity is free (automatic queue progression). Nothing starts while besieged or captured. */
+export function startQueued(s: Settlement): void {
+  if (s.status !== 'normal') return;
+  for (const p of s.projects) if (p.state === 'queued' && runningProjects(s).length < constructionCapacity(s)) p.state = 'active';
+}
+
+/** Can this building be constructed in this slot? Every reason it cannot is listed. */
+export function canBuild(state: OverworldState, s: Settlement, buildingId: string, slot: number): Result {
+  if (!managed(s)) return fail('The Aswang do not use the settlement building system.');
+  const def = buildingDef(buildingId), reasons: string[] = [];
+  if (slot < 0 || slot >= s.buildings.length) return fail('That is not a building slot of this settlement.');
+  if (s.buildings[slot]) reasons.push('That slot already holds a building.');
+  if (projectAt(s, slot)) reasons.push('That slot already has a project.');
+  if (tierRank(s.tier) < tierRank(def.minTier)) reasons.push(`Needs a ${tierDef(def.minTier).name}.`);
+  for (const r of missing(s, levelDef(def, 1).requires)) reasons.push(`Needs ${buildingDef(r.building).name} level ${r.level}.`);
+  if (buildingId === 'treasury' && treasuryOwned(state, s.faction)) reasons.push('A faction can have only one Treasury.');
+  return reasons.length ? { ok: false, reasons } : OK;
+}
+
+export function canUpgrade(s: Settlement, slot: number): Result {
+  if (!managed(s)) return fail('The Aswang do not use the settlement building system.');
+  const b = s.buildings[slot];
+  if (!b) return fail('There is no building in that slot.');
+  const def = buildingDef(b.id);
+  if (b.level >= def.levels.length) return fail('Already at the maximum level.');
+  if (projectAt(s, slot)) return fail('That building already has a project.');
+  const reasons = missing(s, levelDef(def, b.level + 1).requires).map((r) => `Needs ${buildingDef(r.building).name} level ${r.level}.`);
+  return reasons.length ? { ok: false, reasons } : OK;
+}
+
+function startProject(state: OverworldState, s: Settlement, kind: Project['kind'], building: string, slot: number, toLevel: number): Result {
+  const cost = levelDef(buildingDef(building), toLevel).cost;
+  const paid = spend(state, s.id, cost);
+  if (!paid.ok) return fail(`Not enough ${paid.short.join(', ')}.`);
+  s.projects.push({ id: s.nextProjectId++, kind, building, slot, toLevel, turnsLeft: levelDef(buildingDef(building), toLevel).turns, paid: { ...cost }, state: 'queued' });
+  startQueued(s);
+  return OK;
+}
+
+export function queueBuild(state: OverworldState, settlementId: string, buildingId: string, slot: number): Result {
+  const s = state.settlements[settlementId]; if (!s) return fail('No such settlement.');
+  const can = canBuild(state, s, buildingId, slot); if (!can.ok) return can;
+  return startProject(state, s, 'build', buildingId, slot, 1);
+}
+
+export function queueUpgrade(state: OverworldState, settlementId: string, slot: number): Result {
+  const s = state.settlements[settlementId]; if (!s) return fail('No such settlement.');
+  const can = canUpgrade(s, slot); if (!can.ok) return can;
+  const b = s.buildings[slot]!; return startProject(state, s, 'upgrade', b.id, slot, b.level + 1);
+}
+
+/** Demolition is always allowed, even when other buildings depend on this one: dependants stay and become inactive. */
+export function demolish(state: OverworldState, settlementId: string, slot: number): Result {
+  const s = state.settlements[settlementId]; if (!s || !s.buildings[slot]) return fail('There is no building in that slot.');
+  const p = projectAt(s, slot); if (p) cancelProject(state, settlementId, p.id);
+  const b = s.buildings[slot]!;
+  refund(state, s, levelsPaid(b), DEMOLISH_REFUND);
+  s.buildings[slot] = null; syncStorage(state);
+  startQueued(s);
+  return OK;
+}
+const levelsPaid = (b: { id: string; level: number }): Cost => { const t: Record<string, number> = {}; for (let l = 1; l <= b.level; l++) for (const [k, v] of Object.entries(buildingDef(b.id).levels[l - 1]!.cost)) t[k] = (t[k] ?? 0) + (v ?? 0); return t; };
+function refund(state: OverworldState, s: Settlement, cost: Cost, fraction: number): void {
+  if (fraction <= 0) return;
+  for (const r of RESOURCES) { const a = Math.floor((cost[r as 'gold'] ?? 0) * fraction); if (a > 0) creditBack(state, s, r, a); }
+}
+function creditBack(state: OverworldState, s: Settlement, r: Resource, a: number): void { void state; s.inventory[r] += a; }
+
+export function cancelProject(state: OverworldState, settlementId: string, projectId: number): Result {
+  const s = state.settlements[settlementId]; const p = s?.projects.find((x) => x.id === projectId);
+  if (!s || !p) return fail('No such project.');
+  s.projects = s.projects.filter((x) => x.id !== projectId);
+  refund(state, s, p.paid, CANCEL_REFUND);
+  startQueued(s);
+  return OK;
+}
+export function pauseProject(s: Settlement, projectId: number): Result {
+  const p = s.projects.find((x) => x.id === projectId);
+  if (!p || p.state !== 'active') return fail('Only an active project can be paused.');
+  p.state = 'paused'; return OK;
+}
+export function resumeProject(s: Settlement, projectId: number): Result {
+  const p = s.projects.find((x) => x.id === projectId);
+  if (!p || p.state !== 'paused') return fail('That project is not paused.');
+  if (s.status !== 'normal') return fail(s.status === 'besieged' ? 'The settlement is under siege.' : 'The settlement has been captured.');
+  p.state = 'active'; delete p.interrupted; return OK;
+}
+/** Move a queued project up (-1) or down (+1) among the queued projects. */
+export function moveProject(s: Settlement, projectId: number, delta: -1 | 1): Result {
+  const queued = s.projects.filter((p) => p.state === 'queued'); const i = queued.findIndex((p) => p.id === projectId);
+  const j = i + delta; if (i < 0 || j < 0 || j >= queued.length) return fail('It cannot move that way.');
+  const a = s.projects.indexOf(queued[i]!), b = s.projects.indexOf(queued[j]!);
+  [s.projects[a], s.projects[b]] = [s.projects[b]!, s.projects[a]!]; return OK;
+}
+
+/** Siege or capture (never mere enemy proximity) interrupts construction: running projects pause, progress is kept, nothing restarts by itself. */
+export function setStatus(s: Settlement, status: Settlement['status']): void {
+  s.status = status;
+  if (status !== 'normal') for (const p of s.projects) if (p.state === 'active') { p.state = 'paused'; p.interrupted = true; }
+}
+/** Capture: configured damage only (all zero until approved), construction interrupted, ownership changes. No occupation, resistance or loyalty system. */
+export function captureSettlement(state: OverworldState, settlementId: string, newFaction: string, roll: () => number = () => 0.5): void {
+  const s = state.settlements[settlementId]; if (!s) return;
+  setStatus(s, 'captured'); s.faction = newFaction;
+  s.buildings.forEach((b, i) => { if (b && roll() < CAPTURE.buildingDamageChance) s.buildings[i] = b.level - CAPTURE.levelLoss >= 1 ? { id: b.id, level: b.level - CAPTURE.levelLoss } : null; });
+  for (const p of s.projects) p.turnsLeft = Math.min(buildingDef(p.building).levels[p.toLevel - 1]!.turns, Math.ceil(p.turnsLeft + buildingDef(p.building).levels[p.toLevel - 1]!.turns * CAPTURE.progressLossFraction));
+  syncStorage(state);
+}
+
+/** One campaign turn of construction for one settlement: active projects advance, finished ones are built, queued ones start. */
+export function progressConstruction(state: OverworldState, s: Settlement): void {
+  if (s.status === 'normal') {
+    for (const p of [...s.projects]) {
+      if (p.state !== 'active') continue;
+      p.turnsLeft -= 1;
+      if (p.turnsLeft <= 0) {
+        s.buildings[p.slot] = { id: p.building, level: p.toLevel };
+        s.projects = s.projects.filter((x) => x.id !== p.id);
+      }
+    }
+  }
+  syncStorage(state); startQueued(s);
+}
+
+/** Tier progression: population, resources and exact buildings at exact levels, each with whether it is met. */
+export interface TierRequirement { label: string; met: boolean; have: number; need: number }
+export function tierRequirements(s: Settlement): { next?: TierId; items: TierRequirement[]; ok: boolean; placeholder: boolean } {
+  const next = nextTier(s.tier), up = tierUpgradeFor(s.tier);
+  if (!next || !up) return { items: [], ok: false, placeholder: false };
+  const items: TierRequirement[] = [{ label: 'Population', met: s.population >= up.population, have: s.population, need: up.population }];
+  for (const [r, n] of Object.entries(up.resources)) items.push({ label: r[0]!.toUpperCase() + r.slice(1), met: (s.inventory[r as Resource] ?? 0) >= (n ?? 0), have: s.inventory[r as Resource] ?? 0, need: n ?? 0 });
+  for (const b of up.buildings) items.push({ label: `${buildingDef(b.building).name} level ${b.level}`, met: meets(s, b, 0), have: levelOf(s, b.building), need: b.level });
+  return { next, items, ok: items.every((i) => i.met), placeholder: !!up.placeholder };
+}
+/** Upgrade the settlement tier: the resource requirement is spent atomically (settlement stock first), the new slots appear empty. */
+export function upgradeTier(state: OverworldState, settlementId: string): Result {
+  const s = state.settlements[settlementId]; if (!s) return fail('No such settlement.');
+  if (!managed(s)) return fail('The Aswang do not use the settlement building system.');
+  const t = tierRequirements(s); if (!t.next) return fail('Already at the highest tier.');
+  const unmet = t.items.filter((i) => !i.met); if (unmet.length) return fail(...unmet.map((i) => `${i.label}: ${i.have} of ${i.need}.`));
+  const up = tierUpgradeFor(s.tier)!;
+  const cost: Cost = {}; for (const [r, n] of Object.entries(up.resources)) if (n && r !== 'food') cost[r as 'gold'] = n;
+  const paid = spend(state, s.id, cost); if (!paid.ok) return fail(`Not enough ${paid.short.join(', ')}.`);
+  s.tier = t.next; while (s.buildings.length < tierDef(s.tier).slots) s.buildings.push(null);
+  syncStorage(state); startQueued(s); return OK;
+}

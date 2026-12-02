@@ -1,0 +1,1333 @@
+{
+ "_note": "Settlement building catalog (data-driven). Every level record is either 'approved' (with its source) or 'placeholder': true. Placeholders are NOT final balance. Effects have a status: 'active' effects feed real calculations; 'pending' effects are shown but change nothing until their game system exists. Faction display names override `name` through `names` (empty for now: cultural names go through the spec's validation).",
+ "categories": [
+  "military",
+  "training",
+  "economy",
+  "agriculture",
+  "infrastructure",
+  "defense"
+ ],
+ "buildings": [
+  {
+   "id": "barracks",
+   "name": "Barracks",
+   "names": {},
+   "category": "military",
+   "minTier": "smallVillage",
+   "description": "Trains the settlement's Infantry. Level 1 unlocks Infantry recruitment.",
+   "levels": [
+    {
+     "cost": {
+      "gold": 50,
+      "lumber": 20
+     },
+     "turns": 2,
+     "effects": [
+      {
+       "type": "unlockRecruit",
+       "class": "infantry",
+       "status": "active"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    },
+    {
+     "cost": {
+      "gold": 100,
+      "lumber": 40
+     },
+     "turns": 3,
+     "effects": [
+      {
+       "type": "unlockRecruit",
+       "class": "infantry",
+       "status": "active"
+      },
+      {
+       "type": "recruitCapacity",
+       "status": "pending",
+       "amount": 1
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    },
+    {
+     "cost": {
+      "gold": 200,
+      "lumber": 80
+     },
+     "turns": 4,
+     "effects": [
+      {
+       "type": "unlockRecruit",
+       "class": "infantry",
+       "status": "active"
+      },
+      {
+       "type": "recruitCapacity",
+       "status": "pending",
+       "amount": 2
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    }
+   ]
+  },
+  {
+   "id": "archery_range",
+   "name": "Archery Range",
+   "names": {},
+   "category": "military",
+   "minTier": "largeVillage",
+   "description": "Unlocks Archer recruitment.",
+   "levels": [
+    {
+     "cost": {
+      "gold": 60,
+      "lumber": 30
+     },
+     "turns": 2,
+     "effects": [
+      {
+       "type": "unlockRecruit",
+       "class": "archer",
+       "status": "active"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    },
+    {
+     "cost": {
+      "gold": 120,
+      "lumber": 60
+     },
+     "turns": 3,
+     "effects": [
+      {
+       "type": "unlockRecruit",
+       "class": "archer",
+       "status": "active"
+      },
+      {
+       "type": "recruitCapacity",
+       "status": "pending",
+       "amount": 1
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    },
+    {
+     "cost": {
+      "gold": 240,
+      "lumber": 120
+     },
+     "turns": 4,
+     "effects": [
+      {
+       "type": "unlockRecruit",
+       "class": "archer",
+       "status": "active"
+      },
+      {
+       "type": "recruitCapacity",
+       "status": "pending",
+       "amount": 2
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    }
+   ]
+  },
+  {
+   "id": "armory",
+   "name": "Armory",
+   "names": {},
+   "category": "military",
+   "minTier": "town",
+   "description": "Level 1 unlocks Spearman recruitment, level 2 also Heavy recruitment. Equipment benefits are pending.",
+   "levels": [
+    {
+     "cost": {
+      "gold": 80,
+      "lumber": 40,
+      "iron": 10
+     },
+     "turns": 3,
+     "effects": [
+      {
+       "type": "unlockRecruit",
+       "class": "spearman",
+       "status": "active"
+      },
+      {
+       "type": "equipment",
+       "status": "pending"
+      }
+     ],
+     "requires": [
+      {
+       "building": "barracks",
+       "level": 1
+      }
+     ],
+     "placeholder": true
+    },
+    {
+     "cost": {
+      "gold": 160,
+      "lumber": 80,
+      "iron": 20
+     },
+     "turns": 4,
+     "effects": [
+      {
+       "type": "unlockRecruit",
+       "class": "spearman",
+       "status": "active"
+      },
+      {
+       "type": "unlockRecruit",
+       "class": "heavy",
+       "status": "active"
+      },
+      {
+       "type": "equipment",
+       "status": "pending"
+      }
+     ],
+     "requires": [
+      {
+       "building": "barracks",
+       "level": 1
+      }
+     ],
+     "placeholder": true
+    },
+    {
+     "cost": {
+      "gold": 320,
+      "lumber": 160,
+      "iron": 40
+     },
+     "turns": 5,
+     "effects": [
+      {
+       "type": "unlockRecruit",
+       "class": "spearman",
+       "status": "active"
+      },
+      {
+       "type": "unlockRecruit",
+       "class": "heavy",
+       "status": "active"
+      },
+      {
+       "type": "equipment",
+       "status": "pending"
+      }
+     ],
+     "requires": [
+      {
+       "building": "barracks",
+       "level": 1
+      }
+     ],
+     "placeholder": true
+    }
+   ]
+  },
+  {
+   "id": "training_grounds",
+   "name": "Training Grounds",
+   "names": {},
+   "category": "training",
+   "minTier": "largeVillage",
+   "description": "Basic squad training. Basic squad upgrades are pending until an upgrade system exists.",
+   "levels": [
+    {
+     "cost": {
+      "gold": 60,
+      "lumber": 30
+     },
+     "turns": 2,
+     "effects": [
+      {
+       "type": "unlockUpgrade",
+       "status": "pending",
+       "tier": "basic"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    },
+    {
+     "cost": {
+      "gold": 120,
+      "lumber": 60
+     },
+     "turns": 3,
+     "effects": [
+      {
+       "type": "unlockUpgrade",
+       "status": "pending",
+       "tier": "basic"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    },
+    {
+     "cost": {
+      "gold": 240,
+      "lumber": 120
+     },
+     "turns": 4,
+     "effects": [
+      {
+       "type": "unlockUpgrade",
+       "status": "pending",
+       "tier": "basic"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    }
+   ]
+  },
+  {
+   "id": "warrior_academy",
+   "name": "Warrior Academy",
+   "names": {},
+   "category": "training",
+   "minTier": "town",
+   "description": "Unlocks Support recruitment. Advanced squad upgrades are pending until an upgrade system exists.",
+   "levels": [
+    {
+     "cost": {
+      "gold": 120,
+      "lumber": 60,
+      "iron": 20
+     },
+     "turns": 3,
+     "effects": [
+      {
+       "type": "unlockRecruit",
+       "class": "support",
+       "status": "active"
+      },
+      {
+       "type": "unlockUpgrade",
+       "status": "pending",
+       "tier": "advanced"
+      }
+     ],
+     "requires": [
+      {
+       "building": "training_grounds",
+       "level": 1
+      }
+     ],
+     "placeholder": true
+    },
+    {
+     "cost": {
+      "gold": 240,
+      "lumber": 120,
+      "iron": 40
+     },
+     "turns": 4,
+     "effects": [
+      {
+       "type": "unlockRecruit",
+       "class": "support",
+       "status": "active"
+      },
+      {
+       "type": "unlockUpgrade",
+       "status": "pending",
+       "tier": "advanced"
+      }
+     ],
+     "requires": [
+      {
+       "building": "training_grounds",
+       "level": 1
+      }
+     ],
+     "placeholder": true
+    },
+    {
+     "cost": {
+      "gold": 480,
+      "lumber": 240,
+      "iron": 80
+     },
+     "turns": 5,
+     "effects": [
+      {
+       "type": "unlockRecruit",
+       "class": "support",
+       "status": "active"
+      },
+      {
+       "type": "unlockUpgrade",
+       "status": "pending",
+       "tier": "advanced"
+      }
+     ],
+     "requires": [
+      {
+       "building": "training_grounds",
+       "level": 1
+      }
+     ],
+     "placeholder": true
+    }
+   ]
+  },
+  {
+   "id": "gold_mine",
+   "name": "Gold Mine",
+   "names": {},
+   "category": "economy",
+   "minTier": "largeVillage",
+   "description": "Produces Gold each campaign turn.",
+   "levels": [
+    {
+     "cost": {
+      "lumber": 40
+     },
+     "turns": 2,
+     "effects": [
+      {
+       "type": "produce",
+       "resource": "gold",
+       "amount": 10,
+       "status": "active"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    },
+    {
+     "cost": {
+      "lumber": 80
+     },
+     "turns": 3,
+     "effects": [
+      {
+       "type": "produce",
+       "resource": "gold",
+       "amount": 20,
+       "status": "active"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    },
+    {
+     "cost": {
+      "lumber": 160
+     },
+     "turns": 4,
+     "effects": [
+      {
+       "type": "produce",
+       "resource": "gold",
+       "amount": 30,
+       "status": "active"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    }
+   ]
+  },
+  {
+   "id": "iron_mine",
+   "name": "Iron Mine",
+   "names": {},
+   "category": "economy",
+   "minTier": "largeVillage",
+   "description": "Produces Iron each campaign turn.",
+   "levels": [
+    {
+     "cost": {
+      "gold": 40,
+      "lumber": 40
+     },
+     "turns": 2,
+     "effects": [
+      {
+       "type": "produce",
+       "resource": "iron",
+       "amount": 5,
+       "status": "active"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    },
+    {
+     "cost": {
+      "gold": 80,
+      "lumber": 80
+     },
+     "turns": 3,
+     "effects": [
+      {
+       "type": "produce",
+       "resource": "iron",
+       "amount": 10,
+       "status": "active"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    },
+    {
+     "cost": {
+      "gold": 160,
+      "lumber": 160
+     },
+     "turns": 4,
+     "effects": [
+      {
+       "type": "produce",
+       "resource": "iron",
+       "amount": 15,
+       "status": "active"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    }
+   ]
+  },
+  {
+   "id": "lumber_mill",
+   "name": "Lumber Mill",
+   "names": {},
+   "category": "economy",
+   "minTier": "smallVillage",
+   "description": "Produces Lumber each campaign turn.",
+   "levels": [
+    {
+     "cost": {
+      "gold": 40
+     },
+     "turns": 2,
+     "effects": [
+      {
+       "type": "produce",
+       "resource": "lumber",
+       "amount": 10,
+       "status": "active"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    },
+    {
+     "cost": {
+      "gold": 80
+     },
+     "turns": 3,
+     "effects": [
+      {
+       "type": "produce",
+       "resource": "lumber",
+       "amount": 20,
+       "status": "active"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    },
+    {
+     "cost": {
+      "gold": 160
+     },
+     "turns": 4,
+     "effects": [
+      {
+       "type": "produce",
+       "resource": "lumber",
+       "amount": 30,
+       "status": "active"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    }
+   ]
+  },
+  {
+   "id": "marketplace",
+   "name": "Marketplace",
+   "names": {},
+   "category": "economy",
+   "minTier": "town",
+   "description": "Improves resource trading and transfers. The trading system does not exist yet, so the effect is pending. Costs from SPEC 5.4; its old Gold bonus is kept as a pending trade effect.",
+   "levels": [
+    {
+     "cost": {
+      "gold": 100
+     },
+     "turns": 2,
+     "effects": [
+      {
+       "type": "tradeBonus",
+       "status": "pending",
+       "gold": 40,
+       "note": "SPEC 5.4 Marketplace +Gold, now a pending trade effect"
+      }
+     ],
+     "requires": [
+      {
+       "building": "warehouse",
+       "level": 1
+      }
+     ],
+     "approved": "SPEC 5.4 Marketplace cost 100 Gold, 2 turns (mapping to be reviewed)"
+    },
+    {
+     "cost": {
+      "gold": 200
+     },
+     "turns": 3,
+     "effects": [
+      {
+       "type": "tradeBonus",
+       "status": "pending",
+       "gold": 80
+      }
+     ],
+     "requires": [
+      {
+       "building": "warehouse",
+       "level": 1
+      }
+     ],
+     "approved": "SPEC 5.4 Marketplace cost 200 Gold, 3 turns (mapping to be reviewed)"
+    },
+    {
+     "cost": {
+      "gold": 400
+     },
+     "turns": 4,
+     "effects": [
+      {
+       "type": "tradeBonus",
+       "status": "pending",
+       "gold": 120
+      }
+     ],
+     "requires": [
+      {
+       "building": "warehouse",
+       "level": 1
+      }
+     ],
+     "approved": "SPEC 5.4 Marketplace cost 400 Gold, 4 turns (mapping to be reviewed)"
+    }
+   ]
+  },
+  {
+   "id": "farm",
+   "name": "Farm",
+   "names": {},
+   "category": "agriculture",
+   "minTier": "smallVillage",
+   "description": "Produces Food each campaign turn (SPEC 5.4 Rice Fields numbers).",
+   "levels": [
+    {
+     "cost": {
+      "gold": 80
+     },
+     "turns": 2,
+     "effects": [
+      {
+       "type": "produce",
+       "resource": "food",
+       "amount": 40,
+       "status": "active"
+      }
+     ],
+     "requires": [],
+     "approved": "SPEC 5.4 Rice Fields L1: +40 Food, 80 Gold, 2 turns (mapping to be reviewed)"
+    },
+    {
+     "cost": {
+      "gold": 160
+     },
+     "turns": 3,
+     "effects": [
+      {
+       "type": "produce",
+       "resource": "food",
+       "amount": 80,
+       "status": "active"
+      }
+     ],
+     "requires": [],
+     "approved": "SPEC 5.4 Rice Fields L2: +80 Food, 160 Gold, 3 turns (mapping to be reviewed)"
+    },
+    {
+     "cost": {
+      "gold": 320
+     },
+     "turns": 4,
+     "effects": [
+      {
+       "type": "produce",
+       "resource": "food",
+       "amount": 120,
+       "status": "active"
+      }
+     ],
+     "requires": [],
+     "approved": "SPEC 5.4 Rice Fields L3: +120 Food, 320 Gold, 4 turns (mapping to be reviewed)"
+    }
+   ]
+  },
+  {
+   "id": "granary",
+   "name": "Granary",
+   "names": {},
+   "category": "agriculture",
+   "minTier": "smallVillage",
+   "description": "Increases local Food storage capacity.",
+   "levels": [
+    {
+     "cost": {
+      "gold": 40,
+      "lumber": 40
+     },
+     "turns": 2,
+     "effects": [
+      {
+       "type": "storage",
+       "resources": [
+        "food"
+       ],
+       "capacity": 200,
+       "status": "active"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    },
+    {
+     "cost": {
+      "gold": 80,
+      "lumber": 80
+     },
+     "turns": 3,
+     "effects": [
+      {
+       "type": "storage",
+       "resources": [
+        "food"
+       ],
+       "capacity": 400,
+       "status": "active"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    },
+    {
+     "cost": {
+      "gold": 160,
+      "lumber": 160
+     },
+     "turns": 4,
+     "effects": [
+      {
+       "type": "storage",
+       "resources": [
+        "food"
+       ],
+       "capacity": 800,
+       "status": "active"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    }
+   ]
+  },
+  {
+   "id": "housing",
+   "name": "Housing",
+   "names": {},
+   "category": "agriculture",
+   "minTier": "smallVillage",
+   "description": "Increases population capacity. Population growth is pending.",
+   "levels": [
+    {
+     "cost": {
+      "gold": 30,
+      "lumber": 30
+     },
+     "turns": 2,
+     "effects": [
+      {
+       "type": "populationCapacity",
+       "amount": 20,
+       "status": "active"
+      },
+      {
+       "type": "populationGrowth",
+       "status": "pending"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    },
+    {
+     "cost": {
+      "gold": 60,
+      "lumber": 60
+     },
+     "turns": 3,
+     "effects": [
+      {
+       "type": "populationCapacity",
+       "amount": 40,
+       "status": "active"
+      },
+      {
+       "type": "populationGrowth",
+       "status": "pending"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    },
+    {
+     "cost": {
+      "gold": 120,
+      "lumber": 120
+     },
+     "turns": 4,
+     "effects": [
+      {
+       "type": "populationCapacity",
+       "amount": 80,
+       "status": "active"
+      },
+      {
+       "type": "populationGrowth",
+       "status": "pending"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    }
+   ]
+  },
+  {
+   "id": "warehouse",
+   "name": "Warehouse",
+   "names": {},
+   "category": "infrastructure",
+   "minTier": "smallVillage",
+   "description": "Increases local Gold, Lumber and Iron storage capacity.",
+   "levels": [
+    {
+     "cost": {
+      "gold": 30,
+      "lumber": 40
+     },
+     "turns": 2,
+     "effects": [
+      {
+       "type": "storage",
+       "resources": [
+        "gold",
+        "lumber",
+        "iron"
+       ],
+       "capacity": 200,
+       "status": "active"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    },
+    {
+     "cost": {
+      "gold": 60,
+      "lumber": 80
+     },
+     "turns": 3,
+     "effects": [
+      {
+       "type": "storage",
+       "resources": [
+        "gold",
+        "lumber",
+        "iron"
+       ],
+       "capacity": 400,
+       "status": "active"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    },
+    {
+     "cost": {
+      "gold": 120,
+      "lumber": 160
+     },
+     "turns": 4,
+     "effects": [
+      {
+       "type": "storage",
+       "resources": [
+        "gold",
+        "lumber",
+        "iron"
+       ],
+       "capacity": 800,
+       "status": "active"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    }
+   ]
+  },
+  {
+   "id": "treasury",
+   "name": "Treasury",
+   "names": {},
+   "category": "infrastructure",
+   "minTier": "capitol",
+   "description": "Capitol only, one per faction. Provides usable shared faction-wide storage. The faction's stock can never exceed its capacity.",
+   "levels": [
+    {
+     "cost": {
+      "gold": 300,
+      "lumber": 200,
+      "iron": 100
+     },
+     "turns": 5,
+     "effects": [
+      {
+       "type": "treasuryCapacity",
+       "capacity": 1000,
+       "status": "active"
+      }
+     ],
+     "requires": [
+      {
+       "building": "warehouse",
+       "level": 1
+      }
+     ],
+     "placeholder": true
+    },
+    {
+     "cost": {
+      "gold": 600,
+      "lumber": 400,
+      "iron": 200
+     },
+     "turns": 6,
+     "effects": [
+      {
+       "type": "treasuryCapacity",
+       "capacity": 2500,
+       "status": "active"
+      }
+     ],
+     "requires": [
+      {
+       "building": "warehouse",
+       "level": 1
+      }
+     ],
+     "placeholder": true
+    },
+    {
+     "cost": {
+      "gold": 1200,
+      "lumber": 800,
+      "iron": 400
+     },
+     "turns": 7,
+     "effects": [
+      {
+       "type": "treasuryCapacity",
+       "capacity": 5000,
+       "status": "active"
+      }
+     ],
+     "requires": [
+      {
+       "building": "warehouse",
+       "level": 1
+      }
+     ],
+     "placeholder": true
+    }
+   ]
+  },
+  {
+   "id": "transport_hub",
+   "name": "Transport Hub",
+   "names": {},
+   "category": "infrastructure",
+   "minTier": "town",
+   "description": "Transport speed and trade-route capacity. Pending: no transport system exists yet.",
+   "levels": [
+    {
+     "cost": {
+      "gold": 100,
+      "lumber": 100
+     },
+     "turns": 3,
+     "effects": [
+      {
+       "type": "transport",
+       "status": "pending"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    },
+    {
+     "cost": {
+      "gold": 200,
+      "lumber": 200
+     },
+     "turns": 4,
+     "effects": [
+      {
+       "type": "transport",
+       "status": "pending"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    },
+    {
+     "cost": {
+      "gold": 400,
+      "lumber": 400
+     },
+     "turns": 5,
+     "effects": [
+      {
+       "type": "transport",
+       "status": "pending"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    }
+   ]
+  },
+  {
+   "id": "administrative_hall",
+   "name": "Administrative Hall",
+   "names": {},
+   "category": "infrastructure",
+   "minTier": "town",
+   "description": "Population administration and settlement development. Pending: no such system exists yet.",
+   "levels": [
+    {
+     "cost": {
+      "gold": 150,
+      "lumber": 100
+     },
+     "turns": 3,
+     "effects": [
+      {
+       "type": "administration",
+       "status": "pending"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    },
+    {
+     "cost": {
+      "gold": 300,
+      "lumber": 200
+     },
+     "turns": 4,
+     "effects": [
+      {
+       "type": "administration",
+       "status": "pending"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    },
+    {
+     "cost": {
+      "gold": 600,
+      "lumber": 400
+     },
+     "turns": 5,
+     "effects": [
+      {
+       "type": "administration",
+       "status": "pending"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    }
+   ]
+  },
+  {
+   "id": "palisade",
+   "name": "Palisade",
+   "names": {},
+   "category": "defense",
+   "minTier": "smallVillage",
+   "description": "Basic settlement defense.",
+   "levels": [
+    {
+     "cost": {
+      "lumber": 60
+     },
+     "turns": 2,
+     "effects": [
+      {
+       "type": "defense",
+       "value": 10,
+       "status": "active"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    },
+    {
+     "cost": {
+      "lumber": 120
+     },
+     "turns": 3,
+     "effects": [
+      {
+       "type": "defense",
+       "value": 20,
+       "status": "active"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    },
+    {
+     "cost": {
+      "lumber": 240
+     },
+     "turns": 4,
+     "effects": [
+      {
+       "type": "defense",
+       "value": 30,
+       "status": "active"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    }
+   ]
+  },
+  {
+   "id": "fortifications",
+   "name": "Fortifications",
+   "names": {},
+   "category": "defense",
+   "minTier": "largeVillage",
+   "description": "Stronger settlement defense: raises base HP in siege defense (SPEC 5.4 Fortifications numbers).",
+   "levels": [
+    {
+     "cost": {
+      "gold": 120
+     },
+     "turns": 3,
+     "effects": [
+      {
+       "type": "defense",
+       "value": 0,
+       "baseHpBonusPct": 25,
+       "status": "active"
+      }
+     ],
+     "requires": [
+      {
+       "building": "palisade",
+       "level": 1
+      }
+     ],
+     "approved": "SPEC 5.4 Fortifications L1: +25% base HP, 120 Gold (mapping to be reviewed)"
+    },
+    {
+     "cost": {
+      "gold": 240
+     },
+     "turns": 4,
+     "effects": [
+      {
+       "type": "defense",
+       "value": 0,
+       "baseHpBonusPct": 50,
+       "status": "active"
+      }
+     ],
+     "requires": [
+      {
+       "building": "palisade",
+       "level": 1
+      }
+     ],
+     "approved": "SPEC 5.4 Fortifications L2: +50% base HP, 240 Gold (mapping to be reviewed)"
+    },
+    {
+     "cost": {
+      "gold": 480
+     },
+     "turns": 5,
+     "effects": [
+      {
+       "type": "defense",
+       "value": 0,
+       "baseHpBonusPct": 100,
+       "status": "active"
+      }
+     ],
+     "requires": [
+      {
+       "building": "palisade",
+       "level": 1
+      }
+     ],
+     "approved": "SPEC 5.4 Fortifications L3: +100% base HP, 480 Gold (mapping to be reviewed)"
+    }
+   ]
+  },
+  {
+   "id": "watchtower",
+   "name": "Watchtower",
+   "names": {},
+   "category": "defense",
+   "minTier": "smallVillage",
+   "description": "Early warning of approaching armies. Pending: fog of war and vision are not decided.",
+   "levels": [
+    {
+     "cost": {
+      "lumber": 50
+     },
+     "turns": 2,
+     "effects": [
+      {
+       "type": "watchRange",
+       "status": "pending"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    },
+    {
+     "cost": {
+      "lumber": 100
+     },
+     "turns": 3,
+     "effects": [
+      {
+       "type": "watchRange",
+       "status": "pending"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    },
+    {
+     "cost": {
+      "lumber": 200
+     },
+     "turns": 4,
+     "effects": [
+      {
+       "type": "watchRange",
+       "status": "pending"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    }
+   ]
+  },
+  {
+   "id": "garrison",
+   "name": "Garrison",
+   "names": {},
+   "category": "defense",
+   "minTier": "largeVillage",
+   "description": "Stationed-unit support and settlement security. Pending: no garrison system exists yet.",
+   "levels": [
+    {
+     "cost": {
+      "gold": 60,
+      "lumber": 60
+     },
+     "turns": 3,
+     "effects": [
+      {
+       "type": "garrison",
+       "status": "pending"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    },
+    {
+     "cost": {
+      "gold": 120,
+      "lumber": 120
+     },
+     "turns": 4,
+     "effects": [
+      {
+       "type": "garrison",
+       "status": "pending"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    },
+    {
+     "cost": {
+      "gold": 240,
+      "lumber": 240
+     },
+     "turns": 5,
+     "effects": [
+      {
+       "type": "garrison",
+       "status": "pending"
+      }
+     ],
+     "requires": [],
+     "placeholder": true
+    }
+   ]
+  }
+ ]
+}
