@@ -1,6 +1,5 @@
 import Phaser from 'phaser';
 import { FACTIONS, UNIT_DEFS } from '../sim/battle/defs';
-import type { UnitDef } from '../sim/battle/types';
 import { Button } from '../ui/Button';
 
 /** Source SVGs are drawn at 0.75 screen px per unit, so a standard soldier is about 75 px tall in battle. */
@@ -8,6 +7,15 @@ const PX_PER_UNIT = 0.75;
 const TEXTURE_SCALE = 3; // rasterise 3x so zooming in stays crisp
 const ORDER = ['tagalog', 'pintado', 'moro', 'cordillera', 'aswang'];
 const COLS = 6;
+const ART_H = 172; // local height of every silhouette SVG
+const COMMANDER_ART = ORDER.map((f) => `commander_${f}`);
+interface Art { id: string; name: string; classLabel: string; scale: number; hover: number }
+const artOf = (id: string): Art => {
+  const u = UNIT_DEFS[id];
+  if (u) return u;
+  const f = id.slice(10);
+  return { id, name: `${FACTIONS[f]?.name.split(' ')[0] ?? 'Aswang'} Commander`, classLabel: 'Commander', scale: 1.2, hover: 0 };
+};
 
 /**
  * Art step 1 (Master Art Direction): silhouette approval at gameplay scale. Shows every unit as pure ink at the size it has in a battle,
@@ -23,7 +31,7 @@ export class SilhouetteScene extends Phaser.Scene {
   constructor() { super('Silhouettes'); }
 
   preload(): void {
-    for (const id of Object.keys(UNIT_DEFS)) if (!this.textures.exists(`sil-${id}`)) this.load.svg(`sil-${id}`, `art/silhouettes/${id}.svg`, { scale: TEXTURE_SCALE });
+    for (const id of [...Object.keys(UNIT_DEFS), ...COMMANDER_ART]) if (!this.textures.exists(`sil-${id}`)) this.load.svg(`sil-${id}`, `art/silhouettes/${id}.svg`, { scale: TEXTURE_SCALE });
   }
 
   create(): void {
@@ -45,10 +53,10 @@ export class SilhouetteScene extends Phaser.Scene {
     this.events.once('shutdown', () => this.scale.off('resize', this.build, this));
   }
 
-  private unitsOf(f: string): UnitDef[] { return Object.values(UNIT_DEFS).filter((u) => u.faction === f); }
+  private unitsOf(f: string): Art[] { return [...Object.values(UNIT_DEFS).filter((u) => u.faction === f && u.id !== 'commander'), artOf(`commander_${f}`)]; }
 
   private putUnit(id: string, x: number, ground: number, z: number): Phaser.GameObjects.Image {
-    const u = UNIT_DEFS[id] as UnitDef;
+    const u = artOf(id);
     const img = this.add.image(x, ground - u.hover * z, `sil-${id}`).setOrigin(0.5, 1).setScale((PX_PER_UNIT * z) / TEXTURE_SCALE);
     this.layer.add(img);
     return img;
@@ -62,7 +70,7 @@ export class SilhouetteScene extends Phaser.Scene {
     const hud = 120, z = this.zoom;
     let y = hud + 24;
     if (this.crowd) {
-      const ids = Object.keys(UNIT_DEFS);
+      const ids = [...Object.keys(UNIT_DEFS).filter((i) => i !== 'commander'), ...COMMANDER_ART];
       let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
       const rows = 3;
       for (let r = 0; r < rows; r++) {
@@ -74,8 +82,8 @@ export class SilhouetteScene extends Phaser.Scene {
     } else {
       const colW = width / COLS;
       for (const f of ORDER) {
-        const list = this.unitsOf(f).concat(f === 'tagalog' ? [UNIT_DEFS.commander as UnitDef] : []);
-        const rowH = Math.max(...list.map((u) => (130 * u.scale * PX_PER_UNIT + u.hover) * z)) + 52;
+        const list = this.unitsOf(f);
+        const rowH = Math.max(...list.map((u) => (ART_H * u.scale * PX_PER_UNIT + u.hover) * z)) + 52;
         const ground = y + rowH - 40;
         this.layer.add(this.add.text(14, y - 6, FACTIONS[f]?.name ?? f, { fontSize: '20px', color: '#2b1c1c', fontStyle: 'bold' }).setOrigin(0, 0));
         this.layer.add(this.add.rectangle(width / 2, ground + 3, width - 20, 3, 0x46563a));

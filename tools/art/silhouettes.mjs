@@ -1,70 +1,92 @@
 /**
- * `npm run art:silhouettes`: writes public/art/silhouettes/<unit>.svg and renders the approval sheets to docs/art/.
- * Art step 1 (Master Art Direction): silhouettes only, shown large and then at real battlefield scale.
+ * `npm run art:silhouettes`: writes public/art/silhouettes/<id>.svg and renders the approval sheets to docs/art/.
+ * Art step 1 (Master Art Direction + Silhouette Refinement brief): silhouettes only, shown large, by class, and at real battlefield scale.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
-import { FIGURES, svgFor } from './figures.mjs';
+import { COMMANDER_ART, FIGURES, svgFor } from './figures.mjs';
 
 const units = JSON.parse(readFileSync('src/data/units.json', 'utf8'));
 const OUT = 'public/art/silhouettes';
 mkdirSync(OUT, { recursive: true });
 mkdirSync('docs/art', { recursive: true });
 
+const factionOrder = ['tagalog', 'pintado', 'moro', 'cordillera', 'aswang'];
+const fname = (f) => (f === 'aswang' ? 'Aswang' : units.factions[f].name);
 const ids = Object.keys(units.units);
 const meta = {};
 for (const id of ids) {
   const u = units.units[id];
   if (!FIGURES[id]) throw new Error(`missing silhouette for ${id}`);
   meta[id] = { name: u.name, faction: u.faction, cls: u.class ? units.classes[u.class].label : 'Commander', scale: u.scale, hover: u.hover ?? 0 };
-  writeFileSync(`${OUT}/${id}.svg`, svgFor(id, { scale: u.scale, hover: 0 }));
 }
+for (const id of COMMANDER_ART) {
+  const f = id.slice(10);
+  meta[id] = { name: `${fname(f).split(' ')[0]} Commander`, faction: f, cls: 'Commander', scale: units.units.commander.scale, hover: 0 };
+}
+for (const id of Object.keys(meta)) writeFileSync(`${OUT}/${id}.svg`, svgFor(id, { scale: meta[id].scale }));
 writeFileSync(`${OUT}/index.json`, JSON.stringify(meta, null, 2) + '\n');
 
-const factionOrder = ['tagalog', 'pintado', 'moro', 'cordillera', 'aswang'];
-const factionName = (f) => units.factions[f].name;
 const svg = (id) => readFileSync(`${OUT}/${id}.svg`, 'utf8');
-const inline = (id, k) => { const s = svg(id); const w = Number(/width="(\d+)"/.exec(s)[1]), h = Number(/height="(\d+)"/.exec(s)[1]); return s.replace(/width="\d+" height="\d+"/, `width="${w * k}" height="${h * k}"`); };
+const inline = (id, k, flip = false) => { const s = svg(id); const w = Number(/width="(\d+)"/.exec(s)[1]), h = Number(/height="(\d+)"/.exec(s)[1]); const r = s.replace(/width="\d+" height="\d+"/, `width="${w * k}" height="${h * k}"`); return flip ? `<span style="display:inline-block;transform:scaleX(-1)">${r}</span>` : r; };
+const of = (f) => ids.filter((id) => units.units[id].faction === f && id !== 'commander');
+const cmdOf = (f) => `commander_${f}`;
+const classes = ['infantry', 'archer', 'spearman', 'heavy', 'support'];
+const byClass = (f, c) => ids.find((id) => units.units[id].faction === f && units.units[id].class === c);
 
-/** SHEET 1: every silhouette large, by faction, labelled with unit and class. */
-const K1 = 1.25;
-const rows = factionOrder.map((f) => {
-  const list = ids.filter((id) => units.units[id].faction === f);
-  if (f === 'tagalog') list.push('commander');
-  const cells = list.map((id) => {
-    const m = meta[id]; const lift = m.hover / 0.75 * K1;
-    return `<div class="cell"><div class="fig" style="padding-bottom:${lift}px">${inline(id, K1)}</div><div class="lab"><b>${m.name}</b><span>${m.cls}</span></div></div>`;
-  }).join('');
-  return `<section><h2>${f === 'aswang' ? 'Aswang' : factionName(f)}</h2><div class="row">${cells}</div></section>`;
-}).join('');
-const sheet1 = `<!doctype html><meta charset=utf-8><style>
-body{margin:0;background:#d9d1bf;font-family:system-ui,sans-serif;color:#1c1a16;width:1900px}
-h1{margin:0;padding:20px 28px 6px;font-size:30px}p.s{margin:0 28px 10px;font-size:15px;color:#4a4436}
-section{padding:6px 28px 14px;border-top:2px solid #b7ad94}h2{margin:6px 0 0;font-size:19px;letter-spacing:.04em;color:#5a2f2f}
-.row{display:flex;gap:26px;align-items:flex-end;justify-content:flex-start}.cell{text-align:center}
-.fig{display:flex;align-items:flex-end;justify-content:center;border-bottom:3px solid #8f8670}.lab{display:flex;flex-direction:column;margin-top:5px;font-size:15px}.lab span{font-size:12px;color:#5a5340;text-transform:uppercase;letter-spacing:.06em}
-</style><h1>Gates of Biringan: silhouette approval sheet (art step 1)</h1><p class=s>Original designs, silhouette only. No colour, no detail. Judge shape, weapon, class and faction at a glance. Sizes follow the game: Heavy larger, Tikbalang and Kapre towering, Manananggal in the upper lane.</p>${rows}`;
+const IDENT = {
+  tagalog: ['Royal, disciplined, organised', 'Upright symmetric stance · flared tunic hem · geometric kalasag (hexagon) · salakot / putong headgear · kampilan · crowned Champion'],
+  pintado: ['Aggressive, fierce, war-clan', 'Forward lean · bare exposed limbs · spiky hair · loincloth · one oversized shoulder plate (asymmetric) · tattoos come with colour'],
+  moro: ['Refined, martial, disciplined', 'Slender · long layered robes to the ankle · turbans · curved kris and barong · round bossed shields · crescent motifs'],
+  cordillera: ['Rugged, grounded, highland', 'Stocky and wide · short legs, low stance · hourglass (H) shields · head-axes · feather crowns · woven patterns come with colour'],
+  aswang: ['Unnatural, corrupted, supernatural', 'Hunched, asymmetric bodies · mismatched limbs · claws · horns · wings, horse head, giant: no human soldier shapes · woven patterns need no colour to read as wrong'],
+};
+const css = `body{margin:0;background:#d9d1bf;font-family:system-ui,sans-serif;color:#1c1a16}h1{margin:0;padding:18px 28px 2px;font-size:28px}p.s{margin:0 28px 8px;font-size:14px;color:#4a4436}
+.row{display:flex;gap:22px;align-items:flex-end;padding:0 28px}.cell{text-align:center}.fig{display:flex;align-items:flex-end;justify-content:center;border-bottom:3px solid #8f8670}
+.lab{display:flex;flex-direction:column;margin-top:5px;font-size:14px}.lab span{font-size:11px;color:#5a5340;text-transform:uppercase;letter-spacing:.06em}h2{margin:10px 28px 0;font-size:18px;color:#5a2f2f}`;
+const cell = (id, k) => { const m = meta[id]; return `<div class="cell"><div class="fig" style="padding-bottom:${(m.hover / 0.75) * k}px">${inline(id, k)}</div><div class="lab"><b>${m.name}</b><span>${m.cls}</span></div></div>`; };
 
-/** SHEET 2: the same silhouettes at REAL battlefield scale (about 0.75 px per unit): two rows of the whole roster and a mixed crowd. The backdrop is a lighter dusk than the game's so pure ink reads; final units will be coloured and lit. */
+/** Five faction identity sheets. */
+const sheets = [];
+for (const f of factionOrder) {
+  const K = 1.6, list = [...of(f), cmdOf(f)];
+  const w = 1900, h = 520 + (f === 'aswang' ? 120 : 0);
+  sheets.push([`faction-${f}`, `<!doctype html><meta charset=utf-8><style>${css}body{width:${w}px}</style><h1>${fname(f)}: ${IDENT[f][0]}</h1><p class=s>${IDENT[f][1]}</p><div class=row style="margin-top:6px">${list.map((id) => cell(id, K)).join('')}</div>`, w, h]);
+}
+
+/** Class comparison: rows = class, columns = faction. The same class must read as the same job in every faction, and the faction must read in every class. */
+const K3 = 1.3;
+const head = `<div class=row style="padding-left:130px">${factionOrder.map((f) => `<h2 style="margin:0;width:${200 * K3 * 1.0}px;text-align:center">${fname(f).split(' ')[0]}</h2>`).join('')}</div>`;
+const cmp = [...classes.map((c) => [c, factionOrder.map((f) => byClass(f, c))]), ['commander', factionOrder.map(cmdOf)]];
+const grid = cmp.map(([c, row]) => `<div class=row style="align-items:flex-end;padding-left:20px;border-top:2px solid #b7ad94"><div style="width:110px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#5a2f2f">${c}</div>${row.map((id) => `<div class="cell" style="width:${200 * K3}px"><div class="fig" style="padding-bottom:${(meta[id].hover / 0.75) * K3}px">${inline(id, K3)}</div><div class="lab"><b>${meta[id].name}</b></div></div>`).join('')}</div>`).join('');
+sheets.push(['class-comparison', `<!doctype html><meta charset=utf-8><style>${css}body{width:1480px}.row{gap:0}</style><h1>Class comparison: same job, five faction languages</h1><p class=s>Rows are classes (Infantry, Archer, Spearman, Heavy, Support, Commander); columns are factions. Silhouette only.</p>${head}${grid}`, 1480, 1900]);
+
+/** Battlefield scale (about 0.75 px per unit): A individual lineup, B mixed faction lineup by class, C a clash with overlapping units. */
 const K2 = 0.75;
-const all = factionOrder.flatMap((f) => ids.filter((id) => units.units[id].faction === f)).concat(['commander']);
-const place = (id, cx, ground, k) => { const m = meta[id]; return `<div style="position:absolute;left:${cx}px;top:${ground - m.hover * (k / 0.75)}px;transform:translate(-50%,-100%)">${inline(id, k)}</div>`; };
-const strip = (list, ground, k, startX, step) => { let gx = startX; return list.map((id) => { const w = Number(/width="(\d+)"/.exec(svg(id))[1]) * k; const html = place(id, gx + w / 2, ground, k); gx += Math.max(step, w * 0.62 + 10); return html; }).join(''); };
+const place = (id, cx, ground, k, flip = false) => `<div style="position:absolute;left:${cx}px;top:${ground - meta[id].hover * (k / 0.75)}px;transform:translate(-50%,-100%)">${inline(id, k, flip)}</div>`;
+const band = (g, t) => `<div style="position:absolute;left:0;right:0;top:${g - 150}px;height:${150 + 40}px;background:linear-gradient(#5c6f82,#8f8d88 70%,#6d7a55 70.5%)"></div><div style="position:absolute;left:0;right:0;top:${g}px;height:3px;background:#46563a"></div><div class=t style="top:${g - 146}px">${t}</div>`;
+const strip = (list, ground, startX, gap) => { let x = startX; return list.map((id) => { const u = x + 40; x += gap * (meta[id].scale > 1.5 ? 1.6 : meta[id].scale > 1 ? 1.1 : 1); return place(id, u, ground, K2); }).join(''); };
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-const crowdIds = Array.from({ length: 30 }, () => all[Math.floor(rnd() * all.length)]);
-const crowd = crowdIds.map((id, i) => place(id, 50 + i * 53 + rnd() * 16, 1010 + rnd() * 16, K2)).join('');
-const band = (g) => `<div style="position:absolute;left:0;right:0;top:${g - 150}px;height:${150 + 40}px;background:linear-gradient(#5c6f82,#8f8d88 70%,#6d7a55 70.5%)"></div><div style="position:absolute;left:0;right:0;top:${g}px;height:3px;background:#46563a"></div>`;
-const sheet2 = `<!doctype html><meta charset=utf-8><style>body{margin:0;width:1640px;height:1090px;position:relative;overflow:hidden;background:#5c6f82;font-family:system-ui,sans-serif;color:#1c2630}.t{position:absolute;left:14px;font-size:14px;font-weight:600}</style>
-<div class=t style="top:8px">Silhouettes at REAL battlefield scale (about 75 px for a standard soldier). Row 1 and 2: the whole roster in order Tagalog, Pintado, Moro, Cordillera, Aswang, commander. Row 3: a mixed crowd, as in a fight. Ink on a lighter dusk than the game's so shapes read; final units are coloured and lit.</div>
-${band(330)}${strip(all.slice(0, 14), 330, K2, 24, 66)}
-${band(690)}${strip(all.slice(14), 690, K2, 24, 66)}
-${band(1010)}${crowd}`;
+const players = factionOrder.slice(0, 4).flatMap(of).concat(COMMANDER_ART.slice(0, 4));
+const aswang = of('aswang').concat(['corrupted_soul', 'corrupted_soul', 'tikbalang', 'mangkukulam', 'manananggal']);
+const mixed = classes.flatMap((c) => factionOrder.map((f) => byClass(f, c)));
+const A = factionOrder.flatMap(of).concat(COMMANDER_ART);
+const clashP = Array.from({ length: 16 }, () => players[Math.floor(rnd() * players.length)]);
+const clashA = ['tikbalang', 'kapre', ...Array.from({ length: 13 }, () => aswang[Math.floor(rnd() * aswang.length)])];
+const clash = clashP.map((id, i) => place(id, 60 + i * 48 + rnd() * 14, 1330 + rnd() * 16, K2)).join('') + clashA.map((id, i) => place(id, 1480 - i * 46 + rnd() * 14, 1330 + rnd() * 16, K2, true)).join('');
+const sheet2 = `<!doctype html><meta charset=utf-8><style>body{margin:0;width:1640px;height:1380px;position:relative;overflow:hidden;background:#5c6f82;font-family:system-ui,sans-serif;color:#1c2630}.t{position:absolute;left:14px;font-size:13px;font-weight:600}</style>
+${band(250, 'A. Individual lineup at real scale (standard soldier about 75 px): Tagalog, Pintado, Moro, Cordillera, Aswang, then the five commanders')}${strip(A.slice(0, 16), 250, 20, 98)}
+${band(570, 'A (cont.)')}${strip(A.slice(16), 570, 20, 98)}
+${band(890, 'B. Mixed faction lineup, grouped by class: Infantry / Archer / Spearman / Heavy / Support, each across all five factions')}${strip(mixed, 890, 16, 55)}
+${band(1330, 'C. Clash: player factions from the left, Aswang from the right (mirrored), overlapping as in a real fight')}${clash}`;
+sheets.push(['silhouette-battlefield-scale', sheet2, 1640, 1380]);
+
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
-for (const [name, html, w, h] of [['silhouette-sheet', sheet1, 1900, 1400], ['silhouette-battlefield-scale', sheet2, 1640, 1090]]) {
+for (const [name, html, w, h] of sheets) {
   const page = await browser.newPage({ viewport: { width: w, height: h } });
   await page.setContent(html);
-  await page.screenshot({ path: `docs/art/${name}.png`, fullPage: name === 'silhouette-sheet' });
+  await page.screenshot({ path: `docs/art/${name}.png`, fullPage: true });
   await page.close();
 }
 await browser.close();
-console.log(`wrote ${ids.length} silhouettes to ${OUT} and docs/art/silhouette-sheet.png, silhouette-battlefield-scale.png`);
+console.log(`wrote ${Object.keys(meta).length} silhouettes to ${OUT} and ${sheets.length} sheets in docs/art/`);

@@ -180,5 +180,40 @@
     "cls": "Commander",
     "scale": 1.2,
     "hover": 0
+  },
+  "commander_tagalog": {
+    "name": "Tagalog Commander",
+    "faction": "tagalog",
+    "cls": "Commander",
+    "scale": 1.2,
+    "hover": 0
+  },
+  "commander_pintado": {
+    "name": "Visayan Commander",
+    "faction": "pintado",
+    "cls": "Commander",
+    "scale": 1.2,
+    "hover": 0
+  },
+  "commander_moro": {
+    "name": "Moro Commander",
+    "faction": "moro",
+    "cls": "Commander",
+    "scale": 1.2,
+    "hover": 0
+  },
+  "commander_cordillera": {
+    "name": "Cordillera Commander",
+    "faction": "cordillera",
+    "cls": "Commander",
+    "scale": 1.2,
+    "hover": 0
+  },
+  "commander_aswang": {
+    "name": "Aswang Commander",
+    "faction": "aswang",
+    "cls": "Commander",
+    "scale": 1.2,
+    "hover": 0
   }
 }
