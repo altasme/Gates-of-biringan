@@ -138,6 +138,26 @@ function readJson(path: string): unknown {
   return JSON.parse(readFileSync(path, 'utf8'));
 }
 
+
+export const APPROVED_BUILDINGS = ['barracks', 'archery_range', 'armory', 'training_grounds', 'warrior_academy', 'gold_mine', 'iron_mine', 'lumber_mill', 'marketplace', 'farm', 'granary', 'housing', 'warehouse', 'treasury', 'transport_hub', 'administrative_hall', 'palisade', 'fortifications', 'watchtower', 'garrison'];
+/** Settlement catalog: all 20 approved buildings present; every level approved (with source) or flagged placeholder; mappings carry a source. */
+export function validateSettlementData(buildings: unknown, settlements: unknown): Issue[] {
+  const out: Issue[] = [];
+  const list = (Array.isArray(buildings) ? buildings : (buildings as { buildings?: unknown[] })?.buildings ?? []) as { id: string; levels: { approved?: string; placeholder?: boolean; mapping?: boolean; source?: string }[] }[];
+  const ids = list.map((b) => b.id);
+  for (const id of APPROVED_BUILDINGS) if (!ids.includes(id)) out.push(`missing approved building ${id}`);
+  for (const id of ids) if (!APPROVED_BUILDINGS.includes(id)) out.push(`unapproved building ${id}`);
+  if (new Set(ids).size !== ids.length) out.push('duplicate building id');
+  for (const b of list) b.levels.forEach((l, i) => {
+    if (!l.approved && !l.placeholder) out.push(`${b.id} level ${i + 1} is neither approved nor flagged placeholder`);
+    if (l.mapping && !l.source) out.push(`${b.id} level ${i + 1} is a mapping without a source`);
+  });
+  const s = settlements as { tiers?: { id: string; placeholder?: boolean; approvedSlots?: string; slotsMapping?: boolean }[]; cancelRefundFraction?: { unapprovedBalancePlaceholder?: boolean }; demolishRefundFraction?: { unapprovedBalancePlaceholder?: boolean } };
+  for (const t of s.tiers ?? []) if (!t.placeholder && !t.approvedSlots) out.push(`tier ${t.id} is neither approved nor flagged placeholder`);
+  if (!s.cancelRefundFraction?.unapprovedBalancePlaceholder || !s.demolishRefundFraction?.unapprovedBalancePlaceholder) out.push('refund values must be flagged unapproved placeholders');
+  return out;
+}
+
 export function validateAll(dir = root): Issue[] {
   const issues: Issue[] = [];
   const walk = (d: string): void => {
@@ -163,6 +183,8 @@ export function validateAll(dir = root): Issue[] {
   } catch (e) { issues.push(`fieldTest/matchups: ${(e as Error).message}`); }
   try { issues.push(...validateStrings(readJson(join(dir, 'strings', 'en.json'))).map((i) => `en.json ${i}`)); }
   catch (e) { issues.push(`strings/en.json: ${(e as Error).message}`); }
+  try { issues.push(...validateSettlementData(readJson(join(dir, 'buildings.json')), readJson(join(dir, 'settlements.json'))).map((i) => `settlements ${i}`)); }
+  catch (e) { issues.push(`settlements: ${(e as Error).message}`); }
   return issues;
 }
 

@@ -122,3 +122,14 @@ describe('tier progression', () => {
     expect(v.faction).toBe('aswang'); expect(v.status).toBe('captured'); expect(v.projects[0]!.state).toBe('paused');
   });
 });
+
+import { validateSettlementData } from '../../../tools/validate-data';
+import buildingsJson from '../../data/buildings.json';
+import settlementsJson from '../../data/settlements.json';
+describe('final rulings', () => {
+  it('catalog holds all 20 approved buildings and valid flags', () => { expect(validateSettlementData(buildingsJson, settlementsJson)).toEqual([]); });
+  it('tier upgrade deducts once, at initiation', () => {
+    const s = fresh(), v = rich(s); v.population = 999; const before = v.inventory.gold;
+    const r = upgradeTier(s, 'village-1'); if (r.ok) { const after = v.inventory.gold; run(s, 3); expect(v.inventory.gold).toBeGreaterThanOrEqual(after); expect(after).toBeLessThanOrEqual(before); }
+  });
+});

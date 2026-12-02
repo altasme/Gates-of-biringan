@@ -1,5 +1,5 @@
 {
- "_note": "Settlement tiers (data-driven). Everything marked placeholder is NOT a balance decision. Town's 2 slots are approved (SPEC 5.4); that sits awkwardly with five ascending tiers (Large Village cannot have fewer than Small Village and still be lower than a 2-slot Town), flagged for review. Tier upgrades spend their resource requirement; the requirement lists exact building ids and levels.",
+ "_note": "Settlement tiers (data-driven). Everything marked placeholder is NOT a balance decision. Town's 2 slots are approved (SPEC 5.4); that sits awkwardly with five ascending tiers (Large Village cannot have fewer than Small Village and still be lower than a 2-slot Town), flagged for review. Tier upgrades spend their resource requirement; the requirement lists exact building ids and levels. FINAL RULINGS: spending order owner > ascending ids > Treasury last; tier-upgrade resources deducted at initiation only; refunds are unapproved placeholders (0); Town slots are a mapped placeholder, other slot counts unresolved and configurable.",
  "tiers": [
   {
    "id": "smallVillage",
@@ -42,7 +42,10 @@
     "food": 400
    },
    "basePopulationCapacity": 120,
-   "placeholder": true
+   "placeholder": true,
+   "slotsMapping": true,
+   "slotsSource": "SPEC 5.4",
+   "slotsPlaceholder": true
   },
   {
    "id": "city",
@@ -166,11 +169,13 @@
  },
  "cancelRefundFraction": {
   "placeholder": true,
-  "value": 0
+  "value": 0,
+  "unapprovedBalancePlaceholder": true
  },
  "demolishRefundFraction": {
   "placeholder": true,
-  "value": 0
+  "value": 0,
+  "unapprovedBalancePlaceholder": true
  },
  "capture": {
   "placeholder": true,

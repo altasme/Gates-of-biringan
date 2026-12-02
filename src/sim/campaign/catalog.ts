@@ -15,7 +15,7 @@ export type UnitClass = 'infantry' | 'archer' | 'spearman' | 'heavy' | 'support'
 export type EffectStatus = 'active' | 'pending';
 export interface Effect { type: string; status: EffectStatus; resource?: Resource; resources?: Resource[]; amount?: number; capacity?: number; value?: number; class?: UnitClass; tier?: string; baseHpBonusPct?: number; gold?: number; note?: string }
 export interface Requirement { building: string; level: number }
-export interface LevelDef { cost: Cost; turns: number; effects: Effect[]; requires: Requirement[]; placeholder?: boolean; approved?: string }
+export interface LevelDef { cost: Cost; turns: number; effects: Effect[]; requires: Requirement[]; placeholder?: boolean; approved?: string; mapping?: boolean; source?: string }
 export interface BuildingDef { id: string; name: string; names: Record<string, string>; category: Category; minTier: TierId; description: string; levels: LevelDef[] }
 export interface TierDef { id: TierId; name: string; slots: number; constructionCapacity: number; baseStorage: Stock; basePopulationCapacity: number; placeholder?: boolean; approvedSlots?: string }
 export interface TierUpgrade { from: TierId; to: TierId; population: number; resources: Cost & Partial<Stock>; buildings: Requirement[]; placeholder?: boolean }

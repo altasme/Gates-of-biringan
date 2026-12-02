@@ -596,7 +596,9 @@
        "level": 1
       }
      ],
-     "approved": "SPEC 5.4 Marketplace cost 100 Gold, 2 turns (mapping to be reviewed)"
+     "approved": "SPEC 5.4 Marketplace cost 100 Gold, 2 turns",
+     "mapping": true,
+     "source": "SPEC 5.4"
     },
     {
      "cost": {
@@ -616,7 +618,9 @@
        "level": 1
       }
      ],
-     "approved": "SPEC 5.4 Marketplace cost 200 Gold, 3 turns (mapping to be reviewed)"
+     "approved": "SPEC 5.4 Marketplace cost 200 Gold, 3 turns",
+     "mapping": true,
+     "source": "SPEC 5.4"
     },
     {
      "cost": {
@@ -636,7 +640,9 @@
        "level": 1
       }
      ],
-     "approved": "SPEC 5.4 Marketplace cost 400 Gold, 4 turns (mapping to be reviewed)"
+     "approved": "SPEC 5.4 Marketplace cost 400 Gold, 4 turns",
+     "mapping": true,
+     "source": "SPEC 5.4"
     }
    ]
   },
@@ -662,7 +668,9 @@
       }
      ],
      "requires": [],
-     "approved": "SPEC 5.4 Rice Fields L1: +40 Food, 80 Gold, 2 turns (mapping to be reviewed)"
+     "approved": "SPEC 5.4 Rice Fields L1: +40 Food, 80 Gold, 2 turns",
+     "mapping": true,
+     "source": "SPEC 5.4"
     },
     {
      "cost": {
@@ -678,7 +686,9 @@
       }
      ],
      "requires": [],
-     "approved": "SPEC 5.4 Rice Fields L2: +80 Food, 160 Gold, 3 turns (mapping to be reviewed)"
+     "approved": "SPEC 5.4 Rice Fields L2: +80 Food, 160 Gold, 3 turns",
+     "mapping": true,
+     "source": "SPEC 5.4"
     },
     {
      "cost": {
@@ -694,7 +704,9 @@
       }
      ],
      "requires": [],
-     "approved": "SPEC 5.4 Rice Fields L3: +120 Food, 320 Gold, 4 turns (mapping to be reviewed)"
+     "approved": "SPEC 5.4 Rice Fields L3: +120 Food, 320 Gold, 4 turns",
+     "mapping": true,
+     "source": "SPEC 5.4"
     }
    ]
   },
@@ -1176,7 +1188,9 @@
        "level": 1
       }
      ],
-     "approved": "SPEC 5.4 Fortifications L1: +25% base HP, 120 Gold (mapping to be reviewed)"
+     "approved": "SPEC 5.4 Fortifications L1: +25% base HP, 120 Gold",
+     "mapping": true,
+     "source": "SPEC 5.4"
     },
     {
      "cost": {
@@ -1197,7 +1211,9 @@
        "level": 1
       }
      ],
-     "approved": "SPEC 5.4 Fortifications L2: +50% base HP, 240 Gold (mapping to be reviewed)"
+     "approved": "SPEC 5.4 Fortifications L2: +50% base HP, 240 Gold",
+     "mapping": true,
+     "source": "SPEC 5.4"
     },
     {
      "cost": {
@@ -1218,7 +1234,9 @@
        "level": 1
       }
      ],
-     "approved": "SPEC 5.4 Fortifications L3: +100% base HP, 480 Gold (mapping to be reviewed)"
+     "approved": "SPEC 5.4 Fortifications L3: +100% base HP, 480 Gold",
+     "mapping": true,
+     "source": "SPEC 5.4"
     }
    ]
   },
