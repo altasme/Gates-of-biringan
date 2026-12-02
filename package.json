@@ -15,7 +15,8 @@
     "matchups": "tsx tools/matchup-report.ts",
     "art:silhouettes": "node tools/art/silhouettes.mjs",
     "smoke": "node tools/smoke.mjs",
-    "check": "npm run typecheck && npm run lint && npm run validate-data && npm test && npm run build"
+    "check": "npm run typecheck && npm run lint && npm run validate-data && npm test && npm run build",
+    "art:readability": "node tools/art/readability.mjs"
   },
   "dependencies": {
     "@capacitor/android": "8.6.3",
