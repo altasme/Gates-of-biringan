@@ -1,6 +1,6 @@
 # Art handoff: silhouette and character design
 
-Read this first in a new art-focused session. Updated after Session 20 (see `docs/DEVLOG.md`). The director approves every step; do not skip ahead.
+Read this first in a new art-focused session. Updated after Session 22 (see `docs/DEVLOG.md`). The director approves every step; do not skip ahead.
 
 ## Where things stand
 | Step (master pipeline) | Status |
@@ -8,7 +8,7 @@ Read this first in a new art-focused session. Updated after Session 20 (see `doc
 | 1. Silhouette approval | **Approved** by the director (25 units + 5 faction commanders). Do not change approved shapes without a specific technical reason. |
 | 2. Faction design | Done within the silhouettes (faction language, see below). |
 | 3. Colour pass | **Palette approved** (BV-23). No faction outline; faction identity is carried by detailed clothing and weapons (BV-28, `docs/art/detail-pass.png`), awaiting review. |
-| 4. Animation | **Done, awaiting review** (BV-27): real frames (idle 4, walk 8, attack 6, hit 2, death 6) for all 25 units and 5 commanders, wired into the battle (`src/render/UnitSprite.ts`). Sheets: `docs/art/animation-<faction>.png`; viewer ANIMATE toggle. |
+| 4. Animation | **Done, awaiting review** (BV-27; walk rebuilt as a speed-synced charge, BV-32): real frames (idle 4, walk 8, attack 6, hit 2, death 6) for all 25 units and 5 commanders, wired into the battle (`src/render/UnitSprite.ts`). Sheets: `docs/art/animation-<faction>.png`; viewer ANIMATE toggle. |
 | 5. Battlefield | **First pass, awaiting approval** (BV-29): dusk backdrop, earth path, kuta and Gates of Biringan (`docs/art/battlefield.png`). UI art pass and title screen in the same decision. |
 | 6 to 8. Mobile test on a real phone, performance, final approval | Not started; needs the director's device. |
 
@@ -25,10 +25,10 @@ On a conflict the latest explicit director decision wins for gameplay and roster
 - Silhouette-first and readable at about 75 px for a standard soldier; Heavy larger; Tikbalang taller; Kapre giant; Manananggal in the upper lane; nothing thinner than about 3 px at battle scale (`npm run art:readability`).
 - Class (Infantry, Archer, Spearman, Heavy, Support) and faction must read from shape alone, without colour or labels.
 - Do not change unit IDs, `src/data/*.json`, combat, deployment, the battle camera or layout. Do not invent abilities or stats.
-- Clothing and weapon detail is approved in direction (BV-28); woven stripes on Cordillera cloth are part of it. **Tattoos are still not added**: ask before adding skin patterns.
+- Clothing and weapon detail is approved in direction (BV-28); woven stripes on Cordillera cloth are part of it. Pintado tattoos are added (BV-31); no other faction gets skin patterns unless the director asks.
 - No faction-coloured outline (director).
 - Faction accent colours beyond the six master colours are **proposals**; flag them, do not treat them as approved.
-- Push after `npm run check` and the smoke test pass. The handoff earlier said `main`; Session 20 ran on a session branch (`claude/focused-wozniak-2wylle`) because the cloud session was set up that way. Confirm with the director which branch to use.
+- Push after `npm run check` and the smoke test pass (the smoke test needs `npm run preview` running on port 4173). The director had Session 20's work pushed to `main` on request; ask before pushing to `main` again.
 
 ## Faction language (as approved)
 - **Tagalog:** upright, symmetric, flared tunic, hexagonal kalasag, salakot/putong, kampilan.
@@ -66,7 +66,7 @@ Unit IDs live in `src/data/units.json`; the commander unit is `commander`, drawn
 ## Open decisions for the director
 1. Review the detail pass (`docs/art/detail-pass.png`, colour sheets) and the animation (`docs/art/animation-*.png`, viewer ANIMATE, battle).
 2. Approve or change the battlefield, title screen and UI art (BV-29).
-3. Pintado tattoos: their faction identity would gain most from them; not added until asked.
+3. Review the Pintado tattoos (BV-31) and the charging advance (BV-32) in battle and in the viewer.
 4. Special class per faction: deferred (BV-26).
 5. Phone test at battle scale on the director's device (pipeline step 6); texture memory per battle is about 50 MB with the test armies.
 6. Real Aswang strength and matchup multipliers are gameplay decisions, not art; leave them.

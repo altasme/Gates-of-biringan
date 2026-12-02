@@ -28,6 +28,11 @@ export class UnitSprite extends Phaser.GameObjects.Container {
   private busy: 'attack' | 'hit' | null = null;
   private dead = false;
   private flashTimer?: Phaser.Time.TimerEvent;
+  /** Walk-cycle timing: ground covered per cycle (screen px) and the clip's natural cycles per second; speed is measured. */
+  private readonly cyclePx: number;
+  private readonly clipCyclesPerSec: number;
+  private lastX: number | undefined;
+  private speed: number;
 
   constructor(scene: Phaser.Scene, soldier: Soldier, unit: UnitDef, armyFaction: string) {
     super(scene, 0, 0);
@@ -39,6 +44,10 @@ export class UnitSprite extends Phaser.GameObjects.Container {
     if (!art) throw new Error(`no unit art for ${this.artId}`);
     const atk = art.clips.attack;
     this.impactMs = atk ? ((atk.impact ?? 0) / atk.fps) * 1000 : 0;
+    const walk = art.clips.walk;
+    this.cyclePx = (walk?.stride ?? 0) * PX_PER_UNIT * unit.scale;
+    this.clipCyclesPerSec = walk ? walk.fps / walk.frames : 1;
+    this.speed = unit.move;
     const k = (PX_PER_UNIT * unit.scale) / art.px, facing = soldier.side === 'player' ? 1 : -1;
     // Contact shadow on the ground (smaller and fainter under flyers).
     const airborne = this.hover > 0;
@@ -59,11 +68,16 @@ export class UnitSprite extends Phaser.GameObjects.Container {
   private play(clip: Clip, ignoreIfPlaying = true): void { this.sprite.play(animKey(this.artId, clip), ignoreIfPlaying); }
 
   /** Place at a world x on the ground line (screen y). Walks while moving, idles otherwise; the health bar shows once hurt. */
-  place(x: number, y: number, moving: boolean, _dtMs: number, hpFraction: number): void {
+  place(x: number, y: number, moving: boolean, dtMs: number, hpFraction: number): void {
     if (this.dead) return;
+    // Measure ground speed (smoothed) so the stride matches it: planted feet stay planted, faster soldiers stride faster.
+    if (this.lastX !== undefined && dtMs > 0 && moving) this.speed += (Math.abs(x - this.lastX) / (dtMs / 1000) - this.speed) * Math.min(1, dtMs / 250);
+    this.lastX = x;
     this.setPosition(x, y - this.hover);
     this.setDepth(y);
     if (!this.busy) this.play(moving ? 'walk' : 'idle');
+    const walking = this.sprite.anims.currentAnim?.key === animKey(this.artId, 'walk');
+    this.sprite.anims.timeScale = walking && this.cyclePx > 0 ? Phaser.Math.Clamp(this.speed / this.cyclePx / this.clipCyclesPerSec, 0.35, 2.5) : 1;
     const hurt = hpFraction < 1;
     this.hpBack.setVisible(hurt); this.hpFill.setVisible(hurt).setScale(Math.max(0, hpFraction), 1);
   }

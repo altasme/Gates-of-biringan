@@ -33,17 +33,28 @@ const r2 = (v) => Math.round(v * 100) / 100;
 const rot = ([x, y], [cx, cy], a) => [cx + (x - cx) * Math.cos(a) - (y - cy) * Math.sin(a), cy + (x - cx) * Math.sin(a) + (y - cy) * Math.cos(a)];
 /** Pose a leg given as [hip, knee, (ankle,) foot]; side 1 = front leg, -1 = back leg. Forward swing is positive degrees. */
 function legPts(pts, side) {
-  if (!POSE.anim) return pts;
-  const swing = -(side > 0 ? POSE.legF : POSE.legB) * D2R, bend = (side > 0 ? POSE.kneeF : POSE.kneeB) * D2R;
-  let out = pts.map((p, i) => (i === 0 ? p : rot(p, pts[0], swing)));
+  if (!POSE.anim) { LEGS[side] = pts; return pts; }
+  let src = pts, extra = 0;
+  if (POSE.stride) {
+    // Walking in profile: close the standing A-stance (both legs swing from one hip and pass each other) by `stride` (0..1).
+    const c = POSE.stride, [hx, hy] = pts[0], [kx, ky] = pts[1];
+    extra = Math.atan2(kx - hx, ky - hy) * c;
+    src = pts.map(([x, y]) => [x - hx * c, y]);
+  }
+  const swing = -(side > 0 ? POSE.legF : POSE.legB) * D2R + extra, bend = (side > 0 ? POSE.kneeF : POSE.kneeB) * D2R;
+  let out = src.map((p, i) => (i === 0 ? p : rot(p, src[0], swing)));
   out = out.map((p, i) => (i >= 2 ? rot(p, out[1], bend) : p));
   const k = Math.tan(POSE.tilt * D2R);
   out = out.map(([x, y]) => [r2(x + k * (y - HIPY)), r2(y)]);
   const end = out[out.length - 1], was = pts[pts.length - 1];
   GROUND = Math.max(GROUND, end[1] - was[1]);
-  FOOTD[side] = [end[0] - was[0], end[1] - was[1]];
+  FOOTD[side] = [end[0] - was[0] + (POSE.stride ? 2 : 0), end[1] - was[1]];
+  LEGS[side] = out;
   return out;
 }
+/** The last posed leg polylines (for tattoos that follow the limbs) and the rig's hip line (for the walk's stride length). */
+const LEGS = { 1: null, '-1': null };
+export const rigInfo = () => ({ hipY: HIPY });
 const leg = (pts, w, side) => line(legPts(pts, side), w);
 /** A foot or hoof shape that follows its leg. */
 const foot = (side, s) => (POSE.anim ? `<g transform="translate(${r2(FOOTD[side][0])} ${r2(FOOTD[side][1])})">${s}</g>` : s);
@@ -66,10 +77,10 @@ function body({ sw = 9, hip = 6, head = 8.5, hy = -84, lean = 0, crouch = 0, fro
     g.push(sway ? `<g transform="translate(0 ${top}) skewX(${sway}) translate(0 ${-top})">${robe}</g>` : robe);
   }
   if (bareLegs) {
-    g.push(leg([[-3, hipY], [-8 - crouch * 0.4, -20 + crouch * 0.5], [-13, 0]], legW, -1), leg([[3, hipY], [8 + crouch * 0.4, -20 + crouch * 0.5], [12, 0]], legW, 1));
+    g.push(leg([[-3, hipY], [-8 - crouch * 0.4, -20 + crouch * 0.5], [-13, 0]], legW, -1) + tattooLimb(LEGS[-1], BOLD(legW)), leg([[3, hipY], [8 + crouch * 0.4, -20 + crouch * 0.5], [12, 0]], legW, 1) + tattooLimb(LEGS[1], BOLD(legW)));
     g.push(foot(-1, ell(-12, -1, 6, 2.6)), foot(1, ell(13, -1, 6, 2.6)));
   }
-  g.push(F(line([[sw * 0.8, shY + 2], ...front], 5.5)), B(line([[-sw * 0.8, shY + 2], ...back], 5.5)));
+  g.push(F(line([[sw * 0.8, shY + 2], ...front], 5.5) + tattooLimb([[sw * 0.8, shY + 2], ...front], BOLD(5.5))), B(line([[-sw * 0.8, shY + 2], ...back], 5.5) + tattooLimb([[-sw * 0.8, shY + 2], ...back], BOLD(5.5))));
   g.push(circ(0 + lean * 0.4, hy + crouch * 0.6, head), line([[0, shY], [lean * 0.3, hy + crouch * 0.6 + head - 2]], 5));
   // Colour pass: faction clothing on the torso (see `garment`) and the eye.
   if (PAL && PAL.style) g.push(garment({ sw, hip, shY, hipY, skirt }), circ(lean * 0.4 + head * 0.4, hy + crouch * 0.6 - 1, 1.5, 'eye'));
@@ -93,12 +104,33 @@ const ring2 = (a, w, r, op = 1) => (PAL ? `<polygon points="${pts(a.map(([x, y])
 /** Horizontal woven bands across a band of the body (Cordillera textiles: bone, ink and indigo stripes on rust). */
 const weave = (x0, x1, ys) => ys.map((y, i) => dl([[x0, y], [x1, y]], 1.7, ['trim', 'ink', 'shield'][i % 3], i % 3 === 1 ? 0.7 : 1)).join('');
 
-/** Torso clothing by faction. Tagalog: gold baldric and belt. Pintado: bare chest (tattoos come later), red waist cloth.
+/**
+ * Pintado tattoos (batok), director request: bold geometric bands and chevrons along each limb and curved shoulder-to-shoulder bands
+ * with a centre line on the chest, drawn in the Pintado accent on the dark skin. Limb patterns follow the posed limbs.
+ */
+function tattooLimb(points, w) {
+  if (!PAL || style() !== 'pintado' || !points) return '';
+  let out = '';
+  for (const [i, [p, q]] of points.slice(0, -1).map((pp, j) => [pp, points[j + 1]]).entries()) {
+    if (i > 1) break;
+    const dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy);
+    if (L < 6) continue;
+    const ux = dx / L, uy = dy / L, nx = -uy, ny = ux, h = w * 0.42, P = (t) => [p[0] + dx * t, p[1] + dy * t];
+    const bar = (t) => { const [x, y] = P(t); return dl([[x - nx * h, y - ny * h], [x + nx * h, y + ny * h]], 1.3, 'tattoo', 0.9); };
+    const chev = (t) => { const [x, y] = P(t), [bx, by] = P(t - 0.09); return dl([[bx - nx * h, by - ny * h], [x, y], [bx + nx * h, by + ny * h]], 1.1, 'tattoo', 0.9); };
+    out += i === 0 ? bar(0.28) + chev(0.5) + bar(0.62) + bar(0.7) : bar(0.25) + chev(0.45) + chev(0.6) + bar(0.78);
+  }
+  return out;
+}
+const chestTattoo = (sw, shY, hipY) => ds(`M${-sw * 0.78},${shY + 3} Q0,${shY + 14} ${sw * 0.78},${shY + 3}`, 1.3, 'tattoo', 0.9) + ds(`M${-sw * 0.6},${shY + 7} Q0,${shY + 17} ${sw * 0.6},${shY + 7}`, 1.1, 'tattoo', 0.85)
+  + dl([[0, shY + 12], [0, hipY - 6]], 1.1, 'tattoo', 0.85) + dp([[0, shY + 15], [2, shY + 18], [0, shY + 21], [-2, shY + 18]], 'tattoo', 0.9) + dp([[0, hipY - 13], [2, hipY - 10], [0, hipY - 7], [-2, hipY - 10]], 'tattoo', 0.9);
+
+/** Torso clothing by faction. Tagalog: gold baldric and belt. Pintado: tattooed bare chest, red waist cloth.
  *  Moro: wide gold-edged waist sash over the robe. Cordillera: bead belt in bone over the bare torso. */
 function garment({ sw, hip, shY, hipY, skirt }) {
   const st = style();
   if (st === 'tagalog') return dl([[-sw * 0.75, shY + 2], [hip * 0.8, hipY - 3]], 3.4, 'trim') + dp([[-hip - 1, hipY - 5], [hip + 1, hipY - 5], [hip + 1, hipY - 1], [-hip - 1, hipY - 1]], 'trim') + dc(1, hipY - 3, 1.6, 'cloth');
-  if (st === 'pintado') return dp([[-hip - 1, hipY - 5], [hip + 1, hipY - 5], [hip + 2, hipY - 1], [-hip - 1, hipY - 1]], 'head') + dp([[hip - 2, hipY - 3], [hip + 5, hipY + 6], [hip + 1, hipY + 7]], 'head');
+  if (st === 'pintado') return chestTattoo(sw, shY, hipY) + dp([[-hip - 1, hipY - 5], [hip + 1, hipY - 5], [hip + 2, hipY - 1], [-hip - 1, hipY - 1]], 'head') + dp([[hip - 2, hipY - 3], [hip + 5, hipY + 6], [hip + 1, hipY + 7]], 'head');
   if (st === 'moro') { const y = skirt ? skirt[0][1] : hipY; const w = skirt ? Math.abs(skirt[0][0]) + 1 : hip + 1; return dp([[-w, y - 3], [w, y - 3], [w + 0.5, y + 4], [-w - 0.5, y + 4]], 'cape') + dl([[-w, y - 3], [w, y - 3]], 1.3, 'trim') + dl([[-w - 0.5, y + 4], [w + 0.5, y + 4]], 1.3, 'trim') + dl([[w - 1, y + 3], [w + 3, y + 10]], 2, 'cape'); }
   if (st === 'cordillera') return [-0.8, -0.4, 0, 0.4, 0.8].map((t, i) => dc(t * (hip + 1), hipY - 3, 1.5, i % 2 ? 'cloth' : 'trim')).join('');
   return '';
@@ -226,7 +258,7 @@ export const LOCAL_H = 172;
 export const BASE = { ink: INK, eye: '#E9E2CF', metal: '#7C898C', bone: '#C5BBA7', wood: '#6B4A2E', hair: INK };
 export const PALETTES = {
   tagalog: { ...BASE, style: 'tagalog', cloth: '#773E3B', cape: '#8F3B36', trim: '#B79A5B', head: '#773E3B', shield: '#773E3B', banner: '#773E3B', feather: '#B79A5B', rim: '#B79A5B' },
-  pintado: { ...BASE, style: 'pintado', cloth: '#B8602E', cape: '#773E3B', trim: '#B79A5B', head: '#A83A32', shield: '#7A3B2A', banner: '#B8602E', feather: '#B79A5B', rim: '#D9803F' },
+  pintado: { ...BASE, style: 'pintado', tattoo: '#D9803F', cloth: '#B8602E', cape: '#773E3B', trim: '#B79A5B', head: '#A83A32', shield: '#7A3B2A', banner: '#B8602E', feather: '#B79A5B', rim: '#D9803F' },
   moro: { ...BASE, style: 'moro', cloth: '#526B51', cape: '#3F5A47', trim: '#B79A5B', head: '#B79A5B', shield: '#526B51', banner: '#526B51', feather: '#B79A5B', rim: '#8FB596' },
   cordillera: { ...BASE, style: 'cordillera', cloth: '#9A5A34', cape: '#9A5A34', trim: '#C5BBA7', head: '#6B4A2E', shield: '#3F5F86', banner: '#9A5A34', feather: '#C5BBA7', rim: '#6F95BF' },
   aswang: { ...BASE, style: 'aswang', cloth: '#6B3D7A', cape: '#4B2A5A', trim: '#C04FB5', head: '#6B3D7A', shield: '#4B2A5A', banner: '#4B2A5A', feather: '#C5BBA7', glow: '#C04FB5', wing: '#6B2340', rim: '#B070C8' },

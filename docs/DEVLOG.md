@@ -357,3 +357,6 @@ Director answers on the open art questions (BV-23 to BV-28): palette approved; P
 Checks: 131 tests, lint, build, smoke at 1280 and 1640 pass. Not done: phone test on a real device, tattoos, Special class, sound for new effects.
 
 Kapre AOE values set by the director: radius 120, splash 50% (was my placeholder 90).
+
+## Session 22 — Pintado tattoos and a charging advance
+Director: add the Pintado tattoos; make the walk natural (it looked like walking sideways) and look like charging; asked why units suddenly walked faster. Answer: no speed changed; the old walk clip cycled its legs at a fixed 1.5 cycles/s while soldiers cover about one stride a second, so the legs looked hurried and the feet slid. Done (BV-31, BV-32): tattoo layer for every Pintado figure; walk rebuilt as a 12-frame profile charge (legs pass each other, knee drive, bounce, hard lean, far-arm pump, weapon at the ready per attack style); `unitArt.json` records ground covered per walk cycle and `UnitSprite` sets the clip's time scale from measured speed. Silhouettes unchanged (compared with main). Checks: 132 tests, lint, build, smoke (both sizes) pass.

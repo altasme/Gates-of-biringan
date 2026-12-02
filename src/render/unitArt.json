@@ -13,9 +13,10 @@
         "loop": true
       },
       "walk": {
-        "frames": 8,
+        "frames": 12,
         "fps": 12,
-        "loop": true
+        "loop": true,
+        "stride": 57.9
       },
       "attack": {
         "frames": 6,
@@ -49,9 +50,10 @@
         "loop": true
       },
       "walk": {
-        "frames": 8,
+        "frames": 12,
         "fps": 12,
-        "loop": true
+        "loop": true,
+        "stride": 57.9
       },
       "attack": {
         "frames": 6,
@@ -85,9 +87,10 @@
         "loop": true
       },
       "walk": {
-        "frames": 8,
+        "frames": 12,
         "fps": 12,
-        "loop": true
+        "loop": true,
+        "stride": 57.9
       },
       "attack": {
         "frames": 6,
@@ -121,9 +124,10 @@
         "loop": true
       },
       "walk": {
-        "frames": 8,
+        "frames": 12,
         "fps": 12,
-        "loop": true
+        "loop": true,
+        "stride": 57.9
       },
       "attack": {
         "frames": 6,
@@ -157,9 +161,10 @@
         "loop": true
       },
       "walk": {
-        "frames": 8,
+        "frames": 12,
         "fps": 12,
-        "loop": true
+        "loop": true,
+        "stride": 57.9
       },
       "attack": {
         "frames": 6,
@@ -193,9 +198,10 @@
         "loop": true
       },
       "walk": {
-        "frames": 8,
+        "frames": 12,
         "fps": 12,
-        "loop": true
+        "loop": true,
+        "stride": 52.4
       },
       "attack": {
         "frames": 6,
@@ -229,9 +235,10 @@
         "loop": true
       },
       "walk": {
-        "frames": 8,
+        "frames": 12,
         "fps": 12,
-        "loop": true
+        "loop": true,
+        "stride": 44.1
       },
       "attack": {
         "frames": 6,
@@ -265,9 +272,10 @@
         "loop": true
       },
       "walk": {
-        "frames": 8,
+        "frames": 12,
         "fps": 12,
-        "loop": true
+        "loop": true,
+        "stride": 49.6
       },
       "attack": {
         "frames": 6,
@@ -301,9 +309,10 @@
         "loop": true
       },
       "walk": {
-        "frames": 8,
+        "frames": 12,
         "fps": 12,
-        "loop": true
+        "loop": true,
+        "stride": 46.9
       },
       "attack": {
         "frames": 6,
@@ -337,9 +346,10 @@
         "loop": true
       },
       "walk": {
-        "frames": 8,
+        "frames": 12,
         "fps": 12,
-        "loop": true
+        "loop": true,
+        "stride": 57.9
       },
       "attack": {
         "frames": 6,
@@ -373,9 +383,10 @@
         "loop": true
       },
       "walk": {
-        "frames": 8,
+        "frames": 12,
         "fps": 12,
-        "loop": true
+        "loop": true,
+        "stride": 57.9
       },
       "attack": {
         "frames": 6,
@@ -409,9 +420,10 @@
         "loop": true
       },
       "walk": {
-        "frames": 8,
+        "frames": 12,
         "fps": 12,
-        "loop": true
+        "loop": true,
+        "stride": 57.9
       },
       "attack": {
         "frames": 6,
@@ -445,9 +457,10 @@
         "loop": true
       },
       "walk": {
-        "frames": 8,
+        "frames": 12,
         "fps": 12,
-        "loop": true
+        "loop": true,
+        "stride": 57.9
       },
       "attack": {
         "frames": 6,
@@ -481,9 +494,10 @@
         "loop": true
       },
       "walk": {
-        "frames": 8,
+        "frames": 12,
         "fps": 12,
-        "loop": true
+        "loop": true,
+        "stride": 57.9
       },
       "attack": {
         "frames": 6,
@@ -517,9 +531,10 @@
         "loop": true
       },
       "walk": {
-        "frames": 8,
+        "frames": 12,
         "fps": 12,
-        "loop": true
+        "loop": true,
+        "stride": 57.9
       },
       "attack": {
         "frames": 6,
@@ -553,9 +568,10 @@
         "loop": true
       },
       "walk": {
-        "frames": 8,
+        "frames": 12,
         "fps": 12,
-        "loop": true
+        "loop": true,
+        "stride": 45.5
       },
       "attack": {
         "frames": 6,
@@ -589,9 +605,10 @@
         "loop": true
       },
       "walk": {
-        "frames": 8,
+        "frames": 12,
         "fps": 12,
-        "loop": true
+        "loop": true,
+        "stride": 41.4
       },
       "attack": {
         "frames": 6,
@@ -625,9 +642,10 @@
         "loop": true
       },
       "walk": {
-        "frames": 8,
+        "frames": 12,
         "fps": 12,
-        "loop": true
+        "loop": true,
+        "stride": 46.9
       },
       "attack": {
         "frames": 6,
@@ -661,9 +679,10 @@
         "loop": true
       },
       "walk": {
-        "frames": 8,
+        "frames": 12,
         "fps": 12,
-        "loop": true
+        "loop": true,
+        "stride": 57.9
       },
       "attack": {
         "frames": 6,
@@ -697,9 +716,10 @@
         "loop": true
       },
       "walk": {
-        "frames": 8,
+        "frames": 12,
         "fps": 12,
-        "loop": true
+        "loop": true,
+        "stride": 49.6
       },
       "attack": {
         "frames": 6,
@@ -733,9 +753,10 @@
         "loop": true
       },
       "walk": {
-        "frames": 8,
+        "frames": 12,
         "fps": 12,
-        "loop": true
+        "loop": true,
+        "stride": 57.9
       },
       "attack": {
         "frames": 6,
@@ -769,9 +790,10 @@
         "loop": true
       },
       "walk": {
-        "frames": 8,
+        "frames": 12,
         "fps": 12,
-        "loop": true
+        "loop": true,
+        "stride": 0
       },
       "attack": {
         "frames": 6,
@@ -805,9 +827,10 @@
         "loop": true
       },
       "walk": {
-        "frames": 8,
+        "frames": 12,
         "fps": 12,
-        "loop": true
+        "loop": true,
+        "stride": 60.7
       },
       "attack": {
         "frames": 6,
@@ -841,9 +864,10 @@
         "loop": true
       },
       "walk": {
-        "frames": 8,
+        "frames": 12,
         "fps": 12,
-        "loop": true
+        "loop": true,
+        "stride": 60.7
       },
       "attack": {
         "frames": 6,
@@ -877,9 +901,10 @@
         "loop": true
       },
       "walk": {
-        "frames": 8,
+        "frames": 12,
         "fps": 12,
-        "loop": true
+        "loop": true,
+        "stride": 0
       },
       "attack": {
         "frames": 6,
@@ -913,9 +938,10 @@
         "loop": true
       },
       "walk": {
-        "frames": 8,
+        "frames": 12,
         "fps": 12,
-        "loop": true
+        "loop": true,
+        "stride": 57.9
       },
       "attack": {
         "frames": 6,
@@ -949,9 +975,10 @@
         "loop": true
       },
       "walk": {
-        "frames": 8,
+        "frames": 12,
         "fps": 12,
-        "loop": true
+        "loop": true,
+        "stride": 52.4
       },
       "attack": {
         "frames": 6,
@@ -985,9 +1012,10 @@
         "loop": true
       },
       "walk": {
-        "frames": 8,
+        "frames": 12,
         "fps": 12,
-        "loop": true
+        "loop": true,
+        "stride": 57.9
       },
       "attack": {
         "frames": 6,
@@ -1021,9 +1049,10 @@
         "loop": true
       },
       "walk": {
-        "frames": 8,
+        "frames": 12,
         "fps": 12,
-        "loop": true
+        "loop": true,
+        "stride": 57.9
       },
       "attack": {
         "frames": 6,
@@ -1057,9 +1086,10 @@
         "loop": true
       },
       "walk": {
-        "frames": 8,
+        "frames": 12,
         "fps": 12,
-        "loop": true
+        "loop": true,
+        "stride": 71.7
       },
       "attack": {
         "frames": 6,

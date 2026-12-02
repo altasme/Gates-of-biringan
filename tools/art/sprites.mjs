@@ -8,8 +8,8 @@
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
-import { COMMANDER_ART, frameSvg } from './figures.mjs';
-import { clipsFor, STYLE } from './anim.mjs';
+import { COMMANDER_ART, frameSvg, rigInfo } from './figures.mjs';
+import { clipsFor, FLYERS, STYLE, WALK_AMP } from './anim.mjs';
 
 const OUT = 'public/art/units';
 mkdirSync(OUT, { recursive: true });
@@ -64,9 +64,12 @@ for (const id of ids) {
   out.json.meta.image = `${id}.webp`;
   writeFileSync(`${OUT}/${id}.webp`, buf);
   writeFileSync(`${OUT}/${id}.json`, JSON.stringify(out.json));
+  // Ground covered per walk cycle (art units): each leg's stance pushes the body 2 L sin(amp), two stances per cycle.
+  frameSvg(id, clips.idle.frames[0], { px: 0.1, box: BOX });
+  const stride = FLYERS.has(id) ? 0 : Math.round(4 * Math.abs(rigInfo().hipY) * Math.sin((WALK_AMP * Math.PI) / 180) * 0.92 * 10) / 10;
   meta[id] = {
     px, style: STYLE[id], origin: [-BOX[0] / BOX[2], -BOX[1] / BOX[3]],
-    clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { frames: c.frames.length, fps: c.fps, loop: c.loop, ...(c.impact !== undefined ? { impact: c.impact } : {}) }])),
+    clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { frames: c.frames.length, fps: c.fps, loop: c.loop, ...(c.impact !== undefined ? { impact: c.impact } : {}), ...(n === 'walk' ? { stride } : {}) }])),
   };
   console.log(`${id.padEnd(22)} ${frames.length} frames  atlas ${out.AW}x${out.AH}  ${(buf.length / 1024).toFixed(0)} KB`);
 }

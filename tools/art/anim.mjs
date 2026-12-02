@@ -43,10 +43,18 @@ const ATTACKS = {
 };
 
 const idle = (fly) => Array.from({ length: 4 }, (_, i) => { const s = Math.sin((i / 4) * TAU); return fly ? P({ bob: -3 * s, wing: 0.85 + 0.2 * s, arm: 2 * s, armB: -2 * s }) : P({ bob: 0.5 + 0.5 * s, arm: 1.5 * s, armB: 1.5 * s }); });
-const walk = (fly) => Array.from({ length: 8 }, (_, i) => {
-  const ph = (i / 8) * TAU, s = Math.sin(ph), c = Math.cos(ph);
-  if (fly) return P({ bob: -4 * s, wing: 0.72 + 0.4 * c, tilt: 6, arm: 3 * s, armB: -3 * s });
-  return P({ legF: 24 * s, legB: -24 * s, kneeF: 30 * Math.max(0, c), kneeB: 30 * Math.max(0, -c), tilt: 5, arm: 5 * s, armB: 8 * s });
+/** The advance is a charge (director): a hard forward lean, high knees with a small bounce (both feet leave the ground at full
+ *  extension), the far arm pumping against the far leg, and the weapon carried at the ready for its attack style. The legs swing
+ *  from one hip and pass each other (profile). The battle times this cycle from the soldier's real ground speed, so feet never slide. */
+export const WALK_AMP = 22;
+const CARRY = { slash: -22, claw: 12, thrust: 14, shoot: -4, cast: 6, smash: -34, lash: 20 };
+const walk = (fly, style) => Array.from({ length: 12 }, (_, i) => {
+  const ph = (i / 12) * TAU, s = Math.sin(ph), c = Math.cos(ph), carry = CARRY[style] ?? 0;
+  if (fly) return P({ bob: -4 * s, wing: 0.72 + 0.4 * c, tilt: 12, lunge: 2, arm: carry * 0.6 + 3 * s, armB: -6 * s });
+  const lift = (v) => 8 + 62 * Math.max(0, v) ** 1.25;
+  const drive = (v) => 20 * Math.max(0, v) ** 1.5; // the swinging thigh drives forward and up (knee lift), the planted leg stays in its arc
+  return P({ stride: 0.85, legF: WALK_AMP * s + drive(c), legB: -WALK_AMP * s + drive(-c), kneeF: lift(c), kneeB: lift(-c), tilt: 13 + 1.5 * Math.abs(c), bob: -2.4 * s * s, lunge: 2,
+    arm: carry + 3 * Math.abs(s), armB: -1.1 * WALK_AMP * s });
 });
 const hit = () => [P({ tilt: -10, lunge: -4, arm: -12, armB: 8, bob: 1, legB: -6 }), P({ tilt: -5, lunge: -2, arm: -5, armB: 4 })];
 const death = () => [
@@ -66,7 +74,7 @@ export function clipsFor(id) {
   if (!atk) throw new Error(`no attack style for ${id}`);
   return {
     idle: { fps: 6, loop: true, frames: idle(fly) },
-    walk: { fps: 12, loop: true, frames: walk(fly) },
+    walk: { fps: 12, loop: true, frames: walk(fly, STYLE[id]) },
     attack: { fps: atk.fps, loop: false, impact: atk.impact, frames: atk.poses.map((p) => P({ ...(fly && STYLE[id] !== 'lash' ? { bob: -2 } : {}), ...p })) },
     hit: { fps: 12, loop: false, frames: hit() },
     death: { fps: 10, loop: false, frames: id === 'manananggal' ? airDeath() : death() },
