@@ -32,6 +32,9 @@ Every name with meaning and source tradition; flag names needing cultural review
 
 ---
 
+## Art reference hierarchy (director correction, BV-21)
+The sheet "Gates of Biringan: Stick War Reference Art Bible" (`docs/art/stick-war-reference-art-bible.webp`) is the PRIMARY MASTER ART REFERENCE and the visual source of truth. It governs visual identity, art style, proportions, silhouette principles, faction identities, roster structure, class matchup direction, animation direction, colour palette, battlefield presentation, UI direction and the production workflow. Order of authority: 1 master art bible; 2 individual faction silhouette sheets (`docs/art/faction-*.png`); 3 class comparison (`docs/art/class-comparison.png`); 4 battlefield-scale reference (`docs/art/silhouette-battlefield-scale.png`). On a conflict, the latest explicit director decision wins for gameplay and roster; otherwise the master's visual identity holds. Nothing approved is silently discarded or reinterpreted. The supporting sheets are not the art bible.
+
 ## Master art direction (director, adopted as BV-17)
 Full text: `docs/directives/MASTER_ART_DIRECTION.md`. Reference sheet: `docs/art/stick-war-reference-art-bible.webp`.
 
