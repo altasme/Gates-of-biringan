@@ -14,16 +14,17 @@ export const factionSettlements = (state: OverworldState, faction: string): Sett
 export function localCapacity(s: Settlement, r: Resource): number {
   return tierDef(s.tier).baseStorage[r] + activeEffects(s).filter((x) => x.effect.type === 'storage' && x.effect.resources?.includes(r)).reduce((n, x) => n + (x.effect.capacity ?? 0), 0);
 }
-/** The one active Treasury of a faction: an active Treasury building in its Capitol. */
-export function treasuryCapacity(state: OverworldState, faction: string): number | undefined {
+/** The faction's active Treasury capacities per resource (an active Treasury building in its Capitol), or undefined when it has none. It is ADDITIONAL to the local storage of every settlement. */
+export function treasuryCaps(state: OverworldState, faction: string): Partial<Record<Resource, number>> | undefined {
   for (const s of factionSettlements(state, faction)) {
     if (s.tier !== 'capitol') continue;
     const t = activeEffects(s).find((x) => x.effect.type === 'treasuryCapacity');
-    if (t) return t.effect.capacity ?? 0;
+    if (t) return t.effect.capacities ?? {};
   }
   return undefined;
 }
-export const hasTreasury = (state: OverworldState, faction: string): boolean => treasuryCapacity(state, faction) !== undefined;
+export const treasuryCapacity = (state: OverworldState, faction: string, r: Resource): number => treasuryCaps(state, faction)?.[r] ?? 0;
+export const hasTreasury = (state: OverworldState, faction: string): boolean => treasuryCaps(state, faction) !== undefined;
 
 export function factionStock(state: OverworldState, faction: string, r: Resource): number {
   return factionSettlements(state, faction).reduce((n, s) => n + s.inventory[r], 0) + treasuryOf(state, faction)[r];
@@ -31,11 +32,9 @@ export function factionStock(state: OverworldState, faction: string, r: Resource
 export function factionStockAll(state: OverworldState, faction: string): Stock {
   const o = emptyStock(); for (const r of RESOURCES) o[r] = factionStock(state, faction, r); return o;
 }
-/** The faction-wide ceiling: the Treasury's capacity when there is an active Treasury, otherwise the sum of the local capacities. */
-export function factionCeiling(state: OverworldState, faction: string, r: Resource): number {
-  const t = treasuryCapacity(state, faction);
-  return t !== undefined ? t : factionSettlements(state, faction).reduce((n, s) => n + localCapacity(s, r), 0);
-}
+/** The faction-wide ceiling for a resource: every settlement's local capacity PLUS the Treasury's additional capacity. */
+export const factionCeiling = (state: OverworldState, faction: string, r: Resource): number =>
+  factionSettlements(state, faction).reduce((n, s) => n + localCapacity(s, r), 0) + treasuryCapacity(state, faction, r);
 export const overCapacity = (s: Settlement, r: Resource): boolean => s.inventory[r] > localCapacity(s, r);
 export const factionOverCapacity = (state: OverworldState, faction: string, r: Resource): boolean => factionStock(state, faction, r) > factionCeiling(state, faction, r);
 
@@ -45,11 +44,11 @@ export const factionOverCapacity = (state: OverworldState, faction: string, r: R
  */
 export function credit(state: OverworldState, s: Settlement, r: Resource, amount: number): number {
   if (amount <= 0) return 0;
-  let room = Math.max(0, factionCeiling(state, s.faction, r) - factionStock(state, s.faction, r));
+  const room = Math.max(0, factionCeiling(state, s.faction, r) - factionStock(state, s.faction, r)); // never past the faction ceiling, nothing when already over it
   const toLocal = Math.min(amount, Math.max(0, localCapacity(s, r) - s.inventory[r]), room);
-  s.inventory[r] += toLocal; room -= toLocal;
-  const toTreasury = hasTreasury(state, s.faction) ? Math.min(amount - toLocal, room) : 0;
-  if (toTreasury > 0) treasuryOf(state, s.faction)[r] += toTreasury;
+  s.inventory[r] += toLocal;
+  const tr = treasuryOf(state, s.faction), toTreasury = hasTreasury(state, s.faction) ? Math.min(amount - toLocal, room - toLocal, Math.max(0, treasuryCapacity(state, s.faction, r) - tr[r])) : 0;
+  if (toTreasury > 0) tr[r] += toTreasury;
   return toLocal + toTreasury;
 }
 

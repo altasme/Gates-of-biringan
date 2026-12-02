@@ -13,7 +13,7 @@ export type Category = (typeof CATEGORIES)[number];
 export type UnitClass = 'infantry' | 'archer' | 'spearman' | 'heavy' | 'support';
 
 export type EffectStatus = 'active' | 'pending';
-export interface Effect { type: string; status: EffectStatus; resource?: Resource; resources?: Resource[]; amount?: number; capacity?: number; value?: number; class?: UnitClass; tier?: string; baseHpBonusPct?: number; gold?: number; note?: string }
+export interface Effect { type: string; status: EffectStatus; resource?: Resource; resources?: Resource[]; amount?: number; capacity?: number; capacities?: Partial<Record<Resource, number>>; value?: number; class?: UnitClass; tier?: string; baseHpBonusPct?: number; gold?: number; note?: string }
 export interface Requirement { building: string; level: number }
 export interface LevelDef { cost: Cost; turns: number; effects: Effect[]; requires: Requirement[]; placeholder?: boolean; approved?: string; mapping?: boolean; source?: string }
 export interface BuildingDef { id: string; name: string; names: Record<string, string>; category: Category; minTier: TierId; description: string; levels: LevelDef[] }

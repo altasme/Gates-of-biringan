@@ -50,15 +50,16 @@ describe('tier-upgrade validation is faction-wide for resources, local for popul
 describe('every tier transition (population set with the DEV mechanism)', () => {
   it('walks smallVillage to capitol', () => {
     const s = fresh(), v = village(s);
-    expect(upgradeTier(s, v.id).ok).toBe(false); // the starting 20 population cannot reach 25: the unresolved blocker
+    expect(upgradeTier(s, v.id).ok).toBe(false); // the starting 20 population cannot reach 25: higher tiers stay gated until a population system is approved (BV-55)
     for (let i = 0; i < TIER_UPGRADES.length; i++) {
       const up = TIER_UPGRADES[i]!; expect(v.tier).toBe(up.from);
-      for (const r of up.buildings) { const slot = v.buildings.findIndex((b) => b === null); set(v, slot < 0 ? v.buildings.length : slot, r.building, r.level); } // slots padded: a flagged blocker (Large Village has 1 slot)
+      for (let k = 0; k < v.buildings.length; k++) if (v.buildings[k] && !up.buildings.some((r) => r.building === v.buildings[k]!.id)) v.buildings[k] = null; // a building that is not needed for the next step is demolished to free its slot (Large Village: Farm makes way for Warehouse and Barracks)
+      for (const r of up.buildings) { const have = v.buildings.findIndex((b) => b?.id === r.building), slot = have >= 0 ? have : v.buildings.findIndex((b) => b === null); expect(slot).toBeGreaterThanOrEqual(0); set(v, slot, r.building, Math.max(r.level, v.buildings[slot]?.level ?? 0)); } // BV-55: every prerequisite fits in the tier's slots, upgrading in place
       v.inventory = { gold: 5000, lumber: 5000, iron: 5000, food: 0 };
       expect(upgradeTier(s, v.id).ok).toBe(false);
       expect(devSetPopulation(s, v.id, up.population)).toBe(true);
       expect(upgradeTier(s, v.id).ok).toBe(true); expect(v.tier).toBe(up.to);
-      expect(v.buildings.length).toBeGreaterThanOrEqual(tierDef(up.to).slots);
+      expect(v.buildings).toHaveLength(tierDef(up.to).slots);
     }
     expect(v.tier).toBe('capitol'); expect(upgradeTier(s, v.id).ok).toBe(false);
     expect(TIER_IDS).toHaveLength(5);
@@ -71,13 +72,13 @@ describe('Treasury is keyed by faction', () => {
     const s = fresh(); const a = capitol(s, 'cap-a', 'pintado'), b = capitol(s, 'cap-b', 'moro'), v = village(s);
     a.inventory = { gold: 0, lumber: 0, iron: 0, food: 0 }; b.inventory = { gold: 0, lumber: 0, iron: 0, food: 0 }; v.inventory.gold = 0;
     expect(isActive(a, 1)).toBe(true);
-    // The Treasury ceiling (placeholder 1000) is the faction-wide limit, even below a Capitol's own local capacity: flagged data issue.
-    expect(factionCeiling(s, 'pintado', 'gold')).toBe(1000); expect(factionCeiling(s, 'moro', 'gold')).toBe(1000);
+    // BV-55: the Treasury (placeholder 1000 per resource) is ADDITIONAL to the local storage of every settlement.
+    expect(factionCeiling(s, 'pintado', 'gold')).toBe(localCapacity(a, 'gold') + localCapacity(v, 'gold') + 1000); expect(factionCeiling(s, 'moro', 'gold')).toBe(localCapacity(b, 'gold') + 1000);
     credit(s, v, 'gold', localCapacity(v, 'gold') + 50); // the small village fills, the rest goes to its faction's Treasury
     expect(treasuryOf(s, 'pintado').gold).toBe(50); expect(treasuryOf(s, 'moro').gold).toBe(0);
     expect(factionStock(s, 'moro', 'gold')).toBe(0); expect(spend(s, 'cap-b', { gold: 1 }).ok).toBe(false);
     expect(spend(s, 'cap-a', { gold: localCapacity(v, 'gold') + 50 }).ok).toBe(true); expect(treasuryOf(s, 'pintado').gold).toBe(0); expect(v.inventory.gold).toBe(0);
-    credit(s, b, 'gold', 5000); expect(factionStock(s, 'moro', 'gold')).toBe(1000); // never beyond the ceiling
+    credit(s, b, 'gold', 99999); expect(factionStock(s, 'moro', 'gold')).toBe(localCapacity(b, 'gold') + 1000); // never beyond the ceiling
   });
   it('one Treasury per faction is checked per faction', () => {
     const s = fresh(); const a = capitol(s, 'cap-a', 'pintado'); a.buildings[1] = null; a.inventory.gold = 5000; a.inventory.lumber = 5000; a.inventory.iron = 5000;

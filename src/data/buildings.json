@@ -926,7 +926,7 @@
    "names": {},
    "category": "infrastructure",
    "minTier": "capitol",
-   "description": "Capitol only, one per faction. Provides usable shared faction-wide storage. The faction's stock can never exceed its capacity.",
+   "description": "Capitol only, one per faction. ADDITIONAL shared faction-wide storage on top of every settlement's own storage, configured per resource (each level's capacities are placeholders; the old single value is applied to each resource unchanged). Holds real resources and is spent last.",
    "levels": [
     {
      "cost": {
@@ -938,8 +938,13 @@
      "effects": [
       {
        "type": "treasuryCapacity",
-       "capacity": 1000,
-       "status": "active"
+       "status": "active",
+       "capacities": {
+        "gold": 1000,
+        "lumber": 1000,
+        "iron": 1000,
+        "food": 1000
+       }
       }
      ],
      "requires": [
@@ -960,8 +965,13 @@
      "effects": [
       {
        "type": "treasuryCapacity",
-       "capacity": 2500,
-       "status": "active"
+       "status": "active",
+       "capacities": {
+        "gold": 2500,
+        "lumber": 2500,
+        "iron": 2500,
+        "food": 2500
+       }
       }
      ],
      "requires": [
@@ -982,8 +992,13 @@
      "effects": [
       {
        "type": "treasuryCapacity",
-       "capacity": 5000,
-       "status": "active"
+       "status": "active",
+       "capacities": {
+        "gold": 5000,
+        "lumber": 5000,
+        "iron": 5000,
+        "food": 5000
+       }
       }
      ],
      "requires": [

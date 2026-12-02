@@ -1,5 +1,5 @@
 {
- "_note": "Settlement tiers (data-driven). Everything marked placeholder is NOT a balance decision. Town's 2 slots are approved (SPEC 5.4); that sits awkwardly with five ascending tiers (Large Village cannot have fewer than Small Village and still be lower than a 2-slot Town), flagged for review. Tier upgrades spend their resource requirement; the requirement lists exact building ids and levels. FINAL RULINGS: spending order owner > ascending ids > Treasury last; tier-upgrade resources deducted at initiation only; refunds are unapproved placeholders (0); Town slots are a mapped placeholder, other slot counts unresolved and configurable.",
+ "_note": "Settlement tiers (data-driven). Everything marked placeholder is NOT a balance decision. Town's 2 slots are approved (SPEC 5.4); that sits awkwardly with five ascending tiers (Large Village cannot have fewer than Small Village and still be lower than a 2-slot Town), flagged for review. Tier upgrades spend their resource requirement; the requirement lists exact building ids and levels. FINAL RULINGS: spending order owner > ascending ids > Treasury last; tier-upgrade resources deducted at initiation only; refunds are unapproved placeholders (0); Town slots are a mapped placeholder, other slot counts unresolved and configurable. BV-55: building slots are the director-approved initial values 1/2/3/4/5 (supersedes the SPEC 5.4 Town value of 2). Population growth is deferred, so the population requirements below can only be met in testing (?dev=1).",
  "tiers": [
   {
    "id": "smallVillage",
@@ -13,12 +13,13 @@
     "food": 100
    },
    "basePopulationCapacity": 30,
-   "placeholder": true
+   "placeholder": true,
+   "approvedSlots": "BV-55 (director): initial configurable slot progression 1/2/3/4/5, not final balance"
   },
   {
    "id": "largeVillage",
    "name": "Large Village",
-   "slots": 1,
+   "slots": 2,
    "constructionCapacity": 1,
    "baseStorage": {
     "gold": 200,
@@ -27,13 +28,14 @@
     "food": 200
    },
    "basePopulationCapacity": 60,
-   "placeholder": true
+   "placeholder": true,
+   "approvedSlots": "BV-55 (director): initial configurable slot progression 1/2/3/4/5, not final balance"
   },
   {
    "id": "town",
    "name": "Town",
-   "slots": 2,
-   "approvedSlots": "SPEC 5.4: Town has 2 building slots",
+   "slots": 3,
+   "approvedSlots": "BV-55 (director): initial configurable slot progression 1/2/3/4/5, not final balance",
    "constructionCapacity": 2,
    "baseStorage": {
     "gold": 400,
@@ -42,10 +44,7 @@
     "food": 400
    },
    "basePopulationCapacity": 120,
-   "placeholder": true,
-   "slotsMapping": true,
-   "slotsSource": "SPEC 5.4",
-   "slotsPlaceholder": true
+   "placeholder": true
   },
   {
    "id": "city",
@@ -59,12 +58,13 @@
     "food": 800
    },
    "basePopulationCapacity": 240,
-   "placeholder": true
+   "placeholder": true,
+   "approvedSlots": "BV-55 (director): initial configurable slot progression 1/2/3/4/5, not final balance"
   },
   {
    "id": "capitol",
    "name": "Capitol",
-   "slots": 6,
+   "slots": 5,
    "constructionCapacity": 3,
    "baseStorage": {
     "gold": 1600,
@@ -73,7 +73,8 @@
     "food": 1600
    },
    "basePopulationCapacity": 480,
-   "placeholder": true
+   "placeholder": true,
+   "approvedSlots": "BV-55 (director): initial configurable slot progression 1/2/3/4/5, not final balance"
   }
  ],
  "upgrades": [

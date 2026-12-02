@@ -119,3 +119,9 @@ Menu -> BATTLE. Layout: top HUD (BACK, camera arrows, soldier counter, minimap, 
 - [ ] Open the page with `?night=1`: windows are lit.
 - [ ] Automated: `settlementVisual.test.ts` (tiers, five distinct identities, zoom thresholds, name persistence) and the smoke step.
 
+## Settlement blockers (BV-55)
+- [ ] A new village has 1 slot, population 20; the TIER view shows "Population 20/25" unmet and no way to upgrade without `?dev=1`. End many turns: population stays 20.
+- [ ] With `?dev=1`: DEV: POP lets you walk the tiers; Large Village shows 2 slots, Town 3, City 4, Capitol 5, and earlier buildings stay in their slots.
+- [ ] A faction with a Treasury shows a faction ceiling that is the sum of all local storage plus the Treasury's capacity.
+- [ ] Automated: `blockers.test.ts` and the revised tier walk in `review.test.ts`.
+

@@ -1,3 +1,5 @@
+> **BV-55 update:** slots are 1/2/3/4/5, the Treasury is additional per-resource storage, and population growth is deferred (see DECISIONS BV-55). The older text below that says otherwise is superseded.
+>
 > **STATUS (implemented):** this plan was approved with the director's rulings (spending order, Treasury Option A, overflow, flagged placeholders, tier-upgrade spending at initiation, zero refunds, SPEC 5.4 mappings, 20 buildings). The authoritative record is DECISIONS BV-49 and BV-50. Where this plan's older text differs (for example "18 buildings", or Treasury spend order undecided), the rulings win.
 
 # Settlement Building System: architecture review (version 2, for director approval)
