@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { UnitDef } from '../sim/battle/types';
 import type { Soldier } from '../sim/field/types';
-import { animKey, artIdFor, type Clip, textureKey, UNIT_ART } from './unitArt';
+import { animKey, artIdFor, type Clip, textureKey, UNIT_ART, artPx } from './unitArt';
 
 /** Battle scale (master art bible): 0.75 screen px per art unit, so a standard soldier is about 75 px tall. */
 const PX_PER_UNIT = 0.75;
@@ -48,7 +48,7 @@ export class UnitSprite extends Phaser.GameObjects.Container {
     this.cyclePx = (walk?.stride ?? 0) * PX_PER_UNIT * unit.scale;
     this.clipCyclesPerSec = walk ? walk.fps / walk.frames : 1;
     this.speed = unit.move;
-    const k = (PX_PER_UNIT * unit.scale) / art.px, facing = soldier.side === 'player' ? 1 : -1;
+    const k = (PX_PER_UNIT * unit.scale) / artPx(this.artId), facing = soldier.side === 'player' ? 1 : -1;
     // Contact shadow on the ground (smaller and fainter under flyers).
     const airborne = this.hover > 0;
     this.shadow = scene.add.ellipse(0, this.hover, (airborne ? 24 : 30) * unit.scale, (airborne ? 6 : 8) * unit.scale, 0x000000, airborne ? 0.22 : 0.38);

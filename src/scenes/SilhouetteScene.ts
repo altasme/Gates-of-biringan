@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { FACTIONS, UNIT_DEFS } from '../sim/battle/defs';
 import { Button } from '../ui/Button';
 import { UI_FONT } from '../ui/theme';
-import { animKey, type Clip, createUnitAnims, preloadUnitArt, textureKey, UNIT_ART } from '../render/unitArt';
+import { animKey, type Clip, createUnitAnims, preloadUnitArt, textureKey, UNIT_ART, artPx } from '../render/unitArt';
 
 /** Source SVGs are drawn at 0.75 screen px per unit, so a standard soldier is about 75 px tall in battle. */
 const PX_PER_UNIT = 0.75;
@@ -72,7 +72,7 @@ export class SilhouetteScene extends Phaser.Scene {
     const u = artOf(id);
     const art = UNIT_ART[id === 'commander' ? 'commander_tagalog' : id];
     if (this.animate && art) {
-      const spr = this.add.sprite(x, ground - u.hover * z, textureKey(id), 'idle_0').setOrigin(art.origin[0], art.origin[1]).setScale((PX_PER_UNIT * z * u.scale) / art.px);
+      const spr = this.add.sprite(x, ground - u.hover * z, textureKey(id), 'idle_0').setOrigin(art.origin[0], art.origin[1]).setScale((PX_PER_UNIT * z * u.scale) / artPx(id === 'commander' ? 'commander_tagalog' : id));
       this.layer.add(spr);
       this.cycle(spr, id, Math.floor(Math.random() * 5));
       return spr;

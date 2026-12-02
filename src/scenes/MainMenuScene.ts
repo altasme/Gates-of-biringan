@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { t } from '../data/types';
 import { layer, preloadBattlefield } from '../render/battlefield';
-import { animKey, createUnitAnims, preloadUnitArt, textureKey, UNIT_ART } from '../render/unitArt';
+import { animKey, artPx, createUnitAnims, preloadUnitArt, textureKey, UNIT_ART } from '../render/unitArt';
 import { Button } from '../ui/Button';
 import { TITLE_FONT, UI, UI_FONT } from '../ui/theme';
 
@@ -19,6 +19,7 @@ export class MainMenuScene extends Phaser.Scene {
   private scenery: Phaser.GameObjects.GameObject[] = [];
   battleBtn!: Button;
   silhouetteBtn!: Button;
+  settingsBtn!: Button;
 
   constructor() { super('MainMenu'); }
 
@@ -36,7 +37,8 @@ export class MainMenuScene extends Phaser.Scene {
     this.note = this.add.text(0, 0, t('game.disclaimer'), { fontFamily: UI_FONT, fontSize: '18px', color: UI.textDim, stroke: '#0c0a12', strokeThickness: 3 }).setOrigin(0.5).setDepth(10);
     this.battleBtn = new Button(this, 0, 0, 'BATTLE', () => this.scene.start('Field'), { width: 420, height: 96, fontSize: 40 });
     this.silhouetteBtn = new Button(this, 0, 0, 'UNIT ART VIEWER', () => this.scene.start('Silhouettes'), { width: 360, fontSize: 24 });
-    for (const b of [this.battleBtn, this.silhouetteBtn]) b.setDepth(10);
+    this.settingsBtn = new Button(this, 0, 0, 'SETTINGS', () => this.scene.start('Settings'), { width: 360, fontSize: 24 });
+    for (const b of [this.battleBtn, this.silhouetteBtn, this.settingsBtn]) b.setDepth(10);
     this.layout();
     this.scale.on('resize', this.layout, this);
     this.events.once('shutdown', () => this.scale.off('resize', this.layout, this));
@@ -45,7 +47,7 @@ export class MainMenuScene extends Phaser.Scene {
   private figure(id: string, x: number, ground: number, facing: 1 | -1): Phaser.GameObjects.GameObject[] {
     const art = UNIT_ART[id];
     if (!art) return [];
-    const s = SCALE[id] ?? 1.2, k = (0.75 * 1.35 * s) / art.px, hover = (HOVER[id] ?? 0) * 0.8;
+    const s = SCALE[id] ?? 1.2, k = (0.75 * 1.35 * s) / artPx(id), hover = (HOVER[id] ?? 0) * 0.8;
     const shadow = this.add.ellipse(x, ground, 34 * s, 9 * s, 0x000000, hover ? 0.2 : 0.38).setDepth(2);
     const spr = this.add.sprite(x, ground - hover, textureKey(id), 'idle_0').setOrigin(art.origin[0], art.origin[1]).setScale(facing * k, k).setDepth(3 + ground / 1000);
     spr.play({ key: animKey(id, hover ? 'walk' : 'idle'), startFrame: Math.floor(Math.random() * 4) });
@@ -71,6 +73,7 @@ export class MainMenuScene extends Phaser.Scene {
     this.title.setPosition(width / 2, height * 0.2);
     this.battleBtn.setPosition(width / 2, height * 0.42);
     this.silhouetteBtn.setPosition(width / 2, height * 0.42 + this.battleBtn.height / 2 + this.silhouetteBtn.height / 2 + 18);
+    this.settingsBtn.setPosition(width / 2, this.silhouetteBtn.y + this.silhouetteBtn.height / 2 + this.settingsBtn.height / 2 + 14);
     this.note.setPosition(width / 2, height - 40);
     // Build and screen readout (for telling builds apart and diagnosing fit problems on a device): commit, window size and ratio, and the insets the game area keeps clear.
     const g = document.getElementById('game')?.getBoundingClientRect();

@@ -1,0 +1,1112 @@
+{
+  "tagalog_warrior": {
+    "px": 0.75,
+    "style": "slash",
+    "origin": [
+      0.5,
+      0.8620689655172413
+    ],
+    "clips": {
+      "idle": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "walk": {
+        "frames": 12,
+        "fps": 12,
+        "loop": true,
+        "stride": 57.9
+      },
+      "attack": {
+        "frames": 6,
+        "fps": 14,
+        "loop": false,
+        "impact": 2
+      },
+      "hit": {
+        "frames": 2,
+        "fps": 12,
+        "loop": false
+      },
+      "death": {
+        "frames": 6,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "tagalog_bowman": {
+    "px": 0.75,
+    "style": "shoot",
+    "origin": [
+      0.5,
+      0.8620689655172413
+    ],
+    "clips": {
+      "idle": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "walk": {
+        "frames": 12,
+        "fps": 12,
+        "loop": true,
+        "stride": 57.9
+      },
+      "attack": {
+        "frames": 6,
+        "fps": 12,
+        "loop": false,
+        "impact": 3
+      },
+      "hit": {
+        "frames": 2,
+        "fps": 12,
+        "loop": false
+      },
+      "death": {
+        "frames": 6,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "tagalog_spearman": {
+    "px": 0.75,
+    "style": "thrust",
+    "origin": [
+      0.5,
+      0.8620689655172413
+    ],
+    "clips": {
+      "idle": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "walk": {
+        "frames": 12,
+        "fps": 12,
+        "loop": true,
+        "stride": 57.9
+      },
+      "attack": {
+        "frames": 6,
+        "fps": 14,
+        "loop": false,
+        "impact": 2
+      },
+      "hit": {
+        "frames": 2,
+        "fps": 12,
+        "loop": false
+      },
+      "death": {
+        "frames": 6,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "tagalog_champion": {
+    "px": 0.9375,
+    "style": "slash",
+    "origin": [
+      0.5,
+      0.8620689655172413
+    ],
+    "clips": {
+      "idle": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "walk": {
+        "frames": 12,
+        "fps": 12,
+        "loop": true,
+        "stride": 57.9
+      },
+      "attack": {
+        "frames": 6,
+        "fps": 14,
+        "loop": false,
+        "impact": 2
+      },
+      "hit": {
+        "frames": 2,
+        "fps": 12,
+        "loop": false
+      },
+      "death": {
+        "frames": 6,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "tagalog_conjurer": {
+    "px": 0.75,
+    "style": "cast",
+    "origin": [
+      0.5,
+      0.8620689655172413
+    ],
+    "clips": {
+      "idle": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "walk": {
+        "frames": 12,
+        "fps": 12,
+        "loop": true,
+        "stride": 57.9
+      },
+      "attack": {
+        "frames": 6,
+        "fps": 12,
+        "loop": false,
+        "impact": 3
+      },
+      "hit": {
+        "frames": 2,
+        "fps": 12,
+        "loop": false
+      },
+      "death": {
+        "frames": 6,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "pintado_warrior": {
+    "px": 0.75,
+    "style": "slash",
+    "origin": [
+      0.5,
+      0.8620689655172413
+    ],
+    "clips": {
+      "idle": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "walk": {
+        "frames": 12,
+        "fps": 12,
+        "loop": true,
+        "stride": 52.4
+      },
+      "attack": {
+        "frames": 6,
+        "fps": 14,
+        "loop": false,
+        "impact": 2
+      },
+      "hit": {
+        "frames": 2,
+        "fps": 12,
+        "loop": false
+      },
+      "death": {
+        "frames": 6,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "pintado_marksman": {
+    "px": 0.75,
+    "style": "shoot",
+    "origin": [
+      0.5,
+      0.8620689655172413
+    ],
+    "clips": {
+      "idle": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "walk": {
+        "frames": 12,
+        "fps": 12,
+        "loop": true,
+        "stride": 44.1
+      },
+      "attack": {
+        "frames": 6,
+        "fps": 12,
+        "loop": false,
+        "impact": 3
+      },
+      "hit": {
+        "frames": 2,
+        "fps": 12,
+        "loop": false
+      },
+      "death": {
+        "frames": 6,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "pintado_spearman": {
+    "px": 0.75,
+    "style": "thrust",
+    "origin": [
+      0.5,
+      0.8620689655172413
+    ],
+    "clips": {
+      "idle": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "walk": {
+        "frames": 12,
+        "fps": 12,
+        "loop": true,
+        "stride": 49.6
+      },
+      "attack": {
+        "frames": 6,
+        "fps": 14,
+        "loop": false,
+        "impact": 2
+      },
+      "hit": {
+        "frames": 2,
+        "fps": 12,
+        "loop": false
+      },
+      "death": {
+        "frames": 6,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "pintado_berserker": {
+    "px": 0.9375,
+    "style": "smash",
+    "origin": [
+      0.5,
+      0.8620689655172413
+    ],
+    "clips": {
+      "idle": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "walk": {
+        "frames": 12,
+        "fps": 12,
+        "loop": true,
+        "stride": 46.9
+      },
+      "attack": {
+        "frames": 6,
+        "fps": 10,
+        "loop": false,
+        "impact": 3
+      },
+      "hit": {
+        "frames": 2,
+        "fps": 12,
+        "loop": false
+      },
+      "death": {
+        "frames": 6,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "pintado_shaman": {
+    "px": 0.75,
+    "style": "cast",
+    "origin": [
+      0.5,
+      0.8620689655172413
+    ],
+    "clips": {
+      "idle": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "walk": {
+        "frames": 12,
+        "fps": 12,
+        "loop": true,
+        "stride": 57.9
+      },
+      "attack": {
+        "frames": 6,
+        "fps": 12,
+        "loop": false,
+        "impact": 3
+      },
+      "hit": {
+        "frames": 2,
+        "fps": 12,
+        "loop": false
+      },
+      "death": {
+        "frames": 6,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "moro_infantry": {
+    "px": 0.75,
+    "style": "slash",
+    "origin": [
+      0.5,
+      0.8620689655172413
+    ],
+    "clips": {
+      "idle": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "walk": {
+        "frames": 12,
+        "fps": 12,
+        "loop": true,
+        "stride": 57.9
+      },
+      "attack": {
+        "frames": 6,
+        "fps": 14,
+        "loop": false,
+        "impact": 2
+      },
+      "hit": {
+        "frames": 2,
+        "fps": 12,
+        "loop": false
+      },
+      "death": {
+        "frames": 6,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "moro_ranger": {
+    "px": 0.75,
+    "style": "shoot",
+    "origin": [
+      0.5,
+      0.8620689655172413
+    ],
+    "clips": {
+      "idle": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "walk": {
+        "frames": 12,
+        "fps": 12,
+        "loop": true,
+        "stride": 57.9
+      },
+      "attack": {
+        "frames": 6,
+        "fps": 12,
+        "loop": false,
+        "impact": 3
+      },
+      "hit": {
+        "frames": 2,
+        "fps": 12,
+        "loop": false
+      },
+      "death": {
+        "frames": 6,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "moro_spearguard": {
+    "px": 0.75,
+    "style": "thrust",
+    "origin": [
+      0.5,
+      0.8620689655172413
+    ],
+    "clips": {
+      "idle": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "walk": {
+        "frames": 12,
+        "fps": 12,
+        "loop": true,
+        "stride": 57.9
+      },
+      "attack": {
+        "frames": 6,
+        "fps": 14,
+        "loop": false,
+        "impact": 2
+      },
+      "hit": {
+        "frames": 2,
+        "fps": 12,
+        "loop": false
+      },
+      "death": {
+        "frames": 6,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "moro_executioner": {
+    "px": 0.9375,
+    "style": "smash",
+    "origin": [
+      0.5,
+      0.8620689655172413
+    ],
+    "clips": {
+      "idle": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "walk": {
+        "frames": 12,
+        "fps": 12,
+        "loop": true,
+        "stride": 57.9
+      },
+      "attack": {
+        "frames": 6,
+        "fps": 10,
+        "loop": false,
+        "impact": 3
+      },
+      "hit": {
+        "frames": 2,
+        "fps": 12,
+        "loop": false
+      },
+      "death": {
+        "frames": 6,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "moro_mystic": {
+    "px": 0.75,
+    "style": "cast",
+    "origin": [
+      0.5,
+      0.8620689655172413
+    ],
+    "clips": {
+      "idle": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "walk": {
+        "frames": 12,
+        "fps": 12,
+        "loop": true,
+        "stride": 57.9
+      },
+      "attack": {
+        "frames": 6,
+        "fps": 12,
+        "loop": false,
+        "impact": 3
+      },
+      "hit": {
+        "frames": 2,
+        "fps": 12,
+        "loop": false
+      },
+      "death": {
+        "frames": 6,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "bontoc_warrior": {
+    "px": 0.75,
+    "style": "slash",
+    "origin": [
+      0.5,
+      0.8620689655172413
+    ],
+    "clips": {
+      "idle": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "walk": {
+        "frames": 12,
+        "fps": 12,
+        "loop": true,
+        "stride": 45.5
+      },
+      "attack": {
+        "frames": 6,
+        "fps": 14,
+        "loop": false,
+        "impact": 2
+      },
+      "hit": {
+        "frames": 2,
+        "fps": 12,
+        "loop": false
+      },
+      "death": {
+        "frames": 6,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "kalinga_sharpshooter": {
+    "px": 0.75,
+    "style": "shoot",
+    "origin": [
+      0.5,
+      0.8620689655172413
+    ],
+    "clips": {
+      "idle": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "walk": {
+        "frames": 12,
+        "fps": 12,
+        "loop": true,
+        "stride": 41.4
+      },
+      "attack": {
+        "frames": 6,
+        "fps": 12,
+        "loop": false,
+        "impact": 3
+      },
+      "hit": {
+        "frames": 2,
+        "fps": 12,
+        "loop": false
+      },
+      "death": {
+        "frames": 6,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "ifugao_pikeman": {
+    "px": 0.75,
+    "style": "thrust",
+    "origin": [
+      0.5,
+      0.8620689655172413
+    ],
+    "clips": {
+      "idle": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "walk": {
+        "frames": 12,
+        "fps": 12,
+        "loop": true,
+        "stride": 46.9
+      },
+      "attack": {
+        "frames": 6,
+        "fps": 14,
+        "loop": false,
+        "impact": 2
+      },
+      "hit": {
+        "frames": 2,
+        "fps": 12,
+        "loop": false
+      },
+      "death": {
+        "frames": 6,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "ifugao_aristocrat": {
+    "px": 0.9375,
+    "style": "smash",
+    "origin": [
+      0.5,
+      0.8620689655172413
+    ],
+    "clips": {
+      "idle": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "walk": {
+        "frames": 12,
+        "fps": 12,
+        "loop": true,
+        "stride": 57.9
+      },
+      "attack": {
+        "frames": 6,
+        "fps": 10,
+        "loop": false,
+        "impact": 3
+      },
+      "hit": {
+        "frames": 2,
+        "fps": 12,
+        "loop": false
+      },
+      "death": {
+        "frames": 6,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "ibaloi_healer": {
+    "px": 0.75,
+    "style": "cast",
+    "origin": [
+      0.5,
+      0.8620689655172413
+    ],
+    "clips": {
+      "idle": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "walk": {
+        "frames": 12,
+        "fps": 12,
+        "loop": true,
+        "stride": 49.6
+      },
+      "attack": {
+        "frames": 6,
+        "fps": 12,
+        "loop": false,
+        "impact": 3
+      },
+      "hit": {
+        "frames": 2,
+        "fps": 12,
+        "loop": false
+      },
+      "death": {
+        "frames": 6,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "corrupted_soul": {
+    "px": 0.75,
+    "style": "claw",
+    "origin": [
+      0.5,
+      0.8620689655172413
+    ],
+    "clips": {
+      "idle": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "walk": {
+        "frames": 12,
+        "fps": 12,
+        "loop": true,
+        "stride": 57.9
+      },
+      "attack": {
+        "frames": 6,
+        "fps": 15,
+        "loop": false,
+        "impact": 2
+      },
+      "hit": {
+        "frames": 2,
+        "fps": 12,
+        "loop": false
+      },
+      "death": {
+        "frames": 6,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "manananggal": {
+    "px": 0.75,
+    "style": "lash",
+    "origin": [
+      0.5,
+      0.8620689655172413
+    ],
+    "clips": {
+      "idle": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "walk": {
+        "frames": 12,
+        "fps": 12,
+        "loop": true,
+        "stride": 0
+      },
+      "attack": {
+        "frames": 6,
+        "fps": 14,
+        "loop": false,
+        "impact": 2
+      },
+      "hit": {
+        "frames": 2,
+        "fps": 12,
+        "loop": false
+      },
+      "death": {
+        "frames": 6,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "tikbalang": {
+    "px": 1,
+    "style": "thrust",
+    "origin": [
+      0.5,
+      0.8620689655172413
+    ],
+    "clips": {
+      "idle": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "walk": {
+        "frames": 12,
+        "fps": 12,
+        "loop": true,
+        "stride": 60.7
+      },
+      "attack": {
+        "frames": 6,
+        "fps": 14,
+        "loop": false,
+        "impact": 2
+      },
+      "hit": {
+        "frames": 2,
+        "fps": 12,
+        "loop": false
+      },
+      "death": {
+        "frames": 6,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "kapre": {
+    "px": 1,
+    "style": "smash",
+    "origin": [
+      0.5,
+      0.8620689655172413
+    ],
+    "clips": {
+      "idle": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "walk": {
+        "frames": 12,
+        "fps": 12,
+        "loop": true,
+        "stride": 60.7
+      },
+      "attack": {
+        "frames": 6,
+        "fps": 10,
+        "loop": false,
+        "impact": 3
+      },
+      "hit": {
+        "frames": 2,
+        "fps": 12,
+        "loop": false
+      },
+      "death": {
+        "frames": 6,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "mangkukulam": {
+    "px": 0.75,
+    "style": "cast",
+    "origin": [
+      0.5,
+      0.8620689655172413
+    ],
+    "clips": {
+      "idle": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "walk": {
+        "frames": 12,
+        "fps": 12,
+        "loop": true,
+        "stride": 0
+      },
+      "attack": {
+        "frames": 6,
+        "fps": 12,
+        "loop": false,
+        "impact": 3
+      },
+      "hit": {
+        "frames": 2,
+        "fps": 12,
+        "loop": false
+      },
+      "death": {
+        "frames": 6,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "commander_tagalog": {
+    "px": 0.8999999999999999,
+    "style": "thrust",
+    "origin": [
+      0.5,
+      0.8620689655172413
+    ],
+    "clips": {
+      "idle": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "walk": {
+        "frames": 12,
+        "fps": 12,
+        "loop": true,
+        "stride": 57.9
+      },
+      "attack": {
+        "frames": 6,
+        "fps": 14,
+        "loop": false,
+        "impact": 2
+      },
+      "hit": {
+        "frames": 2,
+        "fps": 12,
+        "loop": false
+      },
+      "death": {
+        "frames": 6,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "commander_pintado": {
+    "px": 0.8999999999999999,
+    "style": "slash",
+    "origin": [
+      0.5,
+      0.8620689655172413
+    ],
+    "clips": {
+      "idle": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "walk": {
+        "frames": 12,
+        "fps": 12,
+        "loop": true,
+        "stride": 52.4
+      },
+      "attack": {
+        "frames": 6,
+        "fps": 14,
+        "loop": false,
+        "impact": 2
+      },
+      "hit": {
+        "frames": 2,
+        "fps": 12,
+        "loop": false
+      },
+      "death": {
+        "frames": 6,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "commander_moro": {
+    "px": 0.8999999999999999,
+    "style": "slash",
+    "origin": [
+      0.5,
+      0.8620689655172413
+    ],
+    "clips": {
+      "idle": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "walk": {
+        "frames": 12,
+        "fps": 12,
+        "loop": true,
+        "stride": 57.9
+      },
+      "attack": {
+        "frames": 6,
+        "fps": 14,
+        "loop": false,
+        "impact": 2
+      },
+      "hit": {
+        "frames": 2,
+        "fps": 12,
+        "loop": false
+      },
+      "death": {
+        "frames": 6,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "commander_cordillera": {
+    "px": 0.8999999999999999,
+    "style": "smash",
+    "origin": [
+      0.5,
+      0.8620689655172413
+    ],
+    "clips": {
+      "idle": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "walk": {
+        "frames": 12,
+        "fps": 12,
+        "loop": true,
+        "stride": 57.9
+      },
+      "attack": {
+        "frames": 6,
+        "fps": 10,
+        "loop": false,
+        "impact": 3
+      },
+      "hit": {
+        "frames": 2,
+        "fps": 12,
+        "loop": false
+      },
+      "death": {
+        "frames": 6,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "commander_aswang": {
+    "px": 0.8999999999999999,
+    "style": "claw",
+    "origin": [
+      0.5,
+      0.8620689655172413
+    ],
+    "clips": {
+      "idle": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "walk": {
+        "frames": 12,
+        "fps": 12,
+        "loop": true,
+        "stride": 71.7
+      },
+      "attack": {
+        "frames": 6,
+        "fps": 15,
+        "loop": false,
+        "impact": 2
+      },
+      "hit": {
+        "frames": 2,
+        "fps": 12,
+        "loop": false
+      },
+      "death": {
+        "frames": 6,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  }
+}

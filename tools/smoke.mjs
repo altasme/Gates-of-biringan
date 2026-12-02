@@ -64,6 +64,16 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     if (end.killed.player + end.killed.enemy === 0) fail(`${tag}: battle ended with no combat`);
     await scene(page, () => window.__game.scene.getScene('Field').hud.back.emit('pointerup'));
     await page.waitForFunction(() => window.__game.scene.isActive('MainMenu'), null, { timeout: 10000 });
+    // Settings and the device test: open Settings, run a very short device test, check it reports numbers and a recommendation, apply nothing, go back.
+    await scene(page, () => window.__game.scene.getScene('MainMenu').settingsBtn.emit('pointerup'));
+    await page.waitForFunction(() => window.__game.scene.isActive('Settings'), null, { timeout: 15000 });
+    await scene(page, () => window.__game.scene.start('DeviceTest', { ms: 400 }));
+    await page.waitForFunction(() => window.__game.scene.getScene('DeviceTest')?.result, null, { timeout: 90000 });
+    const bench = await scene(page, () => window.__game.scene.getScene('DeviceTest').result);
+    if (bench.stages.length !== 4 || bench.stages.some((s) => !(s.fps > 0)) || !['high', 'low'].includes(bench.recommended)) fail(`${tag}: device test result wrong ${JSON.stringify(bench)}`);
+    await scene(page, () => window.__game.scene.start('MainMenu'));
+    await page.waitForFunction(() => window.__game.scene.isActive('MainMenu'), null, { timeout: 10000 });
+
     // The silhouette approval screen loads all 31 silhouettes and its zoom buttons work.
     await scene(page, () => window.__game.scene.getScene('MainMenu').silhouetteBtn.emit('pointerup'));
     await page.waitForFunction(() => window.__game.scene.isActive('Silhouettes'), null, { timeout: 15000 });

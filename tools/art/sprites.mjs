@@ -11,17 +11,19 @@ import { chromium } from 'playwright';
 import { COMMANDER_ART, frameSvg, rigInfo } from './figures.mjs';
 import { clipsFor, FLYERS, STYLE, WALK_AMP } from './anim.mjs';
 
-const OUT = 'public/art/units';
+// QUALITY=low: the same figures at half the pixel density (1x instead of 2x) for weaker phones, into public/art/units-low plus src/render/unitArt.low.json (pixel density only).
+const LOW = process.env.QUALITY === 'low';
+const OUT = LOW ? 'public/art/units-low' : 'public/art/units';
 mkdirSync(OUT, { recursive: true });
 const units = JSON.parse(readFileSync('src/data/units.json', 'utf8')).units;
 const ids = [...Object.keys(units).filter((id) => id !== 'commander'), ...COMMANDER_ART];
 const only = process.argv[2] ? new Set(process.argv[2].split(',')) : null;
 const BOX = [-200, -250, 400, 290]; // figure units: room for raised weapons, flags and a full fall backwards; feet on y = 0
-const PX_PER_UNIT = 0.75, DENSITY = 2, MAX_PX = 2.0;
+const PX_PER_UNIT = 0.75, DENSITY = LOW ? 1 : 2, MAX_PX = LOW ? 1.0 : 2.0;
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 const page = await browser.newPage();
-const META = 'src/render/unitArt.json';
+const META = LOW ? 'src/render/unitArt.low.json' : 'src/render/unitArt.json';
 const meta = only ? JSON.parse(readFileSync(META, 'utf8')) : {};
 let bytes = 0;
 for (const id of ids) {

@@ -16,3 +16,5 @@ Parked on 2026-12-02. None of these is started.
 | Gate A device test | Needs the director on the Redmi 14C (see SPEC section 7.2). |
 
 Next on the master roadmap (SPEC section 7.1): Gate A, then P3 Campaign map.
+
+Done: the lower-density option (see BV-34).
