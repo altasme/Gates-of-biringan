@@ -1,0 +1,6 @@
+{
+  "_note": "Campaign army rules (director-approved: max 10 squads, movement 4/3/2 by squad count, start with 3 Infantry squads in the starting Small Village). Terrain has no movement cost.",
+  "maxSquads": 10,
+  "movement": [ { "maxSquads": 3, "hexes": 4 }, { "maxSquads": 6, "hexes": 3 }, { "maxSquads": 10, "hexes": 2 } ],
+  "start": { "unitClass": "infantry", "squads": 3 }
+}

@@ -83,6 +83,14 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     await page.waitForTimeout(500);
     const wv = await scene(page, () => { const w = window.__game.scene.getScene('World'); const z0 = w.cameras.main.zoom; w.zoomTo(0.6); const z1 = w.cameras.main.zoom; w.select({ col: 10, row: 10 }); return { hexes: w.world.terrain.length, chunks: w.terrainView.chunksDrawn, z0, z1, sel: w.selected, start: w.world.playerStart }; });
     if (wv.hexes !== 900 || wv.chunks < 1 || !(wv.z1 < wv.z0) || wv.sel.col !== 10) fail(`${tag}: overworld wrong ${JSON.stringify(wv)}`);
+    // Armies: the start army is selectable by tapping its marker, shows its squads and range, moves by tapping a reachable hex, and a tap on the village centre still opens the settlement.
+    const ar = await scene(page, () => { const w = window.__game.scene.getScene('World'); const id = Object.keys(w.game_state.armies)[0]; const m = w.markerAt(id); w.tapWorld(m);
+      return { sel: w.selectedArmy === id, id, reach: w.reachImgs.length, squads: w.game_state.armies[id].squads.length, moves: w.game_state.armies[id].remainingMovement, panelOn: w.armyPanel.btns.length > 0 }; });
+    if (!ar.sel || ar.squads !== 3 || ar.moves !== 4 || ar.reach < 20 || !ar.panelOn) fail(`${tag}: army select wrong ${JSON.stringify(ar)}`);
+    const ar2 = await scene(page, () => { const w = window.__game.scene.getScene('World'); const a = w.game_state.armies[w.selectedArmy]; const t = w.reachImgs[0]; w.tapWorld({ x: t.x, y: t.y });
+      return { moved: a.col !== w.game_state.settlements['village-1'].col || a.row !== w.game_state.settlements['village-1'].row, rem: a.remainingMovement, layer: Object.keys(w.world.armies).length }; });
+    if (!ar2.moved || ar2.rem >= 4 || ar2.layer !== 1) fail(`${tag}: army move wrong ${JSON.stringify(ar2)}`);
+    await scene(page, () => { const w = window.__game.scene.getScene('World'); w.selectArmy(undefined); });
     // Settlement buildings: the village opens its panel, a Farm is queued, END TURN builds it, resources show in the top bar.
     const sb = await scene(page, () => { const w = window.__game.scene.getScene('World'); const v = w.game_state.settlements['village-1']; w.openSettlement('village-1'); const p = w.settlementPanel; const had = p.btns.length;
       p.slot = 0; p.mode = 'pick'; p.render(); const picks = p.btns.length; const r = (window.__farm = { gold0: v.inventory.gold }); void r; return { slots: v.buildings.length, had, picks, tier: v.tier, pop: v.population }; });

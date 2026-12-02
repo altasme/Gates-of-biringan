@@ -430,3 +430,8 @@ The director's stricter brief (`SETTLEMENT_BUILDINGS_TASK_v2.md`) answered most 
 **Findings:** `MIN_TOUCH` is 96 logical px, so every button is 96 high; the panel therefore uses a numbered slot strip and 4-per-page lists. Lint rejected unused imports twice after pushing; `npm run check` must be run before committing.
 **Remaining:** recruitment itself, siege battles before capture, the other overworld steps (armies, movement, turn manager, fog, diplomacy). See DECISIONS BV-49/50 for flagged values.
 
+## Session — Campaign Army System
+**Built:** `src/data/armies.json`, `src/sim/campaign/armies.ts`, state v3 with the v1/v2 to v3 migration, `refreshMovement` in `advanceTurn`, `src/ui/ArmyPanel.ts` (card, merge and transfer dialogs), WorldScene markers, range overlay and tap handling, `armies.test.ts`, a smoke step.
+**Notes:** no day/night exists in the campaign yet (the briefs call it established; it is not in the code), so the army system is merely proven neutral to it. The range overlay is at most 60 baked-image hexes rebuilt only on change; markers are rebuilt only when armies change. The settlement system's single-army-per-hex assumption does not exist; stacks are drawn side by side.
+**Remaining:** battles and encounters, the turn manager (per-faction order, Aswang last, night), diplomacy (what counts as an enemy), recruitment into armies.
+

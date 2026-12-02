@@ -1,0 +1,162 @@
+import armiesJson from '../../data/armies.json';
+import { FACTIONS, getDef, rosterOf } from '../battle/defs';
+import { DIRECTIONS, hexKey, toAxial, toOffset, type Offset } from './hex';
+import { MAP, inBounds } from './world';
+import type { Army, OverworldState, Settlement, Squad } from './state';
+
+/**
+ * Campaign armies (five factions; the Aswang use the same structures). Pure and deterministic. An army is squads of one unit type each;
+ * movement allowance depends only on the squad count; terrain costs nothing; enemy armies block (encounters are a later phase).
+ */
+export const ARMY_RULES = armiesJson as unknown as { maxSquads: number; movement: { maxSquads: number; hexes: number }[]; start: { unitClass: string; squads: number } };
+export const MAX_SQUADS = ARMY_RULES.maxSquads;
+export interface Result { ok: boolean; reasons: string[] }
+const fail = (...reasons: string[]): Result => ({ ok: false, reasons });
+const OK: Result = { ok: true, reasons: [] };
+const GRID = { cols: MAP.cols, rows: MAP.rows };
+
+export const movementAllowanceFor = (squads: number): number => { for (const m of ARMY_RULES.movement) if (squads <= m.maxSquads) return m.hexes; return ARMY_RULES.movement[ARMY_RULES.movement.length - 1]!.hexes; };
+export const maxSoldiers = (unitId: string): number => getDef(unitId).troops;
+export const totalSoldiers = (a: Army): number => a.squads.reduce((n, s) => n + s.soldiers, 0);
+export const armiesList = (state: OverworldState): Army[] => Object.values(state.armies).sort((a, b) => (a.id < b.id ? -1 : 1));
+export const armiesAt = (state: OverworldState, h: Offset): Army[] => armiesList(state).filter((a) => a.col === h.col && a.row === h.row);
+export const isEnemy = (a: Army, other: Army): boolean => a.faction !== other.faction; // no diplomacy exists yet: every other faction is an enemy (flagged for approval)
+
+/** Create an army with its squads (full-strength unless soldiers are given). IDs come from the state's counters, so they are stable across saves. */
+export function createArmy(state: OverworldState, faction: string, at: Offset, units: { unitId: string; soldiers?: number }[]): Army {
+  const squads: Squad[] = units.map((u) => ({ id: `squad-${state.nextSquadId++}`, unitId: u.unitId, soldiers: u.soldiers ?? maxSoldiers(u.unitId) }));
+  const allowance = movementAllowanceFor(squads.length);
+  const a: Army = { id: `army-${state.nextArmyId++}`, faction, col: at.col, row: at.row, squads, movementAllowance: allowance, remainingMovement: allowance, refreshedTurn: state.turn };
+  state.armies[a.id] = a; return a;
+}
+/** The approved start: 3 Infantry squads of the settlement's faction at full strength. Idempotent per state: does nothing if the faction already has an army. */
+export function addStartingArmy(state: OverworldState, home: Settlement): Army | undefined {
+  if (Object.values(state.armies).some((a) => a.faction === home.faction)) return undefined;
+  const unit = rosterOf(home.faction).find((u) => u.classId === ARMY_RULES.start.unitClass); if (!unit) return undefined;
+  return createArmy(state, home.faction, home, Array.from({ length: ARMY_RULES.start.squads }, () => ({ unitId: unit.id })));
+}
+
+/** Movement after a composition change: the movement already spent is kept, the allowance is recalculated, remaining is clamped. */
+function recalc(a: Army, spent: number): void { a.movementAllowance = movementAllowanceFor(a.squads.length); a.remainingMovement = Math.max(0, Math.min(a.movementAllowance, a.movementAllowance - spent)); }
+const spentOf = (a: Army): number => a.movementAllowance - a.remainingMovement;
+
+/** Refresh movement at the start of ONE faction's turn. Other factions are untouched; a turn never refreshes twice. Does not touch day/night or anything else. */
+export function refreshMovement(state: OverworldState, faction: string): void {
+  for (const a of armiesList(state)) {
+    if (a.faction !== faction || a.refreshedTurn === state.turn) continue;
+    a.movementAllowance = movementAllowanceFor(a.squads.length); a.remainingMovement = a.movementAllowance; a.refreshedTurn = state.turn;
+  }
+}
+
+/** Breadth-first search over adjacent hexes with a fixed direction order (deterministic). Enemy-occupied hexes are never entered. */
+export function reachable(state: OverworldState, a: Army, limit = a.remainingMovement): Map<string, { hex: Offset; steps: number; from?: string }> {
+  const start = hexKey(a), seen = new Map<string, { hex: Offset; steps: number; from?: string }>([[start, { hex: { col: a.col, row: a.row }, steps: 0 }]]);
+  const blocked = new Set(armiesList(state).filter((o) => isEnemy(a, o)).map((o) => hexKey(o)));
+  let frontier: Offset[] = [{ col: a.col, row: a.row }];
+  for (let step = 1; step <= limit; step++) {
+    const next: Offset[] = [];
+    for (const h of frontier) {
+      const ax = toAxial(h);
+      for (const d of DIRECTIONS) {
+        const n = toOffset({ q: ax.q + d.q, r: ax.r + d.r }), k = hexKey(n);
+        if (!inBounds(GRID, n) || seen.has(k) || blocked.has(k)) continue;
+        seen.set(k, { hex: n, steps: step, from: hexKey(h) }); next.push(n);
+      }
+    }
+    frontier = next;
+  }
+  seen.delete(start); return seen;
+}
+
+/** The shortest path (hexes after the start) to a destination, or why there is none. The preview range and the real move both use this. */
+export function pathTo(state: OverworldState, a: Army, dest: Offset): { ok: true; path: Offset[] } | { ok: false; reasons: string[] } {
+  if (!inBounds(GRID, dest)) return { ok: false, reasons: ['That hex is outside the world.'] };
+  if (dest.col === a.col && dest.row === a.row) return { ok: false, reasons: ['The army is already there.'] };
+  if (armiesAt(state, dest).some((o) => isEnemy(a, o))) return { ok: false, reasons: ['An enemy army is there. Army encounters are not implemented yet, so the move is refused.'] };
+  const all = reachable(state, a, a.remainingMovement), hit = all.get(hexKey(dest));
+  if (!hit) {
+    const far = reachable(state, a, 60).get(hexKey(dest));
+    return { ok: false, reasons: [far ? `Too far: ${far.steps} hexes away, ${a.remainingMovement} movement left.` : 'No path (an enemy army blocks the way).'] };
+  }
+  const path: Offset[] = []; let cur: string | undefined = hexKey(dest);
+  while (cur) { const e = all.get(cur); if (!e) break; path.unshift(e.hex); cur = e.from === hexKey(a) ? undefined : e.from; }
+  return { ok: true, path };
+}
+
+export function moveArmy(state: OverworldState, armyId: string, dest: Offset): Result & { steps?: number } {
+  const a = state.armies[armyId]; if (!a) return fail('No such army.');
+  const p = pathTo(state, a, dest); if (!p.ok) return fail(...p.reasons);
+  a.col = dest.col; a.row = dest.row; a.remainingMovement -= p.path.length; return { ok: true, reasons: [], steps: p.path.length };
+}
+
+/** Merge: same faction, same hex, at most 10 squads together. The survivor keeps its id and every squad; the absorbed army disappears. */
+export function canMerge(state: OverworldState, survivorId: string, absorbedId: string): Result {
+  const a = state.armies[survivorId], b = state.armies[absorbedId];
+  if (!a || !b || a.id === b.id) return fail('Pick two different armies.');
+  const r: string[] = [];
+  if (a.faction !== b.faction) r.push('Armies of different factions cannot merge.');
+  if (a.col !== b.col || a.row !== b.row) r.push('The armies must be on the same hex.');
+  if (a.squads.length + b.squads.length > MAX_SQUADS) r.push(`Too many squads: ${a.squads.length + b.squads.length} of ${MAX_SQUADS}.`);
+  return r.length ? { ok: false, reasons: r } : OK;
+}
+export function mergeArmies(state: OverworldState, survivorId: string, absorbedId: string): Result {
+  const can = canMerge(state, survivorId, absorbedId); if (!can.ok) return can;
+  const a = state.armies[survivorId]!, b = state.armies[absorbedId]!;
+  const spent = Math.max(spentOf(a), spentOf(b)); // the merged army is as tired as its more tired half (no refreshing by merging)
+  a.squads.push(...b.squads); delete state.armies[b.id]; recalc(a, spent); return OK;
+}
+
+/** Transfer one complete squad between friendly armies on the same hex. Atomic; the source never becomes empty (the last squad is a merge). */
+export function canTransfer(state: OverworldState, fromId: string, toId: string, squadId: string): Result {
+  const a = state.armies[fromId], b = state.armies[toId];
+  if (!a || !b || a.id === b.id) return fail('Pick two different armies.');
+  const r: string[] = [];
+  if (!a.squads.some((s) => s.id === squadId)) r.push('That squad is not in the source army.');
+  if (a.faction !== b.faction) r.push('Armies of different factions cannot exchange squads.');
+  if (a.col !== b.col || a.row !== b.row) r.push('The armies must be on the same hex.');
+  if (b.squads.length + 1 > MAX_SQUADS) r.push(`The receiving army is full (${MAX_SQUADS} squads).`);
+  return r.length ? { ok: false, reasons: r } : OK;
+}
+/** Moving the last squad removes the now-empty source army (the brief's rule), so the transfer then equals a merge of one squad. */
+export function transferSquad(state: OverworldState, fromId: string, toId: string, squadId: string): Result {
+  const can = canTransfer(state, fromId, toId, squadId); if (!can.ok) return can;
+  const a = state.armies[fromId]!, b = state.armies[toId]!, sa = spentOf(a), sb = spentOf(b);
+  const i = a.squads.findIndex((s) => s.id === squadId), [sq] = a.squads.splice(i, 1);
+  b.squads.push(sq!); recalc(b, sb);
+  if (a.squads.length === 0) delete state.armies[a.id]; else recalc(a, sa);
+  return OK;
+}
+
+/** Why an army cannot merge or transfer with anyone (for the interface). */
+export function friendsHere(state: OverworldState, a: Army): Army[] { return armiesAt(state, a).filter((o) => o.id !== a.id && o.faction === a.faction); }
+
+/** Full consistency check of the army data (used when loading a save and by the tests). Empty list = valid. */
+export function validateArmies(state: OverworldState): string[] {
+  const issues: string[] = [], armyIds = new Set<string>(), squadIds = new Set<string>();
+  if (!state.armies || typeof state.armies !== 'object') return ['armies missing'];
+  for (const [key, a] of Object.entries(state.armies)) {
+    if (a.id !== key) issues.push(`army key ${key} != id ${a.id}`);
+    if (armyIds.has(a.id)) issues.push(`duplicate army ${a.id}`); armyIds.add(a.id);
+    if (!(a.faction in FACTIONS)) issues.push(`${a.id}: unknown faction ${a.faction}`);
+    if (!Number.isInteger(a.col) || !Number.isInteger(a.row) || !inBounds(GRID, a)) issues.push(`${a.id}: off the map`);
+    if (!Array.isArray(a.squads) || a.squads.length < 1 || a.squads.length > MAX_SQUADS) issues.push(`${a.id}: ${a.squads?.length} squads`);
+    else {
+      for (const s of a.squads) {
+        if (squadIds.has(s.id)) issues.push(`duplicate squad ${s.id}`); squadIds.add(s.id);
+        let def; try { def = getDef(s.unitId); } catch { issues.push(`${s.id}: unknown unit ${s.unitId}`); continue; }
+        if (def.faction !== a.faction) issues.push(`${s.id}: ${s.unitId} does not belong to ${a.faction}`);
+        if (!Number.isInteger(s.soldiers) || s.soldiers < 1 || s.soldiers > def.troops) issues.push(`${s.id}: ${s.soldiers} soldiers (1..${def.troops})`);
+      }
+      if (a.movementAllowance !== movementAllowanceFor(a.squads.length)) issues.push(`${a.id}: allowance ${a.movementAllowance}`);
+    }
+    if (!Number.isInteger(a.remainingMovement) || a.remainingMovement < 0 || a.remainingMovement > a.movementAllowance) issues.push(`${a.id}: remaining movement ${a.remainingMovement}`);
+  }
+  return issues;
+}
+
+/** The world's army layer, derived from the armies (hex index to army ids). */
+export function armyLayer(state: OverworldState, cols: number): Record<number, string[]> {
+  const out: Record<number, string[]> = {};
+  for (const a of armiesList(state)) (out[a.row * cols + a.col] ??= []).push(a.id);
+  return out;
+}

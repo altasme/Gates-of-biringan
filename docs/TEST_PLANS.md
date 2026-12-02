@@ -102,3 +102,12 @@ Menu -> BATTLE. Layout: top HUD (BACK, camera arrows, soldier counter, minimap, 
 - [ ] A Marketplace without a Warehouse reads "INACTIVE - NOT OPERATING. Missing: Warehouse L1" in orange and its effect is "PENDING and inactive".
 - [ ] Automated: `review.test.ts` (faction-wide tier affordability, Treasury isolation per faction, migration, refunds vs capacity, all 20 buildings, all five unlocks, every tier transition).
 
+## Campaign armies
+- [ ] A new campaign shows a small Pintado shield marked 3 next to the village. Tapping it selects the army: the card lists Visayan Pintado - Army 1, Squads 3/10, Soldiers 24, Movement 4/4 and three Pintado Warrior (Infantry) 8/8 squads; reachable hexes glow green.
+- [ ] Tap a green hex: the army moves, Movement drops by the distance, the range shrinks. A hex farther than the movement left shows "Too far".
+- [ ] Dragging the map never moves or selects an army. Tapping the village centre still opens the settlement; SETTLEMENT in the army card does too.
+- [ ] END TURN refreshes movement to the full allowance once.
+- [ ] With two armies on one hex: NEXT ARMY cycles; MERGE lists the other army with the resulting squad count, a confirmation button merges (the other army disappears); TRANSFER moves one chosen squad (the last squad removes the empty army). Over 10 squads is refused with the reason.
+- [ ] Reload the page: armies, squads and movement are as left.
+- [ ] Automated: `armies.test.ts` (start, capacity, allowance, movement, preview = validation, terrain, enemy rejection, refresh per faction, merge, transfer, five factions, neutrality, migration) and the smoke step.
+

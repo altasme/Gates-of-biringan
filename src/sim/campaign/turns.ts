@@ -1,5 +1,6 @@
 import { RESOURCES, type Resource } from './catalog';
 import { productionOf, progressConstruction, managed } from './buildings';
+import { refreshMovement } from './armies';
 import { credit } from './inventory';
 import { settlementsOf, type OverworldState } from './state';
 
@@ -16,4 +17,5 @@ export function advanceTurn(state: OverworldState): void {
     progressConstruction(state, s);
   }
   state.turn += 1;
+  refreshMovement(state, state.faction); // only the player faction's armies, at the start of its next turn; the future turn manager calls this per faction
 }

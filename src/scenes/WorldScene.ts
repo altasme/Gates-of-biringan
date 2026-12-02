@@ -12,6 +12,9 @@ import { advanceTurn } from '../sim/campaign/turns';
 import { createOverworld, migrateOverworld, worldFor, type OverworldState } from '../sim/campaign/state';
 import { factionStock } from '../sim/campaign/inventory';
 import { populationCapacity } from '../sim/campaign/buildings';
+import { armiesAt, armiesList, moveArmy, reachable } from '../sim/campaign/armies';
+import { ArmyPanel } from '../ui/ArmyPanel';
+import { rosterOf } from '../sim/battle/defs';
 
 const FACTION_NAME = 'Pintado'; // the starting human faction (placeholder until the acts and stories are organised)
 
@@ -26,6 +29,11 @@ export class WorldScene extends Phaser.Scene {
   settlementPanel?: SettlementPanel;
   private saves = new SaveManager(new IndexedDbSaveStorage());
   private marker?: Phaser.GameObjects.Image;
+  selectedArmy?: string;
+  armyPanel!: ArmyPanel;
+  private armyMarkers: Phaser.GameObjects.GameObject[] = [];
+  private reachImgs: Phaser.GameObjects.Image[] = [];
+  private armyMsg = '';
   selected?: { col: number; row: number };
   private terrainView!: WorldRenderer;
   private ui!: Phaser.Cameras.Scene2D.Camera;
@@ -66,7 +74,14 @@ export class WorldScene extends Phaser.Scene {
     this.buildInterface(width, height);
     const first = Object.values(this.game_state.settlements)[0]!, s = hexToPixel(first, MAP.hexSize);
     cam.setZoom(1); cam.centerOn(s.x, s.y);
-    this.drawMarkers();
+    this.armyPanel = new ArmyPanel(this, this.game_state, (o) => { this.uiObjects.push(o); this.cameras.main.ignore(o); }, {
+      onChange: () => { this.afterArmyChange(); },
+      onDeselect: () => this.selectArmy(undefined), onSelect: (id) => this.selectArmy(id), onNext: () => this.nextArmy(),
+      onSettlement: (id) => this.openSettlement(id),
+      settlementAt: (a) => Object.values(this.game_state.settlements).find((s) => s.col === a.col && s.row === a.row)?.id,
+      isPlayer: (a) => a.faction === this.game_state.faction, message: () => this.armyMsg,
+    });
+    this.drawMarkers(); this.drawArmies();
     this.select({ col: first.col, row: first.row });
     this.input.on('pointerdown', this.down, this); this.input.on('pointermove', this.move, this); this.input.on('pointerup', this.up, this);
     this.input.on('wheel', (_p: unknown, _o: unknown, _dx: number, dy: number) => this.zoomTo(cam.zoom * (dy > 0 ? 0.9 : 1.1)));
@@ -83,7 +98,7 @@ export class WorldScene extends Phaser.Scene {
     const back = this.addUi(new Button(this, width - 110, height - 56, 'MENU', () => this.scene.start('MainMenu'), { width: 180, fontSize: 26 }).setDepth(12));
     const zin = this.addUi(new Button(this, width - 60, 130, '+', () => this.zoomTo(this.cameras.main.zoom * 1.25), { width: 96, fontSize: 40 }).setDepth(12));
     const zout = this.addUi(new Button(this, width - 60, 238, '−', () => this.zoomTo(this.cameras.main.zoom / 1.25), { width: 96, fontSize: 40 }).setDepth(12));
-    const end = this.addUi(new Button(this, width - 110, height - 120, 'END TURN', () => { advanceTurn(this.game_state); this.world = worldFor(this.game_state); this.refreshView(); void this.autosave(); }, { width: 180, fontSize: 24 }).setDepth(12));
+    const end = this.addUi(new Button(this, width - 110, height - 120, 'END TURN', () => { advanceTurn(this.game_state); this.armyMsg = ''; this.afterArmyChange(); }, { width: 180, fontSize: 24 }).setDepth(12));
     this.btns = [back, zin, zout, end]; void bar;
     this.cursor = this.add.image(0, 0, bake(this, 'world:cursor', HEX_W + 16, 2 * MAP.hexSize + 16, (g) => {
       const pts = Array.from({ length: 6 }, (_, i) => { const a = (Math.PI / 180) * (60 * i - 30); return new Phaser.Math.Vector2(HEX_W / 2 + 8 + MAP.hexSize * Math.cos(a), MAP.hexSize + 8 + MAP.hexSize * Math.sin(a)); });
@@ -132,11 +147,76 @@ export class WorldScene extends Phaser.Scene {
     if (this.pinch) { if (!this.input.pointer1.isDown && !this.input.pointer2.isDown) this.pinch = undefined; this.drag = undefined; return; }
     const d = this.drag; this.drag = undefined;
     if (!d || d.moved || over.length > 0) return; // a drag pans; a tap on the interface is the interface's
-    const w = this.cameras.main.getWorldPoint(p.x, p.y), h = pixelToHex(w.x, w.y, MAP.hexSize);
+    this.tapWorld(this.cameras.main.getWorldPoint(p.x, p.y));
+  }
+
+  /** A tap at a world point: army marker, move, settlement or hex inspection (also the test hook). */
+  tapWorld(w: { x: number; y: number }): void {
+    const h = pixelToHex(w.x, w.y, MAP.hexSize);
     if (!inBounds(this.world, h)) return;
+    const here = armiesList(this.game_state).filter((x) => x.col === h.col && x.row === h.row), st = Object.values(this.game_state.settlements).find((s) => s.col === h.col && s.row === h.row);
+    const sel = this.selectedArmy ? this.game_state.armies[this.selectedArmy] : undefined;
+    // 1. a tap on an army marker (or on an army hex with no settlement) selects that army
+    const hit = here.find((x, i) => Math.hypot(w.x - this.markerPos(x, i).x, w.y - this.markerPos(x, i).y) <= 19) ?? (!st ? here[0] : undefined);
+    if (hit) { this.select(h); this.selectArmy(hit.id === this.selectedArmy && here.length > 1 ? here[(here.indexOf(hit) + 1) % here.length]!.id : hit.id); return; }
+    // 2. a tap on a reachable hex moves the selected army
+    if (sel && sel.faction === this.game_state.faction && !(sel.col === h.col && sel.row === h.row)) {
+      const r = moveArmy(this.game_state, sel.id, h);
+      if (r.ok) { this.armyMsg = `Moved ${r.steps} hex${r.steps === 1 ? '' : 'es'}.`; this.afterArmyChange(); this.select(h); return; }
+      if (!st) { this.armyMsg = r.reasons.join(' '); this.armyPanel.show(sel.id); this.select(h); return; } // a settlement out of reach still opens its panel
+    }
     this.select(h);
-    const st = Object.values(this.game_state.settlements).find((s) => s.col === h.col && s.row === h.row);
     if (st) this.openSettlement(st.id);
+  }
+
+  /** Everything that depends on the armies: derived world layer, markers, range overlay, panel, top bar, autosave. Called only when something changed. */
+  private afterArmyChange(): void {
+    this.world = worldFor(this.game_state);
+    if (this.selectedArmy && !this.game_state.armies[this.selectedArmy]) this.selectedArmy = undefined;
+    this.drawArmies(); this.drawReach(); this.armyPanel.show(this.selectedArmy); this.refreshView(); void this.autosave();
+  }
+
+  selectArmy(id: string | undefined): void {
+    this.selectedArmy = id; this.armyMsg = ''; this.drawArmies(); this.drawReach(); this.armyPanel.show(id); this.panel.setVisible(!id);
+    const a = id ? this.game_state.armies[id] : undefined; if (a) this.select({ col: a.col, row: a.row });
+  }
+  private nextArmy(): void {
+    const a = this.selectedArmy ? this.game_state.armies[this.selectedArmy] : undefined; if (!a) return;
+    const here = armiesAt(this.game_state, a); this.selectArmy(here[(here.findIndex((x) => x.id === a.id) + 1) % here.length]!.id);
+  }
+
+  /** Test hook: where an army's marker is in the world. */
+  markerAt(id: string): { x: number; y: number } | undefined { const a = this.game_state.armies[id]; return a ? this.markerPos(a, armiesAt(this.game_state, a).findIndex((x) => x.id === id)) : undefined; }
+  private markerPos(a: { col: number; row: number }, index: number): { x: number; y: number } {
+    const p = hexToPixel(a, MAP.hexSize); return { x: p.x + 16 + index * 18, y: p.y + 18 };
+  }
+
+  /** Army markers: a baked faction shield with the squad count, one per army (only a few exist), rebuilt only when armies change. */
+  private drawArmies(): void {
+    for (const o of this.armyMarkers) o.destroy(); this.armyMarkers = [];
+    const stacks = new Map<string, number>();
+    for (const a of armiesList(this.game_state)) {
+      const k = `${a.col},${a.row}`, i = stacks.get(k) ?? 0; stacks.set(k, i + 1);
+      const color = rosterOf(a.faction)[0]?.color ?? 0x888888, sel = a.id === this.selectedArmy, p = this.markerPos(a, i);
+      const tex = bake(this, `army:${a.faction}:${sel ? 1 : 0}`, 46, 54, (g) => {
+        if (sel) { g.lineStyle(5, 0xf0d48a, 1).strokeCircle(23, 27, 24); }
+        g.fillStyle(0x000000, 0.5).fillRoundedRect(8, 10, 32, 38, 7); g.fillStyle(color, 1).fillRoundedRect(7, 7, 32, 38, 7); g.fillStyle(0xffffff, 0.18).fillRoundedRect(9, 9, 28, 12, 5);
+        g.lineStyle(3, a.faction === this.game_state.faction ? 0xf0d48a : 0xb04040, 1).strokeRoundedRect(7, 7, 32, 38, 7);
+      });
+      const img = this.add.image(p.x, p.y, tex).setDepth(6), txt = this.add.text(p.x, p.y + 1, String(a.squads.length), { fontFamily: UI_FONT, fontSize: '22px', fontStyle: 'bold', color: '#ffffff', stroke: '#0c0a12', strokeThickness: 4 }).setOrigin(0.5).setDepth(7);
+      for (const o of [img, txt]) { this.ui.ignore(o); this.worldObjects.push(o); this.armyMarkers.push(o); }
+    }
+  }
+
+  /** The selected army's movement range, recalculated only when the army, its position, squads or movement change. */
+  private drawReach(): void {
+    for (const im of this.reachImgs) im.destroy(); this.reachImgs = [];
+    const a = this.selectedArmy ? this.game_state.armies[this.selectedArmy] : undefined; if (!a || a.faction !== this.game_state.faction) return;
+    const tex = bake(this, 'world:reach', HEX_W + 8, 2 * MAP.hexSize + 8, (g) => {
+      const pts = Array.from({ length: 6 }, (_, i) => { const r = (Math.PI / 180) * (60 * i - 30); return new Phaser.Math.Vector2(HEX_W / 2 + 4 + MAP.hexSize * 0.94 * Math.cos(r), MAP.hexSize + 4 + MAP.hexSize * 0.94 * Math.sin(r)); });
+      g.fillStyle(0x7fd37a, 0.34).fillPoints(pts, true, true); g.lineStyle(3, 0xc8f0a0, 0.9).strokePoints(pts, true, true);
+    });
+    for (const r of reachable(this.game_state, a).values()) { const p = hexToPixel(r.hex, MAP.hexSize), im = this.add.image(p.x, p.y, tex).setDepth(3); this.ui.ignore(im); this.worldObjects.push(im); this.reachImgs.push(im); }
   }
 
   /** Open the building panel of a settlement. Changes autosave. */
@@ -158,7 +238,7 @@ export class WorldScene extends Phaser.Scene {
     this.cursor?.setPosition(p.x - HEX_W / 2 - 8, p.y - MAP.hexSize - 8).setVisible(true);
     const i = index(this.world, h), t = MAP.terrains[this.world.terrain[i]!];
     const lines = [`Hex (${h.col}, ${h.row})   ${t.name}   elevation ${this.world.elevation[i]}`, `Owner: ${this.world.owner[i] ?? 'none'}   Settlement: ${this.world.settlement[i] ?? 'none'}`, `Armies: ${(this.world.armies[i] ?? []).length}   Resource: ${this.world.resource[i] ?? 'none'}   Objective: ${this.world.objective[i] ?? 'none'}`, `Exploration: ${['unexplored', 'explored', 'visible'][this.world.fog[i]!]}${MAP.fog.enabled ? '' : ' (fog of war off)'}`];
-    this.panel.setText(lines.join('\n'));
+    this.panel.setText(lines.join('\n')).setVisible(!this.selectedArmy);
   }
 
   /** Test hook: hexes the selected hex can reach in N steps (movement range display comes with the armies). */
