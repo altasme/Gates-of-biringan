@@ -13,6 +13,7 @@ Read this first in a new art-focused session. Updated after Session 32 (see `doc
 | 6 to 8. Mobile test on a real phone, performance, final approval | Not started; needs the director's device. |
 
 ## NEW: campaign map redesign (director's decision, after the first slice)
+**Update:** the director has issued the full brief (`docs/directives/CAMPAIGN_OVERWORLD_TASK.md`: a Civilization-style world with squads, settlements, economy, turns, fog) and the **map art is done in this art chat**. The rules, data model and placeholder renderer are planned in `docs/CAMPAIGN_REDESIGN_PLAN.md` (awaiting the director's review); its section 6 is the texture-pack interface this chat draws to. Nothing of the new overworld is built yet.
 The first playable campaign map (Phase 3, BV for Session 31) was built with **placeholder design**. The director is redesigning it; this chat owns the redesign (layout, look, rules the director chooses). Do not treat anything below as final, and do not start Phase 4 (economy) or the siege battles: both come later, in the director's order (Phase 3 first, then the siege battles).
 
 **What exists now (all placeholder, change freely once the director decides):**

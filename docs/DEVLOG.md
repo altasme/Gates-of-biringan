@@ -411,3 +411,6 @@ Pure rules in `src/sim/campaign/` (types, `CampaignSim`: hex adjacency, `moveArm
 
 ## Session 32 — Campaign map redesign
 The director will redesign the campaign map. `docs/ART_HANDOFF.md` now has a section describing the placeholder map (data, rules, scene, saves, tests, smoke ids), the rules the redesign must keep, and the decisions the director still owes.
+
+## Session 33 — Campaign overworld: assessment and plan
+The director's brief for a Civilization-style overworld arrived (saved as `docs/directives/CAMPAIGN_OVERWORLD_TASK.md`). As it requires, nothing was built: `docs/CAMPAIGN_REDESIGN_PLAN.md` has the architecture assessment, what to reuse, modify and create, eight conflicts with earlier rules (resources, night, army size and movement, settlement tiers, terrain modifiers, siege dependency, squad definition, diplomacy), the risks, the 16-step plan in the director's order, the texture-pack interface for the map-art chat, and five questions. The map art is done in another chat.
