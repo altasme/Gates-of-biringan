@@ -83,6 +83,14 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     await page.waitForTimeout(500);
     const wv = await scene(page, () => { const w = window.__game.scene.getScene('World'); const z0 = w.cameras.main.zoom; w.zoomTo(0.6); const z1 = w.cameras.main.zoom; w.select({ col: 10, row: 10 }); return { hexes: w.world.terrain.length, chunks: w.terrainView.chunksDrawn, z0, z1, sel: w.selected, start: w.world.playerStart }; });
     if (wv.hexes !== 900 || wv.chunks < 1 || !(wv.z1 < wv.z0) || wv.sel.col !== 10) fail(`${tag}: overworld wrong ${JSON.stringify(wv)}`);
+    // Settlement buildings: the village opens its panel, a Farm is queued, END TURN builds it, resources show in the top bar.
+    const sb = await scene(page, () => { const w = window.__game.scene.getScene('World'); const v = w.game_state.settlements['village-1']; w.openSettlement('village-1'); const p = w.settlementPanel; const had = p.btns.length;
+      p.slot = 0; p.mode = 'pick'; p.render(); const picks = p.btns.length; const r = (window.__farm = { gold0: v.inventory.gold }); void r; return { slots: v.buildings.length, had, picks, tier: v.tier, pop: v.population }; });
+    if (sb.tier !== 'smallVillage' || sb.slots !== 1 || sb.pop !== 20 || sb.had < 3 || sb.picks < 8) fail(`${tag}: settlement panel wrong ${JSON.stringify(sb)}`);
+    const sb2 = await scene(page, () => { const w = window.__game.scene.getScene('World'); const v = w.game_state.settlements['village-1']; const p = w.settlementPanel;
+      let fb; for (let pg = 0; pg < 4 && !fb; pg++) { p.page = pg; p.render(); fb = p.btns.find((b) => b.list[1].text.startsWith('Farm')); } fb.emit('pointerup'); const queued = v.projects.length; p.destroy(); w.settlementPanel = undefined;
+      for (let i = 0; i < 2; i++) w.btns[3].emit('pointerup'); return { queued, built: v.buildings[0]?.id, turn: w.game_state.turn, top: w.topBar.text }; });
+    if (sb2.queued !== 1 || sb2.built !== 'farm' || sb2.turn !== 3 || !sb2.top.includes('Gold 20')) fail(`${tag}: settlement build/turn wrong ${JSON.stringify(sb2)}`);
     // (The earlier 12-hex campaign slice stays reachable until the new battle integration replaces it.)
     await scene(page, () => window.__game.scene.start('Campaign'));
     await page.waitForFunction(() => window.__game.scene.isActive('Campaign') && window.__game.scene.getScene('Campaign').state, null, { timeout: 15000 });
