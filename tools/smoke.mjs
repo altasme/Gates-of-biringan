@@ -38,7 +38,7 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     await deployBtn(page, 'commander'); await deployBtn(page, 'pintado_warrior'); // one tap = the whole group of 8 Warriors
     await scene(page, () => window.__game.scene.getScene('Field').tactical.button('advance').emit('pointerup'));
     await page.waitForFunction(() => { const s = window.__game.scene.getScene('Field').state; const p = s.soldiers.filter((o) => o.side === 'player'); const e = s.soldiers.filter((o) => o.side === 'enemy');
-      return p.length >= 9 && Math.max(...p.map((o) => o.x)) > 220 && e.length > 0 && Math.min(...e.map((o) => o.x)) < 2200; }, null, { timeout: 60000 });
+      return p.length >= 9 && Math.max(...p.map((o) => o.x)) > 220 && e.length > 0 && Math.min(...e.map((o) => o.x)) < 3300; }, null, { timeout: 150000 }); // the Aswang gate is at x 3480 on the 3600-unit lane: 3300 means they have walked out
     const f = await ui();
     if (f.command < 8.9 || f.command > 10 || f.soldiers < 9 || f.order !== 'advance' || f.phase !== 'active') fail(`${tag}: deploy/order wrong ${JSON.stringify(f)}`);
 
@@ -59,7 +59,7 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
 
     // A whole battle: the battle AI plays at 8x speed until victory or defeat.
     await scene(page, () => { const sc = window.__game.scene.getScene('Field'); sc.auto = true; sc.speed = 8; });
-    await page.waitForFunction(() => ['victory', 'defeat'].includes(window.__game.scene.getScene('Field').state.phase), null, { timeout: 150000 });
+    await page.waitForFunction(() => ['victory', 'defeat'].includes(window.__game.scene.getScene('Field').state.phase), null, { timeout: 240000 });
     const end = await scene(page, () => { const s = window.__game.scene.getScene('Field').state; return { phase: s.phase, killed: s.killed }; });
     if (end.killed.player + end.killed.enemy === 0) fail(`${tag}: battle ended with no combat`);
     await scene(page, () => window.__game.scene.getScene('Field').hud.back.emit('pointerup'));
