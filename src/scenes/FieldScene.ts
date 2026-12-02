@@ -7,6 +7,7 @@ import { artIdFor, createUnitAnims, preloadUnitArt, textureKey, UNIT_ART } from 
 import { layer, preloadBattlefield } from '../render/battlefield';
 import { getDef } from '../sim/battle/defs';
 import { FIELD_TEST } from '../sim/field/defs';
+import type { FieldSetup } from '../sim/field/types';
 import { initialQuantities, playerAI } from '../sim/field/FieldAI';
 import { applyFieldCommand, canDeploy, createField, DEPLOY_REASON, deployRegiment, FIELD_STEP, enemyTroopsOnField, enemyUndeployed, frontline, isOver, moraleOf, onFieldSoldiers, playerTroops, remaining, resultOf, stepField } from '../sim/field/FieldSim';
 import type { BattleOrder, FieldEvent, FieldState } from '../sim/field/types';
@@ -16,6 +17,7 @@ import { DeploymentPanel, type DeployButtonState } from '../ui/battle/Deployment
 import { battleLayout, type BattleLayout } from '../ui/battle/layout';
 import { TacticalCommandPanel } from '../ui/battle/TacticalCommandPanel';
 import { bake } from '../ui/bake';
+import type { BattleRequest } from '../sim/campaign/types';
 import { Button } from '../ui/Button';
 import { UI_FONT } from '../ui/theme';
 
@@ -60,9 +62,15 @@ export class FieldScene extends Phaser.Scene {
 
   constructor() { super('Field'); }
 
-  init(): void {
+  /** The battle being fought: the test battle from the main menu, or one launched from the campaign map. */
+  private setup: FieldSetup & { faction: string } = FIELD_TEST;
+  private campaign?: { request: BattleRequest };
+  private continueBtn?: Button;
+
+  init(data?: { setup?: FieldSetup & { faction: string }; request?: BattleRequest }): void {
+    this.setup = data?.setup ?? FIELD_TEST; this.campaign = data?.request ? { request: data.request } : undefined; this.continueBtn = undefined;
     const q = new URLSearchParams(location.search);
-    this.state = createField(FIELD_TEST, q.has('seed') ? Number(q.get('seed')) : Date.now() % 100000, true);
+    this.state = createField(this.setup, q.has('seed') ? Number(q.get('seed')) : Date.now() % 100000, true);
     this.speed = Math.max(1, Math.min(16, Number(q.get('speed') ?? 1) || 1)); this.auto = q.get('auto') === '1';
     this.initial = initialQuantities(this.state);
     this.acc = 0; this.rigs.clear(); this.pending = []; this.floaters = 0; this.endHandled = false; this.lastPan = -Infinity; this.focusX = undefined; this.scenery = [];
@@ -70,7 +78,7 @@ export class FieldScene extends Phaser.Scene {
 
   /** Every figure this battle can show: the player's regiments (the commander in the army's faction) and the Aswang pool. */
   private artIds(): string[] {
-    return [...FIELD_TEST.player.map((p) => artIdFor(p.unit, FIELD_TEST.faction)), ...FIELD_TEST.enemy.pool.map((p) => p.unit), ...(FIELD_TEST.enemy.leader ? [artIdFor(FIELD_TEST.enemy.leader.unit, FIELD_TEST.faction)] : []), ...(FIELD_TEST.placed ?? []).map((e) => e.unit)];
+    return [...this.setup.player.map((p) => artIdFor(p.unit, this.setup.faction)), ...this.setup.enemy.pool.map((p) => p.unit), ...(this.setup.enemy.leader ? [artIdFor(this.setup.enemy.leader.unit, this.setup.faction)] : []), ...(this.setup.placed ?? []).map((e) => e.unit)];
   }
 
   preload(): void {
@@ -82,8 +90,8 @@ export class FieldScene extends Phaser.Scene {
     createUnitAnims(this, this.artIds());
     this.cameras.main.setBackgroundColor(0x0d1218);
     this.line = this.add.image(0, 0, bake(this, 'frontline:thin', 6, 134, (g) => this.dashes(g, 2)) ).setOrigin(0.5, 0).setDepth(4).setVisible(false);
-    this.hud = new BattleHUD(this, () => this.scene.start('MainMenu'));
-    this.deploy = new DeploymentPanel(this, FIELD_TEST.player.map((p) => p.unit), (id) => deployRegiment(this.state, id), (id) => { const a = artIdFor(id, FIELD_TEST.faction); return [textureKey(a), 'idle_0', UNIT_ART[a]?.origin ?? [0.5, 1]]; });
+    this.hud = new BattleHUD(this, () => (this.campaign ? this.scene.start('Campaign') : this.scene.start('MainMenu')));
+    this.deploy = new DeploymentPanel(this, [...new Set(this.setup.player.map((p) => p.unit))], (id) => deployRegiment(this.state, id), (id) => { const a = artIdFor(id, this.setup.faction); return [textureKey(a), 'idle_0', UNIT_ART[a]?.origin ?? [0.5, 1]]; });
     this.tactical = new TacticalCommandPanel(this, (order: BattleOrder) => applyFieldCommand(this.state, { type: 'order', order }), () => { if (applyFieldCommand(this.state, { type: 'rally' })) sfx.play('ui'); });
     this.debug = new DebugPanel(this, () => { this.state.phase = 'resetting'; this.scene.restart(); });
     // The interface stays fixed on screen while the camera moves along the lane.
@@ -131,7 +139,7 @@ export class FieldScene extends Phaser.Scene {
     const horizon = this.groundY - GROUND_THICKNESS / 2 - 6, W = F.width;
     const sky = layer(this, 'bf-sky', 0, horizon + 25, 0, 1).setScrollFactor(0).setDepth(-10);
     sky.setDisplaySize(Math.max(l.width, sky.displayWidth), Math.max(horizon + 25, sky.displayHeight));
-    const playerBase = `bf-base-${FIELD_TEST.faction}`;
+    const playerBase = `bf-base-${this.setup.faction}`;
     this.scenery = [
       sky,
       layer(this, 'bf-far', 0, horizon, 0, 1).setScrollFactor(0.15).setDepth(-9),
@@ -178,7 +186,7 @@ export class FieldScene extends Phaser.Scene {
     for (const u of this.state.soldiers) {
       live.add(u.id);
       let rig = this.rigs.get(u.id);
-      if (!rig) { rig = new UnitSprite(this, u, getDef(u.defId), FIELD_TEST.faction); this.rigs.set(u.id, rig); }
+      if (!rig) { rig = new UnitSprite(this, u, getDef(u.defId), this.setup.faction); this.rigs.set(u.id, rig); }
       rig.place(u.px + (u.x - u.px) * alpha, this.groundY + (u.y - F.depth / 2) * (GROUND_THICKNESS / F.depth), u.moving, dt, u.hp / u.maxHp);
     }
     for (const [id, rig] of this.rigs) if (!live.has(id)) { rig.die(); this.rigs.delete(id); }
@@ -335,11 +343,16 @@ export class FieldScene extends Phaser.Scene {
     this.hud.update(this.objectiveText(), s.command, s.commandCap, s.morale, m.toUpperCase(), MORALE_COLOR[m], banner);
     this.hud.drawMinimap(s.soldiers, cam.scrollX, cam.width, F.width);
     const states: Record<string, DeployButtonState> = {};
-    for (const p of FIELD_TEST.player) {
-      const def = getDef(p.unit), r = canDeploy(s, p.unit);
-      states[p.unit] = { name: def.name, classLabel: def.classLabel, troops: def.troops, quantity: remaining(s, p.unit), cost: def.deployCost, reason: r === 'ok' ? undefined : DEPLOY_REASON[r] };
+    for (const unit of new Set(this.setup.player.map((p) => p.unit))) {
+      const def = getDef(unit), r = canDeploy(s, unit);
+      states[unit] = { name: def.name, classLabel: def.classLabel, troops: def.troops, quantity: remaining(s, unit), cost: def.deployCost, reason: r === 'ok' ? undefined : DEPLOY_REASON[r] };
     }
     this.deploy.update(states);
+    if (this.campaign && !this.continueBtn && (s.phase === 'victory' || s.phase === 'defeat')) {
+      // A battle from the campaign map ends with CONTINUE: the result goes back to the map.
+      const { width, height } = this.scale.gameSize, request = this.campaign.request;
+      this.continueBtn = new Button(this, width / 2, height * 0.5 + 40, 'CONTINUE', () => this.scene.start('Campaign', { result: { request, field: this.state } }), { width: 360, height: 96, fontSize: 38 }).setDepth(2600).setScrollFactor(0);
+    }
     const hasCmd = s.soldiers.some((o) => o.side === 'player' && getDef(o.defId).tags.includes('commander'));
     const rallyLabel = hasCmd && s.rallyCooldown > 0 ? `RALLY ${Math.ceil(s.rallyCooldown)}s` : 'RALLY';
     this.tactical.update(s.order, !isOver(s), rallyLabel, hasCmd && s.rallyCooldown <= 0);

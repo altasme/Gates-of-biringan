@@ -1,0 +1,25 @@
+{
+  "_note": "Phase 3 placeholder map (12 hexes, odd-r layout, west to east). Names, terrain and garrison sizes are PLACEHOLDERS awaiting the director; the names are plain English, not cultural content. Aswang garrisons are regiments of each Aswang unit (a regiment is the unit's roster troops).",
+  "faction": "pintado",
+  "winHex": "gate",
+  "armyMovesPerTurn": 1,
+  "startCohesion": 100,
+  "hexes": [
+    { "id": "north-shore", "name": "North Shore", "col": 0, "row": 0, "terrain": "coast", "owner": null },
+    { "id": "home", "name": "Home Town", "col": 0, "row": 1, "terrain": "plains", "owner": "player", "settlement": "town" },
+    { "id": "south-shore", "name": "South Shore", "col": 0, "row": 2, "terrain": "coast", "owner": null },
+    { "id": "highland", "name": "Highland Trail", "col": 1, "row": 0, "terrain": "mountain", "owner": null },
+    { "id": "rice-fields", "name": "Rice Fields", "col": 1, "row": 1, "terrain": "plains", "owner": null },
+    { "id": "banyan", "name": "Banyan Wood", "col": 1, "row": 2, "terrain": "forest", "owner": null },
+    { "id": "cursed-ridge", "name": "Cursed Ridge", "col": 2, "row": 0, "terrain": "mountain", "owner": "aswang", "garrison": 1 },
+    { "id": "haunted-plain", "name": "Haunted Plain", "col": 2, "row": 1, "terrain": "plains", "owner": "aswang", "garrison": 1 },
+    { "id": "dark-wood", "name": "Dark Wood", "col": 2, "row": 2, "terrain": "forest", "owner": "aswang", "garrison": 1 },
+    { "id": "bone-hills", "name": "Bone Hills", "col": 3, "row": 0, "terrain": "mountain", "owner": "aswang", "garrison": 2 },
+    { "id": "gate", "name": "Gates of Biringan", "col": 3, "row": 1, "terrain": "plains", "owner": "aswang", "garrison": 4, "stronghold": true },
+    { "id": "fen", "name": "The Fen", "col": 3, "row": 2, "terrain": "forest", "owner": "aswang", "garrison": 2 }
+  ],
+  "armies": [
+    { "id": "army-1", "owner": "player", "hex": "home", "commander": true,
+      "units": { "pintado_warrior": 16, "pintado_marksman": 10, "pintado_spearman": 3, "pintado_berserker": 1, "pintado_shaman": 1 } }
+  ]
+}

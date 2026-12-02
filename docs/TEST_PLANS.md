@@ -73,3 +73,11 @@ Menu -> BATTLE. Layout: top HUD (BACK, camera arrows, soldier counter, minimap, 
 - [ ] MORALE bar: drops with losses and near the Kapre, goes Shaken then Broken; RALLY (needs the commander on the field) lifts it and shows its cooldown
 - [ ] RETREAT ends the battle at once as WITHDRAWN with how many escaped and were lost (soldiers within 300 units of your base always escape)
 - [ ] Units are clear at battlefield scale: can you tell Infantry, Archer, Spearman, Heavy, Support and the Aswang apart without reading the names?
+
+## Campaign map (Phase 3)
+- [ ] CAMPAIGN opens a 12-hex map with your army (gold token, 31) on Home Town.
+- [ ] Tap the army, tap a neighbour: MOVE claims an empty hex; a purple hex with a garrison says ATTACK.
+- [ ] ATTACK starts a battle against that garrison; after it, CONTINUE returns to the map with the result (soldiers lost, hex taken or army lost).
+- [ ] END TURN advances the turn and lets the army move again.
+- [ ] Close the app and reopen CAMPAIGN: the campaign continues where you left it.
+- [ ] NEW CAMPAIGN (tap twice) starts again. Taking the Gates of Biringan wins.

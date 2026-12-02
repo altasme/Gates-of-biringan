@@ -76,13 +76,32 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     await scene(page, () => window.__game.scene.start('MainMenu'));
     await page.waitForFunction(() => window.__game.scene.isActive('MainMenu'), null, { timeout: 10000 });
 
+    // The campaign map (Phase 3): 12 hexes, move an army, end the turn, attack a defended hex, play the battle at speed, write the result back.
+    await scene(page, () => window.__game.scene.getScene('MainMenu').campaignBtn.emit('pointerup'));
+    await page.waitForFunction(() => window.__game.scene.isActive('Campaign') && window.__game.scene.getScene('Campaign').state, null, { timeout: 15000 });
+    const camp = () => scene(page, () => { const c = window.__game.scene.getScene('Campaign'); return { turn: c.state.turn, hexes: Object.keys(c.state.hexes).length, armyHex: c.state.armies[0]?.hex, mine: Object.values(c.state.hexes).filter((h) => h.owner === 'player').length, last: c.state.lastBattle, phase: c.state.phase }; });
+    const c0 = await camp(); if (c0.hexes !== 12 || c0.armyHex !== 'home' || c0.turn !== 1) fail(`${tag}: campaign start wrong ${JSON.stringify(c0)}`);
+    await scene(page, () => { const c = window.__game.scene.getScene('Campaign'); c.tap('home'); c.tap('rice-fields'); c.actionBtn.emit('pointerup'); });
+    const c1 = await camp(); if (c1.armyHex !== 'rice-fields' || c1.mine !== 2) fail(`${tag}: campaign move/capture wrong ${JSON.stringify(c1)}`);
+    await scene(page, () => window.__game.scene.getScene('Campaign').endBtn.emit('pointerup'));
+    if ((await camp()).turn !== 2) fail(`${tag}: END TURN did not advance`);
+    await scene(page, () => { const c = window.__game.scene.getScene('Campaign'); c.tap('rice-fields'); c.tap('haunted-plain'); c.actionBtn.emit('pointerup'); });
+    await page.waitForFunction(() => window.__game.scene.isActive('Field'), null, { timeout: 15000 });
+    await scene(page, () => { const sc = window.__game.scene.getScene('Field'); sc.auto = true; sc.speed = 16; });
+    await page.waitForFunction(() => ['victory', 'defeat'].includes(window.__game.scene.getScene('Field').state.phase), null, { timeout: 240000 });
+    await scene(page, () => window.__game.scene.getScene('Field').continueBtn.emit('pointerup'));
+    await page.waitForFunction(() => window.__game.scene.isActive('Campaign') && window.__game.scene.getScene('Campaign').state?.lastBattle, null, { timeout: 15000 });
+    const c2 = await camp(); if (!c2.last || (c2.last.result === 'victory' && c2.armyHex !== 'haunted-plain') || (c2.last.result === 'defeat' && c2.phase !== 'lost')) fail(`${tag}: campaign battle write-back wrong ${JSON.stringify(c2)}`);
+    await scene(page, () => window.__game.scene.start('MainMenu'));
+    await page.waitForFunction(() => window.__game.scene.isActive('MainMenu'), null, { timeout: 10000 });
+
     // The silhouette approval screen loads all 32 silhouettes and its zoom buttons work.
     await scene(page, () => window.__game.scene.getScene('MainMenu').silhouetteBtn.emit('pointerup'));
     await page.waitForFunction(() => window.__game.scene.isActive('Silhouettes'), null, { timeout: 15000 });
     await page.waitForFunction(() => Object.keys(window.__game.textures.list).filter((k) => k.startsWith('sil-')).length === 32, null, { timeout: 15000 });
     await scene(page, () => { const sc = window.__game.scene.getScene('Silhouettes'); sc.btns[2].emit('pointerup'); sc.btns[4].emit('pointerup'); sc.btns[0].emit('pointerup'); });
     await page.waitForFunction(() => window.__game.scene.isActive('MainMenu'), null, { timeout: 10000 });
-    console.log(`✓ ${tag}: boots, empty start, deploy left, advance right, Aswang from the right, Rally, RETREAT runs back, RESET, battle played to ${end.phase}, silhouette screen, back to menu`);
+    console.log(`✓ ${tag}: boots, empty start, deploy left, advance right, Aswang from the right, Rally, RETREAT runs back, RESET, battle played to ${end.phase}, campaign, silhouette screen, back to menu`);
   } catch (e) {
     fail(`${tag}: ${e.message}`);
   }
