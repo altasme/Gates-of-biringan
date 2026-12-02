@@ -303,7 +303,7 @@ export function stepField(s: FieldState, dt = FIELD_STEP): void {
     const def = getDef(u.defId);
     const player = u.side === 'player';
     let order: BattleOrder = player ? s.order : 'charge'; // the Aswang always press forward
-    if (player && broken) { if (u.hp < u.maxHp * M.fleeHpFraction) order = 'retreat'; else if (order === 'charge') order = 'hold'; } // Broken: the wounded flee, the rest ignore ADVANCE
+    if (player && broken) { if (u.hp < u.maxHp * M.fleeHpFraction) order = 'retreat'; else if (order === 'charge') order = 'hold'; } // Broken: the wounded flee, the rest ignore CHARGE
     if (order === 'hold') continue;
     const speed = def.move * frenzyMultiplier(def, s.frenzy) * (player && shaken ? M.shakenSpeed : 1) * dt;
     if (order === 'retreat') {

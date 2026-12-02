@@ -112,7 +112,7 @@ describe('deployment: one tap brings the whole group (Warrior 8, Archer 5, Spear
 });
 
 describe('tactical orders', () => {
-  it('HOLD is the default; HOLD keeps position, ADVANCE moves right; later deployments obey the current order', () => {
+  it('HOLD is the default; HOLD keeps position, CHARGE moves right; later deployments obey the current order', () => {
     const s = quiet({ player: army(['pintado_warrior', 2]) }); expect(s.order).toBe('hold'); deploy(s, 'pintado_warrior'); run(s, 3);
     const x0 = maxX(mine(s)); run(s, 3); expect(maxX(mine(s))).toBe(x0);
     order(s, 'charge'); run(s, 6); expect(maxX(mine(s))).toBeGreaterThan(x0 + 100);
@@ -240,7 +240,7 @@ describe('the Aswang come out of their base in waves (the battlefield starts emp
   });
 });
 
-/** A controlled fight: the units deployed at once against hand-placed enemy soldiers, ADVANCE, run to the end. */
+/** A controlled fight: the units deployed at once against hand-placed enemy soldiers, CHARGE, run to the end. */
 function fight(units: [string, number][], enemies: { unit: string; x: number; count: number }[], seed = 1, setup: Partial<FieldSetup> = {}) {
   const s = createField({ command: { start: 500, cap: 500, regenPerSecs: 0 }, player: army(...units), enemy: NONE, placed: enemies, ...setup }, seed);
   for (const [u, n] of units) deploy(s, u, n);

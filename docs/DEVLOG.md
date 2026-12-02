@@ -400,3 +400,5 @@ Applied the Field Battle part of the new build specification (the siege battles 
 
 ## Session 29 — Orders: HOLD / CHARGE / RETREAT
 Director: RETREAT must not mean withdraw or surrender; it makes units disengage, turn back and run to the base unless ordered otherwise, and ADVANCE becomes CHARGE. Done: the order value `advance` is now `charge` everywhere (sim, AI, tests, smoke, strings, buttons); RETREAT no longer calls the Withdraw rule and the battle goes on; retreating units do not attack while running (and so cannot be stopped by a fight) and defend the base once there (decision BV-44). Two new tests cover it; the old withdrawal tests now call `withdraw()` directly. Smoke now checks that RETREAT turns the army back and the battle stays active.
+
+Director approved the four flagged Field Battle rules (Lord stats for now, a tie is defeat, what counts as player units, undeployed human troops still deploy after their Commander dies). Recorded in the Field Battle decision.
