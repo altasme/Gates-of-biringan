@@ -24,6 +24,7 @@ const artOf = (id: string): Art => {
 export class SilhouetteScene extends Phaser.Scene {
   private zoom = 1;
   private crowd = false;
+  private colour = true; // true: the colour pass (art step 3); false: pure-ink silhouettes
   private layer!: Phaser.GameObjects.Container;
   btns: Button[] = [];
   private contentHeight = 0;
@@ -31,7 +32,10 @@ export class SilhouetteScene extends Phaser.Scene {
   constructor() { super('Silhouettes'); }
 
   preload(): void {
-    for (const id of [...Object.keys(UNIT_DEFS), ...COMMANDER_ART]) if (!this.textures.exists(`sil-${id}`)) this.load.svg(`sil-${id}`, `art/silhouettes/${id}.svg`, { scale: TEXTURE_SCALE });
+    for (const id of [...Object.keys(UNIT_DEFS), ...COMMANDER_ART]) {
+      if (!this.textures.exists(`sil-${id}`)) this.load.svg(`sil-${id}`, `art/silhouettes/${id}.svg`, { scale: TEXTURE_SCALE });
+      if (!this.textures.exists(`col-${id}`)) this.load.svg(`col-${id}`, `art/colour/${id}.svg`, { scale: TEXTURE_SCALE });
+    }
   }
 
   create(): void {
@@ -42,6 +46,7 @@ export class SilhouetteScene extends Phaser.Scene {
       new Button(this, 0, 0, 'BACK', () => this.scene.start('MainMenu'), { width: 140, fontSize: 26 }),
       ...[1, 2, 3].map((z) => new Button(this, 0, 0, `×${z}`, () => { this.zoom = z; this.crowd = false; this.build(); }, { width: 110, fontSize: 28 })),
       new Button(this, 0, 0, 'CROWD', () => { this.crowd = true; this.build(); }, { width: 170, fontSize: 26 }),
+      new Button(this, 0, 0, 'COLOUR / INK', () => { this.colour = !this.colour; this.build(); }, { width: 230, fontSize: 24 }),
     ];
     for (const b of this.btns) b.setScrollFactor(0).setDepth(100);
     let dragY: number | undefined;
@@ -57,7 +62,7 @@ export class SilhouetteScene extends Phaser.Scene {
 
   private putUnit(id: string, x: number, ground: number, z: number): Phaser.GameObjects.Image {
     const u = artOf(id);
-    const img = this.add.image(x, ground - u.hover * z, `sil-${id}`).setOrigin(0.5, 1).setScale((PX_PER_UNIT * z) / TEXTURE_SCALE);
+    const img = this.add.image(x, ground - u.hover * z, `${this.colour ? 'col' : 'sil'}-${id}`).setOrigin(0.5, 1).setScale((PX_PER_UNIT * z) / TEXTURE_SCALE);
     this.layer.add(img);
     return img;
   }
@@ -66,6 +71,7 @@ export class SilhouetteScene extends Phaser.Scene {
     const { width, height } = this.scale.gameSize;
     const cam = this.cameras.main;
     cam.setSize(width, height); cam.scrollY = 0;
+    cam.setBackgroundColor(this.colour ? 0x20242c : 0x8f8d88);
     this.layer.removeAll(true);
     const hud = 120, z = this.zoom;
     let y = hud + 24;
@@ -85,22 +91,22 @@ export class SilhouetteScene extends Phaser.Scene {
         const list = this.unitsOf(f);
         const rowH = Math.max(...list.map((u) => (ART_H * u.scale * PX_PER_UNIT + u.hover) * z)) + 52;
         const ground = y + rowH - 40;
-        this.layer.add(this.add.text(14, y - 6, FACTIONS[f]?.name ?? f, { fontSize: '20px', color: '#2b1c1c', fontStyle: 'bold' }).setOrigin(0, 0));
+        this.layer.add(this.add.text(14, y - 6, FACTIONS[f]?.name ?? f, { fontSize: '20px', color: this.colour ? '#e8d9a8' : '#2b1c1c', fontStyle: 'bold' }).setOrigin(0, 0));
         this.layer.add(this.add.rectangle(width / 2, ground + 3, width - 20, 3, 0x46563a));
         list.forEach((u, i) => {
           const x = colW * (i + 0.5);
           this.putUnit(u.id, x, ground, z);
-          this.layer.add(this.add.text(x, ground + 8, u.name, { fontSize: '16px', color: '#1c2630', fontStyle: 'bold' }).setOrigin(0.5, 0));
-          this.layer.add(this.add.text(x, ground + 26, u.classLabel.toUpperCase(), { fontSize: '12px', color: '#3b4654' }).setOrigin(0.5, 0));
+          this.layer.add(this.add.text(x, ground + 8, u.name, { fontSize: '16px', color: this.colour ? '#e8e2d0' : '#1c2630', fontStyle: 'bold' }).setOrigin(0.5, 0));
+          this.layer.add(this.add.text(x, ground + 26, u.classLabel.toUpperCase(), { fontSize: '12px', color: this.colour ? '#a8a290' : '#3b4654' }).setOrigin(0.5, 0));
         });
         y += rowH + 22;
       }
       this.contentHeight = y;
     }
     cam.setBounds(0, 0, width, Math.max(height, this.contentHeight));
-    const bw = [140, 110, 110, 110, 170];
+    const bw = [140, 110, 110, 110, 170, 230];
     let x = 24;
     this.btns.forEach((b, i) => { b.setPosition(x + (bw[i] as number) / 2, 72); x += (bw[i] as number) + 10; });
-    this.btns.forEach((b, i) => b.setHighlighted(i >= 1 && i <= 3 ? !this.crowd && this.zoom === i : i === 4 && this.crowd));
+    this.btns.forEach((b, i) => b.setHighlighted(i >= 1 && i <= 3 ? !this.crowd && this.zoom === i : i === 4 ? this.crowd : i === 5 && this.colour));
   }
 }

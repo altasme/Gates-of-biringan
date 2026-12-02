@@ -1,0 +1,77 @@
+/**
+ * `npm run art:colour`: art step 3, the colour pass. Writes public/art/colour/<id>.svg (the approved silhouettes with the faction palette
+ * and rim light; the shapes are not redrawn) and renders the colour approval sheets to docs/art/colour-*.png.
+ */
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chromium } from 'playwright';
+import { PALETTES, svgFor } from './figures.mjs';
+
+const OUT = 'public/art/colour';
+mkdirSync(OUT, { recursive: true });
+const meta = JSON.parse(readFileSync('public/art/silhouettes/index.json', 'utf8'));
+const ids = Object.keys(meta);
+for (const id of ids) writeFileSync(`${OUT}/${id}.svg`, svgFor(id, { scale: meta[id].scale, colour: true }));
+writeFileSync(`${OUT}/index.json`, JSON.stringify(meta, null, 2) + '\n');
+
+const factions = ['tagalog', 'pintado', 'moro', 'cordillera', 'aswang'];
+const fname = { tagalog: 'Tagalog Rajahnate', pintado: 'Visayan Pintado', moro: 'Moro Sultanate', cordillera: 'Cordillera Highland Alliance', aswang: 'Aswang' };
+const classes = ['infantry', 'archer', 'spearman', 'heavy', 'support'];
+const svg = (id) => readFileSync(`${OUT}/${id}.svg`, 'utf8');
+const inline = (id, k, flip = false) => { const s = svg(id); const r = s.replace(/width="(\d+)" height="(\d+)"/, (_, w, h) => `width="${w * k}" height="${h * k}"`).replace(/id="rim"/g, `id="rim${id}${k}"`).replace(/url\(#rim\)/g, `url(#rim${id}${k})`); return flip ? `<span style="display:inline-block;transform:scaleX(-1)">${r}</span>` : r; };
+const unitsOf = (f) => ids.filter((id) => meta[id].faction === f && id !== 'commander' && !id.startsWith('commander_'));
+const cmd = (f) => `commander_${f}`;
+const byClass = (f, c) => ids.find((id) => meta[id].faction === f && meta[id].cls.toLowerCase() === c);
+const cell = (id, k) => `<div class="cell"><div class="fig" style="padding-bottom:${(meta[id].hover / 0.75) * k}px">${inline(id, k)}</div><div class="lab"><b>${meta[id].name}</b><span>${meta[id].cls}</span></div></div>`;
+const css = (bg) => `body{margin:0;background:${bg};font-family:system-ui,sans-serif;color:#e8e2d0}h1{margin:0;padding:18px 28px 2px;font-size:26px}p.s{margin:0 28px 8px;font-size:14px;color:#b9b3a1;max-width:1500px}
+.row{display:flex;gap:22px;align-items:flex-end;padding:0 28px}.cell{text-align:center}.fig{display:flex;align-items:flex-end;justify-content:center;border-bottom:3px solid #4a5a3c}
+.lab{display:flex;flex-direction:column;margin-top:5px;font-size:14px}.lab span{font-size:11px;color:#9a9482;text-transform:uppercase;letter-spacing:.06em}h2{margin:10px 28px 0;font-size:18px}`;
+const NIGHT = '#20242C';
+const sheets = [];
+
+for (const f of factions) {
+  const list = [...unitsOf(f), cmd(f)];
+  sheets.push([`colour-faction-${f}`, `<!doctype html><meta charset=utf-8><style>${css(NIGHT)}body{width:2250px}</style><h1>${fname[f]}: colour pass</h1><p class=s>Master palette with the faction accents proposed below. Shapes are the approved silhouettes, unchanged.</p><div class=row style="margin-top:6px">${list.map((id) => cell(id, 1.6)).join('')}</div>`, 2250, 560]);
+}
+
+const K = 1.3;
+const head = `<div class=row style="padding-left:130px;gap:0">${factions.map((f) => `<h2 style="margin:0;width:${200 * K}px;text-align:center">${fname[f].split(' ')[0]}</h2>`).join('')}</div>`;
+const grid = [...classes.map((c) => [c, factions.map((f) => byClass(f, c))]), ['commander', factions.map(cmd)]].map(([c, row]) => `<div class=row style="gap:0;padding-left:20px;border-top:2px solid #3a4452"><div style="width:110px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#d9a85a">${c}</div>${row.map((id) => `<div class=cell style="width:${200 * K}px"><div class=fig style="padding-bottom:${(meta[id].hover / 0.75) * K}px">${inline(id, K)}</div><div class=lab><b>${meta[id].name}</b></div></div>`).join('')}</div>`).join('');
+sheets.push(['colour-class-comparison', `<!doctype html><meta charset=utf-8><style>${css(NIGHT)}body{width:1480px}</style><h1>Class comparison in colour</h1><p class=s>Rows: classes. Columns: factions.</p>${head}${grid}`, 1480, 1900]);
+
+// Battlefield scale on the game's own night backdrop, then the same strips in greyscale (faction/class must read without colour).
+const K2 = 0.75;
+const place = (id, cx, ground, flip = false) => `<div style="position:absolute;left:${cx}px;top:${ground - meta[id].hover}px;transform:translate(-50%,-100%)">${inline(id, K2, flip)}</div>`;
+const band = (g, t) => `<div style="position:absolute;left:0;right:0;top:${g - 150}px;height:190px;background:linear-gradient(#0e1a2b,#1d3350 70%,#2d4a2b 70.5%)"></div><div style="position:absolute;left:0;right:0;top:${g}px;height:3px;background:#1f3320"></div><div class=t style="top:${g - 146}px">${t}</div>`;
+const strip = (list, ground, gap) => { let x = 20; return list.map((id) => { const u = x + 40; x += gap * (meta[id].scale > 1.5 ? 1.6 : meta[id].scale > 1 ? 1.1 : 1); return place(id, u, ground); }).join(''); };
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const mixed = classes.flatMap((c) => factions.map((f) => byClass(f, c)));
+const A = factions.flatMap(unitsOf).concat(factions.map(cmd));
+const players = factions.slice(0, 4).flatMap(unitsOf).concat(factions.slice(0, 4).map(cmd));
+const aswang = unitsOf('aswang').concat(['corrupted_soul', 'corrupted_soul', 'mangkukulam', 'manananggal']);
+const clashP = Array.from({ length: 16 }, () => players[Math.floor(rnd() * players.length)]);
+const clashA = ['tikbalang', 'kapre', ...Array.from({ length: 13 }, () => aswang[Math.floor(rnd() * aswang.length)])];
+const clash = clashP.map((id, i) => place(id, 60 + i * 48 + rnd() * 14, 1160 + rnd() * 16)).join('') + clashA.map((id, i) => place(id, 1480 - i * 46 + rnd() * 14, 1160 + rnd() * 16, true)).join('');
+const field = (filter) => `<!doctype html><meta charset=utf-8><style>body{margin:0;width:1640px;height:1230px;position:relative;overflow:hidden;background:#0e1a2b;font-family:system-ui,sans-serif;color:#d8d2c0;filter:${filter}}.t{position:absolute;left:14px;font-size:13px;font-weight:600}</style>
+${band(250, 'A. Individual lineup at real scale on the game night backdrop (standard soldier about 75 px)')}${strip(A.slice(0, 16), 250, 98)}
+${band(560, 'A (cont.)')}${strip(A.slice(16), 560, 98)}
+${band(870, 'B. Mixed lineup by class: Infantry / Archer / Spearman / Heavy / Support across all five factions')}${strip(mixed, 870, 55)}
+${band(1160, 'C. Clash with overlapping units; Aswang mirrored')}${clash}`;
+sheets.push(['colour-battlefield-scale', field('none'), 1640, 1230]);
+sheets.push(['colour-greyscale-check', field('grayscale(1)'), 1640, 1230]);
+
+const roles = ['cloth', 'cape', 'trim', 'head', 'shield', 'banner', 'feather', 'rim'];
+const sw = (c) => `<span style="display:inline-block;width:46px;height:30px;background:${c};border:1px solid #556;margin:3px;vertical-align:middle"></span>`;
+const base = [['Battlefield', '#20242C'], ['Antique Gold', '#B79A5B'], ['Blood Red', '#773E3B'], ['Forest Green', '#526B51'], ['Weathered Steel', '#7C898C'], ['Bone', '#C5BBA7']];
+const proposed = new Set(['#B8602E', '#A83A32', '#7A3B2A', '#D9803F', '#8F3B36', '#3F5A47', '#8FB596', '#9A5A34', '#6B4A2E', '#3F5F86', '#6F95BF', '#6B3D7A', '#4B2A5A', '#C04FB5', '#6B2340', '#B070C8', '#6B4A2E']);
+const rowsP = factions.map((f) => `<tr><td style="padding:6px 14px;font-weight:700">${fname[f]}</td><td>${roles.map((r) => `${sw(PALETTES[f][r])}<small style="color:#9a9482">${r}${proposed.has(PALETTES[f][r].toUpperCase()) ? '*' : ''}</small>`).join(' ')}</td></tr>`).join('');
+sheets.push(['colour-palette', `<!doctype html><meta charset=utf-8><style>${css(NIGHT)}body{width:1900px}td{padding:4px}</style><h1>Colour palette</h1><p class=s>Master art bible palette: ${base.map(([n, c]) => `${sw(c)}${n} ${c}`).join(' &nbsp; ')}<br>Role colours per faction. * = proposed by me, outside the six master colours, awaiting director approval. Aswang bodies are tinted per unit (flesh, hide, bark).</p><table>${rowsP}</table>`, 1900, 460]);
+
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+for (const [name, html, w, h] of sheets) {
+  const page = await browser.newPage({ viewport: { width: w, height: h } });
+  await page.setContent(html);
+  await page.screenshot({ path: `docs/art/${name}.png`, fullPage: true });
+  await page.close();
+}
+await browser.close();
+console.log(`wrote ${ids.length} coloured figures to ${OUT} and ${sheets.length} sheets`);
