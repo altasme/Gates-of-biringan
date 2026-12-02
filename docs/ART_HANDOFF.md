@@ -1,6 +1,6 @@
 # Art handoff: silhouette and character design
 
-Read this first in a new art-focused session. Updated after Session 22 (see `docs/DEVLOG.md`). The director approves every step; do not skip ahead.
+Read this first in a new art-focused session. Updated after Session 28 (see `docs/DEVLOG.md`). The director approves every step; do not skip ahead.
 
 ## Where things stand
 | Step (master pipeline) | Status |
@@ -35,7 +35,7 @@ On a conflict the latest explicit director decision wins for gameplay and roster
 - **Pintado:** forward lean, bare limbs, long hair or top-knot with headbands (no crown shapes), one shoulder plate, bolo/sword.
 - **Moro:** slender, long layered robes, turbans, kris/barong, round bossed shields, crescents.
 - **Cordillera:** stocky, short-legged, hourglass shields, head-axes; Aristocrat has a kadangyan-style hornbill-beak headdress (Ifugao museum records); the Cordillera Commander design is an assumption (no source found).
-- **Aswang (redesigned as monsters, BV-36):** hunched predators built from sinew, bone, claws, fangs, spines and tatters with glowing eyes; Corrupted Soul ghoul, Manananggal winged severed torso with entrails, Tikbalang horse-skull giant on hooves, Kapre shaggy giant with cigar and club, Mangkukulam floating four-armed skull witch, Commander antlered skull lord. Drawn with the organic tools in `figures.mjs` (`taper`, `bez`, `claw`, `fur`, `fangs`, `tatters`).
+- **Aswang (to the director's reference, BV-37; `docs/art/aswang-reference.webp`):** solid black bodies, glowing magenta eyes, purple bat wings and magic, gold horse head on the Tikbalang. Corrupted Soul knuckle-walking ghoul, Manananggal winged severed torso with flowing hair, Tikbalang runner with spear, Kapre hunched brute with the knotted club, Mangkukulam hooded caster with a flame staff, Aswang Lord winged horned demon (wings are its commander mark). Side view only; no attack effects until the director asks. Organic tools in `figures.mjs`: `taper`, `bez`, `claw`, `fur`, `tatters`, `batWing`, `eyes`.
 
 ## Files and commands
 | What | Where |
@@ -67,8 +67,9 @@ Unit IDs live in `src/data/units.json`; the commander unit is `commander`, drawn
 ## Open decisions for the director
 1. Review the detail pass (`docs/art/detail-pass.png`, colour sheets) and the animation (`docs/art/animation-*.png`, viewer ANIMATE, battle).
 2. Approve or change the battlefield, title screen and UI art (BV-29).
-3. Review the Pintado tattoos (BV-31), the charging advance (BV-32) and the Aswang redesign (BV-36, `docs/art/aswang-redesign.png`).
+3. Review the Pintado tattoos (BV-31), the charging advance (BV-32) and the Aswang drawn to the reference (BV-37, `docs/art/aswang-redesign.png`).
 4. Special class per faction: deferred (BV-26).
+5b. Aswang attack effects from the reference (glowing tongue, magic spiral, ground-slam dust, dash streaks): not yet (BV-37).
 5. Phone test at battle scale on the director's device (pipeline step 6); texture memory per battle is about 50 MB with the test armies.
 6. Real Aswang strength and matchup multipliers are gameplay decisions, not art; leave them.
 

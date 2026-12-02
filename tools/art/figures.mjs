@@ -195,8 +195,6 @@ const loin = (y = -36) => poly([[-8, -46], [9, -46], [8, y], [0, y + 6], [-8, y]
   + (style() === 'cordillera' ? weave(-7, 8, [-42, -39.5, -37, y + 1]) : dl([[-8, y], [0, y + 6], [8, y]], 1.6, 'trim') + dl([[0, -46], [0, y + 5]], 1.2, 'head', 0.9));
 /** Moro round shield: gold ring, boss and a crescent. */
 const roundShield = (x, y, r) => ell(x, y, r, r, 0, 'shield') + (PAL ? `<circle cx="${x}" cy="${y}" r="${r2(r * 0.74)}" fill="none" stroke="${col('trim')}" stroke-width="1.5"/>` : '') + dc(x, y, Math.max(2.2, r * 0.18), 'trim') + ds(`M${x - r * 0.42},${y - r * 0.38} a${r * 0.36},${r * 0.36} 0 1,0 ${r * 0.24},${r * 0.5} a${r * 0.28},${r * 0.28} 0 1,1 ${-r * 0.24},${-r * 0.5}`, 1.2, 'trim');
-/** Glowing eyes for the Aswang. */
-const glowEye = (x, y, r = 1.8) => dc(x, y, r + 1.2, 'glow', 0.35) + dc(x, y, r, 'glow');
 const flag = (kind, y0 = -150) => {
   const pole = line([[-28, -4], [-28, y0]], 3.5) + dl([[-28, -5], [-28, y0 + 1]], 1.8, 'wood') + dc(-28, y0 - 2, 2.6, 'trim');
   const f = { tagalog: poly([[-28, y0], [-6, y0 + 2], [-12, y0 + 11], [-6, y0 + 22], [-28, y0 + 22]], 'banner'), pintado: poly([[-28, y0], [-14, y0 - 6], [-18, y0 + 8], [-10, y0 + 16], [-20, y0 + 18], [-14, y0 + 30], [-28, y0 + 22]], 'banner'), moro: poly([[-28, y0], [-8, y0 + 6], [-28, y0 + 24]], 'banner') + path(`M-34,${y0 - 6} a9,9 0 1,0 9,9 a7,7 0 1,1 -9,-9`, 'trim'), cordillera: poly([[-28, y0], [-8, y0], [-14, y0 + 8], [-8, y0 + 16], [-14, y0 + 24], [-8, y0 + 32], [-28, y0 + 32]], 'banner'), aswang: poly([[-28, y0], [-10, y0 + 4], [-14, y0 + 14], [-6, y0 + 24], [-18, y0 + 24], [-14, y0 + 36], [-24, y0 + 28], [-28, y0 + 34]], 'banner') }[kind];
@@ -235,14 +233,11 @@ function fur(a, len, s = 1, r = 'ink', sweep = 0.45) {
   }
   return out;
 }
-/** A row of fangs along a jaw line (colour layer; `dir` 1 points them down, -1 up). */
-const fangs = (p, q, n, len, dir = 1) => Array.from({ length: n }, (_, i) => { const t = (i + 0.5) / n, x = p[0] + (q[0] - p[0]) * t, y = p[1] + (q[1] - p[1]) * t, w = Math.abs(q[0] - p[0]) / n / 2; return dp([[x - w, y], [x + w, y], [x, y + len * dir * (i % 2 ? 0.7 : 1)]], 'bone'); }).join('');
 /** A ragged hem: points from (x0, y) to (x1, y) with tatters hanging down to `depth` (deterministic). */
 const tatters = (x0, x1, y, depth, n) => Array.from({ length: n * 2 + 1 }, (_, i) => { const t = i / (n * 2), x = x0 + (x1 - x0) * t; return [r2(x), r2(i % 2 ? y + depth * (0.6 + 0.4 * Math.abs(Math.sin(i * 1.9))) : y + depth * 0.15)]; });
 /** A posed leg drawn as tapering sinew (thigh thick, shin thin). */
 const legT = (a, w0, w1, side) => taper(legPts(a, side), w0, w1);
-/** Shading and sinew (colour layer only): soft ink shade, light muscle lines. */
-const shade = (a, op = 0.3) => dp(a, 'ink', op);
+/** Sinew (colour layer only): light muscle lines. */
 const sinew = (d, op = 0.35, w = 1.2) => ds(d, w, 'rimlight', op);
 
 /** id -> shapes. Faction language: Tagalog upright + flared tunic + geometric kalasag; Pintado leaning, bare, spiky, one shoulder plate; Moro slender long robes, turbans, curved blades, round shields; Cordillera stocky and wide with hourglass shields and head-axes; Aswang distorted. */
@@ -281,138 +276,103 @@ export const FIGURES = {
 };
 
 /*
- * ASWANG (Session 23, director: "scarier, detailed, expertly designed; they are monsters and should look ruthless").
- * Silhouette language: hunched predators, sinew and bone, hooked claws, fangs, spines, tattered edges, glowing eyes.
- * Each keeps its folklore read: Corrupted Soul a starved ghoul; Manananggal a severed winged torso trailing entrails with a
- * proboscis tongue; Tikbalang a gaunt horse-headed giant on hooves; Kapre a shaggy tree giant with a cigar and a war club;
- * Mangkukulam a floating skull-faced witch with four arms, a pinned doll and orbiting skulls; the Aswang Commander an antlered
- * skull lord in a tattered cloak with bone pauldrons.
+ * ASWANG, drawn to the director's Aswang roster reference (docs/art/aswang-reference.webp, BV-37): solid black predators with
+ * glowing magenta eyes; purple only where it matters (bat wings, the witch's flame, the tongue); the Tikbalang's horse head in gold.
+ * Side view only (the battle is a side view). Director's answers: the Tikbalang keeps its spear, the Aswang Lord's wings replace
+ * the war standard, the Kapre keeps the knotted club, no attack effects yet.
  */
+/** A bat wing: membrane from the shoulder root over the wrist to finger tips, scalloped between the fingers, with finger bones and a thumb hook. */
+function batWing(root, wrist, tips, inner) {
+  const ends = [...tips, inner];
+  let d = `M${root} L${wrist} L${tips[0]}`;
+  for (let i = 1; i < ends.length; i++) { const p = ends[i - 1], q = ends[i], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], c = [r2(m[0] + (root[0] - m[0]) * 0.28), r2(m[1] + (root[1] - m[1]) * 0.28)]; d += ` Q${c} ${q}`; }
+  const dirx = wrist[0] - root[0], diry = wrist[1] - root[1], L = Math.hypot(dirx, diry);
+  const hook = [[wrist[0], wrist[1]], [r2(wrist[0] + (dirx / L) * 6 - 3), r2(wrist[1] + (diry / L) * 6 - 8)], [r2(wrist[0] + (dirx / L) * 4 + 3), r2(wrist[1] + (diry / L) * 2 - 1)]];
+  return path(`${d} Z`, 'wing') + line([root, wrist], 3) + tips.map((t) => line([wrist, t], 2.2)).join('') + poly(hook)
+    + tips.slice(0, 3).map((t) => ds(`M${wrist} Q${r2((wrist[0] + t[0]) / 2)},${r2((wrist[1] + t[1]) / 2 + 6)} ${t}`, 0.9, 'rimlight', 0.35)).join('');
+}
+/** Glowing magenta eyes with a soft halo (the Aswang's signature in the reference). */
+const eyes = (a, b, r = 1.8) => dc(a[0], a[1], r + 2.6, 'glow', 0.22) + dc(b[0], b[1], r + 2, 'glow', 0.18) + dc(a[0], a[1], r, 'glow') + dc(b[0], b[1], r * 0.8, 'glow') + dc(a[0] - 0.4, a[1] - 0.4, r * 0.35, 'eye', 0.9);
+
 const ASWANG = {
-  corrupted_soul: () => lean(6, rig([8, -62], [-2, -64], -40)
-    // far limbs first
-    + B(taper([[-2, -64], [-10, -48], [-2, -34]], 7, 4) + claw([-2, -34], [4, -30], [8, -23], 3.6, 'ink') + claw([-3, -33], [0, -27], [1, -20], 3.4, 'ink'))
-    + legT([[-6, -40], [-3, -24], [-13, -11], [-7, -1]], 9, 5, -1) + foot(-1, poly([[-12, 0], [-1, 0], [-3, -4], [-10, -4]]) + claw([-2, -1], [2, -2], [4, 0], 2.6, 'ink'))
-    // hunched starved torso with a spine ridge
-    + path('M-10,-38 C-20,-50 -17,-68 -4,-76 C8,-82 20,-74 19,-62 C17,-53 12,-45 8,-38 Z')
-    + fur(bez([-15, -44], [-22, -62], [-8, -82], [10, -80], 7), 6, 1, 'ink', 0.2)
-    + poly([[-11, -45], [9, -44], [10, -37], [7, -33], [4, -38], [1, -30], [-3, -37], [-6, -31], [-9, -38]], 'cloth')
-    + shade([[-10, -38], [-18, -52], [-14, -66], [-6, -62], [-4, -44]], 0.35)
-    + [-66, -60, -54].map((y, i) => dl([[-6 + i, y], [4 + i * 2, y - 2], [12 - i, y + 2]], 1.3, 'bone', 0.55)).join('') + dl([[-12, -48], [-10, -60], [-4, -72]], 1.4, 'bone', 0.4)
-    // near leg
-    + legT([[6, -40], [15, -24], [6, -11], [14, -1]], 9, 5, 1) + foot(1, poly([[9, 0], [20, 0], [18, -4], [11, -4]]) + claw([19, -1], [23, -2], [25, 0], 2.6, 'ink'))
-    // head: jutting skull, open jaw, lank hair, glowing eyes
-    + taper([[12, -68], [18, -68], [22, -67]], 9, 7)
-    + path('M18,-76 C10,-78 0,-72 -4,-58 L1,-62 L-1,-50 L5,-58 L5,-46 L9,-57 L13,-50 L14,-63 C16,-68 20,-71 23,-73 Z', 'hair')
-    + ell(27, -70, 9, 6.5, 12) + poly([[20, -65], [36, -62], [34, -55], [22, -57]])
-    + fangs([21, -64.5], [34, -62], 5, 3.4, 1) + fangs([23, -57.5], [33, -56], 4, 2.6, -1) + dl([[30, -56], [31, -51]], 1.5, 'wing', 0.9)
-    + glowEye(31, -72, 1.7) + dl([[24, -76], [33, -74]], 1.6, 'ink', 0.6)
-    // reaching arm with long hooked claws
-    + F(taper([[8, -62], [22, -53], [39, -50]], 7.5, 4.2) + sinew('M12,-60 Q20,-56 26,-54') + claw([39, -50], [48, -53], [55, -46], 4, 'ink') + claw([39, -49], [48, -46], [52, -39], 4, 'ink') + claw([38, -48], [43, -42], [45, -34], 3.6, 'ink')
-      + claw([47, -51.5], [51, -50], [55, -46], 2, 'bone') + claw([47, -46], [50, -43], [52, -39], 2, 'bone')),
-  ),
+  // Corrupted Soul: a lean ghoul loping on its knuckles, round head thrust forward, long clawed arms.
+  corrupted_soul: () => rig([10, -56], [2, -58], -38)
+    + B(taper([[2, -58], [7, -38], [14, -10]], 6.5, 4.2) + claw([14, -10], [18, -6], [22, -3], 3.2, 'ink') + claw([13, -9], [14, -4], [16, -1], 3, 'ink'))
+    + legT([[-8, -38], [-2, -22], [-14, -10], [-9, -1]], 8.5, 5, -1) + foot(-1, poly([[-14, 0], [-3, 0], [-5, -4], [-12, -4]]))
+    + path('M-13,-35 C-22,-50 -12,-67 6,-67 C17,-67 21,-59 19,-50 C17,-44 11,-39 6,-35 Z')
+    + legT([[4, -38], [14, -22], [4, -10], [12, -1]], 8.5, 5, 1) + foot(1, poly([[8, 0], [19, 0], [17, -4], [10, -4]]))
+    + taper([[13, -61], [19, -60], [23, -59]], 8, 6.5) + circ(27, -58, 8.6) + eyes([31.5, -60], [27.8, -61], 1.7)
+    + sinew('M-10,-52 C-6,-62 4,-66 14,-64', 0.3, 1.4)
+    + F(taper([[10, -56], [24, -44], [31, -22]], 7, 4.2) + claw([31, -22], [37, -18], [40, -12], 3.4, 'ink') + claw([30, -21], [33, -15], [34, -9], 3.2, 'ink') + claw([29, -21], [29, -15], [28, -10], 3, 'ink')),
 
+  // Manananggal: a severed torso on great purple bat wings, long streaming hair, ragged trailing remains, a long tongue.
   manananggal: () => rig([6, -76], [-6, -76], -58)
-    // far wing: scalloped membrane on finger bones, a thumb hook at the wrist
-    + wing(path('M-5,-77 C-14,-90 -26,-101 -40,-105 C-56,-109 -74,-105 -90,-97 Q-81,-91 -80,-80 Q-71,-85 -65,-70 Q-55,-77 -47,-62 Q-36,-71 -27,-60 Q-17,-68 -7,-64 Z', 'wing')
-      + line([[-5, -77], [-40, -105]], 3) + ['-90,-97', '-80,-80', '-65,-70', '-47,-62'].map((q) => line([[-40, -105], q.split(',').map(Number)], 2.2)).join('') + poly([[-40, -106], [-45, -117], [-35, -108]])
-      + ['M-40,-105 Q-60,-96 -82,-86', 'M-40,-105 Q-52,-88 -66,-74'].map((d) => ds(d, 1, 'trim', 0.35)).join(''))
-    // streaming hair behind the head
-    + path('M-1,-96 C-16,-100 -34,-92 -48,-75 L-41,-77 L-48,-64 L-35,-72 L-37,-59 L-27,-69 L-25,-59 L-19,-71 C-11,-78 -6,-84 -4,-88 Z', 'hair')
-    // what hangs below the severed waist: entrails and a spine
-    + taper(bez([-3, -57], [-9, -44], [2, -36], [-3, -22]), 4.6, 3, 'wing') + taper(bez([1, -56], [7, -44], [-1, -36], [5, -27]), 4.2, 3, 'wing') + taper(bez([4, -57], [11, -50], [8, -44], [13, -39]), 3.8, 3, 'wing') + taper([[0, -58], [0.5, -50], [1.5, -45]], 3.4, 3, 'bone')
-    + ds('M-4,-50 Q-6,-42 -1,-36', 1, 'trim', 0.6) + ds('M3,-48 Q5,-40 1,-34', 1, 'trim', 0.6)
-    // emaciated torso with a ragged severed edge
-    + path('M-7,-80 C-9,-71 -7,-65 -5,-59 L-3,-55 L-1,-59 L1,-54 L3,-59 L5,-55 L6,-61 C8,-67 9,-73 7,-80 Z') + [-74, -70, -66].map((y) => dl([[-5, y], [0, y + 1.5], [5, y]], 1.1, 'bone', 0.5)).join('') + dl([[-5, -59], [-1, -57], [5, -59]], 1.6, 'wing', 0.9)
-    + B(taper([[-6, -77], [-15, -67], [-10, -58]], 5, 3.6) + claw([-10, -58], [-8, -52], [-4, -50], 3) + claw([-11, -58], [-12, -52], [-9, -48], 3))
-    // head: gaunt face, long jaw, glowing eyes
-    + circ(2, -88, 7.5) + poly([[3, -85], [13, -84], [11, -79], [4, -80]]) + fangs([5, -84.5], [12, -84], 3, 2.6) + glowEye(6, -90, 1.7) + dl([[0, -94], [7, -93]], 1.4, 'ink', 0.5)
-    // near wing
-    + wing(path('M6,-77 C15,-91 28,-103 42,-107 C58,-111 76,-107 92,-99 Q83,-93 82,-82 Q73,-87 67,-72 Q57,-79 49,-64 Q38,-73 29,-62 Q19,-70 9,-66 Z', 'wing')
-      + line([[6, -77], [42, -107]], 3) + ['92,-99', '82,-82', '67,-72', '49,-64'].map((q) => line([[42, -107], q.split(',').map(Number)], 2.2)).join('') + poly([[42, -108], [47, -119], [37, -110]])
-      + ['M42,-107 Q62,-98 84,-88', 'M42,-107 Q54,-90 68,-76'].map((d) => ds(d, 1, 'trim', 0.35)).join(''))
-    // clawed arm raised to strike, and the proboscis tongue that lashes the target
-    + F(taper([[6, -77], [17, -69], [25, -77]], 5, 3.6) + claw([25, -77], [29, -84], [34, -86], 3.2) + claw([25, -76], [31, -80], [35, -78], 3.2) + claw([24, -75], [29, -74], [32, -70], 3)
-      + taper(bez([11, -83], [30, -78], [46, -64], [72, -40]), 4.2, 3, 'wing') + dl(bez([12, -83], [30, -78], [46, -64], [70, -42]), 1, 'trim', 0.7)),
+    + wing(batWing([-4, -77], [-40, -106], [[-92, -98], [-82, -80], [-66, -70], [-48, -62]], [-10, -64]))
+    + [[[-2, -95], [-20, -102], [-40, -92], [-58, -76], 6.5], [[-2, -93], [-18, -96], [-34, -84], [-48, -64], 6], [[-3, -90], [-14, -90], [-26, -78], [-36, -58], 5.5], [[-3, -88], [-10, -84], [-18, -72], [-22, -56], 5]]
+      .map(([a, b, c, d, w]) => taper(bez(a, b, c, d, 10), w, 1.2, 'hair')).join('') + path('M-4,-97 C-10,-99 -14,-95 -14,-88 L-4,-84 Z', 'hair')
+    + taper(bez([-3, -57], [-8, -46], [0, -38], [-4, -26]), 4.2, 2.8) + taper(bez([1, -56], [6, -45], [-1, -37], [4, -30]), 3.8, 2.8) + taper(bez([4, -57], [10, -50], [8, -44], [12, -40]), 3.4, 2.6)
+    + dl(bez([-3, -57], [-8, -46], [0, -38], [-4, -27]), 1, 'trim', 0.5)
+    + path('M-7,-80 C-9,-71 -7,-65 -5,-59 L-3,-55 L-1,-59 L1,-54 L3,-59 L5,-55 L6,-61 C8,-67 9,-73 7,-80 Z')
+    + B(taper([[-6, -77], [-15, -67], [-10, -58]], 5, 3.6) + claw([-10, -58], [-8, -52], [-4, -50], 3, 'ink') + claw([-11, -58], [-12, -52], [-9, -48], 3, 'ink'))
+    + circ(2, -88, 7.5) + poly([[3, -85], [12, -84], [10, -80], [4, -80]]) + eyes([7, -90], [3.6, -90.6], 1.7)
+    + wing(batWing([6, -77], [42, -108], [[94, -100], [84, -82], [68, -72], [50, -64]], [10, -66]))
+    + F(taper([[6, -77], [17, -69], [25, -77]], 5, 3.6) + claw([25, -77], [29, -84], [34, -86], 3.2, 'ink') + claw([25, -76], [31, -80], [35, -78], 3.2, 'ink')
+      + taper(bez([11, -83], [30, -78], [46, -64], [72, -40]), 4.2, 3, 'trim')),
 
-  tikbalang: () => rig([10, -70], [-8, -72], -46)
-    // wild tail and the far limbs
-    + path('M-8,-50 C-20,-54 -31,-46 -36,-30 L-29,-35 L-32,-20 L-23,-31 L-22,-20 L-17,-35 C-13,-42 -9,-45 -6,-47 Z', 'hair')
-    + legT([[-4, -46], [3, -30], [-10, -14], [-6, -2]], 10, 6, -1) + foot(-1, poly([[-12, 0], [-1, 0], [-2, -6], [-10, -6]]) + dl([[-11, -3], [-2, -3]], 1.2, 'bone', 0.5))
-    + B(taper([[-8, -72], [-17, -56], [-11, -43]], 7.5, 5) + claw([-11, -43], [-8, -37], [-4, -35], 3.4, 'ink') + claw([-12, -42], [-12, -36], [-9, -32], 3.4, 'ink'))
-    // gaunt muscular torso with ribs
+  // Tikbalang: a black, wiry runner with a gold horse head and a wild spiked mane streaming back; keeps its spear (director).
+  tikbalang: () => lean(10, rig([10, -70], [-8, -72], -46)
+    + legT([[-4, -46], [3, -30], [-10, -14], [-6, -2]], 9.5, 5.5, -1) + foot(-1, poly([[-12, 0], [-1, 0], [-2, -6], [-10, -6]]))
+    + B(taper([[-8, -72], [-17, -56], [-11, -43]], 7, 4.6) + claw([-11, -43], [-8, -37], [-4, -35], 3.2, 'ink'))
     + path('M-11,-75 C-15,-62 -10,-52 -6,-46 L8,-46 C12,-54 17,-64 15,-75 C9,-80 -5,-80 -11,-75 Z')
-    + [-68, -63, -58].map((y) => dl([[-6, y], [3, y - 1], [11, y + 1]], 1.2, 'bone', 0.4)).join('') + sinew('M-6,-74 Q2,-70 12,-74') + shade([[-11, -75], [-15, -62], [-6, -46], [-2, -60]], 0.3)
-    + legT([[5, -46], [15, -30], [4, -14], [9, -2]], 10, 6, 1) + foot(1, poly([[3, 0], [14, 0], [13, -6], [4, -6]]) + dl([[4, -3], [13, -3]], 1.2, 'bone', 0.5))
-    // long neck, mane of spines, horse skull with an open mouth and pinned ears
-    + taper(bez([1, -75], [5, -88], [12, -98]), 11, 8)
-    + path('M-12,-74 C-12,-88 -4,-104 8,-110 L6,-100 C0,-92 -4,-84 -4,-74 Z', 'hair') + fur(bez([8, -110], [-4, -102], [-10, -88], [-12, -72], 7), 9, 1, 'hair', 0.5)
-    + path('M6,-104 C10,-111 21,-109 29,-101 L41,-93 C45,-90 44,-84 39,-83 L31,-84 L35,-79 L28,-77 L20,-84 C14,-86 8,-92 6,-98 Z')
-    + poly([[8, -104], [4, -119], [13, -107]]) + poly([[13, -107], [15, -120], [19, -105]])
-    + fangs([24, -84.5], [38, -83.5], 5, 2.6) + dc(40, -89, 1.3, 'ink', 0.8) + glowEye(22, -99, 1.9) + dl([[14, -104], [27, -100]], 1.3, 'ink', 0.5) + sinew('M12,-96 Q22,-94 34,-90', 0.3)
-    // the arm that carries a crude barbed spear with a skull fetish
-    + F(taper([[10, -70], [22, -60], [30, -65]], 8, 5.5) + claw([30, -65], [34, -70], [33, -74], 3.4, 'ink')
-      + line([[14, -2], [30, -66], [62, -142]], 6.5) + dl([[15, -5], [30, -66], [60, -138]], 3.2, 'wood')
-      + poly([[55, -134], [61, -163], [70, -134], [66, -130], [63, -137], [59, -130]], 'metal') + poly([[57, -138], [50, -132], [56, -134]], 'metal') + poly([[68, -139], [75, -134], [69, -134]], 'metal') + dl([[61, -158], [63, -137]], 1.1, 'bone', 0.85)
-      + dl([[55, -127], [60, -125]], 6, 'cape') + ds('M56,-124 Q50,-118 51,-110', 1.3, 'trim', 0.8) + circ(51, -106, 4.2, 'bone') + dc(49.6, -106.5, 1, 'ink') + dc(52.4, -106.5, 1, 'ink')),
+    + legT([[5, -46], [15, -30], [4, -14], [9, -2]], 9.5, 5.5, 1) + foot(1, poly([[3, 0], [14, 0], [13, -6], [4, -6]]))
+    + taper(bez([1, -75], [5, -88], [12, -98]), 10, 8)
+    + path('M-14,-70 C-16,-88 -6,-106 8,-110 L6,-100 C0,-92 -4,-84 -4,-72 Z') + fur(bez([8, -111], [-8, -106], [-18, -90], [-20, -66], 8), 13, 1, 'ink', 0.85)
+    + path('M6,-104 C10,-111 21,-109 29,-101 L41,-93 C45,-90 44,-84 39,-83 L31,-84 L35,-79 L28,-77 L20,-84 C14,-86 8,-92 6,-98 Z', 'horse')
+    + poly([[8, -104], [4, -119], [13, -107]], 'horse') + poly([[13, -107], [15, -120], [19, -105]], 'horse')
+    + ds('M6,-104 C10,-111 21,-109 29,-101 L41,-93 C45,-90 44,-84 39,-83 L31,-84 L35,-79 L28,-77 L20,-84 C14,-86 8,-92 6,-98 Z', 1.4, 'ink', 0.9)
+    + ds('M10,-101 Q20,-99 30,-93', 1.4, 'ink', 0.45) + ds('M14,-94 Q22,-90 26,-84', 1.2, 'ink', 0.4) + dl([[20, -84], [30, -84]], 1.4, 'ink', 0.7) + dp([[9, -103], [6, -114], [11, -106]], 'ink', 0.45) + dc(40, -89, 1.3, 'ink', 0.9) + eyes([22, -99], [22, -99], 1.9)
+    + F(taper([[10, -70], [22, -60], [30, -65]], 7.5, 5) + claw([30, -65], [34, -70], [33, -74], 3.2, 'ink')
+      + line([[14, -2], [30, -66], [62, -142]], 6) + dl([[15, -5], [30, -66], [60, -138]], 3, 'wood')
+      + poly([[55, -134], [61, -163], [70, -134], [66, -130], [63, -137], [59, -130]], 'metal') + dl([[61, -158], [63, -137]], 1.1, 'bone', 0.85) + dl([[56, -128], [60, -126]], 6, 'cape'))),
 
-  // Kapre: a shaggy tree giant, cigar glowing, the knotted war club (BV-24).
-  kapre: () => rig([24, -74], [-22, -74], -44)
-    + B(taper([[-22, -74], [-33, -57], [-27, -40]], 16, 12) + circ(-27, -38, 7.5) + fur(bez([-24, -78], [-36, -66], [-34, -50]), 5, 1, 'ink', 0.4) + ds('M-31,-62 l-3,6 M-29,-52 l-3,5', 1.4, 'wood', 0.55))
-    + legT([[-9, -44], [-12, -22], [-12, -2]], 19, 15, -1) + foot(-1, ell(-12, -1, 11, 4) + fur([[-20, -8], [-12, -11], [-4, -8]], 4, -1, 'ink', 0.2))
-    // massive hunched torso: a shaggy hump of fur over the shoulders and back
-    + path('M-28,-72 C-36,-62 -30,-50 -18,-42 L17,-42 C27,-50 30,-62 26,-74 C20,-80 8,-80 2,-86 C-6,-97 -22,-93 -28,-72 Z')
-    + fur(bez([2, -86], [-6, -97], [-22, -93], [-28, -72], 8), 8, -1, 'ink', 0.5) + fur(bez([-28, -72], [-36, -62], [-30, -50], [-18, -42], 6), 6, -1, 'ink', 0.4)
-    + ['M-20,-80 q-4,8 -2,16', 'M-10,-86 q-3,10 0,18', 'M2,-88 q-2,10 1,18', 'M14,-84 q0,10 3,16', 'M-24,-64 q2,8 6,12', 'M20,-66 q-2,8 -6,12'].map((d) => ds(d, 1.6, 'wood', 0.55)).join('')
-    + ds('M-14,-58 q8,4 14,0 q6,-4 12,2', 1.6, 'moss', 0.8) + ds('M-20,-50 q6,6 12,4', 1.4, 'moss', 0.7) + shade([[-28, -72], [-32, -58], [-18, -42], [-12, -60]], 0.3)
-    + legT([[9, -44], [13, -22], [14, -2]], 19, 15, 1) + foot(1, ell(15, -1, 11, 4) + fur([[7, -8], [15, -11], [23, -8]], 4, -1, 'ink', 0.2))
-    // small head sunk between the shoulders: brow ridge, shaggy beard, tusks, burning eyes, the cigar and its smoke
-    + circ(13, -89, 8.5) + poly([[5, -93], [21, -95], [23, -90], [9, -89]]) + path('M7,-85 L22,-85 L24,-73 L20,-77 L18,-68 L14,-76 L10,-69 L8,-78 Z')
-    + dp([[17, -84], [19, -84], [18, -79]], 'bone') + dp([[11, -84], [13, -84], [12, -80]], 'bone') + glowEye(17, -90, 1.7) + glowEye(11, -90, 1.4)
-    + line([[20, -87], [31, -89]], 2.6) + `<circle cx="33" cy="-89.4" r="2.8" fill="#ff9a3c"/>` + ds('M34,-93 q4,-6 0,-11 q-4,-5 1,-11 q5,-5 2,-10', 1.6, 'eye', 0.28) + dc(33, -89.4, 5, 'glow', 0.15)
-    // the club arm
-    + F(taper([[24, -74], [35, -62], [37, -50]], 16, 12) + circ(37, -48, 7.5) + fur(bez([20, -82], [34, -78], [40, -64]), 5, 1, 'ink', 0.4)
-      + poly([[29, -38], [39, -46], [52, -82], [64, -104], [76, -118], [78, -134], [70, -146], [57, -146], [49, -134], [46, -112], [40, -84]], 'wood') + ds('M40,-58 Q50,-90 60,-110 M46,-60 Q58,-96 70,-120 M56,-128 Q64,-134 72,-130', 1.3, 'ink', 0.45)
-      + poly([[74, -124], [88, -128], [77, -114]]) + poly([[61, -144], [62, -158], [70, -145]]) + poly([[48, -114], [37, -118], [46, -104]]) + poly([[56, -88], [66, -92], [60, -80]])
-      + dp([[74, -124], [88, -128], [77, -114]], 'bone', 0.5) + dp([[61, -144], [62, -158], [70, -145]], 'bone', 0.5) + dl([[33, -46], [39, -51]], 5.5, 'cape') + dl([[35, -42], [41, -47]], 1.4, 'trim')),
+  // Kapre: a black gorilla-like brute, back humped, head low and forward with burning eyes, the knotted war club (director).
+  kapre: () => rig([24, -70], [-20, -72], -42)
+    + B(taper([[-20, -72], [-32, -50], [-28, -16]], 16, 12) + ell(-27, -10, 8.5, 7))
+    + legT([[-9, -42], [-13, -22], [-12, -2]], 18, 15, -1) + foot(-1, ell(-12, -1, 11, 4))
+    + path('M-26,-68 C-34,-58 -28,-46 -16,-40 L16,-40 C26,-48 30,-58 27,-70 C22,-78 12,-78 6,-82 C-4,-98 -22,-94 -26,-68 Z')
+    + fur(bez([6, -82], [-4, -98], [-22, -94], [-26, -68], 7), 5, -1, 'ink', 0.5)
+    + legT([[9, -42], [13, -22], [14, -2]], 18, 15, 1) + foot(1, ell(15, -1, 11, 4))
+    + circ(16, -80, 9) + poly([[8, -86], [24, -87], [26, -82], [12, -81]]) + eyes([21, -82], [16.5, -82.6], 1.8)
+    + line([[23, -77], [33, -78]], 2.6) + `<circle cx="35" cy="-78.4" r="2.8" fill="#ff9a3c"/>` + ds('M36,-82 q4,-6 0,-11 q-4,-5 1,-11', 1.5, 'eye', 0.25)
+    + sinew('M-20,-80 C-8,-92 6,-88 12,-82', 0.3, 1.6)
+    + F(taper([[24, -70], [35, -58], [37, -44]], 16, 13) + circ(37, -42, 8) + `<g transform="rotate(8 37 -42)">`
+      + poly([[29, -32], [39, -40], [52, -76], [64, -98], [76, -112], [78, -128], [70, -140], [57, -140], [49, -128], [46, -106], [40, -78]], 'wood') + ds('M40,-52 Q50,-84 60,-104 M46,-54 Q58,-90 70,-114 M56,-122 Q64,-128 72,-124', 1.3, 'ink', 0.45)
+      + poly([[74, -118], [88, -122], [77, -108]]) + poly([[61, -138], [62, -152], [70, -139]]) + poly([[48, -108], [37, -112], [46, -98]]) + poly([[56, -82], [66, -86], [60, -74]])
+      + dl([[33, -40], [39, -45]], 5.5, 'cape') + '</g>'),
 
-  mangkukulam: () => rig([10, -76], [-10, -76], -40)
-    // far arms: a hex orb raised high, a claw reaching low
-    + B(taper(bez([-10, -76], [-26, -84], [-34, -100]), 5, 3.4) + claw([-34, -100], [-38, -106], [-36, -112], 2.6, 'ink') + claw([-34, -100], [-32, -107], [-28, -111], 2.6, 'ink') + circ(-36, -116, 6.5, 'glow') + dc(-36, -116, 10, 'glow', 0.2) + dc(-37, -118, 2.2, 'eye', 0.7)
-      + taper(bez([-8, -62], [-20, -56], [-26, -44]), 4.6, 3.2) + claw([-26, -44], [-30, -38], [-28, -33], 2.6, 'ink') + claw([-26, -44], [-24, -38], [-20, -36], 2.6, 'ink'))
-    // the robe: floating, no legs, tattered tendrils trailing
-    + path(`M-12,-82 C-16,-66 -20,-46 -21,-30 ${tatters(-21, 20, -30, 26, 5).map(([x, y]) => `L${x},${y}`).join(' ')} L20,-38 C18,-54 14,-70 12,-82 Z`)
-    + ds('M-14,-60 Q-12,-40 -16,-26 M2,-70 Q4,-48 0,-28 M12,-62 Q14,-46 14,-32', 1.4, 'trim', 0.35) + dl([[-17, -40], [19, -40]], 1.6, 'trim', 0.7) + [-12, -4, 4, 12].map((x) => dc(x, -40, 1.3, 'glow', 0.8)).join('')
-    + shade([[-12, -82], [-20, -40], [-8, -30], [-4, -70]], 0.3)
-    // tall hood with a horned crest; a skull face in its shadow
-    + path('M-12,-82 C-17,-102 -8,-124 9,-134 C6,-121 14,-108 16,-97 C18,-89 16,-85 12,-80 Z') + poly([[-10, -108], [-23, -131], [-4, -117]]) + poly([[8, -114], [21, -136], [14, -109]])
-    + (PAL ? ell(9, -99, 6.2, 7, 0, 'bone') + ell(9, -91, 4.4, 2.8, 0, 'bone') : '') + dp([[5, -96], [13, -96], [12, -93], [6, -93]], 'ink', 0.5) + fangs([5.5, -93], [12.5, -93], 4, 2) + dc(6.4, -100, 2.1, 'ink') + dc(11.6, -100, 2.1, 'ink') + dp([[8.4, -97], [9.6, -97], [9, -95]], 'ink') + glowEye(6.4, -100, 1.2) + glowEye(11.6, -100, 1.2)
-    + [-0.8, -0.4, 0, 0.4, 0.8].map((t, i) => dc(t * 9 + 1, -78 + Math.abs(t) * -3, i % 2 ? 1.4 : 1.8, 'bone', 0.9)).join('')
-    // orbiting skulls
-    + circ(-30, -128, 4.6, 'bone') + poly([[-33, -125], [-27, -125], [-28, -121], [-32, -121]], 'bone') + dc(-31.6, -128.5, 1.1, 'ink') + dc(-28.4, -128.5, 1.1, 'ink')
-    + circ(36, -134, 4.2, 'bone') + poly([[33, -131], [39, -131], [38, -127], [34, -127]], 'bone') + dc(34.5, -134.5, 1, 'ink') + dc(37.5, -134.5, 1, 'ink')
-    // near arms: a hex orb raised, and the pinned doll on its thread
-    + F(taper(bez([10, -76], [28, -86], [37, -103]), 5, 3.4) + claw([37, -103], [40, -110], [38, -116], 2.6, 'ink') + claw([37, -103], [34, -110], [30, -113], 2.6, 'ink') + circ(38, -119, 6.5, 'glow') + dc(38, -119, 10, 'glow', 0.2) + dc(37, -121, 2.2, 'eye', 0.7)
-      + taper(bez([8, -62], [22, -60], [30, -54]), 4.6, 3.2) + claw([30, -54], [35, -55], [37, -52], 2.4, 'ink') + dl([[34, -53], [36, -40]], 0.9, 'bone', 0.8)
-      + poly([[32, -42], [40, -42], [41, -33], [39, -26], [33, -26], [31, -33]], 'cloth') + circ(36, -46, 4, 'cloth') + dl([[33, -38], [40, -30]], 0.9, 'bone') + dl([[39, -39], [33, -30]], 0.9, 'bone') + dc(35, -46.5, 0.8, 'ink') + dc(37.4, -46.5, 0.8, 'ink')),
+  // Mangkukulam: a hooded caster in a long tattered cloak, one pair of arms, a staff crowned with a magenta flame.
+  mangkukulam: () => rig([8, -74], [-6, -74], -40)
+    + poly([[-10, -72], [-36, -40], [-42, -10], [-30, -26], [-28, -12], [-20, -32]])
+    + B(taper(bez([-6, -74], [-14, -62], [-10, -50]), 6, 4.4))
+    + path(`M-8,-84 C-14,-64 -22,-32 -28,-4 ${tatters(-28, 14, -4, 6, 4).map(([x, y]) => `L${x},${y}`).join(' ')} L14,-4 C10,-30 10,-60 8,-82 Z`)
+    + ds('M-6,-72 Q-12,-40 -18,-8 M2,-70 Q2,-40 4,-8', 1.3, 'rimlight', 0.3)
+    + path('M-10,-82 C-15,-96 -12,-112 -24,-124 C-4,-120 10,-106 12,-93 C14,-86 12,-82 8,-79 Z') + eyes([9, -92], [5.4, -92.4], 1.5)
+    + F(taper(bez([8, -74], [18, -66], [24, -70]), 6, 4.4) + claw([24, -70], [27, -74], [28, -78], 2.6, 'ink')
+      + staff(27, -2, -106, 3.4) + path('M27,-106 C20,-110 22,-118 25,-124 C25,-118 28,-120 27,-128 C33,-122 35,-114 31,-108 C30,-106 28,-105 27,-106 Z', 'glow')
+      + dp([[27, -108], [24, -113], [27, -119], [30, -113]], 'eye', 0.8) + dc(27, -114, 11, 'glow', 0.16)),
 
-  commander_aswang: () => rig([10, -88], [-6, -86], -52)
-    // tattered cloak behind
-    + path(`M-6,-92 C-20,-82 -34,-52 -42,-14 ${tatters(-42, -4, -14, 14, 4).map(([x, y]) => `L${x},${y}`).join(' ')} C-6,-52 -4,-72 0,-90 Z`, 'cape') + ds('M-10,-84 Q-24,-56 -32,-18 M-4,-80 Q-12,-50 -16,-16', 1.3, 'trim', 0.4)
-    + B(taper([[-6, -86], [-15, -68], [-9, -56]], 6, 4.2) + claw([-9, -56], [-6, -50], [-2, -48], 3, 'ink') + claw([-10, -55], [-10, -49], [-7, -45], 3, 'ink'))
-    + legT([[-4, -52], [1, -33], [-10, -15], [-4, -1]], 8.5, 5, -1) + foot(-1, poly([[-10, 0], [1, 0], [-1, -4], [-8, -4]]) + claw([0, -1], [4, -2], [6, 0], 2.4, 'ink'))
-    // gaunt armoured torso with a skull gorget
-    + path('M-9,-94 C-13,-82 -11,-63 -6,-52 L8,-52 C12,-64 15,-82 11,-94 Z') + [-82, -76, -70, -64].map((y) => dl([[-6, y], [2, y - 1], [9, y + 1]], 1.2, 'bone', 0.45)).join('')
-    + poly([[-14, -92], [-20, -108], [-7, -98], [-3, -110], [3, -97], [12, -106], [15, -91]], 'bone') + dl([[-12, -92], [13, -92]], 1.4, 'ink', 0.5)
-    + circ(1, -84, 3.4, 'bone') + dc(0, -84.5, 0.8, 'ink') + dc(2.2, -84.5, 0.8, 'ink')
-    + legT([[6, -52], [17, -33], [6, -15], [15, -1]], 8.5, 5, 1) + foot(1, poly([[10, 0], [21, 0], [19, -4], [12, -4]]) + claw([20, -1], [24, -2], [26, 0], 2.4, 'ink'))
-    // skull head with a long jaw and great branching antlers
-    + circ(4, -104, 8) + poly([[5, -100], [15, -99], [13, -94], [6, -95]]) + fangs([7, -99.5], [14, -99], 3, 2.4) + glowEye(8, -106, 1.9) + dp([[5, -108], [10, -108], [10, -104], [5, -104]], 'ink', 0.35)
-    + taper(bez([-1, -110], [-6, -124], [-14, -140]), 5, 2.6) + taper(bez([-5, -122], [-14, -124], [-22, -130]), 3.6, 2.4) + taper(bez([-10, -132], [-16, -138], [-18, -148]), 3.2, 2.2)
-    + taper(bez([8, -111], [14, -126], [22, -142]), 5, 2.6) + taper(bez([12, -122], [22, -124], [30, -128]), 3.6, 2.4) + taper(bez([18, -134], [26, -140], [30, -150]), 3.2, 2.2)
-    // long-clawed striking arm
-    + F(taper([[10, -88], [26, -76], [40, -82]], 6.5, 4.2) + sinew('M14,-86 Q22,-80 30,-78') + claw([40, -82], [50, -86], [56, -78], 3.6) + claw([40, -81], [49, -79], [53, -71], 3.6) + claw([39, -80], [44, -74], [45, -66], 3.4))
-    + flag('aswang'),
+  // Aswang Lord (the Aswang commander): a winged, horned demon; its great purple wings are its commander mark (director).
+  commander_aswang: () => rig([10, -88], [-6, -88], -52)
+    + batWing([-4, -92], [-30, -132], [[-74, -128], [-66, -108], [-52, -96], [-36, -88]], [-8, -80])
+    + batWing([4, -92], [26, -136], [[62, -146], [64, -124], [54, -108], [40, -98]], [8, -82])
+    + B(taper([[-6, -88], [-15, -70], [-9, -56]], 6.5, 4.4) + claw([-9, -56], [-6, -50], [-2, -48], 3, 'ink') + claw([-10, -55], [-10, -49], [-7, -45], 3, 'ink'))
+    + legT([[-4, -52], [1, -33], [-10, -15], [-4, -1]], 9, 5.2, -1) + foot(-1, poly([[-10, 0], [1, 0], [-1, -4], [-8, -4]]))
+    + path('M-10,-96 C-14,-82 -11,-63 -6,-52 L8,-52 C12,-64 16,-82 12,-96 C6,-100 -4,-100 -10,-96 Z')
+    + legT([[6, -52], [17, -33], [6, -15], [15, -1]], 9, 5.2, 1) + foot(1, poly([[10, 0], [21, 0], [19, -4], [12, -4]]))
+    + taper([[1, -97], [3, -102]], 7, 6) + circ(5, -107, 7.8) + poly([[6, -103], [15, -102], [13, -98], [7, -99]])
+    + taper(bez([0, -112], [-4, -122], [-12, -128]), 4.6, 1.6) + taper(bez([6, -113], [6, -124], [0, -132]), 4.6, 1.6)
+    + eyes([10, -108], [6.4, -108.6], 1.9) + sinew('M-8,-90 Q2,-84 10,-90', 0.3, 1.4)
+    + F(taper([[10, -88], [26, -76], [40, -82]], 6.5, 4.4) + claw([40, -82], [50, -86], [56, -78], 3.6, 'ink') + claw([40, -81], [49, -79], [53, -71], 3.6, 'ink') + claw([39, -80], [44, -74], [45, -66], 3.4, 'ink')),
 };
 Object.assign(FIGURES, ASWANG);
 FIGURES.commander = FIGURES.commander_tagalog;
@@ -432,10 +392,11 @@ export const PALETTES = {
   pintado: { ...BASE, style: 'pintado', tattoo: '#D9803F', cloth: '#B8602E', cape: '#773E3B', trim: '#B79A5B', head: '#A83A32', shield: '#7A3B2A', banner: '#B8602E', feather: '#B79A5B', rim: '#D9803F' },
   moro: { ...BASE, style: 'moro', cloth: '#526B51', cape: '#3F5A47', trim: '#B79A5B', head: '#B79A5B', shield: '#526B51', banner: '#526B51', feather: '#B79A5B', rim: '#8FB596' },
   cordillera: { ...BASE, style: 'cordillera', cloth: '#9A5A34', cape: '#9A5A34', trim: '#C5BBA7', head: '#6B4A2E', shield: '#3F5F86', banner: '#9A5A34', feather: '#C5BBA7', rim: '#6F95BF' },
-  aswang: { ...BASE, style: 'aswang', moss: '#526B51', rimlight: '#B070C8', cloth: '#6B3D7A', cape: '#4B2A5A', trim: '#C04FB5', head: '#6B3D7A', shield: '#4B2A5A', banner: '#4B2A5A', feather: '#C5BBA7', glow: '#C04FB5', wing: '#6B2340', rim: '#B070C8' },
+  aswang: { ...BASE, style: 'aswang', horse: '#B79A5B', rimlight: '#B070C8', cloth: '#6B3D7A', cape: '#4B2A5A', trim: '#C04FB5', head: '#6B3D7A', shield: '#4B2A5A', banner: '#4B2A5A', feather: '#C5BBA7', glow: '#C04FB5', wing: '#6B3D7A', rim: '#B070C8' },
 };
 /** Aswang bodies are themselves coloured (corrupted flesh, hide, bark). */
-const AS_INK = { corrupted_soul: '#5B3A72', manananggal: '#2A1630', tikbalang: '#33261C', kapre: '#2A1F17', mangkukulam: '#3C2250', commander_aswang: '#2E1B3A' };
+/** Aswang bodies are solid black like every figure (the reference); the constant stays for per-unit tints if the director wants them back. */
+const AS_INK = {};
 export const factionOf = (id) => (id === 'commander' ? 'tagalog' : id.startsWith('commander_') ? id.slice(10) : /^tagalog/.test(id) ? 'tagalog' : /^pintado/.test(id) ? 'pintado' : /^moro/.test(id) ? 'moro' : /^(bontoc|kalinga|ifugao|ibaloi)/.test(id) ? 'cordillera' : 'aswang');
 export const paletteFor = (id) => { const f = factionOf(id); const p = PALETTES[f]; return f === 'aswang' ? { ...p, ink: AS_INK[id] ?? INK, hair: AS_INK[id] ?? INK } : p; };
 
