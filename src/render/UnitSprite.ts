@@ -36,6 +36,10 @@ export class UnitSprite extends Phaser.GameObjects.Container {
   private readonly cyclePx: number;
   private readonly clipCyclesPerSec: number;
   private lastX: number | undefined;
+  /** Which way the figure faces: its side's way when standing or fighting, and the way it is walking when it moves (so a retreating army turns around and runs back). */
+  private readonly homeFacing: number;
+  private facing: number;
+  private readonly scaleK: number;
   private speed: number;
 
   constructor(scene: Phaser.Scene, soldier: Soldier, unit: UnitDef, armyFaction: string) {
@@ -56,6 +60,7 @@ export class UnitSprite extends Phaser.GameObjects.Container {
     this.clipCyclesPerSec = walk ? walk.fps / walk.frames : 1;
     this.speed = unit.move;
     const k = (PX_PER_UNIT * unit.scale) / artPx(this.artId), facing = soldier.side === 'player' ? 1 : -1;
+    this.homeFacing = this.facing = facing; this.scaleK = k;
     // Contact shadow on the ground (smaller and fainter under flyers).
     const airborne = this.hover > 0;
     this.shadow = scene.add.ellipse(0, this.hover, (airborne ? 24 : 30) * unit.scale, (airborne ? 6 : 8) * unit.scale, 0x000000, airborne ? 0.22 : 0.38);
@@ -79,7 +84,10 @@ export class UnitSprite extends Phaser.GameObjects.Container {
     if (this.dead) return;
     // Measure ground speed (smoothed) so the stride matches it: planted feet stay planted, faster soldiers stride faster.
     if (this.lastX !== undefined && dtMs > 0 && moving) this.speed += (Math.abs(x - this.lastX) / (dtMs / 1000) - this.speed) * Math.min(1, dtMs / 250);
+    const dx = this.lastX === undefined ? 0 : x - this.lastX;
     this.lastX = x;
+    const want = moving ? (Math.abs(dx) > 0.02 ? Math.sign(dx) : this.facing) : this.homeFacing;
+    if (want !== this.facing) { this.facing = want; this.sprite.setScale(want * this.scaleK, this.scaleK); }
     this.setPosition(x, y - this.hover);
     this.setDepth(y);
     if (!this.busy) this.play(moving ? 'walk' : 'idle');

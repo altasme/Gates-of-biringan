@@ -77,4 +77,4 @@ Three play styles to test (use each at least three times; the rest as you like):
 | Touch controls usable | |
 | Understandable and enjoyable | |
 
-**Gate A: PASS / FAIL.** If FAIL, list the top three fixes first.
+**Gate A: PASS** (director, 2026-12-02). Played on the Redmi 14C: a battle of about 3 minutes, won, smooth; the fps readout changes colour from battle to battle, accepted. The formal 10-battle table was not filled in; the director's play was taken as the verdict. Follow-ups done: retreating units turn around and run; Tikbalang, Kapre and Mangkukulam strengthened.

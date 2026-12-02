@@ -376,11 +376,11 @@ describe('golden battles (seeded regression)', () => {
   `));
   it('test configuration, seed 2', () => { const { result } = autoresolveField(undefined, 2); expect({ phase: result.phase, secs: Math.round(result.durationSecs), lost: result.playerKilled, slain: result.enemyKilled, morale: result.finalMorale }).toMatchInlineSnapshot(`
     {
-      "lost": 20,
-      "morale": 70,
-      "phase": "victory",
-      "secs": 127,
-      "slain": 26,
+      "lost": 32,
+      "morale": 42,
+      "phase": "defeat",
+      "secs": 131,
+      "slain": 22,
     }
   `); });
 });

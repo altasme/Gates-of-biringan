@@ -48,10 +48,11 @@ describe('faction rosters (director: Unit Class & Roster Revamp)', () => {
       expect([a.hp, a.dmg, a.atkPerSec, a.move, a.range, a.armor]).toEqual([b.hp, b.dmg, b.atkPerSec, b.move, b.range, b.armor]);
     }
   });
-  it('previous unit stats are carried over unchanged (no balance change): Pintado = old Batukan/Tigpana/Tigbangkaw/Tamingan/Babaylan, Corrupted Soul = Balbal, Kapre', () => {
+  it('previous unit stats are carried over unchanged (except the director changes: Kapre HP 900, Tikbalang HP 300, Mangkukulam range 240): Pintado = old Batukan/Tigpana/Tigbangkaw/Tamingan/Babaylan, Corrupted Soul = Balbal, Kapre', () => {
     const pw = getDef('pintado_warrior'); expect([pw.hp, pw.dmg, pw.atkPerSec, pw.move, pw.range, pw.armor]).toEqual([100, 10, 1, 45, 24, 0]);
     const cs = getDef('corrupted_soul'); expect([cs.hp, cs.dmg, cs.atkPerSec, cs.move]).toEqual([90, 12, 1.2, 60]); expect(cs.tags).toContain('frenzy');
-    const kp = getDef('kapre'); expect([kp.hp, kp.dmg, kp.atkPerSec, kp.move, kp.armor, kp.cleave]).toEqual([600, 40, 0.5, 25, 3, 1]); expect(kp.aoe).toEqual({ radius: 120, splash: 0.5 }); expect(kp.classId).toBe('heavy'); expect(kp.tags).toEqual(expect.arrayContaining(['large', 'terror']));
+    const kp = getDef('kapre'); expect([kp.hp, kp.dmg, kp.atkPerSec, kp.move, kp.armor, kp.cleave]).toEqual([900, 40, 0.5, 25, 3, 1]); // Kapre HP raised from the spec's 600 to 900 (director) expect(kp.aoe).toEqual({ radius: 120, splash: 0.5 }); expect(kp.classId).toBe('heavy'); expect(kp.tags).toEqual(expect.arrayContaining(['large', 'terror']));
+    expect(getDef('tikbalang').hp).toBe(300); expect(getDef('mangkukulam').range).toBe(240); // director: tougher Tikbalang and Kapre, longer Mangkukulam reach
     expect(getDef('pintado_shaman').healPerSec).toBe(6);
   });
   it('abilities are not invented from names: only the Pintado Shaman heals; the other Support units have none', () => {

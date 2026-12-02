@@ -334,7 +334,10 @@
       "tags": [
         "frenzy"
       ],
-      "troops": 1
+      "troops": 1,
+      "stats": {
+        "hp": 300
+      }
     },
     "kapre": {
       "name": "Kapre",
@@ -344,7 +347,7 @@
       "weapon": "trunk",
       "scale": 2.2,
       "stats": {
-        "hp": 600,
+        "hp": 900,
         "dmg": 40,
         "atkPerSec": 0.5,
         "move": 25,
@@ -370,7 +373,10 @@
       "color": "#9a5fc0",
       "weapon": "staff",
       "scale": 1,
-      "troops": 1
+      "troops": 1,
+      "stats": {
+        "range": 240
+      }
     },
     "commander": {
       "name": "Commander",
