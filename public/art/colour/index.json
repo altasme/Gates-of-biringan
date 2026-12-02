@@ -181,6 +181,13 @@
     "scale": 1.2,
     "hover": 0
   },
+  "aswang_lord": {
+    "name": "Aswang Lord",
+    "faction": "any",
+    "cls": "Commander",
+    "scale": 1.6,
+    "hover": 0
+  },
   "commander_tagalog": {
     "name": "Tagalog Commander",
     "faction": "tagalog",

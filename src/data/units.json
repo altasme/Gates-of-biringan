@@ -25,7 +25,7 @@
       "armor": 1,
       "gold": 50,
       "food": 2,
-      "deploy": 1,
+      "deploy": 2,
       "cleave": 1,
       "tags": [
         "melee",
@@ -42,7 +42,7 @@
       "armor": 0,
       "gold": 55,
       "food": 2,
-      "deploy": 1,
+      "deploy": 2,
       "cleave": 1,
       "tags": [
         "ranged"
@@ -58,7 +58,7 @@
       "armor": 4,
       "gold": 140,
       "food": 4,
-      "deploy": 3,
+      "deploy": 4,
       "cleave": 2,
       "tags": [
         "melee"
@@ -74,7 +74,7 @@
       "armor": 0,
       "gold": 90,
       "food": 2,
-      "deploy": 2,
+      "deploy": 3,
       "cleave": 1,
       "tags": [
         "blessed"
@@ -352,7 +352,10 @@
         "armor": 3,
         "cleave": 1
       },
-      "aoe": { "radius": 120, "splash": 0.5 },
+      "aoe": {
+        "radius": 120,
+        "splash": 0.5
+      },
       "tags": [
         "large",
         "terror",
@@ -389,6 +392,29 @@
         "commander"
       ],
       "deploy": 0,
+      "troops": 1
+    },
+    "aswang_lord": {
+      "name": "Aswang Lord",
+      "faction": "any",
+      "class": null,
+      "color": "#2e1b3a",
+      "weapon": "claws",
+      "scale": 1.6,
+      "stats": {
+        "hp": 1500,
+        "dmg": 45,
+        "atkPerSec": 1.0,
+        "move": 0,
+        "range": 70,
+        "armor": 4,
+        "cleave": 1
+      },
+      "tags": [
+        "leader",
+        "aswang_lord",
+        "large"
+      ],
       "troops": 1
     }
   }

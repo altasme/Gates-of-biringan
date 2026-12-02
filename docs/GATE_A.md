@@ -5,7 +5,7 @@ Master spec section 7.2. Gate A matters most: if battles are not fun on the phon
 **Pass when all of these are true**
 - 10 battles played on the Redmi 14C (the installed APK, not the browser).
 - At least 3 different army compositions or play styles tested.
-- Battles last 3 to 6 minutes.
+- Battles last 3 to 6 minutes (the Lord ends them sooner; note how long yours take).
 - At least 30 fps (the floor; 45 is what this phone showed).
 - Touch controls are usable.
 - Battles are understandable and enjoyable.
@@ -27,7 +27,7 @@ Device test result (paste):
 Bottom-left, next to DEBUG: `fps | soldiers on the field | battle time` (green 50 or more, yellow 30 or more, red below 30). Glance at it during the fight and when the field is crowded, and write the lowest you saw.
 
 ## The game as it is now (so the compositions make sense)
-You have one group of each type: Commander, Pintado Warrior (8), Marksman (5), Spearman (3), Berserker (1), Shaman (1). Command 10 at start, +1 every 3 s; Warrior, Marksman, Spearman cost 1, Berserker 3, Shaman 2. The Aswang come in random swarms from the right. There is no army-building screen yet (that is the campaign), so "composition" here means what you deploy first and how you give orders.
+You have two groups of Pintado Warrior (8 each) and Marksman (5 each), and one group of the Commander, Spearman (3), Berserker (1) and Shaman (1). Command starts at 3 (cap 10) and builds +1 every 4 s; each enemy killed adds Command. Costs: Warrior 1, Marksman 2, Spearman 2, Shaman 3, Berserker 4, Commander free. The Aswang come in random swarms from the right, and the Aswang Lord waits at their gate: **killing the Lord is victory.** There is no army-building screen yet (that is the campaign), so "composition" here means what you deploy first and how you give orders.
 
 Three play styles to test (use each at least three times; the rest as you like):
 - **A. All-in:** deploy everything at once, ADVANCE straight away, use RALLY when morale drops.

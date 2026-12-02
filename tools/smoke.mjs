@@ -28,11 +28,11 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     await scene(page, () => window.__game.scene.getScene('MainMenu').battleBtn.emit('pointerup'));
     await page.waitForFunction(() => window.__game.scene.isActive('Field'), null, { timeout: 10000 });
     const ui = () => scene(page, () => { const sc = window.__game.scene.getScene('Field'); const s = sc.state;
-      return { phase: s.phase, command: s.command, morale: s.morale, soldiers: s.soldiers.length + s.spawning.reduce((n, j) => n + j.left, 0), order: s.order, cooldown: s.rallyCooldown, buttons: ['commander', 'pintado_warrior', 'pintado_marksman', 'pintado_spearman', 'pintado_berserker', 'pintado_shaman'].map((id) => !!sc.deploy.button(id)) }; });
+      return { phase: s.phase, command: s.command, morale: s.morale, soldiers: s.soldiers.filter((o) => o.id !== s.leaderId).length + s.spawning.reduce((n, j) => n + j.left, 0), order: s.order, cooldown: s.rallyCooldown, buttons: ['commander', 'pintado_warrior', 'pintado_marksman', 'pintado_spearman', 'pintado_berserker', 'pintado_shaman'].map((id) => !!sc.deploy.button(id)) }; });
 
     // Start state: Ready, Command 10, morale 100, an EMPTY battlefield, all six deploy buttons, order HOLD.
     const start = await ui();
-    if (start.phase !== 'ready' || start.command !== 10 || start.morale !== 100 || start.soldiers !== 0 || start.order !== 'hold' || start.buttons.includes(false)) fail(`${tag}: unexpected start ${JSON.stringify(start)}`);
+    if (start.phase !== 'ready' || start.command !== 3 || start.morale !== 100 || start.soldiers !== 0 || start.order !== 'hold' || start.buttons.includes(false)) fail(`${tag}: unexpected start ${JSON.stringify(start)}`);
 
     // Deploy from the LEFT (one soldier per tap), ADVANCE to the RIGHT; the Aswang then walk out of the RIGHT-hand base.
     await deployBtn(page, 'commander'); await deployBtn(page, 'pintado_warrior'); // one tap = the whole group of 8 Warriors
@@ -40,7 +40,7 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     await page.waitForFunction(() => { const s = window.__game.scene.getScene('Field').state; const p = s.soldiers.filter((o) => o.side === 'player'); const e = s.soldiers.filter((o) => o.side === 'enemy');
       return p.length >= 9 && Math.max(...p.map((o) => o.x)) > 220 && e.length > 0 && Math.min(...e.map((o) => o.x)) < 3300; }, null, { timeout: 150000 }); // the Aswang gate is at x 3480 on the 3600-unit lane: 3300 means they have walked out
     const f = await ui();
-    if (f.command < 8.9 || f.command > 10 || f.soldiers < 9 || f.order !== 'advance' || f.phase !== 'active') fail(`${tag}: deploy/order wrong ${JSON.stringify(f)}`);
+    if (f.command < 1.9 || f.command > 6 || f.soldiers < 9 || f.order !== 'advance' || f.phase !== 'active') fail(`${tag}: deploy/order wrong ${JSON.stringify(f)}`);
 
     // Rally (the commander is on the field): cooldown starts.
     await scene(page, () => window.__game.scene.getScene('Field').tactical.rallyBtn.emit('pointerup'));
@@ -55,7 +55,7 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     await scene(page, () => window.__game.scene.getScene('Field').debug.reset.emit('pointerup'));
     await page.waitForTimeout(600);
     const reset = await ui();
-    if (reset.phase !== 'ready' || reset.command !== 10 || reset.soldiers !== 0 || reset.order !== 'hold' || reset.morale !== 100) fail(`${tag}: RESET did not restore the test ${JSON.stringify(reset)}`);
+    if (reset.phase !== 'ready' || reset.command !== 3 || reset.soldiers !== 0 || reset.order !== 'hold' || reset.morale !== 100) fail(`${tag}: RESET did not restore the test ${JSON.stringify(reset)}`);
 
     // A whole battle: the battle AI plays at 8x speed until victory or defeat.
     await scene(page, () => { const sc = window.__game.scene.getScene('Field'); sc.auto = true; sc.speed = 8; });
@@ -74,10 +74,10 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     await scene(page, () => window.__game.scene.start('MainMenu'));
     await page.waitForFunction(() => window.__game.scene.isActive('MainMenu'), null, { timeout: 10000 });
 
-    // The silhouette approval screen loads all 31 silhouettes and its zoom buttons work.
+    // The silhouette approval screen loads all 32 silhouettes and its zoom buttons work.
     await scene(page, () => window.__game.scene.getScene('MainMenu').silhouetteBtn.emit('pointerup'));
     await page.waitForFunction(() => window.__game.scene.isActive('Silhouettes'), null, { timeout: 15000 });
-    await page.waitForFunction(() => Object.keys(window.__game.textures.list).filter((k) => k.startsWith('sil-')).length === 31, null, { timeout: 15000 });
+    await page.waitForFunction(() => Object.keys(window.__game.textures.list).filter((k) => k.startsWith('sil-')).length === 32, null, { timeout: 15000 });
     await scene(page, () => { const sc = window.__game.scene.getScene('Silhouettes'); sc.btns[2].emit('pointerup'); sc.btns[4].emit('pointerup'); sc.btns[0].emit('pointerup'); });
     await page.waitForFunction(() => window.__game.scene.isActive('MainMenu'), null, { timeout: 10000 });
     console.log(`✓ ${tag}: boots, empty start, deploy left, advance right, Aswang from the right, Rally, RETREAT withdraws, RESET, battle played to ${end.phase}, silhouette screen, back to menu`);

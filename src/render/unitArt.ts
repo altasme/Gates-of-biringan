@@ -13,7 +13,8 @@ export const CLIPS = ['idle', 'walk', 'attack', 'hit', 'death'] as const;
 export type Clip = (typeof CLIPS)[number];
 
 /** The commander's art follows the army's faction (director decision); every other unit uses its own art. */
-export const artIdFor = (defId: string, armyFaction: string): string => (defId === 'commander' ? `commander_${armyFaction}` : defId);
+/** The Aswang Lord is drawn with the Aswang Commander figure until he has art of his own. */
+export const artIdFor = (defId: string, armyFaction: string): string => (defId === 'commander' ? `commander_${armyFaction}` : defId === 'aswang_lord' ? 'commander_aswang' : defId);
 /** Pixels per art unit of a figure's atlas at the active picture quality (the LOW atlases are generated at half the density). */
 export const artPx = (artId: string): number => (effectiveQuality() === 'low' ? (lowMeta as unknown as Record<string, { px: number }>)[artId]?.px : undefined) ?? (UNIT_ART[artId]?.px ?? 1);
 /** Folder of the atlases for the active quality. */

@@ -8,7 +8,7 @@ import { layer, preloadBattlefield } from '../render/battlefield';
 import { getDef } from '../sim/battle/defs';
 import { FIELD_TEST } from '../sim/field/defs';
 import { initialQuantities, playerAI } from '../sim/field/FieldAI';
-import { applyFieldCommand, canDeploy, createField, DEPLOY_REASON, deployRegiment, FIELD_STEP, frontline, isOver, moraleOf, onFieldSoldiers, remaining, resultOf, stepField } from '../sim/field/FieldSim';
+import { applyFieldCommand, canDeploy, createField, DEPLOY_REASON, deployRegiment, FIELD_STEP, enemyTroopsOnField, enemyUndeployed, frontline, isOver, moraleOf, onFieldSoldiers, playerTroops, remaining, resultOf, stepField } from '../sim/field/FieldSim';
 import type { BattleOrder, FieldEvent, FieldState } from '../sim/field/types';
 import { BattleHUD } from '../ui/battle/BattleHUD';
 import { DebugPanel } from '../ui/battle/DebugPanel';
@@ -70,7 +70,7 @@ export class FieldScene extends Phaser.Scene {
 
   /** Every figure this battle can show: the player's regiments (the commander in the army's faction) and the Aswang pool. */
   private artIds(): string[] {
-    return [...FIELD_TEST.player.map((p) => artIdFor(p.unit, FIELD_TEST.faction)), ...FIELD_TEST.enemy.pool.map((p) => p.unit), ...(FIELD_TEST.placed ?? []).map((e) => e.unit)];
+    return [...FIELD_TEST.player.map((p) => artIdFor(p.unit, FIELD_TEST.faction)), ...FIELD_TEST.enemy.pool.map((p) => p.unit), ...(FIELD_TEST.enemy.leader ? [artIdFor(FIELD_TEST.enemy.leader.unit, FIELD_TEST.faction)] : []), ...(FIELD_TEST.placed ?? []).map((e) => e.unit)];
   }
 
   preload(): void {
@@ -319,12 +319,20 @@ export class FieldScene extends Phaser.Scene {
     for (let y = 0; y < 134; y += 16) g.lineBetween(3, y, 3, y + 9);
   }
 
+  /** The objective HUD (spec section 11): what ends this battle, and the troop counts that matter. */
+  private objectiveText(): string {
+    const s = this.state, mine = `PLAYER TROOPS: ${playerTroops(s)}`;
+    if (!s.leaderId) return `Soldiers on field ${onFieldSoldiers(s)}`;
+    if (s.battle.enemyFactionType === 'ASWANG') return `OBJECTIVE: DEFEAT THE ASWANG LORD\n${mine}`;
+    return `OBJECTIVE: DEFEAT THE COMMANDER\nENEMY TROOPS: ${enemyTroopsOnField(s) + enemyUndeployed(s)}\n${mine}`;
+  }
+
   private updateUi(): void {
     const s = this.state, cam = this.cameras.main;
     const m = moraleOf(s);
     let banner = BANNER[s.phase] ?? '';
     if (s.phase === 'withdrawn') { const r = resultOf(s); banner += `\n${r.withdrawal?.escaped ?? 0} escaped · ${r.withdrawal?.lost ?? 0} lost · cohesion ${r.cohesionDelta}`; }
-    this.hud.update(onFieldSoldiers(s), s.command, s.commandCap, s.morale, m.toUpperCase(), MORALE_COLOR[m], banner);
+    this.hud.update(this.objectiveText(), s.command, s.commandCap, s.morale, m.toUpperCase(), MORALE_COLOR[m], banner);
     this.hud.drawMinimap(s.soldiers, cam.scrollX, cam.width, F.width);
     const states: Record<string, DeployButtonState> = {};
     for (const p of FIELD_TEST.player) {

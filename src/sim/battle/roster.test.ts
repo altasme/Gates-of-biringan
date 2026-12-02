@@ -23,25 +23,25 @@ describe('faction rosters (director: Unit Class & Roster Revamp)', () => {
   });
   it('there are five factions and the Special slot is not defined for any of them', () => {
     expect(Object.keys(FACTIONS).sort()).toEqual(['aswang', 'cordillera', 'moro', 'pintado', 'tagalog']);
-    expect(Object.values(UNIT_DEFS).filter((u) => u.classId === null).map((u) => u.id)).toEqual(['commander']); // nothing invented for Special
+    expect(Object.values(UNIT_DEFS).filter((u) => u.classId === null).map((u) => u.id)).toEqual(['commander', 'aswang_lord']); // nothing invented for Special; the Lord is the Aswang's battle leader, not a roster class
     expect(JSON.stringify(unitsJson)).not.toMatch(/special/i);
   });
   it('class labels are the five standard ones, shown in the deploy UI', () => {
     for (const u of Object.values(UNIT_DEFS)) if (u.classId) expect(u.classLabel).toBe(u.classId[0]!.toUpperCase() + u.classId.slice(1));
   });
-  it('troops per deploy are the roster numbers (one tap brings the whole group); the test config offers one group of each unit', () => {
+  it('troops per deploy are the roster numbers (one tap brings the whole group); the test config offers one group of each unit, two of the Warrior and the Marksman (director, for testing)', () => {
     for (const [faction, list] of Object.entries(ROSTER)) for (const [c, name, n] of list) { const u = rosterOf(faction).find((x) => x.classId === c)!; expect(u.name).toBe(name); expect(u.troops).toBe(n); }
     expect(getDef('commander').troops).toBe(1);
     const player = fieldTest.player as { unit: string; available: number }[];
     expect(player.map((p) => p.unit)).toEqual(['commander', 'pintado_warrior', 'pintado_marksman', 'pintado_spearman', 'pintado_berserker', 'pintado_shaman']);
-    for (const p of player) expect(p.available).toBe(1); // groups available: a configurable test value
+    for (const p of player) expect(p.available).toBe(['pintado_warrior', 'pintado_marksman'].includes(p.unit) ? 2 : 1); // groups available: a configurable test value
     const pool = Object.fromEntries((fieldTest.enemy.pool as { unit: string; regiments: number }[]).map((p) => [getDef(p.unit).name, p.regiments]));
     expect(Object.keys(pool).sort()).toEqual((ROSTER.aswang as [ClassId, string, number][]).map(([, n]) => n).sort());
     // the Aswang are not human and are meant to have an unfair advantage: more regiments of every unit than the player's one
     for (const n of Object.values(pool)) expect(n).toBeGreaterThan(1);
   });
-  it('every faction inherits the same class stats and the same deploy costs (1 / 1 / 1 / 3 / 2) unless a stat block is carried over', () => {
-    const cost: Record<ClassId, number> = { infantry: 1, archer: 1, spearman: 1, heavy: 3, support: 2 };
+  it('every faction inherits the same class stats and the same deploy costs (Infantry 1, Archer 2, Spearman 2, Support 3, Heavy 4: better units cost more, director) unless a stat block is carried over', () => {
+    const cost: Record<ClassId, number> = { infantry: 1, archer: 2, spearman: 2, heavy: 4, support: 3 };
     for (const u of Object.values(UNIT_DEFS)) if (u.classId) expect(u.deployCost).toBe(cost[u.classId]);
     for (const f of ['tagalog', 'moro', 'cordillera']) for (const c of CLASSES) {
       const a = rosterOf(f).find((u) => u.classId === c)!, b = rosterOf('pintado').find((u) => u.classId === c)!;

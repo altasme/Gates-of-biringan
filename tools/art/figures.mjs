@@ -442,6 +442,7 @@ const HUMANS = {
 Object.assign(FIGURES, HUMANS);
 
 FIGURES.commander = FIGURES.commander_tagalog;
+FIGURES.aswang_lord = FIGURES.commander_aswang; // the Aswang Lord is drawn with the Aswang Commander until he has his own art
 export const COMMANDER_ART = ['commander_tagalog', 'commander_pintado', 'commander_moro', 'commander_cordillera', 'commander_aswang'];
 export const ART_FACTION = (id) => (id.startsWith('commander_') ? id.slice(10) : null);
 

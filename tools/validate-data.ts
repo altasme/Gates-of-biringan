@@ -91,6 +91,7 @@ export function validateFieldTest(data: unknown, units: unknown): Issue[] {
   if (!isRec(data)) return ['fieldTest: must be an object'];
   const defs = isRec(units) && isRec(units.units) ? units.units : {};
   num(data, 'command.start', 0, 100, out); num(data, 'command.cap', 1, 100, out); num(data, 'command.regenPerSecs', 0, 600, out);
+  if (isRec(data.command) && data.command.killRewardFactor !== undefined) num(data.command, 'killRewardFactor', 0, 10, out);
   const cmd = isRec(data.command) ? data.command : {};
   if (typeof cmd.start === 'number' && typeof cmd.cap === 'number' && cmd.start > cmd.cap) out.push('command.start exceeds command.cap');
   if (!Array.isArray(data.player)) out.push('player: must be an array');

@@ -42,7 +42,7 @@ export class SilhouetteScene extends Phaser.Scene {
     preloadUnitArt(this, this.artIds());
   }
 
-  private artIds(): string[] { return [...Object.keys(UNIT_DEFS).filter((i) => i !== 'commander'), ...COMMANDER_ART]; }
+  private artIds(): string[] { return [...Object.keys(UNIT_DEFS).filter((i) => i !== 'commander' && i !== 'aswang_lord'), ...COMMANDER_ART]; }
 
   create(): void {
     createUnitAnims(this, this.artIds());

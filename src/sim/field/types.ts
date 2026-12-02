@@ -46,7 +46,16 @@ export interface SpawnJob { group: string; defId: string; side: FieldSide; left:
  * The Aswang's army, sent out of their right-hand base as random swarms (SPEC §4.2, §5.5). The Aswang are not human: they have an
  * unfair advantage by design (director), expressed here as more regiments of each roster unit than the player can field.
  */
+/** Battle types (BUILD SPECIFICATION: THREE BATTLE TYPES). Only FIELD_BATTLE is implemented; the siege types are validated and rejected until built. */
+export type BattleType = 'FIELD_BATTLE' | 'SIEGE_ATTACK' | 'SIEGE_DEFENSE';
+export type EnemyFactionType = 'ASWANG' | 'HUMAN';
+export interface BattleConfig { type: BattleType; enemyFactionType: EnemyFactionType }
+
 export interface BroodConfig {
+  /** The enemy leader (the Aswang Lord, or a human Commander) who stays at the enemy base and fights when the player's units reach it. Without one, the old rule applies: no enemies on the field and none left to send. */
+  leader?: { unit: string; x: number };
+  /** UNRESOLVED (needs approval): when the enemy leader dies while troops are still undeployed, do they still deploy ('deploy', the default and the safest) or does deployment stop ('stop', and they no longer count)? */
+  undeployedAfterLeaderDeath?: 'deploy' | 'stop';
   /** Regiments of each unit the Aswang can send; one regiment is the unit's roster number of troops (Corrupted Soul 10, Manananggal 3, ...). */
   pool: { unit: string; regiments: number }[];
   night: boolean;
@@ -85,6 +94,8 @@ export interface FieldState {
   commandCap: number;
   /** Command per second; 0 = no regeneration (the prototype default). */
   commandRegen: number;
+  /** Command per point of enemy deploy cost killed (see FieldSetup.command.killRewardFactor). */
+  killReward: number;
   /** Player army morale 0-100 (SPEC §5.5); the Aswang use Frenzy instead. Starts at the army's campaign Cohesion. */
   morale: number;
   rallyCooldown: number;
@@ -100,6 +111,12 @@ export interface FieldState {
   deployCount: number;
   night: boolean;
   brood: BroodState;
+  /** Which battle this is and what ends it (see `evaluate`). */
+  battle: BattleConfig;
+  /** The enemy leader's soldier id, when the setup has one, and whether he has been killed. */
+  leaderId?: string;
+  leaderDead: boolean;
+  undeployedAfterLeaderDeath: 'deploy' | 'stop';
   withdrawal?: Withdrawal;
   /** Seeded RNG state (damage variance, wave jitter, withdrawal rolls), so a battle replays exactly from its seed and inputs. */
   seed: number;
@@ -112,7 +129,9 @@ export interface FieldState {
 }
 
 export interface FieldSetup {
-  command: { start: number; cap: number; regenPerSecs: number };
+  /** Battle type and enemy faction type (default: a field battle against the Aswang). */
+  battle?: BattleConfig;
+  command: { start: number; cap: number; regenPerSecs: number; /** Command gained for each enemy soldier killed: this factor times the victim's deploy cost (stronger enemies give more). 0 or absent: none. */ killRewardFactor?: number };
   /** Starting morale: the army's campaign Cohesion (default 100). */
   cohesion?: number;
   /** The player's army: one entry per unit type; `available` groups (regiments) of that unit, each deploy bringing `troops` soldiers (default: the roster number). */

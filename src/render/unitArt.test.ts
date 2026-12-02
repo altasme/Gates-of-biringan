@@ -4,7 +4,7 @@ import { UNIT_DEFS } from '../sim/battle/defs';
 import { artIdFor, CLIPS, UNIT_ART } from './unitArt';
 
 const FACTIONS = ['tagalog', 'pintado', 'moro', 'cordillera', 'aswang'];
-const artIds = [...Object.keys(UNIT_DEFS).filter((id) => id !== 'commander'), ...FACTIONS.map((f) => `commander_${f}`)];
+const artIds = [...Object.keys(UNIT_DEFS).filter((id) => id !== 'commander' && id !== 'aswang_lord'), ...FACTIONS.map((f) => `commander_${f}`)];
 
 describe('unit frame animation (art step 4)', () => {
   it('every unit and every faction commander has an atlas and animation data', () => {

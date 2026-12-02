@@ -29,7 +29,7 @@ export class BattleHUD {
     this.back = new Button(scene, 0, 0, t('battle.back').toUpperCase(), onBack, { width: 140, fontSize: 28 });
     this.panLeft = new Button(scene, 0, 0, t('battle.panLeft'), () => undefined, { width: ROW });
     this.panRight = new Button(scene, 0, 0, t('battle.panRight'), () => undefined, { width: ROW });
-    this.soldiers = scene.add.text(0, 0, '', { fontFamily: UI_FONT, fontStyle: 'bold', fontSize: '21px', color: UI.text, stroke: '#0c0a12', strokeThickness: 4 }).setOrigin(0, 0.5);
+    this.soldiers = scene.add.text(0, 0, '', { fontFamily: UI_FONT, fontStyle: 'bold', fontSize: '16px', color: UI.text, stroke: '#0c0a12', strokeThickness: 4, lineSpacing: 3 }).setOrigin(0, 0.5);
     this.command = new Bar(scene, 300, 30, 0xe3c878);
     this.morale = new Bar(scene, 300, 30, 0x4f86c6);
     this.mini = scene.add.graphics();
@@ -46,13 +46,13 @@ export class BattleHUD {
     this.soldiers.setPosition(textX, l.hudY);
     this.command.setPosition(l.width - MARGIN - 150, l.hudY - 17);
     this.morale.setPosition(l.width - MARGIN - 150, l.hudY + 17);
-    const mx = textX + 322, mr = l.width - MARGIN - 300 - 16;
+    const mx = textX + 372, mr = l.width - MARGIN - 300 - 16;
     this.miniRect = { x: mx, y: l.hudY - 11, w: Math.max(60, mr - mx), h: 22 };
     this.banner.setPosition(l.width / 2, l.fieldTop + 56);
   }
 
-  update(soldiers: number, command: number, cap: number, morale: number, moraleLabel: string, moraleColor: number, banner: string): void {
-    this.soldiers.setText(`Soldiers on field ${soldiers}`);
+  update(objective: string, command: number, cap: number, morale: number, moraleLabel: string, moraleColor: number, banner: string): void {
+    if (this.soldiers.text !== objective) this.soldiers.setText(objective);
     this.command.set(command / cap, `COMMAND ${Math.floor(command)}/${cap}`);
     this.morale.set(morale / 100, `MORALE ${Math.round(morale)} · ${moraleLabel}`, moraleColor);
     this.banner.setText(banner);

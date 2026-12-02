@@ -4,7 +4,7 @@ import { targetRank } from '../battle/matchups';
 import { damageBetween, frenzyMultiplier } from '../battle/rules';
 import { createRng, type Rng } from '../core/rng';
 import { hash01 } from '../core/hash';
-import type { BattleOrder, FieldSetup, FieldSide, FieldState, MoraleState, Soldier, Withdrawal } from './types';
+import type { BattleConfig, BattleOrder, FieldSetup, FieldSide, FieldState, MoraleState, Soldier, Withdrawal } from './types';
 
 const F = balance.field;
 const B = balance.battle;
@@ -27,11 +27,35 @@ function makeSoldier(group: string, index: number, defId: string, side: FieldSid
 /** Where a newly spawned soldier appears: around its side's base door, spread a little so a group is not one stack. */
 const spawnX = (side: FieldSide, id: string, around: number): number => around + (hash01(`${id}:x`) - 0.5) * 2 * (side === 'player' ? F.spawnSpread : F.enemySpread);
 
+/**
+ * Reject a battle configuration that cannot be run correctly rather than starting it with the wrong objective (spec section 9).
+ * Returns the problems found; empty means valid. Only the Field Battle is built so far: the sieges are refused until they are implemented.
+ */
+export function validateBattle(setup: FieldSetup): string[] {
+  const out: string[] = [];
+  const b: BattleConfig = setup.battle ?? { type: 'FIELD_BATTLE', enemyFactionType: 'ASWANG' };
+  if (b.type !== 'FIELD_BATTLE') out.push(`battle type ${b.type} is not implemented yet`);
+  if (b.enemyFactionType !== 'ASWANG' && b.enemyFactionType !== 'HUMAN') out.push(`unknown enemy faction type ${String(b.enemyFactionType)}`);
+  const leader = setup.enemy.leader;
+  if (setup.battle) {
+    if (!leader) out.push(`${b.type} against ${b.enemyFactionType} needs an enemy leader`);
+    else {
+      let def; try { def = getDef(leader.unit); } catch { out.push(`unknown leader unit ${leader.unit}`); }
+      if (def && b.enemyFactionType === 'ASWANG' && !hasTag(def, 'aswang_lord')) out.push(`an Aswang battle needs the Aswang Lord as its leader, not ${leader.unit}`);
+      if (def && b.enemyFactionType === 'HUMAN' && !hasTag(def, 'commander')) out.push(`a human battle needs a Commander as its leader, not ${leader.unit}`);
+    }
+  }
+  return out;
+}
+
 /** A fresh battle in the Ready state: an EMPTY battlefield, nothing of either side on it yet. */
 export function createField(setup: FieldSetup, seed = 1, recordEvents = false): FieldState {
+  const problems = validateBattle(setup);
+  if (problems.length) throw new Error(`invalid battle: ${problems.join('; ')}`);
   const s: FieldState = {
+    battle: setup.battle ?? { type: 'FIELD_BATTLE', enemyFactionType: 'ASWANG' }, leaderDead: false, undeployedAfterLeaderDeath: setup.enemy.undeployedAfterLeaderDeath ?? 'deploy',
     time: 0, tick: 0, width: F.width, depth: F.depth, phase: 'ready', order: 'hold',
-    command: setup.command.start, commandCap: setup.command.cap, commandRegen: setup.command.regenPerSecs,
+    command: setup.command.start, commandCap: setup.command.cap, commandRegen: setup.command.regenPerSecs, killReward: setup.command.killRewardFactor ?? 0,
     morale: setup.cohesion ?? 100, rallyCooldown: 0, commanderDied: false, hasCommander: setup.player.some((p) => isCommanderDef(p.unit) && p.available > 0),
     reserve: [], disabled: setup.player.filter((p) => p.enabled === false).map((p) => p.unit), soldiers: [], spawning: [], deployCount: 0,
     night: setup.enemy.night,
@@ -40,6 +64,10 @@ export function createField(setup: FieldSetup, seed = 1, recordEvents = false): 
   };
   let n = 0;
   for (const p of setup.player) for (let i = 0; i < p.available; i++) s.reserve.push({ id: `p${++n}`, defId: p.unit, troops: p.troops ?? getDef(p.unit).troops });
+  if (setup.enemy.leader) {
+    const l = makeSoldier('lord', 1, setup.enemy.leader.unit, 'enemy', setup.enemy.leader.x);
+    s.soldiers.push(l); s.leaderId = l.id;
+  }
   (setup.placed ?? []).forEach((e, g) => {
     for (let i = 1; i <= (e.count ?? 1); i++) s.soldiers.push(makeSoldier(`e${g + 1}`, i, e.unit, 'enemy', spawnX('enemy', `e${g + 1}s${i}`, e.x)));
   });
@@ -52,6 +80,12 @@ export const onFieldSoldiers = (s: FieldState, side?: FieldSide): number =>
 /** Groups (regiments) of this type still available to deploy. */
 export const remaining = (s: FieldState, defId: string): number => s.reserve.filter((r) => r.defId === defId).length;
 export const broodLeft = (s: FieldState): number => s.brood.pool.reduce((n, p) => n + p.left, 0);
+/** Enemy troops on the field or walking out, not counting the leader. */
+export const enemyTroopsOnField = (s: FieldState): number => s.soldiers.filter((o) => o.side === 'enemy' && o.id !== s.leaderId).length + s.spawning.filter((j) => j.side === 'enemy').reduce((n, j) => n + j.left, 0);
+/** Enemy troops still to be deployed that count towards the objective (none once deployment has stopped after the leader's death). */
+export const enemyUndeployed = (s: FieldState): number => (s.leaderDead && s.undeployedAfterLeaderDeath === 'stop' ? 0 : broodLeft(s));
+/** The player's remaining troops for the HUD: on the field, walking out, and still in reserve (the Commander is not a troop). */
+export const playerTroops = (s: FieldState): number => s.soldiers.filter((o) => o.side === 'player' && !isCommanderDef(o.defId)).length + s.spawning.filter((j) => j.side === 'player' && !isCommanderDef(j.defId)).reduce((n, j) => n + j.left, 0) + s.reserve.filter((r) => !isCommanderDef(r.defId)).reduce((n, r) => n + r.troops, 0);
 
 export function moraleOf(s: FieldState): MoraleState {
   return s.morale < M.brokenBelow ? 'broken' : s.morale < M.shakenBelow ? 'shaken' : 'steady';
@@ -162,15 +196,35 @@ function applyMoraleForDeath(s: FieldState, dead: Soldier): void {
 }
 
 /**
- * Victory when the Aswang have nothing left to send and none on the field; defeat when the player has deployed and has no soldiers left
- * on the field and nothing deployable in reserve (SPEC §4.2 field win/loss).
+ * Has the player achieved the battle's objective? (Spec section 10, Field Battle.) The objective is derived from the battle type and the
+ * enemy faction type: against the Aswang, killing the Aswang Lord; against a human faction, killing the Commander AND eliminating all
+ * enemy troops (both). Killing the leader's army without the leader, or the leader without the army, is not victory. A setup with no enemy
+ * leader keeps the original rule: no enemies on the field and none left to send.
+ */
+export function objectiveMet(s: FieldState): boolean {
+  if (!s.leaderId) return enemyTroopsOnField(s) === 0 && s.soldiers.every((o) => o.side !== 'enemy') && broodLeft(s) <= 0;
+  if (s.battle.enemyFactionType === 'ASWANG') return s.leaderDead;
+  return s.leaderDead && enemyTroopsOnField(s) === 0 && enemyUndeployed(s) <= 0;
+}
+
+/**
+ * Has the player been defeated? (Spec section 6.1: all player units eliminated.) The player's Commander dying does not matter by itself.
+ * Units still walking out and groups still deployable count as surviving, so a battle never ends while the player can still bring troops
+ * (without regeneration, Command you cannot refill is gone for good).
+ */
+export function playerEliminated(s: FieldState): boolean {
+  const canStillDeploy = s.reserve.some((r) => !s.disabled.includes(r.defId) && (s.command >= getDef(r.defId).deployCost || s.commandRegen > 0));
+  return s.deployCount > 0 && onFieldSoldiers(s, 'player') === 0 && !canStillDeploy;
+}
+
+/**
+ * Settle the battle once per update: victory and defeat are evaluated separately. If both are true in the same update (the last player unit
+ * and the objective fall together), the result is DEFEAT: a deterministic rule that never silently awards victory (flagged for approval).
  */
 export function evaluate(s: FieldState): void {
   if (s.phase !== 'active') return;
-  if (onFieldSoldiers(s, 'enemy') === 0 && broodLeft(s) <= 0) { s.phase = 'victory'; return; }
-  // Nothing left to deploy also means nothing affordable: without regeneration, Command you cannot refill is gone for good.
-  const canStillDeploy = s.reserve.some((r) => !s.disabled.includes(r.defId) && (s.command >= getDef(r.defId).deployCost || s.commandRegen > 0));
-  if (s.deployCount > 0 && onFieldSoldiers(s, 'player') === 0 && !canStillDeploy) s.phase = 'defeat';
+  const won = objectiveMet(s), lost = playerEliminated(s);
+  if (lost) s.phase = 'defeat'; else if (won) s.phase = 'victory';
 }
 
 /** Nearest opposing soldier by horizontal distance (ties: closer in visual depth, then id), for movement and stand-off decisions. */
@@ -195,8 +249,8 @@ function standOff(u: Soldier, range: number): number {
  */
 function sendWaves(s: FieldState, rng: Rng): void {
   const b = s.brood;
-  if (broodLeft(s) <= 0) return;
-  if (onFieldSoldiers(s, 'enemy') === 0 && b.nextWaveAt - s.time > B.clearFieldWaveDelaySecs) b.nextWaveAt = s.time + B.clearFieldWaveDelaySecs;
+  if (broodLeft(s) <= 0 || (s.leaderDead && s.undeployedAfterLeaderDeath === 'stop')) return;
+  if (enemyTroopsOnField(s) === 0 && b.nextWaveAt - s.time > B.clearFieldWaveDelaySecs) b.nextWaveAt = s.time + B.clearFieldWaveDelaySecs;
   if (s.time < b.nextWaveAt) return;
   const size = b.baseWaveSize + Math.floor(s.frenzy / B.frenzy.stepSize) + (s.night ? 2 : 0) + rng.int(0, b.waveJitter);
   b.waveIndex++;
@@ -304,7 +358,7 @@ export function stepField(s: FieldState, dt = FIELD_STEP): void {
   const dead = s.soldiers.filter((u) => u.hp <= 0);
   if (dead.length) {
     s.soldiers = s.soldiers.filter((u) => u.hp > 0);
-    for (const d of dead) { s.killed[d.side]++; applyMoraleForDeath(s, d); if (s.recordEvents) s.events.push({ t: 'death', id: d.id, side: d.side }); }
+    for (const d of dead) { if (d.id === s.leaderId) s.leaderDead = true; else if (d.side === 'enemy' && s.killReward > 0) s.command = Math.min(s.commandCap, s.command + s.killReward * getDef(d.defId).deployCost); s.killed[d.side]++; applyMoraleForDeath(s, d); if (s.recordEvents) s.events.push({ t: 'death', id: d.id, side: d.side }); }
   }
   // Healers restore allies in reach. A healing unit is one source: its aura heals an ally once, however it was built; separate sources stack.
   for (const h of s.soldiers) {

@@ -5,7 +5,7 @@ import { UNIT_DEFS } from './defs';
 describe('silhouettes (art step 1)', () => {
   const ids = Object.keys(UNIT_DEFS);
   it('every unit in the roster, and the commander, has an original silhouette file', () => {
-    expect(ids).toHaveLength(26);
+    expect(ids).toHaveLength(27);
     for (const id of ids) expect(existsSync(`public/art/silhouettes/${id}.svg`), id).toBe(true);
   });
   it('each is a well-formed single-ink SVG (silhouette only: no colour, one tiny ember accent allowed on the Kapre)', () => {

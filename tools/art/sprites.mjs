@@ -16,7 +16,7 @@ const LOW = process.env.QUALITY === 'low';
 const OUT = LOW ? 'public/art/units-low' : 'public/art/units';
 mkdirSync(OUT, { recursive: true });
 const units = JSON.parse(readFileSync('src/data/units.json', 'utf8')).units;
-const ids = [...Object.keys(units).filter((id) => id !== 'commander'), ...COMMANDER_ART];
+const ids = [...Object.keys(units).filter((id) => id !== 'commander' && id !== 'aswang_lord'), ...COMMANDER_ART];
 const only = process.argv[2] ? new Set(process.argv[2].split(',')) : null;
 const BOX = [-200, -250, 400, 290]; // figure units: room for raised weapons, flags and a full fall backwards; feet on y = 0
 const PX_PER_UNIT = 0.75, DENSITY = LOW ? 1 : 2, MAX_PX = LOW ? 1.0 : 2.0;
