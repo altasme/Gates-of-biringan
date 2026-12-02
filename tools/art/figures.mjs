@@ -24,7 +24,7 @@ const stroke = (d, w = 4, r = 'ink') => `<path d="${d}" fill="none" stroke="${co
  * (the legs get the opposite shear so they stay put), wings flap (`wing`), and the whole figure can bob, lunge and fall.
  * With no pose (`POSE.anim` false) every figure is byte-for-byte the approved silhouette.
  */
-export const REST = { anim: false, legF: 0, legB: 0, kneeF: 0, kneeB: 0, arm: 0, armB: 0, bob: 0, lunge: 0, tilt: 0, wing: 1, fall: 0, sink: 0 };
+export const REST = { anim: false, empty: false, legF: 0, legB: 0, kneeF: 0, kneeB: 0, arm: 0, armB: 0, bob: 0, lunge: 0, tilt: 0, wing: 1, fall: 0, sink: 0 };
 let POSE = REST;
 let SH = [12, -68], BSH = [-10, -68], HIPY = -42, GROUND = -Infinity;
 const FOOTD = { 1: [0, 0], '-1': [0, 0] };
@@ -97,7 +97,14 @@ function tattooLimb(points, w) {
 }
 /** Torso clothing by faction. Tagalog: gold baldric and belt. Pintado: tattooed bare chest, red waist cloth.
  *  Moro: wide gold-edged waist sash over the robe. Cordillera: bead belt in bone over the bare torso. */
-const spear = (x0, y0, x1, y1, w = 3) => line([[x0, y0], [x1, y1]], w) + poly([[x1 - 2, y1 + 6], [x1 + 6, y1 - 12], [x1 + 8, y1 + 4]], 'metal') + dl([lerp([x0, y0], [x1, y1], 0.02), lerp([x0, y0], [x1, y1], 0.97)], Math.max(1.6, BOLD(w) - 2.4), 'wood') + dl([lerp([x0, y0], [x1, y1], 0.9), lerp([x0, y0], [x1, y1], 0.96)], BOLD(w) + 0.4, 'trim') + dl([[x1 + 2, y1 + 2], [x1 + 5.5, y1 - 9]], 1.1, 'bone', 0.85);
+const spear = (x0, y0, x1, y1, w = 3) => {
+  const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+  const P = (t, o) => [r2(x1 + ux * t + nx * o), r2(y1 + uy * t + ny * o)];
+  // Shaft, then a leaf-shaped steel head in line with it: bound socket, widest a third of the way up, a long sharp point, a bright midrib.
+  return line([[x0, y0], [x1, y1]], w) + dl([lerp([x0, y0], [x1, y1], 0.02), lerp([x0, y0], [x1, y1], 0.99)], Math.max(1.6, BOLD(w) - 2.4), 'wood')
+    + poly([P(-6, -2.6), P(1, -2.8), P(1, 2.8), P(-6, 2.6)], 'metal') + poly([P(0, -2.4), P(5, -5), P(11, -4.2), P(22, 0), P(11, 4.2), P(5, 5), P(0, 2.4)], 'metal')
+    + dl([P(1, 0), P(19, 0)], 1.1, 'bone', 0.85) + dl([P(-6, 0), P(-1.5, 0)], BOLD(w) + 1.6, 'trim') + dl([P(5, -4.6), P(11, -3.9), P(20, -0.6)], 0.8, 'eye', 0.45);
+};
 /** A planted staff or pole: wood inside the ink outline, with two bound bands. */
 const staff = (x, y0, y1, w = 3.5) => line([[x, y0], [x, y1]], w) + dl([[x, y0 - 1], [x, y1 + 1]], Math.max(1.4, BOLD(w) - 2.4), 'wood') + dl([[x, y1 + 30], [x, y1 + 34]], BOLD(w) + 0.4, 'trim') + dl([[x, y1 + 8], [x, y1 + 11]], BOLD(w) + 0.4, 'trim');
 const caps = { standard: 1, elite: 1, signature: 1 };
@@ -276,14 +283,35 @@ function drawnBow(h, d, size = 32) {
 const quiverBack = () => poly([[-7, -64], [-2, -66], [-11, -42], [-16, -44]], 'wood') + poly([[-6, -64], [-6, -72], [-3, -65]], 'feather') + poly([[-3, -65], [-1, -73], [0, -66]], 'feather') + dl([[-5.5, -57], [-11.5, -55]], 1.5, 'trim');
 const buckler = (c, r) => circ(c[0], c[1], r, 'shield') + (PAL ? `<circle cx="${c[0]}" cy="${c[1]}" r="${r - 1.4}" fill="none" stroke="${col('trim')}" stroke-width="2.6"/><circle cx="${c[0]}" cy="${c[1]}" r="${r2(r * 0.62)}" fill="none" stroke="${col('trim')}" stroke-width="0.9" stroke-opacity="0.6"/>` : '') + dc(c[0], c[1], 2.8, 'trim') + dp([[c[0] - r * 0.5, c[1] - r * 0.7], [c[0] + r * 0.2, c[1] - r * 0.85], [c[0] - r * 0.1, c[1] - r * 0.4]], 'eye', 0.12);
 const heater = (c, w, h) => { const d = `M${c[0] - w},${c[1] - h * 0.55} L${c[0] + w},${c[1] - h * 0.55} C${c[0] + w},${c[1] + h * 0.1} ${c[0] + w * 0.6},${c[1] + h * 0.5} ${c[0]},${c[1] + h * 0.75} C${c[0] - w * 0.6},${c[1] + h * 0.5} ${c[0] - w},${c[1] + h * 0.1} ${c[0] - w},${c[1] - h * 0.55} Z`; return path(d, 'shield') + (PAL ? `<path d="${d}" fill="none" stroke="${col('trim')}" stroke-width="2.6"/>` : '') + dc(c[0], c[1] - h * 0.05, 2.8, 'trim'); };
-/** A war banner on a pole held in the back hand, streaming behind; emblem by faction. */
+/** Field colour and emblem of each faction's flag (also flown on the base towers by battlefield.mjs). */
+export const FLAG = { tagalog: { field: '#A83A32', gold: '#D9A848' }, pintado: { field: '#B8602E', gold: '#D9A848' }, moro: { field: '#3F5A47', gold: '#D9A848' }, cordillera: { field: '#8F3B36', gold: '#D9A848' } };
+/**
+ * A proper flag: a rectangle fixed along the pole from `top` down `h`, flying `w` towards `dir` (-1 = left), its top and bottom edges
+ * waving more towards the fly end (`wave` is the phase). Gold border inset, emblem centred: Tagalog gold sun, Moro gold crescent
+ * and star, Pintado gold zigzag (tattoo) bands, Cordillera woven stripes. Returns literal colours (usable outside figures).
+ */
+export function flagArt(kind, x, top, w, h, dir = -1, wave = 0) {
+  const c = FLAG[kind], n = 10, amp = h * 0.09;
+  const off = (t) => Math.sin(t * Math.PI * 1.5 + wave) * amp * t;
+  const X = (t) => r2(x + dir * w * t), T = (t) => r2(top + off(t)), Bm = (t) => r2(top + h + off(t));
+  const ts = Array.from({ length: n + 1 }, (_, i) => i / n);
+  const outline = [...ts.map((t) => [X(t), T(t)]), ...ts.slice().reverse().map((t) => [X(t), Bm(t)])];
+  const inner = [...ts.map((t) => [X(0.04 + t * 0.92), r2(T(0.04 + t * 0.92) + h * 0.1)]), ...ts.slice().reverse().map((t) => [X(0.04 + t * 0.92), r2(Bm(0.04 + t * 0.92) - h * 0.1)])];
+  const cx = X(0.5), cy = r2(top + h / 2 + off(0.5)), r = h * 0.2;
+  let em = '';
+  if (kind === 'tagalog') em = `<circle cx="${cx}" cy="${cy}" r="${r2(r)}" fill="${c.gold}"/>` + Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2, s1 = Math.sin(a), c1 = Math.cos(a), sp = 0.32; return `<polygon points="${pts([[r2(cx + Math.cos(a - sp) * r * 1.25), r2(cy + Math.sin(a - sp) * r * 1.25)], [r2(cx + c1 * r * 2), r2(cy + s1 * r * 2)], [r2(cx + Math.cos(a + sp) * r * 1.25), r2(cy + Math.sin(a + sp) * r * 1.25)]])}" fill="${c.gold}"/>`; }).join('');
+  if (kind === 'moro') { const R = h * 0.27, sx = cx + dir * -R * 0.15; em = `<circle cx="${r2(sx)}" cy="${cy}" r="${r2(R)}" fill="${c.gold}"/><circle cx="${r2(sx - dir * R * 0.38)}" cy="${r2(cy - R * 0.12)}" r="${r2(R * 0.86)}" fill="${c.field}"/>` + `<polygon points="${pts(Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? R * 0.2 : R * 0.48; return [r2(sx - dir * R * 0.62 + Math.cos(a) * rr), r2(cy + Math.sin(a) * rr)]; }))}" fill="${c.gold}"/>`; }
+  if (kind === 'pintado') em = [0.36, 0.64].map((v) => `<polyline points="${pts(Array.from({ length: 9 }, (_, i) => { const t = 0.12 + (i / 8) * 0.76; return [X(t), r2(top + h * v + off(t) + (i % 2 ? -h * 0.08 : h * 0.08))]; }))}" fill="none" stroke="${c.gold}" stroke-width="${r2(h * 0.07)}" stroke-linejoin="miter"/>`).join('') + `<polygon points="${pts([[cx, r2(cy - h * 0.1)], [r2(cx + h * 0.08), cy], [cx, r2(cy + h * 0.1)], [r2(cx - h * 0.08), cy]])}" fill="${c.gold}"/>`;
+  if (kind === 'cordillera') em = [[0.3, c.gold], [0.42, '#101319'], [0.58, '#101319'], [0.7, c.gold]].map(([v, col2]) => `<polyline points="${pts(ts.map((t) => [X(0.06 + t * 0.88), r2(top + h * v + off(0.06 + t * 0.88))]))}" fill="none" stroke="${col2}" stroke-width="${r2(h * 0.06)}"/>`).join('') + Array.from({ length: 4 }, (_, i) => { const t = 0.2 + i * 0.2, x0 = X(t), y0 = r2(top + h / 2 + off(t)), d = h * 0.07; return `<polygon points="${pts([[x0, r2(y0 - d)], [r2(x0 + d), y0], [x0, r2(y0 + d)], [r2(x0 - d), y0]])}" fill="${c.gold}"/>`; }).join('');
+  return `<polygon points="${pts(outline)}" fill="${c.field}"/><polygon points="${pts(inner)}" fill="none" stroke="${c.gold}" stroke-width="${r2(Math.max(1, h * 0.045))}"/>${em}`;
+}
+/** A war banner on a pole held in the back hand; the flag flies behind (the bearer charges to the right). */
 function banner(x, top, kind) {
-  const f = fl(2.2), cloth = [[x, top], [x - 28, top + 2 + f], [x - 22, top + 12], [x - 30, top + 23 - f], [x, top + 21]];
-  const em = { tagalog: dc(x - 13, top + 11, 4.2, 'trim') + [0, 45, 90, 135, 180, 225, 270, 315].map((a) => { const c = Math.cos((a * Math.PI) / 180), s = Math.sin((a * Math.PI) / 180); return dl([[x - 13 + c * 5.5, top + 11 + s * 5.5], [x - 13 + c * 8, top + 11 + s * 8]], 1.4, 'trim'); }).join(''),
-    moro: ds(`M${x - 10},${top + 5} a6,6 0 1,0 3,11 a4.6,4.6 0 1,1 -3,-11`, 1.8, 'trim') + dp([[x - 18, top + 9], [x - 17, top + 11.5], [x - 14.5, top + 11.5], [x - 16.5, top + 13], [x - 15.6, top + 15.6], [x - 18, top + 14], [x - 20.4, top + 15.6], [x - 19.5, top + 13], [x - 21.5, top + 11.5], [x - 19, top + 11.5]], 'trim'),
-    pintado: zigzag([x - 2, top + 7], [x - 24, top + 8], 4, 2.4) + zigzag([x - 2, top + 15], [x - 24, top + 16], 4, 2.4),
-    cordillera: weave(x - 26, x - 1, [top + 6, top + 9, top + 12, top + 16]) }[kind];
-  return line([[x, 2], [x, top - 4]], 3.6) + dl([[x, 1], [x, top - 3]], 1.8, 'wood') + dc(x, top - 5, 2.6, 'trim') + poly(cloth, 'banner') + (PAL ? `<polygon points="${pts(cloth)}" fill="none" stroke="${col('trim')}" stroke-width="1.3"/>` : '') + em;
+  const w = 30, h = 21, wave = POSE.anim ? (POSE.ph ?? 0) * Math.PI * 2 : 0.6;
+  const n = 10, off = (t) => Math.sin(t * Math.PI * 1.5 + wave) * h * 0.09 * t, ts = Array.from({ length: n + 1 }, (_, i) => i / n);
+  const cloth = [...ts.map((t) => [r2(x - w * t), r2(top + off(t))]), ...ts.slice().reverse().map((t) => [r2(x - w * t), r2(top + h + off(t))])];
+  return line([[x, 2], [x, top - 4]], 3.6) + dl([[x, 1], [x, top - 3]], 1.8, 'wood') + dc(x, top - 6, 2.8, 'trim') + dp([[x - 2, top - 4], [x, top - 11], [x + 2, top - 4]], 'metal')
+    + (PAL ? flagArt(kind, x, top, w, h, -1, wave) : poly(cloth, 'banner'));
 }
 function staffTop(x, y, kind) {
   if (kind === 'ring') return ring(x, y - 7, 6.5, 3.2, 'trim') + dc(x, y - 7, 2.2, 'cape') + [0, 60, 120, 180, 240, 300].map((a) => { const c = Math.cos((a * Math.PI) / 180), s = Math.sin((a * Math.PI) / 180); return poly([[x + c * 8.6, y - 7 + s * 8.6], [x + c * 11.5 - s * 1.4, y - 7 + s * 11.5 + c * 1.4], [x + c * 11.5 + s * 1.4, y - 7 + s * 11.5 - c * 1.4]], 'trim'); }).join('');
@@ -369,7 +397,7 @@ function hero(s) {
   }
   g.push(dp([[C[0] + 2.4, C[1] + 1.1], [C[0] + 5.4, C[1] - 0.8], [C[0] + 9, C[1] + 0.3], [C[0] + 5.6, C[1] + 2.2]], f === 'moro' ? 'trim' : 'eye'));
   // Front arm, a shoulder cap of the vest, the weapon.
-  g.push(F(taper([SHf, ...s.arm], 6.6 * k, 5 * k) + tattooLimb([SHf, ...s.arm], 6 * k) + (robe || f === 'cordillera' ? '' : poly([add(SHf, [-4, -3]), add(SHf, [4, -3.4]), add(SHf, [5, 4]), add(SHf, [-3, 5])], s.vest ?? 'cloth')) + circ(s.arm[1][0], s.arm[1][1], 3.3 * k) + (s.weapon ? s.weapon(s.arm[1]) : '')));
+  g.push(F(taper([SHf, ...s.arm], 6.6 * k, 5 * k) + tattooLimb([SHf, ...s.arm], 6 * k) + (robe || f === 'cordillera' ? '' : poly([add(SHf, [-4, -3]), add(SHf, [4, -3.4]), add(SHf, [5, 4]), add(SHf, [-3, 5])], s.vest ?? 'cloth')) + circ(s.arm[1][0], s.arm[1][1], 3.3 * k) + (s.weapon && !(POSE.anim && POSE.empty) ? s.weapon(s.arm[1]) : '')));
   return g.join('');
 }
 

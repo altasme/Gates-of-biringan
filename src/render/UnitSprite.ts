@@ -17,6 +17,8 @@ const CORPSE_MS = 900;
 export class UnitSprite extends Phaser.GameObjects.Container {
   readonly soldierId: string;
   readonly weaponKind: string;
+  /** What this soldier's ranged attack launches: from the art (a javelin for the Kalinga Sharpshooter) or the data weapon. */
+  readonly projectile: string;
   readonly artId: string;
   /** Milliseconds from the start of the attack clip to the frame where the blow lands (projectiles leave then). */
   readonly impactMs: number;
@@ -42,6 +44,7 @@ export class UnitSprite extends Phaser.GameObjects.Container {
     this.artId = artIdFor(unit.id, armyFaction);
     const art = UNIT_ART[this.artId];
     if (!art) throw new Error(`no unit art for ${this.artId}`);
+    this.projectile = art.projectile ?? (unit.weapon === 'bow' ? 'arrow' : unit.weapon === 'tongue' ? 'tongue' : 'bolt');
     const atk = art.clips.attack;
     this.impactMs = atk ? ((atk.impact ?? 0) / atk.fps) * 1000 : 0;
     const walk = art.clips.walk;

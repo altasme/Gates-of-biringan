@@ -8,7 +8,7 @@
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
-import { PALETTES } from './figures.mjs';
+import { flagArt, PALETTES } from './figures.mjs';
 
 const OUT = 'public/art/battlefield';
 mkdirSync(OUT, { recursive: true });
@@ -74,10 +74,10 @@ writeFileSync(`${OUT}/ground.svg`, svg(GW, GH,
 
 // ---------- Bases. Player: a palisade kuta with a watchtower, nipa roof, torches and the army's banner. Gate on the right.
 const kuta = (f) => {
-  const P = PALETTES[f], W = 230, H = 270, base = H - 20;
+  const P = PALETTES[f], W = 230, H = 300, base = H - 20;
   let logs = ''; for (let x = 6; x < 176; x += 13) { const h = 92 + ((x * 7) % 13); logs += `<path d="M${x},${base} v${-h} l6.5,-12 l6.5,12 v${h} Z" fill="#4e3624"/><path d="M${x + 1.5},${base - h + 4} v${h - 8}" stroke="#2b1d12" stroke-width="1.5"/>`; }
   const tower = `<path d="M30,${base - 110} v-64 h8 v64 Z M84,${base - 110} v-64 h8 v64 Z" fill="#3e2b1c"/><path d="M22,${base - 170} h78 v12 h-78 Z" fill="#4e3624"/><path d="M10,${base - 170} L61,${base - 222} L112,${base - 170} Z" fill="#8a6a3a"/><path d="M10,${base - 170} L61,${base - 222} L112,${base - 170} Z" fill="url(#thatch)"/>`
-    + `<path d="M61,${base - 222} v-34" stroke="#2b1d12" stroke-width="3"/><path d="M61,${base - 256} l32,7 l-10,8 l10,8 l-32,4 Z" fill="${P.banner}"/><path d="M61,${base - 256} l32,7 l-10,8 l10,8 l-32,4" fill="none" stroke="${P.trim}" stroke-width="2"/>`;
+    + `<path d="M61,${base - 222} v-44" stroke="#2b1d12" stroke-width="3"/><circle cx="61" cy="${base - 267}" r="2.6" fill="${P.trim}"/>` + flagArt(f, 61, base - 264, 38, 25, 1, 0.8);
   const gate = `<path d="M176,${base} v-84 q22,-16 44,0 v84 Z" fill="#3e2b1c"/><path d="M184,${base} v-70 q14,-10 28,0 v70 Z" fill="#120d0a"/><path d="M174,${base - 86} h48 v8 h-48 Z" fill="${P.trim}"/>`;
   const torch = (x, y) => `<circle cx="${x}" cy="${y - 8}" r="20" fill="url(#fire)"/><path d="M${x - 1.5},${y} v18 h3 v-18 Z" fill="#2b1d12"/><path d="M${x},${y - 14} q6,8 0,14 q-6,-6 0,-14 Z" fill="#ffb35a"/><path d="M${x},${y - 8} q3,4 0,8 q-3,-3 0,-8 Z" fill="#fff0c0"/>`;
   return svg(W, H, tower + logs + gate + `<path d="M0,${base} h${W} v20 h${-W} Z" fill="#1d2619"/>` + torch(170, base - 112) + torch(226, base - 112),
@@ -102,7 +102,7 @@ for (const f of ['tagalog', 'pintado', 'moro', 'cordillera']) writeFileSync(`${O
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 const page = await browser.newPage({ viewport: { width: 1640, height: 720 } });
 const img = (f, x, y) => `<img src="data:image/svg+xml;base64,${readFileSync(`${OUT}/${f}`).toString('base64')}" style="position:absolute;left:${x}px;top:${y}px">`;
-await page.setContent(`<body style="margin:0;width:1640px;height:720px;position:relative;overflow:hidden;background:#0d1218">${img('sky.svg', 0, 0)}${img('far.svg', 0, 535 - 300)}${img('mid.svg', 0, 535 - 220 + 14)}${img('ground.svg', 0, 505)}${img('base-pintado.svg', -20, 556 + 20 - 270)}${img('base-aswang.svg', 1400, 556 + 20 - 320)}</body>`);
+await page.setContent(`<body style="margin:0;width:1640px;height:720px;position:relative;overflow:hidden;background:#0d1218">${img('sky.svg', 0, 0)}${img('far.svg', 0, 535 - 300)}${img('mid.svg', 0, 535 - 220 + 14)}${img('ground.svg', 0, 505)}${img('base-pintado.svg', -20, 556 + 20 - 300)}${img('base-aswang.svg', 1400, 556 + 20 - 320)}</body>`);
 await page.waitForTimeout(300);
 await page.screenshot({ path: 'docs/art/battlefield.png' });
 await browser.close();

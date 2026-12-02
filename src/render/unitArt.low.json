@@ -39,6 +39,7 @@
   "tagalog_bowman": {
     "px": 0.75,
     "style": "shoot",
+    "projectile": "arrow",
     "origin": [
       0.5,
       0.8620689655172413
@@ -224,6 +225,7 @@
   "pintado_marksman": {
     "px": 0.75,
     "style": "shoot",
+    "projectile": "arrow",
     "origin": [
       0.5,
       0.8620689655172413
@@ -409,6 +411,7 @@
   "moro_ranger": {
     "px": 0.75,
     "style": "shoot",
+    "projectile": "arrow",
     "origin": [
       0.5,
       0.8620689655172413
@@ -593,7 +596,8 @@
   },
   "kalinga_sharpshooter": {
     "px": 0.75,
-    "style": "shoot",
+    "style": "throw",
+    "projectile": "javelin",
     "origin": [
       0.5,
       0.8620689655172413
@@ -779,6 +783,7 @@
   "manananggal": {
     "px": 0.75,
     "style": "lash",
+    "projectile": "tongue",
     "origin": [
       0.5,
       0.8620689655172413

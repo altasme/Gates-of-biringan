@@ -210,10 +210,10 @@ export class FieldScene extends Phaser.Scene {
         from?.attack(); sfx.play(e.ranged ? 'arrow' : 'attack');
         // Projectiles leave on the attack clip's release frame, from where the shooter stands then.
         if (e.ranged && from && to) {
-          const kind = from.weaponKind;
+          const kind = from.projectile;
           this.time.delayedCall(from.impactMs, () => {
             if (!from.active || !to.active) return;
-            if (kind === 'tongue') this.tongue(from.x, from.y, to.x, to.y); else if (kind === 'bow') this.arrow(from.x, from.y, to.x, to.y); else this.bolt(from.x, from.y, to.x, to.y);
+            if (kind === 'tongue') this.tongue(from.x, from.y, to.x, to.y); else if (kind === 'arrow') this.arrow(from.x, from.y, to.x, to.y); else if (kind === 'javelin') this.arrow(from.x, from.y, to.x, to.y, true); else this.bolt(from.x, from.y, to.x, to.y);
           });
         }
       } else if (e.t === 'hit') {
@@ -257,11 +257,12 @@ export class FieldScene extends Phaser.Scene {
     this.tweens.add({ targets: r, scaleX: 12, scaleY: 6, alpha: 0, duration: 650, onComplete: () => r.destroy() });
   }
 
-  /** An arrow on a shallow arc, turning to follow its flight (shaft, steel head, pale fletching). */
-  private arrow(x1: number, y1: number, x2: number, y2: number): void {
+  /** An arrow (or a javelin: longer, heavier, higher arc) turning to follow its flight: wooden shaft, steel head, pale fletching. */
+  private arrow(x1: number, y1: number, x2: number, y2: number, javelin = false): void {
     const a = this.add.container(x1, y1 - 46).setDepth(1700);
-    a.add([this.add.rectangle(-9, 0, 20, 2.4, 0x8a6a3a), this.add.triangle(3, 0, 0, -3, 6, 0, 0, 3, 0xd8dde0), this.add.triangle(-19, 0, 0, -3, 5, 0, 0, 3, 0xe9e2cf)]);
-    const sx = x1, sy = y1 - 46, ex = x2, ey = y2 - 40, dist = Math.abs(ex - sx), lift = Math.min(70, 20 + dist * 0.12);
+    if (javelin) a.add([this.add.rectangle(-16, 0, 36, 3.2, 0x8a6a3a), this.add.triangle(5, 0, 0, -4, 9, 0, 0, 4, 0xd8dde0), this.add.rectangle(-10, 0, 4, 4, 0xd9a848)]);
+    else a.add([this.add.rectangle(-9, 0, 20, 2.4, 0x8a6a3a), this.add.triangle(3, 0, 0, -3, 6, 0, 0, 3, 0xd8dde0), this.add.triangle(-19, 0, 0, -3, 5, 0, 0, 3, 0xe9e2cf)]);
+    const sx = x1, sy = y1 - 46, ex = x2, ey = y2 - 40, dist = Math.abs(ex - sx), lift = Math.min(javelin ? 95 : 70, (javelin ? 34 : 20) + dist * (javelin ? 0.18 : 0.12));
     const dur = Math.min(520, 120 + dist * 0.7);
     this.tweens.addCounter({ from: 0, to: 1, duration: dur, onUpdate: (tw) => {
       const t = tw.getValue() ?? 0, x = sx + (ex - sx) * t, y = sy + (ey - sy) * t - lift * 4 * t * (1 - t);
