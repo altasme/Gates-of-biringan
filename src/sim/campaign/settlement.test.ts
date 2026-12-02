@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeEffects, canBuild, captureSettlement, cancelProject, demolish, isActive, pauseProject, populationCapacity, queueBuild, queueUpgrade, resumeProject, setStatus, tierRequirements, upgradeTier } from './buildings';
+import { activeEffects, captureSettlement, cancelProject, demolish, isActive, pauseProject, populationCapacity, queueBuild, queueUpgrade, resumeProject, setStatus, tierRequirements, upgradeTier } from './buildings';
 import { credit, factionStock, localCapacity, overCapacity, spend } from './inventory';
 import { unlockedClasses, unitFor } from './recruitment';
 import { advanceTurn } from './turns';

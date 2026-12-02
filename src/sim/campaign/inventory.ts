@@ -70,7 +70,7 @@ export function spend(state: OverworldState, ownerId: string, cost: Cost): { ok:
   for (const r of Object.keys(cost) as Resource[]) {
     let need = cost[r as 'gold'] ?? 0;
     for (const s of order) { const take = Math.min(need, s.inventory[r]); s.inventory[r] -= take; need -= take; }
-    if (need > 0) { const take = Math.min(need, state.treasury[r]); state.treasury[r] -= take; need -= take; }
+    if (need > 0) { state.treasury[r] -= Math.min(need, state.treasury[r]); }
   }
   return { ok: true };
 }
