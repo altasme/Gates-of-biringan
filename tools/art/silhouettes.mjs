@@ -81,6 +81,13 @@ ${band(890, 'B. Mixed faction lineup, grouped by class: Infantry / Archer / Spea
 ${band(1330, 'C. Clash: player factions from the left, Aswang from the right (mirrored), overlapping as in a real fight')}${clash}`;
 sheets.push(['silhouette-battlefield-scale', sheet2, 1640, 1380]);
 
+
+/** Revision round: the eight revised silhouettes (previous on the left, revised on the right) and the five commanders. Approved silhouettes are not redrawn: only these eight SVG files changed. */
+const REVISED = ['pintado_warrior', 'pintado_marksman', 'pintado_spearman', 'commander_pintado', 'ifugao_aristocrat', 'commander_cordillera', 'mangkukulam', 'commander_aswang'];
+const prev = (id, k) => readFileSync(`docs/art/previous/${id}.svg`, 'utf8').replace(/width="(\d+)" height="(\d+)"/, (_, w, h) => `width="${w * k}" height="${h * k}"`);
+const rv = REVISED.map((id) => `<div class="cell" style="width:${200 * 1.5 * 2 + 20}px;display:inline-block"><div style="display:flex;align-items:flex-end"><div style="opacity:.35">${prev(id, 1.5)}</div><div style="border-bottom:3px solid #8f8670;flex:1;display:flex;justify-content:center">${inline(id, 1.5)}</div></div><div class="lab"><b>${meta[id].name}</b><span>previous (faded) / revised</span></div></div>`).join('');
+sheets.push(['revision-sheet', `<!doctype html><meta charset=utf-8><style>${css}body{width:2200px}</style><h1>Revision round: the eight revised silhouettes</h1><p class=s>Pintado: crown-like heads replaced by long hair and headband (Warrior, Commander), top-knot (Marksman), knotted headcloth and ponytail (Spearman). Cordillera: Aristocrat wears a kadangyan hornbill-beak kango headdress, bead collar and a ceremonial axe-staff, upright; Commander stands tall with a draped blanket, bead collar and a plumed standard spear. Aswang: Mangkukulam is a floating, legless, many-armed hooded sorcerer with a voodoo doll on a thread and orbiting skulls; the Commander is a tall antlered, cloaked, claw-armed lord with a skull standard. All other 22 silhouettes are unchanged.</p><div style="padding:0 28px;display:flex;flex-wrap:wrap;gap:30px 40px">${rv}</div>`, 2200, 1000]);
+sheets.push(['commander-variants', `<!doctype html><meta charset=utf-8><style>${css}body{width:1700px}</style><h1>Commander variants</h1><p class=s>One per faction, each with a war standard so it reads as its own tier.</p><div class=row style="margin-top:6px">${COMMANDER_ART.map((id) => cell(id, 1.7)).join('')}</div>`, 1700, 560]);
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 for (const [name, html, w, h] of sheets) {
   const page = await browser.newPage({ viewport: { width: w, height: h } });
