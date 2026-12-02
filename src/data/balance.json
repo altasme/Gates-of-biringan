@@ -3,7 +3,7 @@
     "maxSoldiers": 24
   },
   "battle": {
-    "fieldWidth": 2400,
+    "fieldWidth": 3600,
     "fieldHeight": 540,
     "stepHz": 20,
     "onFieldCap": 30,
@@ -16,7 +16,7 @@
     "withdrawSafeRadius": 300,
     "autoresolveCapMinutes": 10,
     "baseXPlayer": 120,
-    "baseXEnemy": 2280,
+    "baseXEnemy": 3480,
     "spacing": 20,
     "meleeThreshold": 40,
     "frenzy": {
@@ -57,10 +57,10 @@
     "fpsCap": 60
   },
   "field": {
-    "width": 2400,
+    "width": 3600,
     "depth": 26,
     "playerSpawnX": 120,
-    "enemySpawnX": 2280,
+    "enemySpawnX": 3480,
     "soldierSpeedFactor": 1.3,
     "spawnSpread": 30,
     "meleeStandMin": 0.55,

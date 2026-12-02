@@ -18,6 +18,10 @@ import { TacticalCommandPanel } from '../ui/battle/TacticalCommandPanel';
 import { Button } from '../ui/Button';
 import { UI_FONT } from '../ui/theme';
 
+/** Camera easing limits (world units per second): the army walks at about 45 to 60, so the camera keeps up without lunging. */
+const FOCUS_MAX_SPEED = 120, CAMERA_MAX_SPEED = 200;
+/** Art widths of the ground and mid-hill layers (tiled by mirroring on longer fields). */
+const GROUND_W = 2400, MID_W = 2200;
 const F = balance.field;
 const PAN_SPEED = 900; // world units per second while a pan button is held
 const GROUND_THICKNESS = 30; // screen pixels the ground band gives a crowd, so overlapping soldiers stay readable
@@ -48,6 +52,8 @@ export class FieldScene extends Phaser.Scene {
   private floaters = 0;
   private endHandled = false;
   private lastPan = -Infinity;
+  /** Smoothed camera focus (world x): eased and speed-limited so a kill or a new nearest foe never makes the camera lunge. */
+  private focusX: number | undefined;
   private initial: Record<string, number> = {};
 
   constructor() { super('Field'); }
@@ -57,7 +63,7 @@ export class FieldScene extends Phaser.Scene {
     this.state = createField(FIELD_TEST, q.has('seed') ? Number(q.get('seed')) : Date.now() % 100000, true);
     this.speed = Math.max(1, Math.min(16, Number(q.get('speed') ?? 1) || 1)); this.auto = q.get('auto') === '1';
     this.initial = initialQuantities(this.state);
-    this.acc = 0; this.rigs.clear(); this.pending = []; this.floaters = 0; this.endHandled = false; this.lastPan = -Infinity; this.scenery = [];
+    this.acc = 0; this.rigs.clear(); this.pending = []; this.floaters = 0; this.endHandled = false; this.lastPan = -Infinity; this.focusX = undefined; this.scenery = [];
   }
 
   /** Every figure this battle can show: the player's regiments (the commander in the army's faction) and the Aswang pool. */
@@ -110,6 +116,14 @@ export class FieldScene extends Phaser.Scene {
 
   /** Scenery stays subordinate to the soldiers (master art bible): a layered dusk backdrop with parallax, the earth path the
    *  armies walk on, the player's kuta on the LEFT and the Gates of Biringan on the RIGHT. None of it affects gameplay. */
+  /** The ground and hills are drawn 2400 and 2200 wide; for a longer field a mirrored copy continues them (the mirror makes the seam invisible). */
+  private tiles(horizon: number): Phaser.GameObjects.Image[] {
+    const out: Phaser.GameObjects.Image[] = [];
+    for (let x = GROUND_W; x < F.width; x += GROUND_W) out.push(layer(this, 'bf-ground', x, horizon - 30, 0, 0).setFlipX(true).setDepth(0));
+    out.push(layer(this, 'bf-mid', MID_W, horizon + 14, 0, 1).setFlipX(true).setScrollFactor(0.4).setDepth(-8));
+    return out;
+  }
+
   private drawScenery(l: BattleLayout): void {
     for (const o of this.scenery) o.destroy();
     const horizon = this.groundY - GROUND_THICKNESS / 2 - 6, W = F.width;
@@ -121,6 +135,7 @@ export class FieldScene extends Phaser.Scene {
       layer(this, 'bf-far', 0, horizon, 0, 1).setScrollFactor(0.15).setDepth(-9),
       layer(this, 'bf-mid', 0, horizon + 14, 0, 1).setScrollFactor(0.4).setDepth(-8),
       layer(this, 'bf-ground', 0, horizon - 30, 0, 0).setDepth(0),
+      ...this.tiles(horizon),
       layer(this, this.textures.exists(playerBase) ? playerBase : 'bf-base-tagalog', -20, this.groundY + 20, 0, 1).setDepth(1),
       layer(this, 'bf-base-aswang', W - 240, this.groundY + 20, 0, 1).setDepth(1),
       this.add.text(110, horizon - 280, 'YOUR BASE', { fontSize: '18px', color: '#f0dca8', fontStyle: 'bold', stroke: '#1a1222', strokeThickness: 4 }).setOrigin(0.5).setDepth(3),
@@ -173,8 +188,11 @@ export class FieldScene extends Phaser.Scene {
         const front = Math.max(...mine.map((o) => o.x));
         const nearest = foes.length ? foes.reduce((a, b) => (Math.abs(a.x - front) < Math.abs(b.x - front) ? a : b)).x : front;
         const focus = Math.abs(nearest - front) < 700 ? (front + nearest) / 2 : front + 150;
-        const target = Phaser.Math.Clamp(focus - cam.width / 2, 0, F.width - cam.width);
-        cam.scrollX += (target - cam.scrollX) * Math.min(1, dtMs * 0.004);
+        const dt = Math.min(dtMs, 100) / 1000;
+        this.focusX ??= cam.scrollX + cam.width / 2;
+        this.focusX += Phaser.Math.Clamp((focus - this.focusX) * Math.min(1, dt * 2), -FOCUS_MAX_SPEED * dt, FOCUS_MAX_SPEED * dt); // the focus glides when the nearest foe changes
+        const target = Phaser.Math.Clamp(this.focusX - cam.width / 2, 0, F.width - cam.width);
+        cam.scrollX += Phaser.Math.Clamp((target - cam.scrollX) * Math.min(1, dt * 3), -CAMERA_MAX_SPEED * dt, CAMERA_MAX_SPEED * dt);
       }
     }
   }
