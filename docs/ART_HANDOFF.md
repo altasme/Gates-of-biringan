@@ -28,7 +28,7 @@ On a conflict the latest explicit director decision wins for gameplay and roster
 - Clothing and weapon detail is approved in direction (BV-28); woven stripes on Cordillera cloth are part of it. Pintado tattoos are added (BV-31); no other faction gets skin patterns unless the director asks.
 - No faction-coloured outline (director).
 - All faction accents in `PALETTES` are approved (BV-23, BV-40). Any new colour is a proposal: add it to `proposed` in `colour.mjs` so the palette sheet stars it, and to the allowed list in `silhouettes.test.ts`.
-- Push after `npm run check` and the smoke test pass (the smoke test needs `npm run preview` running on port 4173). The director had Session 20's work pushed to `main` on request; ask before pushing to `main` again.
+- **Always merge to `main`** (director, standing instruction): after `npm run check` and the smoke test pass (the smoke test needs `npm run preview` running on port 4173), merge the latest `main` in, re-run the checks, and push to `main` as well as the session branch.
 
 ## Faction language (to the director's roster references, BV-38)
 All human units: black figures in a deep forward lunge, headband or turban with tails streaming behind, embroidered vest with belt and apron, weapon thrust forward (`hero()` in `figures.mjs`).
