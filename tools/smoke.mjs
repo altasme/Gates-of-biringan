@@ -77,7 +77,14 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     await page.waitForFunction(() => window.__game.scene.isActive('MainMenu'), null, { timeout: 10000 });
 
     // The campaign map (Phase 3): 12 hexes, move an army, end the turn, attack a defended hex, play the battle at speed, write the result back.
+    // The overworld: the world has 900 hexes, the view draws chunks, a tap selects a hex, zoom and pan move the camera.
     await scene(page, () => window.__game.scene.getScene('MainMenu').campaignBtn.emit('pointerup'));
+    await page.waitForFunction(() => window.__game.scene.isActive('World') && window.__game.scene.getScene('World').world, null, { timeout: 15000 });
+    await page.waitForTimeout(500);
+    const wv = await scene(page, () => { const w = window.__game.scene.getScene('World'); const z0 = w.cameras.main.zoom; w.zoomTo(0.6); const z1 = w.cameras.main.zoom; w.select({ col: 10, row: 10 }); return { hexes: w.world.terrain.length, chunks: w.terrainView.chunksDrawn, z0, z1, sel: w.selected, start: w.world.playerStart }; });
+    if (wv.hexes !== 900 || wv.chunks < 1 || !(wv.z1 < wv.z0) || wv.sel.col !== 10) fail(`${tag}: overworld wrong ${JSON.stringify(wv)}`);
+    // (The earlier 12-hex campaign slice stays reachable until the new battle integration replaces it.)
+    await scene(page, () => window.__game.scene.start('Campaign'));
     await page.waitForFunction(() => window.__game.scene.isActive('Campaign') && window.__game.scene.getScene('Campaign').state, null, { timeout: 15000 });
     const camp = () => scene(page, () => { const c = window.__game.scene.getScene('Campaign'); return { turn: c.state.turn, hexes: Object.keys(c.state.hexes).length, armyHex: c.state.armies[0]?.hex, mine: Object.values(c.state.hexes).filter((h) => h.owner === 'player').length, last: c.state.lastBattle, phase: c.state.phase }; });
     const c0 = await camp(); if (c0.hexes !== 12 || c0.armyHex !== 'home' || c0.turn !== 1) fail(`${tag}: campaign start wrong ${JSON.stringify(c0)}`);

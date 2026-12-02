@@ -1,6 +1,6 @@
 # Campaign overworld redesign: assessment and plan (for director review)
 
-Status: **plan only, nothing built.** Source: the director's task "Civilization-Style Campaign Overworld" (`docs/directives/CAMPAIGN_OVERWORLD_TASK.md`). The map **art** is done in another chat; this chat builds the rules, the data model, a placeholder renderer and the interface contract that chat draws to.
+Status: **approved by the director (BV decision, answers in section 7 below); steps 1 to 4 built, step 5 onward next.** (Original status: plan only.) Source: the director's task "Civilization-Style Campaign Overworld" (`docs/directives/CAMPAIGN_OVERWORLD_TASK.md`). The map **art** is done in another chat; this chat builds the rules, the data model, a placeholder renderer and the interface contract that chat draws to.
 
 ## 1. Current architecture (what exists, inspected)
 | Area | Today |
@@ -56,3 +56,14 @@ Status: **plan only, nothing built.** Source: the director's task "Civilization-
 3. Rulings on conflict rows 1 to 6 (proposals are in the table).
 4. Starting position: how many armies and squads does the player begin with, and which settlement tier?
 5. Confirm the siege battles are built before the capture step (row 6).
+
+## 8. Director's answers (approved)
+1. Squad = one unit type with 1 up to its roster number of soldiers: yes.
+2. World: 30 x 30 hexes; acts and stories later.
+3. Conflict rulings 1 to 6 (and 8): approved for now; each will get its own system later.
+4. Start: 1 army of 3 Infantry squads in a Small Village.
+5. Siege battles before capture: yes.
+
+## 9. Progress
+- Steps 1 to 4 (hex grid and world, terrain rendering, camera pan and zoom, hex selection and inspection): built, tested (`world.test.ts`), in the smoke test.
+- Next: 5 army markers and selection, 6 movement and range, 7 merge and transfer, 8 settlement markers, 9 turn manager, 10 day/night, then 11 battle integration (with the siege battles first).

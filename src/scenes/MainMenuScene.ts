@@ -39,7 +39,7 @@ export class MainMenuScene extends Phaser.Scene {
     this.note = this.add.text(0, 0, t('game.disclaimer'), { fontFamily: UI_FONT, fontSize: '18px', color: UI.textDim, stroke: '#0c0a12', strokeThickness: 3 }).setOrigin(0.5).setDepth(10);
     this.battleBtn = new Button(this, 0, 0, 'BATTLE', () => this.scene.start('Field'), { width: 420, height: 96, fontSize: 40 });
     this.silhouetteBtn = new Button(this, 0, 0, 'UNIT ART VIEWER', () => this.scene.start('Silhouettes'), { width: 360, fontSize: 24 });
-    this.campaignBtn = new Button(this, 0, 0, 'CAMPAIGN', () => this.scene.start('Campaign'), { width: 420, height: 96, fontSize: 36 });
+    this.campaignBtn = new Button(this, 0, 0, 'CAMPAIGN', () => this.scene.start('World'), { width: 420, height: 96, fontSize: 36 });
     this.settingsBtn = new Button(this, 0, 0, 'SETTINGS', () => this.scene.start('Settings'), { width: 360, fontSize: 24 });
     for (const b of [this.battleBtn, this.campaignBtn, this.silhouetteBtn, this.settingsBtn]) b.setDepth(10);
     this.layout();

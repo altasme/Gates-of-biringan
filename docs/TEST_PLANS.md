@@ -81,3 +81,9 @@ Menu -> BATTLE. Layout: top HUD (BACK, camera arrows, soldier counter, minimap, 
 - [ ] END TURN advances the turn and lets the army move again.
 - [ ] Close the app and reopen CAMPAIGN: the campaign continues where you left it.
 - [ ] NEW CAMPAIGN (tap twice) starts again. Taking the Gates of Biringan wins.
+
+## Campaign overworld (steps 1 to 4)
+- [ ] CAMPAIGN opens a large hex landscape centred on a plains hex (the gold hex cursor).
+- [ ] Drag pans; two fingers pinch to zoom; + and - zoom; the interface does not zoom with the map.
+- [ ] Tap a hex: the cursor moves and the panel shows its coordinates, terrain, elevation, owner, settlement.
+- [ ] Zoomed out you can see most of the 30 x 30 world; no gaps or seams between hexes; no lag while panning.

@@ -1,0 +1,19 @@
+{
+  "_note": "Campaign overworld settings (BV: Civilization-style overworld). 30 x 30 hexes for now (director); acts and stories come later. Colours are PLACEHOLDERS for the placeholder renderer; the map-art chat replaces the rendering through the texture-pack interface in docs/CAMPAIGN_REDESIGN_PLAN.md.",
+  "cols": 30,
+  "rows": 30,
+  "hexSize": 44,
+  "chunk": 10,
+  "zoom": { "min": 0.35, "max": 2.2 },
+  "fog": { "enabled": false },
+  "playerStart": { "col": 4, "row": 15 },
+  "terrains": {
+    "plains": { "name": "Plains", "color": "#86a05a", "elevation": 1 },
+    "forest": { "name": "Forest", "color": "#3f6b45", "elevation": 1 },
+    "mountains": { "name": "Mountains / Highlands", "color": "#8d877b", "elevation": 3 },
+    "hills": { "name": "Hills", "color": "#a29c5e", "elevation": 2 },
+    "river": { "name": "River / Shallow Water", "color": "#4f86a8", "elevation": 0 },
+    "coast": { "name": "Coast / Shoreline", "color": "#d3c08a", "elevation": 0 },
+    "swamp": { "name": "Swamp / Marsh", "color": "#56705a", "elevation": 0 }
+  }
+}
