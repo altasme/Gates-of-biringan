@@ -3,6 +3,7 @@ import { t } from '../../data/types';
 import type { Soldier } from '../../sim/field/types';
 import { Bar } from '../Bar';
 import { Button } from '../Button';
+import { TITLE_FONT, UI, UI_FONT } from '../theme';
 import type { BattleLayout } from './layout';
 import { MARGIN, ROW } from './layout';
 
@@ -22,11 +23,12 @@ export class BattleHUD {
     this.back = new Button(scene, 0, 0, t('battle.back').toUpperCase(), onBack, { width: 140, fontSize: 28 });
     this.panLeft = new Button(scene, 0, 0, t('battle.panLeft'), () => undefined, { width: ROW });
     this.panRight = new Button(scene, 0, 0, t('battle.panRight'), () => undefined, { width: ROW });
-    this.soldiers = scene.add.text(0, 0, '', { fontSize: '22px', color: '#f2e9d0' }).setOrigin(0, 0.5);
+    this.soldiers = scene.add.text(0, 0, '', { fontFamily: UI_FONT, fontStyle: 'bold', fontSize: '21px', color: UI.text, stroke: '#0c0a12', strokeThickness: 4 }).setOrigin(0, 0.5);
     this.command = new Bar(scene, 300, 30, 0xe3c878);
     this.morale = new Bar(scene, 300, 30, 0x4f86c6);
     this.mini = scene.add.graphics();
-    this.banner = scene.add.text(0, 0, '', { fontFamily: 'serif', fontSize: '44px', color: '#e3c878', stroke: '#000000', strokeThickness: 6 }).setOrigin(0.5);
+    this.banner = scene.add.text(0, 0, '', { fontFamily: TITLE_FONT, fontStyle: 'bold', fontSize: '52px', color: UI.goldText, stroke: '#140f1c', strokeThickness: 8, align: 'center' }).setOrigin(0.5);
+    this.banner.setShadow(0, 4, '#000000', 10, true, true);
     for (const o of [this.back, this.panLeft, this.panRight, this.soldiers, this.command, this.morale, this.mini, this.banner]) o.setDepth(2000);
   }
 
@@ -55,8 +57,9 @@ export class BattleHUD {
     const { x, y, w, h } = this.miniRect;
     const g = this.mini; g.clear();
     const mx = (wx: number) => x + (w * wx) / worldWidth;
-    g.fillStyle(0x000000, 0.55).fillRect(x, y, w, h).lineStyle(2, 0x3c5a43).strokeRect(x, y, w, h);
-    for (const u of units) g.fillStyle(u.side === 'player' ? 0x6aa0d0 : 0xd07070).fillRect(mx(u.x) - 1, y + 4, 2, h - 8);
-    g.lineStyle(2, 0xe3c878).strokeRect(mx(scrollX), y - 2, (w * viewWidth) / worldWidth, h + 4);
+    g.fillStyle(0x0c0a12, 0.8).fillRoundedRect(x, y, w, h, 6).lineStyle(1.5, UI.gold, 0.8).strokeRoundedRect(x, y, w, h, 6);
+    g.fillStyle(0x6aa0d0, 0.5).fillRect(x + 3, y + h / 2 - 1, 6, 2).fillStyle(0xc04fb5, 0.6).fillRect(x + w - 9, y + h / 2 - 1, 6, 2); // the two bases
+    for (const u of units) g.fillStyle(u.side === 'player' ? 0x8cc0f0 : 0xe080d8).fillRect(mx(u.x) - 1, y + 5, 2, h - 10);
+    g.fillStyle(0xf0d48a, 0.1).fillRoundedRect(mx(scrollX), y - 2, (w * viewWidth) / worldWidth, h + 4, 4).lineStyle(2, UI.goldBright).strokeRoundedRect(mx(scrollX), y - 2, (w * viewWidth) / worldWidth, h + 4, 4);
   }
 }

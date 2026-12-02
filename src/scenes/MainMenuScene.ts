@@ -1,33 +1,74 @@
 import Phaser from 'phaser';
 import { t } from '../data/types';
+import { layer, preloadBattlefield } from '../render/battlefield';
+import { animKey, createUnitAnims, preloadUnitArt, textureKey, UNIT_ART } from '../render/unitArt';
 import { Button } from '../ui/Button';
+import { TITLE_FONT, UI, UI_FONT } from '../ui/theme';
+
+/** The title scene: the four human commanders face the Aswang across the dusk battlefield. */
+const HEROES = ['commander_tagalog', 'commander_pintado', 'commander_moro', 'commander_cordillera'];
+const FOES = ['kapre', 'tikbalang', 'manananggal', 'corrupted_soul'];
+const SCALE: Record<string, number> = { kapre: 2.2, tikbalang: 1.6 };
+const HOVER: Record<string, number> = { manananggal: 150 };
 
 /** Main menu: the single battle prototype entry (Battle System v4.0). */
 export class MainMenuScene extends Phaser.Scene {
   private title!: Phaser.GameObjects.Text;
   private note!: Phaser.GameObjects.Text;
+  private scenery: Phaser.GameObjects.GameObject[] = [];
   battleBtn!: Button;
   silhouetteBtn!: Button;
 
   constructor() { super('MainMenu'); }
 
+  preload(): void {
+    preloadBattlefield(this);
+    preloadUnitArt(this, [...HEROES, ...FOES]);
+  }
+
   create(): void {
+    createUnitAnims(this, [...HEROES, ...FOES]);
     this.cameras.main.setBackgroundColor(0x0b0f14);
-    this.title = this.add.text(0, 0, t('game.title'), { fontFamily: 'serif', fontSize: '72px', color: '#e3c878' }).setOrigin(0.5);
-    this.note = this.add.text(0, 0, t('game.disclaimer'), { fontFamily: 'sans-serif', fontSize: '22px', color: '#8a97a6' }).setOrigin(0.5);
-    this.battleBtn = new Button(this, 0, 0, 'BATTLE\nStick War-style test', () => this.scene.start('Field'), { width: 460, fontSize: 30 });
-    this.silhouetteBtn = new Button(this, 0, 0, 'SILHOUETTES\nart step 1: approval at battle scale', () => this.scene.start('Silhouettes'), { width: 460, fontSize: 24 });
+    this.title = this.add.text(0, 0, t('game.title').toUpperCase(), { fontFamily: TITLE_FONT, fontStyle: 'bold', fontSize: '84px', color: UI.goldText, stroke: '#140f1c', strokeThickness: 10 }).setOrigin(0.5).setDepth(10);
+    this.title.setShadow(0, 6, '#000000', 18, true, true);
+    this.note = this.add.text(0, 0, t('game.disclaimer'), { fontFamily: UI_FONT, fontSize: '18px', color: UI.textDim, stroke: '#0c0a12', strokeThickness: 3 }).setOrigin(0.5).setDepth(10);
+    this.battleBtn = new Button(this, 0, 0, 'BATTLE', () => this.scene.start('Field'), { width: 420, height: 96, fontSize: 40 });
+    this.silhouetteBtn = new Button(this, 0, 0, 'UNIT ART VIEWER', () => this.scene.start('Silhouettes'), { width: 360, fontSize: 24 });
+    for (const b of [this.battleBtn, this.silhouetteBtn]) b.setDepth(10);
     this.layout();
     this.scale.on('resize', this.layout, this);
     this.events.once('shutdown', () => this.scale.off('resize', this.layout, this));
   }
 
+  private figure(id: string, x: number, ground: number, facing: 1 | -1): Phaser.GameObjects.GameObject[] {
+    const art = UNIT_ART[id];
+    if (!art) return [];
+    const s = SCALE[id] ?? 1.2, k = (0.75 * 1.35 * s) / art.px, hover = (HOVER[id] ?? 0) * 0.8;
+    const shadow = this.add.ellipse(x, ground, 34 * s, 9 * s, 0x000000, hover ? 0.2 : 0.38).setDepth(2);
+    const spr = this.add.sprite(x, ground - hover, textureKey(id), 'idle_0').setOrigin(art.origin[0], art.origin[1]).setScale(facing * k, k).setDepth(3 + ground / 1000);
+    spr.play({ key: animKey(id, hover ? 'walk' : 'idle'), startFrame: Math.floor(Math.random() * 4) });
+    return [shadow, spr];
+  }
+
   private layout(): void {
     const { width, height } = this.scale.gameSize;
     this.cameras.main.setSize(width, height);
-    this.title.setPosition(width / 2, height * 0.26);
-    this.battleBtn.setPosition(width / 2, height * 0.5);
-    this.silhouetteBtn.setPosition(width / 2, height * 0.5 + 118);
-    this.note.setPosition(width / 2, height - 36);
+    for (const o of this.scenery) o.destroy();
+    const horizon = height - 164, ground = horizon + 21;
+    const sky = layer(this, 'bf-sky', 0, horizon + 25, 0, 1);
+    sky.setDisplaySize(Math.max(width, sky.displayWidth), Math.max(horizon + 25, sky.displayHeight));
+    const shade = this.add.graphics().setDepth(5);
+    shade.fillGradientStyle(0x0b0816, 0x0b0816, 0x0b0816, 0x0b0816, 0.55, 0.55, 0, 0).fillRect(0, 0, width, height * 0.45);
+    shade.fillGradientStyle(0x0b0816, 0x0b0816, 0x0b0816, 0x0b0816, 0, 0, 0.75, 0.75).fillRect(0, height - 120, width, 120);
+    this.scenery = [
+      sky, layer(this, 'bf-far', -240, horizon, 0, 1), layer(this, 'bf-mid', -300, horizon + 14, 0, 1), layer(this, 'bf-ground', 0, horizon - 30, 0, 0), shade,
+      ...HEROES.flatMap((id, i) => this.figure(id, 90 + i * 92, ground + (i % 2) * 8, 1)),
+      ...FOES.flatMap((id, i) => this.figure(id, width - 120 - i * 115, ground + (i % 2) * 8, -1)),
+    ];
+    for (const o of this.scenery.slice(0, 4) as Phaser.GameObjects.Image[]) o.setDepth(-10 + this.scenery.indexOf(o));
+    this.title.setPosition(width / 2, height * 0.2);
+    this.battleBtn.setPosition(width / 2, height * 0.42);
+    this.silhouetteBtn.setPosition(width / 2, height * 0.42 + this.battleBtn.height / 2 + this.silhouetteBtn.height / 2 + 18);
+    this.note.setPosition(width / 2, height - 22);
   }
 }

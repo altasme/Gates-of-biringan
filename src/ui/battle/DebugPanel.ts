@@ -10,7 +10,7 @@ export class DebugPanel {
 
   constructor(scene: Phaser.Scene, onReset: () => void) {
     this.reset = new Button(scene, 0, 0, 'RESET', onReset, { width: 140, fontSize: 24 });
-    this.tag = scene.add.text(0, 0, 'DEBUG', { fontSize: '14px', color: '#d9a33c' }).setOrigin(0, 1);
+    this.tag = scene.add.text(0, 0, 'DEBUG', { fontSize: '13px', fontStyle: 'bold', color: '#d9a33c', stroke: '#0c0a12', strokeThickness: 3 }).setOrigin(0, 1);
     for (const o of [this.reset, this.tag]) o.setDepth(2000);
   }
 

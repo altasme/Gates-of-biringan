@@ -1,15 +1,16 @@
 # Art handoff: silhouette and character design
 
-Read this first in a new art-focused session. Written after Session 19 (see `docs/DEVLOG.md`). The director approves every step; do not skip ahead.
+Read this first in a new art-focused session. Updated after Session 20 (see `docs/DEVLOG.md`). The director approves every step; do not skip ahead.
 
 ## Where things stand
 | Step (master pipeline) | Status |
 |---|---|
 | 1. Silhouette approval | **Approved** by the director (25 units + 5 faction commanders). Do not change approved shapes without a specific technical reason. |
 | 2. Faction design | Done within the silhouettes (faction language, see below). |
-| 3. Colour pass | **Done, awaiting director approval of the palette** (`docs/art/colour-*.png`, decision BV-22). |
-| 4. Animation | Not started. The battle still uses the placeholder part-based rig (`src/render/SoldierRig.ts`); the art is not wired into it. |
-| 5 to 8. Battlefield, mobile, performance, final approval | Not started. |
+| 3. Colour pass | **Palette approved** (BV-23). No faction outline; faction identity is carried by detailed clothing and weapons (BV-28, `docs/art/detail-pass.png`), awaiting review. |
+| 4. Animation | **Done, awaiting review** (BV-27): real frames (idle 4, walk 8, attack 6, hit 2, death 6) for all 25 units and 5 commanders, wired into the battle (`src/render/UnitSprite.ts`). Sheets: `docs/art/animation-<faction>.png`; viewer ANIMATE toggle. |
+| 5. Battlefield | **First pass, awaiting approval** (BV-29): dusk backdrop, earth path, kuta and Gates of Biringan (`docs/art/battlefield.png`). UI art pass and title screen in the same decision. |
+| 6 to 8. Mobile test on a real phone, performance, final approval | Not started; needs the director's device. |
 
 ## Reference hierarchy (BV-21)
 1. **Master:** `docs/art/stick-war-reference-art-bible.webp` (visual source of truth), plus `docs/directives/MASTER_ART_DIRECTION.md`.
@@ -24,9 +25,10 @@ On a conflict the latest explicit director decision wins for gameplay and roster
 - Silhouette-first and readable at about 75 px for a standard soldier; Heavy larger; Tikbalang taller; Kapre giant; Manananggal in the upper lane; nothing thinner than about 3 px at battle scale (`npm run art:readability`).
 - Class (Infantry, Archer, Spearman, Heavy, Support) and faction must read from shape alone, without colour or labels.
 - Do not change unit IDs, `src/data/*.json`, combat, deployment, the battle camera or layout. Do not invent abilities or stats.
-- Do not add final textures or tattoo/weave patterns until the director asks.
+- Clothing and weapon detail is approved in direction (BV-28); woven stripes on Cordillera cloth are part of it. **Tattoos are still not added**: ask before adding skin patterns.
+- No faction-coloured outline (director).
 - Faction accent colours beyond the six master colours are **proposals**; flag them, do not treat them as approved.
-- Push to `main` (standing instruction), after `npm run check` and the smoke test pass.
+- Push after `npm run check` and the smoke test pass. The handoff earlier said `main`; Session 20 ran on a session branch (`claude/focused-wozniak-2wylle`) because the cloud session was set up that way. Confirm with the director which branch to use.
 
 ## Faction language (as approved)
 - **Tagalog:** upright, symmetric, flared tunic, hexagonal kalasag, salakot/putong, kampilan.
@@ -38,7 +40,13 @@ On a conflict the latest explicit director decision wins for gameplay and roster
 ## Files and commands
 | What | Where |
 |---|---|
-| All figure shapes, colour roles, palettes | `tools/art/figures.mjs` (`FIGURES`, `PALETTES`, `svgFor`) |
+| All figure shapes, colour roles, palettes, detail layer, pose rig | `tools/art/figures.mjs` (`FIGURES`, `PALETTES`, `svgFor`, `frameSvg`) |
+| Animation clips (poses per clip, attack style per unit) | `tools/art/anim.mjs` |
+| Frame atlases | `tools/art/sprites.mjs` writes `public/art/units/<id>.webp/.json` and `src/render/unitArt.json` |
+| Animation review sheets | `tools/art/animsheet.mjs` writes `docs/art/animation-<faction>.png` |
+| Battlefield layers and bases | `tools/art/battlefield.mjs` writes `public/art/battlefield/*.svg`, `docs/art/battlefield.png` |
+| In battle | `src/render/UnitSprite.ts`, `src/render/unitArt.ts`, `src/render/battlefield.ts`; UI look in `src/ui/theme.ts` |
+| Battle screenshots for review | `tools/battle-shots.mjs` (against `npm run preview`) |
 | Silhouette sheets and SVGs | `tools/art/silhouettes.mjs` writes `public/art/silhouettes/*.svg`, `docs/art/*.png` |
 | Colour SVGs and sheets | `tools/art/colour.mjs` writes `public/art/colour/*.svg`, `docs/art/colour-*.png` |
 | Thin-part measurement | `tools/art/readability.mjs` |
@@ -48,18 +56,20 @@ On a conflict the latest explicit director decision wins for gameplay and roster
 ```bash
 CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome npm run art:silhouettes
 CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome npm run art:colour
+CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome npm run art:sprites      # after any figure or clip change
+CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome npm run art:animsheet
+CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome npm run art:battlefield
 npm run check
 ```
-Unit IDs live in `src/data/units.json`; the commander unit is `commander` (Tagalog art), with `commander_<faction>` as art-only variants. Previous versions of revised figures are kept in `docs/art/previous*/` for before/after sheets.
+Unit IDs live in `src/data/units.json`; the commander unit is `commander`, drawn in battle as `commander_<army faction>` (BV-25). Previous versions of revised figures are kept in `docs/art/previous*/` for before/after sheets.
 
 ## Open decisions for the director
-1. Approve or change the faction accent colours (Pintado orange, Cordillera rust + blue shields, Aswang purple/magenta, Moro light-green rim) in `docs/art/colour-palette.png`.
-2. Pintado Spearman: spear and ponytail still thin (12% under 3 px).
-3. Kapre weapon: data and brief say ironwood trunk/spear; the master image shows a club.
-4. Which commander the player gets (by army faction or chosen in the menu); `commander` currently uses Tagalog art.
-5. Special class per faction ("Special TBD" in the master) is undefined; nothing designed.
-6. How the coloured art reaches the battle (static sprites with code motion versus real frame animation), and whether to use an image-generation tool such as SpriteCook or Agent Sprite Forge (needs the director's account; a small test at 75 px on the phone is the proposed way to decide).
-7. Real Aswang strength and matchup multipliers are gameplay decisions, not art; leave them.
+1. Review the detail pass (`docs/art/detail-pass.png`, colour sheets) and the animation (`docs/art/animation-*.png`, viewer ANIMATE, battle).
+2. Approve or change the battlefield, title screen and UI art (BV-29).
+3. Pintado tattoos: their faction identity would gain most from them; not added until asked.
+4. Special class per faction: deferred (BV-26).
+5. Phone test at battle scale on the director's device (pipeline step 6); texture memory per battle is about 50 MB with the test armies.
+6. Real Aswang strength and matchup multipliers are gameplay decisions, not art; leave them.
 
 ## Working method that has worked
 Make a change, regenerate the sheets, look at them at battle scale, show before and after, wait for approval. Report honest limits (what looks weak at 75 px) instead of polishing silently.
