@@ -87,3 +87,14 @@ Menu -> BATTLE. Layout: top HUD (BACK, camera arrows, soldier counter, minimap, 
 - [ ] Drag pans; two fingers pinch to zoom; + and - zoom; the interface does not zoom with the map.
 - [ ] Tap a hex: the cursor moves and the panel shows its coordinates, terrain, elevation, owner, settlement.
 - [ ] Zoomed out you can see most of the 30 x 30 world; no gaps or seams between hexes; no lag while panning.
+
+## Settlement buildings (overworld)
+- [ ] Tap the village marker: the panel shows Starting Village, Small Village, population 20/30, Gold 100, Lumber 100, Food 50, 1 slot, a [placeholder values] badge.
+- [ ] BUILD lists all 20 buildings over 5 pages (4 per page); one you cannot build explains why when tapped.
+- [ ] Build a Farm (80 Gold): Gold drops to 20 at once; END TURN twice completes it; the next END TURN adds Food. The top bar tracks the totals.
+- [ ] Pause, resume, cancel a project (cancel refunds nothing). Demolish asks for a second tap.
+- [ ] Barracks lists Infantry as recruitable; demolish it and a dependent Armory goes INACTIVE (not removed).
+- [ ] Marketplace shows its Gold bonus as PENDING and produces nothing.
+- [ ] Close and reopen CAMPAIGN (or reload): the settlement, buildings, projects and resources come back.
+- [ ] Automated: `settlement.test.ts` (rules, spending order, overflow, tiers, capture, determinism, the 20-building validator) and the smoke step (panel, Farm, END TURN).
+

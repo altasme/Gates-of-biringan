@@ -97,3 +97,7 @@ Unit IDs live in `src/data/units.json`; the commander unit is `commander`, drawn
 
 ## Working method that has worked
 Make a change, regenerate the sheets, look at them at battle scale, show before and after, wait for approval. Report honest limits (what looks weak at 75 px) instead of polishing silently.
+
+## Note: settlements on the overworld
+Settlements now exist as data (`src/sim/campaign/state.ts`). The village marker in `WorldScene.drawMarkers()` is a placeholder circle with a house; the art chat can replace it per tier (Small Village, Large Village, Town, City, Capitol). Building icons are not needed yet (the panel is text and buttons).
+

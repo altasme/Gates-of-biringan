@@ -1,3 +1,5 @@
+> **STATUS (implemented):** this plan was approved with the director's rulings (spending order, Treasury Option A, overflow, flagged placeholders, tier-upgrade spending at initiation, zero refunds, SPEC 5.4 mappings, 20 buildings). The authoritative record is DECISIONS BV-49 and BV-50. Where this plan's older text differs (for example "18 buildings", or Treasury spend order undecided), the rulings win.
+
 # Settlement Building System: architecture review (version 2, for director approval)
 
 Status: **plan only, nothing implemented; waiting for approval.** Briefs: `docs/directives/SETTLEMENT_BUILDINGS_TASK.md` and the stricter `..._v2.md`, which answers most of version 1's questions (unit unlocks, local and faction stock, the Treasury, tier requirements, pending-effect status). Version 1 of this plan is replaced by this one.

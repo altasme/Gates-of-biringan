@@ -423,3 +423,10 @@ The director's task for the Settlement Building System arrived (saved as `docs/d
 
 ## Session 36 — Settlement building system: architecture review v2
 The director's stricter brief (`SETTLEMENT_BUILDINGS_TASK_v2.md`) answered most version-1 questions (unit unlock table, local inventories with a faction total, Treasury rules, exact building levels for tier upgrades, an Active / Pending status per effect). `docs/SETTLEMENT_BUILDINGS_PLAN.md` was rewritten as the required architecture review (assessment, reuse, files, data model, rules with the proposed spending rule and overflow policy, document conflicts including the Treasury ceiling contradiction, save compatibility, UI plan, tests, phases). Still no implementation; waiting for approval.
+
+## Session — Settlement Building System
+**Built:** `buildings.json` (20 buildings), `settlements.json` (tiers, upgrades, start, refunds, capture), `src/sim/campaign/{catalog,state,inventory,buildings,turns,recruitment}.ts`, `src/ui/SettlementPanel.ts`, WorldScene wiring (village marker, panel, END TURN, resource bar, overworld autosave/load), validator `validateSettlementData`, `settlement.test.ts`, a smoke step.
+**Architecture:** one data-driven catalog; building active/inactive is derived from prerequisites, never stored; effects have `status: active|pending` and only active ones feed calculations; projects share tier construction capacity; one `advanceTurn` that the later turn manager extends; the sim imports nothing from Phaser.
+**Findings:** `MIN_TOUCH` is 96 logical px, so every button is 96 high; the panel therefore uses a numbered slot strip and 4-per-page lists. Lint rejected unused imports twice after pushing; `npm run check` must be run before committing.
+**Remaining:** recruitment itself, siege battles before capture, the other overworld steps (armies, movement, turn manager, fog, diplomacy). See DECISIONS BV-49/50 for flagged values.
+
