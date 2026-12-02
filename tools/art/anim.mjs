@@ -3,7 +3,7 @@
  * rig in figures.mjs; every pose is drawn as a real frame (not a code tween), so silhouettes stay crisp and readable at battle scale.
  * Attack style follows the weapon each unit holds; the frame where the blow lands is `impact`.
  */
-const P = (o) => ({ anim: true, ...o });
+const P = (o) => ({ anim: true, ph: 0, ...o });
 const TAU = Math.PI * 2;
 
 /** Which attack each art figure performs. */
@@ -42,7 +42,7 @@ const ATTACKS = {
     { arm: 40, tilt: 18, lunge: 10, wing: 0.4, bob: 3 }, { arm: 20, tilt: 8, lunge: 5, wing: 0.7 }, { arm: 0, tilt: 2, wing: 0.95 }] },
 };
 
-const idle = (fly) => Array.from({ length: 4 }, (_, i) => { const s = Math.sin((i / 4) * TAU); return fly ? P({ bob: -3 * s, wing: 0.85 + 0.2 * s, arm: 2 * s, armB: -2 * s }) : P({ bob: 0.5 + 0.5 * s, arm: 1.5 * s, armB: 1.5 * s }); });
+const idle = (fly) => Array.from({ length: 4 }, (_, i) => { const s = Math.sin((i / 4) * TAU); return fly ? P({ ph: i / 4, bob: -3 * s, wing: 0.85 + 0.2 * s, arm: 2 * s, armB: -2 * s }) : P({ ph: i / 4, bob: 0.5 + 0.5 * s, arm: 1.5 * s, armB: 1.5 * s }); });
 /** The advance is a charge (director): a hard forward lean, high knees with a small bounce (both feet leave the ground at full
  *  extension), the far arm pumping against the far leg, and the weapon carried at the ready for its attack style. The legs swing
  *  from one hip and pass each other (profile). The battle times this cycle from the soldier's real ground speed, so feet never slide. */
@@ -50,10 +50,10 @@ export const WALK_AMP = 22;
 const CARRY = { slash: -22, claw: 12, thrust: 14, shoot: -4, cast: 6, smash: -34, lash: 20 };
 const walk = (fly, style) => Array.from({ length: 12 }, (_, i) => {
   const ph = (i / 12) * TAU, s = Math.sin(ph), c = Math.cos(ph), carry = CARRY[style] ?? 0;
-  if (fly) return P({ bob: -4 * s, wing: 0.72 + 0.4 * c, tilt: 12, lunge: 2, arm: carry * 0.6 + 3 * s, armB: -6 * s });
+  if (fly) return P({ ph: i / 12, bob: -4 * s, wing: 0.72 + 0.4 * c, tilt: 12, lunge: 2, arm: carry * 0.6 + 3 * s, armB: -6 * s });
   const lift = (v) => 8 + 62 * Math.max(0, v) ** 1.25;
   const drive = (v) => 20 * Math.max(0, v) ** 1.5; // the swinging thigh drives forward and up (knee lift), the planted leg stays in its arc
-  return P({ stride: 0.85, legF: WALK_AMP * s + drive(c), legB: -WALK_AMP * s + drive(-c), kneeF: lift(c), kneeB: lift(-c), tilt: 13 + 1.5 * Math.abs(c), bob: -2.4 * s * s, lunge: 2,
+  return P({ ph: i / 12, stride: 0.85, legF: WALK_AMP * s + drive(c), legB: -WALK_AMP * s + drive(-c), kneeF: lift(c), kneeB: lift(-c), tilt: 13 + 1.5 * Math.abs(c), bob: -2.4 * s * s, lunge: 2,
     arm: carry + 3 * Math.abs(s), armB: -1.1 * WALK_AMP * s });
 });
 const hit = () => [P({ tilt: -10, lunge: -4, arm: -12, armB: 8, bob: 1, legB: -6 }), P({ tilt: -5, lunge: -2, arm: -5, armB: 4 })];

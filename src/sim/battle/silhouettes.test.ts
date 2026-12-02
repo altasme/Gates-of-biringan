@@ -33,7 +33,7 @@ describe('silhouettes (art step 1)', () => {
     expect(h('pintado_berserker')).toBeGreaterThan(h('pintado_warrior')); expect(h('tikbalang')).toBeGreaterThan(h('pintado_berserker')); expect(h('kapre')).toBeGreaterThan(h('tikbalang'));
   });
   it('the colour pass keeps the approved shapes and uses only palette colours', () => {
-    const allowed = new Set(['#101319', '#e9e2cf', '#7c898c', '#c5bba7', '#6b4a2e', '#773e3b', '#8f3b36', '#b79a5b', '#b8602e', '#a83a32', '#7a3b2a', '#d9803f', '#526b51', '#3f5a47', '#8fb596', '#9a5a34', '#3f5f86', '#6f95bf', '#6b3d7a', '#4b2a5a', '#c04fb5', '#6b2340', '#b070c8', '#5b3a72', '#2a1630', '#33261c', '#2a1f17', '#3c2250', '#2e1b3a', '#ff9a3c']);
+    const allowed = new Set(['#101319', '#e9e2cf', '#7c898c', '#c5bba7', '#6b4a2e', '#773e3b', '#8f3b36', '#b79a5b', '#b8602e', '#a83a32', '#7a3b2a', '#d9803f', '#526b51', '#3f5a47', '#8fb596', '#9a5a34', '#3f5f86', '#6f95bf', '#6b3d7a', '#4b2a5a', '#c04fb5', '#6b2340', '#b070c8', '#5b3a72', '#2a1630', '#33261c', '#2a1f17', '#3c2250', '#2e1b3a', '#ff9a3c', '#d9a848', '#20242c']);
     for (const id of ids) {
       const svg = readFileSync(`public/art/colour/${id}.svg`, 'utf8');
       const used = [...svg.matchAll(/(?:fill|stroke|flood-color)="(#[0-9a-fA-F]{3,6})"/g)].map((m) => (m[1] as string).toLowerCase());

@@ -35,11 +35,11 @@ const classes = ['infantry', 'archer', 'spearman', 'heavy', 'support'];
 const byClass = (f, c) => ids.find((id) => units.units[id].faction === f && units.units[id].class === c);
 
 const IDENT = {
-  tagalog: ['Royal, disciplined, organised', 'Upright symmetric stance · flared tunic hem · geometric kalasag (hexagon) · salakot / putong headgear · kampilan · crowned Champion'],
-  pintado: ['Aggressive, fierce, war-clan', 'Forward lean · bare exposed limbs · spiky hair · loincloth · one oversized shoulder plate (asymmetric) · tattoos come with colour'],
-  moro: ['Refined, martial, disciplined', 'Slender · long layered robes to the ankle · turbans · curved kris and barong · round bossed shields · crescent motifs'],
-  cordillera: ['Rugged, grounded, highland', 'Stocky and wide · short legs, low stance · hourglass (H) shields · head-axes · feather crowns · woven patterns come with colour'],
-  aswang: ['Unnatural, corrupted, supernatural', 'Hunched, asymmetric bodies · mismatched limbs · claws · horns · wings, horse head, giant: no human soldier shapes · woven patterns need no colour to read as wrong'],
+  tagalog: ['Royal, disciplined, organised', 'Deep forward lunge · red headband with long streaming tails · maroon vest with a gold-and-red baldric · embroidered apron · curved blade, bow, spear, round shield, ring staff, sun banner (reference-tagalog)'],
+  pintado: ['Aggressive, fierce, war-clan', 'Wild streaming hair with a red headband · red vest with crossed gold straps · gold apron · patterned capes · heater shield, sun staff, feathers · tattooed limbs (reference-pintado)'],
+  moro: ['Refined, martial, disciplined', 'Green or gold turbans with a trailing cloth · long tunics with gold sashes · straight sword, bow, low spear, great axe, crescent staff, crescent banner (reference-moro)'],
+  cordillera: ['Rugged, grounded, highland', 'Orange, red and gold headbands · woven red vests and aprons in gold and black bands · bolo, javelin, pike, great axe, spiral staff, green robe (reference-cordillera)'],
+  aswang: ['Unnatural, corrupted, supernatural', 'Solid black predators with glowing magenta eyes · purple bat wings and magic · gold horse head (aswang-reference)'],
 };
 const css = `body{margin:0;background:#d9d1bf;font-family:system-ui,sans-serif;color:#1c1a16}h1{margin:0;padding:18px 28px 2px;font-size:28px}p.s{margin:0 28px 8px;font-size:14px;color:#4a4436}
 .row{display:flex;gap:22px;align-items:flex-end;padding:0 28px}.cell{text-align:center}.fig{display:flex;align-items:flex-end;justify-content:center;border-bottom:3px solid #8f8670}

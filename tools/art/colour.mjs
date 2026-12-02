@@ -62,7 +62,7 @@ sheets.push(['colour-greyscale-check', field('grayscale(1)'), 1640, 1230]);
 const roles = ['cloth', 'cape', 'trim', 'head', 'shield', 'banner', 'feather'];
 const sw = (c) => `<span style="display:inline-block;width:46px;height:30px;background:${c};border:1px solid #556;margin:3px;vertical-align:middle"></span>`;
 const base = [['Battlefield', '#20242C'], ['Antique Gold', '#B79A5B'], ['Blood Red', '#773E3B'], ['Forest Green', '#526B51'], ['Weathered Steel', '#7C898C'], ['Bone', '#C5BBA7']];
-const proposed = new Set(['#B8602E', '#A83A32', '#7A3B2A', '#D9803F', '#8F3B36', '#3F5A47', '#8FB596', '#9A5A34', '#6B4A2E', '#3F5F86', '#6F95BF', '#6B3D7A', '#4B2A5A', '#C04FB5', '#6B2340', '#B070C8', '#6B4A2E']);
+const proposed = new Set(['#D9A848', '#20242C', '#B8602E', '#A83A32', '#7A3B2A', '#D9803F', '#8F3B36', '#3F5A47', '#8FB596', '#9A5A34', '#6B4A2E', '#3F5F86', '#6F95BF', '#6B3D7A', '#4B2A5A', '#C04FB5', '#6B2340', '#B070C8', '#6B4A2E']);
 const rowsP = factions.map((f) => `<tr><td style="padding:6px 14px;font-weight:700">${fname[f]}</td><td>${roles.map((r) => `${sw(PALETTES[f][r])}<small style="color:#9a9482">${r}${proposed.has(PALETTES[f][r].toUpperCase()) ? '*' : ''}</small>`).join(' ')}</td></tr>`).join('');
 sheets.push(['colour-palette', `<!doctype html><meta charset=utf-8><style>${css(NIGHT)}body{width:1900px}td{padding:4px}</style><h1>Colour palette</h1><p class=s>Master art bible palette: ${base.map(([n, c]) => `${sw(c)}${n} ${c}`).join(' &nbsp; ')}<br>Role colours per faction. * = proposed by me, outside the six master colours, awaiting director approval. Aswang bodies are tinted per unit (flesh, hide, bark).</p><table>${rowsP}</table>`, 1900, 460]);
 
@@ -105,4 +105,18 @@ console.log(`wrote ${ids.length} coloured figures to ${OUT} and ${sheets.length}
   await page.setContent(html);
   await page.screenshot({ path: 'docs/art/aswang-redesign.png', fullPage: true });
   await browser3.close();
+}
+
+// Human factions drawn to the director's roster references (BV-38): each reference, then the new roster with the previous art faded.
+{
+  const rowsH = { tagalog: ['tagalog_warrior', 'tagalog_bowman', 'tagalog_spearman', 'tagalog_champion', 'tagalog_conjurer', 'commander_tagalog'], pintado: ['pintado_warrior', 'pintado_marksman', 'pintado_spearman', 'pintado_berserker', 'pintado_shaman', 'commander_pintado'], moro: ['moro_infantry', 'moro_ranger', 'moro_spearguard', 'moro_executioner', 'moro_mystic', 'commander_moro'], cordillera: ['bontoc_warrior', 'kalinga_sharpshooter', 'ifugao_pikeman', 'ifugao_aristocrat', 'ibaloi_healer', 'commander_cordillera'] };
+  const sc = (s, k, tag) => s.replace(/width="(\d+)" height="(\d+)"/, (_, w, h) => `width="${w * k}" height="${h * k}"`).replace(/id="rim"/g, `id="${tag}"`).replace(/url\(#rim\)/g, `url(#${tag})`);
+  const pair = (id) => `<div class=cell style="display:inline-block;margin:0 6px 6px 0"><div style="display:flex;align-items:flex-end;border-bottom:3px solid #8f8670"><div style="opacity:.35">${sc(readFileSync(`docs/art/previous-human-reference/${id}.svg`, 'utf8'), 0.9, `ph${id}`)}</div>${sc(readFileSync(`${OUT}/${id}.svg`, 'utf8'), 1.5, `nh${id}`)}</div><div class=lab style="color:#2b2418"><b>${meta[id].name}</b></div></div>`;
+  const html = `<!doctype html><meta charset=utf-8><style>${css('#efe4c8')}body{width:2700px;color:#2b2418}h1{color:#2b2418}h2{color:#5a2f2f}p.s{color:#4a4436}</style><h1>Human factions drawn to the director's roster references</h1><p class=s>Each faction: the reference, then the new roster (right of each pair) with the previous art faded on the left. Shared language: deep forward lunge, headband or turban with tails streaming behind, embroidered vest, belt and apron, weapon thrust forward. Pintado limbs keep their tattoos.</p>`
+    + Object.entries(rowsH).map(([f, ids]) => `<h2>${fname[f]}</h2><img src="data:image/webp;base64,${readFileSync(`docs/art/reference-${f}.webp`).toString('base64')}" style="margin:4px 28px;width:1400px"><div style="padding:0 28px">${ids.map(pair).join('')}</div>`).join('');
+  const browser4 = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+  const page = await browser4.newPage({ viewport: { width: 2700, height: 800 } });
+  await page.setContent(html);
+  await page.screenshot({ path: 'docs/art/human-reference.png', fullPage: true });
+  await browser4.close();
 }

@@ -55,7 +55,6 @@ function legPts(pts, side) {
 /** The last posed leg polylines (for tattoos that follow the limbs) and the rig's hip line (for the walk's stride length). */
 const LEGS = { 1: null, '-1': null };
 export const rigInfo = () => ({ hipY: HIPY });
-const leg = (pts, w, side) => line(legPts(pts, side), w);
 /** A foot or hoof shape that follows its leg. */
 const foot = (side, s) => (POSE.anim ? `<g transform="translate(${r2(FOOTD[side][0])} ${r2(FOOTD[side][1])})">${s}</g>` : s);
 const F = (s) => (POSE.anim && POSE.arm ? `<g transform="rotate(${r2(POSE.arm)} ${SH[0]} ${SH[1]})">${s}</g>` : s);
@@ -63,29 +62,6 @@ const B = (s) => (POSE.anim && POSE.armB ? `<g transform="rotate(${r2(POSE.armB)
 const wing = (s, y = -74) => (POSE.anim && POSE.wing !== 1 ? `<g transform="translate(0 ${y}) scale(1 ${r2(POSE.wing)}) translate(0 ${-y})">${s}</g>` : s);
 /** Rig points for figures drawn without `body()`: front shoulder, back shoulder, hip line. */
 const rig = (sh, bsh, hipY) => { SH = sh; BSH = bsh; HIPY = hipY; return ''; };
-
-/** A humanoid: standard (sw 9), elite (sw 13) or hulking. Options place the arms; weapons and gear are added by each unit. */
-function body({ sw = 9, hip = 6, head = 8.5, hy = -84, lean = 0, crouch = 0, front = [[16, -60], [26, -64]], back = [[-14, -56], [-10, -44]], skirt = null, legW = 7, bareLegs = true } = {}) {
-  const g = [];
-  const hipY = -42 + crouch, shY = -70 + crouch * 0.7;
-  SH = [sw * 0.8, shY + 2]; BSH = [-sw * 0.8, shY + 2]; HIPY = hipY;
-  g.push(poly([[-sw, shY], [sw, shY], [hip, hipY], [-hip, hipY]]));
-  if (skirt) {
-    // Robed figures have no visible legs: when they stride, the hem swings with the hidden legs (shear about the top of the robe).
-    const sway = POSE.anim ? r2((POSE.legF - POSE.legB) * 0.22 + POSE.tilt) : 0, top = skirt[0][1];
-    const robe = poly(skirt, 'cloth') + robeDeco(skirt);
-    g.push(sway ? `<g transform="translate(0 ${top}) skewX(${sway}) translate(0 ${-top})">${robe}</g>` : robe);
-  }
-  if (bareLegs) {
-    g.push(leg([[-3, hipY], [-8 - crouch * 0.4, -20 + crouch * 0.5], [-13, 0]], legW, -1) + tattooLimb(LEGS[-1], BOLD(legW)), leg([[3, hipY], [8 + crouch * 0.4, -20 + crouch * 0.5], [12, 0]], legW, 1) + tattooLimb(LEGS[1], BOLD(legW)));
-    g.push(foot(-1, ell(-12, -1, 6, 2.6)), foot(1, ell(13, -1, 6, 2.6)));
-  }
-  g.push(F(line([[sw * 0.8, shY + 2], ...front], 5.5) + tattooLimb([[sw * 0.8, shY + 2], ...front], BOLD(5.5))), B(line([[-sw * 0.8, shY + 2], ...back], 5.5) + tattooLimb([[-sw * 0.8, shY + 2], ...back], BOLD(5.5))));
-  g.push(circ(0 + lean * 0.4, hy + crouch * 0.6, head), line([[0, shY], [lean * 0.3, hy + crouch * 0.6 + head - 2]], 5));
-  // Colour pass: faction clothing on the torso (see `garment`) and the eye.
-  if (PAL && PAL.style) g.push(garment({ sw, hip, shY, hipY, skirt }), circ(lean * 0.4 + head * 0.4, hy + crouch * 0.6 - 1, 1.5, 'eye'));
-  return g.join('');
-}
 
 /*
  * Detail layer (colour only; the ink silhouettes never change). Faction identity is carried by clothing and weapon detail:
@@ -98,9 +74,6 @@ const dc = (x, y, rr, r = 'trim', op = 1) => (PAL ? `<circle cx="${r2(x)}" cy="$
 const ds = (d, w = 1.6, r = 'trim', op = 1) => (PAL ? `<path d="${d}" fill="none" stroke="${col(r)}" stroke-width="${w}" stroke-linecap="round"${op < 1 ? ` stroke-opacity="${op}"` : ''}/>` : '');
 const style = () => PAL?.style;
 const lerp = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
-/** Shrink a polygon towards its centre (for painted inner borders). */
-const inset = (a, k) => { const cx = a.reduce((s, p) => s + p[0], 0) / a.length, cy = a.reduce((s, p) => s + p[1], 0) / a.length; return a.map(([x, y]) => [cx + (x - cx) * k, cy + (y - cy) * k]); };
-const ring2 = (a, w, r, op = 1) => (PAL ? `<polygon points="${pts(a.map(([x, y]) => [r2(x), r2(y)]))}" fill="none" stroke="${col(r)}" stroke-width="${w}" stroke-linejoin="round"${op < 1 ? ` stroke-opacity="${op}"` : ''}/>` : '');
 /** Horizontal woven bands across a band of the body (Cordillera textiles: bone, ink and indigo stripes on rust). */
 const weave = (x0, x1, ys) => ys.map((y, i) => dl([[x0, y], [x1, y]], 1.7, ['trim', 'ink', 'shield'][i % 3], i % 3 === 1 ? 0.7 : 1)).join('');
 
@@ -122,40 +95,9 @@ function tattooLimb(points, w) {
   }
   return out;
 }
-const chestTattoo = (sw, shY, hipY) => ds(`M${-sw * 0.78},${shY + 3} Q0,${shY + 14} ${sw * 0.78},${shY + 3}`, 1.3, 'tattoo', 0.9) + ds(`M${-sw * 0.6},${shY + 7} Q0,${shY + 17} ${sw * 0.6},${shY + 7}`, 1.1, 'tattoo', 0.85)
-  + dl([[0, shY + 12], [0, hipY - 6]], 1.1, 'tattoo', 0.85) + dp([[0, shY + 15], [2, shY + 18], [0, shY + 21], [-2, shY + 18]], 'tattoo', 0.9) + dp([[0, hipY - 13], [2, hipY - 10], [0, hipY - 7], [-2, hipY - 10]], 'tattoo', 0.9);
-
 /** Torso clothing by faction. Tagalog: gold baldric and belt. Pintado: tattooed bare chest, red waist cloth.
  *  Moro: wide gold-edged waist sash over the robe. Cordillera: bead belt in bone over the bare torso. */
-function garment({ sw, hip, shY, hipY, skirt }) {
-  const st = style();
-  if (st === 'tagalog') return dl([[-sw * 0.75, shY + 2], [hip * 0.8, hipY - 3]], 3.4, 'trim') + dp([[-hip - 1, hipY - 5], [hip + 1, hipY - 5], [hip + 1, hipY - 1], [-hip - 1, hipY - 1]], 'trim') + dc(1, hipY - 3, 1.6, 'cloth');
-  if (st === 'pintado') return chestTattoo(sw, shY, hipY) + dp([[-hip - 1, hipY - 5], [hip + 1, hipY - 5], [hip + 2, hipY - 1], [-hip - 1, hipY - 1]], 'head') + dp([[hip - 2, hipY - 3], [hip + 5, hipY + 6], [hip + 1, hipY + 7]], 'head');
-  if (st === 'moro') { const y = skirt ? skirt[0][1] : hipY; const w = skirt ? Math.abs(skirt[0][0]) + 1 : hip + 1; return dp([[-w, y - 3], [w, y - 3], [w + 0.5, y + 4], [-w - 0.5, y + 4]], 'cape') + dl([[-w, y - 3], [w, y - 3]], 1.3, 'trim') + dl([[-w - 0.5, y + 4], [w + 0.5, y + 4]], 1.3, 'trim') + dl([[w - 1, y + 3], [w + 3, y + 10]], 2, 'cape'); }
-  if (st === 'cordillera') return [-0.8, -0.4, 0, 0.4, 0.8].map((t, i) => dc(t * (hip + 1), hipY - 3, 1.5, i % 2 ? 'cloth' : 'trim')).join('');
-  return '';
-}
-/** Robes and skirts: Moro long robe with a gold front opening, hem band and back shading; others a hem band; Cordillera woven. */
-function robeDeco(sk) {
-  if (!PAL) return '';
-  const st = style(), n = sk.length, top = sk[0][1], bl = sk[n - 1], br = sk[n - 2] ?? sk[2];
-  if (n > 4) return ''; // the Pintado shaman's grass skirt stays plain
-  const hem = (h) => dp([bl, br, lerp(br, sk[1], h), lerp(bl, sk[0], h)], 'trim');
-  if (st === 'moro') return dp([sk[0], [0, top], [bl[0] * 0.25, bl[1]], bl], 'ink', 0.22) + hem(0.07) + dl([[2, top + 2], [3.5, bl[1] - 3]], 1.5, 'trim') + dl([lerp(bl, sk[0], 0.2), lerp(br, sk[1], 0.2)], 1.2, 'trim', 0.8);
-  if (st === 'cordillera') { const y0 = top, y1 = bl[1]; return weave(bl[0] * 0.8, br[0] * 0.8, [y0 + (y1 - y0) * 0.5, y0 + (y1 - y0) * 0.6, y0 + (y1 - y0) * 0.7, y0 + (y1 - y0) * 0.85]); }
-  if (st === 'aswang') return '';
-  return hem(0.08) + dp([sk[0], [0, top], [bl[0] * 0.3, bl[1]], bl], 'ink', 0.2);
-}
-
-const turban = (y = -91) => ell(0, y, 11, 8, 0, 'head') + poly([[-9, y], [-20, y + 8], [-10, y + 10]], 'head') + ds(`M-10,${y - 2} Q0,${y + 4} 10,${y - 5}`, 1.4, 'ink', 0.35) + ds(`M-10,${y + 3} Q0,${y + 8} 10,${y}`, 1.4, 'ink', 0.35) + dc(8, y - 2, 2.2, 'cloth') + dc(8, y - 2, 1, 'eye', 0.8);
-// Kampilan: steel blade with a bright edge, gold guard and pommel, and the red tassel at the hilt.
-const kampilan = (x, y) => poly([[x - 2, y + 3], [x + 3, y - 2], [x + 31, y - 30], [x + 42, y - 36], [x + 36, y - 26], [x + 8, y + 5]], 'metal') + line([[x - 4, y - 3], [x + 5, y + 5]], 3)
-  + dl([[x + 6, y], [x + 32, y - 27], [x + 40, y - 34]], 1.3, 'bone', 0.85) + dl([[x - 4, y - 3], [x + 5, y + 5]], 1.8, 'trim') + dp([[x - 4, y + 3], [x - 12, y + 13], [x - 6, y + 13]], 'cape') + dc(x - 3, y + 2, 2.2, 'trim');
-const bow = (x, top = -92, bottom = -38, bend = 14) => { const m = (top + bottom) / 2; return stroke(`M${x},${top} Q${x + bend},${m} ${x},${bottom}`, 3.5, 'wood') + line([[x, top], [x, bottom]], 1.4) + dl([[x, top], [x, bottom]], 0.9, 'bone', 0.75) + dl([[x + bend / 2, m - 4], [x + bend / 2, m + 4]], 3.4, 'trim') + dc(x + 0.6, top + 1, 1.6, 'trim') + dc(x + 0.6, bottom - 1, 1.6, 'trim'); };
-const quiver = () => poly([[-9, -74], [-14, -74], [-19, -46], [-13, -44]], 'cloth') + poly([[-14, -74], [-12, -82], [-10, -74]]) + poly([[-11, -74], [-9, -83], [-7, -74]]) + dp([[-13.6, -75], [-12, -81], [-10.4, -75]], 'feather') + dp([[-10.6, -75], [-9, -82], [-7.4, -75]], 'feather') + dl([[-9.6, -70], [-14.6, -69]], 2, 'trim') + dl([[-12.4, -52], [-18, -51]], 2, 'trim');
-// Spear: wooden shaft inside the ink outline, a bound socket and a bright midrib on the blade.
 const spear = (x0, y0, x1, y1, w = 3) => line([[x0, y0], [x1, y1]], w) + poly([[x1 - 2, y1 + 6], [x1 + 6, y1 - 12], [x1 + 8, y1 + 4]], 'metal') + dl([lerp([x0, y0], [x1, y1], 0.02), lerp([x0, y0], [x1, y1], 0.97)], Math.max(1.6, BOLD(w) - 2.4), 'wood') + dl([lerp([x0, y0], [x1, y1], 0.9), lerp([x0, y0], [x1, y1], 0.96)], BOLD(w) + 0.4, 'trim') + dl([[x1 + 2, y1 + 2], [x1 + 5.5, y1 - 9]], 1.1, 'bone', 0.85);
-const feathers = (n, y, spread, h) => Array.from({ length: n }, (_, i) => { const a = (-spread / 2 + (spread * i) / (n - 1)) * Math.PI / 180; const bx = Math.sin(a) * h, by = y - Math.cos(a) * h; const L = [-2 + bx * 0.1, y], R = [3 + bx * 0.1, y]; return poly([L, [bx, by], R], 'feather') + dp([lerp(L, [bx, by], 0.72), [bx, by], lerp(R, [bx, by], 0.72)], 'ink', 0.85); }).join('');
 /** A planted staff or pole: wood inside the ink outline, with two bound bands. */
 const staff = (x, y0, y1, w = 3.5) => line([[x, y0], [x, y1]], w) + dl([[x, y0 - 1], [x, y1 + 1]], Math.max(1.4, BOLD(w) - 2.4), 'wood') + dl([[x, y1 + 30], [x, y1 + 34]], BOLD(w) + 0.4, 'trim') + dl([[x, y1 + 8], [x, y1 + 11]], BOLD(w) + 0.4, 'trim');
 const caps = { standard: 1, elite: 1, signature: 1 };
@@ -163,45 +105,9 @@ const caps = { standard: 1, elite: 1, signature: 1 };
 
 const lean = (deg, s) => (deg ? `<g transform="skewX(${-deg})">${s}</g>` : s);
 // Kalasag (Tagalog): painted inner border, central rib and a gold boss.
-const hex = (x, y, w, h) => { const P = [[x, y - h], [x + w, y - h * 0.55], [x + w, y + h * 0.55], [x, y + h], [x - w, y + h * 0.55], [x - w, y - h * 0.55]]; return poly(P, 'shield') + ring2(inset(P, 0.72), 1.6, 'trim') + dl([[x, y - h * 0.62], [x, y + h * 0.62]], 1.8, 'trim') + dc(x, y, Math.max(2.2, w * 0.28), 'trim') + dp([P[0], P[1], P[2], [x, y + h * 0.2]], 'eye', 0.08); };
-// Cordillera shield: carved hourglass in indigo with a bone inner border and rust bands.
-const hourglass = (x, y, h, w = 10) => { const P = [[x - w, y - h / 2], [x + w, y - h / 2], [x + w, y - h / 2 + 9], [x + 4, y - 4], [x + 4, y + 4], [x + w, y + h / 2 - 9], [x + w, y + h / 2], [x - w, y + h / 2], [x - w, y + h / 2 - 9], [x - 4, y + 4], [x - 4, y - 4], [x - w, y - h / 2 + 9]]; return poly(P, 'shield') + ring2(P.map(([px, py]) => [x + (px - x) * 0.78, y + (py - y) * 0.88]), 1.4, 'trim') + dl([[x - w * 0.7, y - h / 2 + 4], [x + w * 0.7, y - h / 2 + 4]], 2, 'cloth') + dl([[x - w * 0.7, y + h / 2 - 4], [x + w * 0.7, y + h / 2 - 4]], 2, 'cloth') + dl([[x, y - 3], [x, y + 3]], 1.6, 'trim'); };
-// Head-axe: wooden haft with bound bands, a bright cutting edge.
-const headAxe = (x, y, tx, ty, big = 1) => line([[x, y], [tx, ty]], 4.5) + poly([[tx - 2, ty + 2], [tx + 14 * big, ty - 6 * big], [tx + 16 * big, ty + 10 * big], [tx + 2, ty + 8]], 'metal') + poly([[tx - 2, ty - 1], [tx - 11 * big, ty - 3 * big], [tx - 2, ty + 5]], 'metal')
-  + dl([[x, y], [tx, ty]], 2.6, 'wood') + dl([lerp([x, y], [tx, ty], 0.12), lerp([x, y], [tx, ty], 0.18)], 5.6, 'trim') + dl([lerp([x, y], [tx, ty], 0.86), lerp([x, y], [tx, ty], 0.92)], 5.6, 'trim') + dl([[tx + 13.5 * big, ty - 4.5 * big], [tx + 14.8 * big, ty + 8.5 * big]], 1.4, 'bone', 0.9);
-// Straight and curved swords: steel with a bright edge, gold guard and pommel, wooden grip.
 const sword = (x, y, deg, len, w = 5, curve = 0) => { const a = (deg * Math.PI) / 180, dx = Math.cos(a), dy = Math.sin(a), nx = -dy, ny = dx; const P = (t, o) => [x + dx * t + nx * o + nx * curve * (t / len) ** 2, y + dy * t + ny * o + ny * curve * (t / len) ** 2]; return poly([P(6, -w / 2), P(len * 0.85, -w / 2 * 0.9), P(len, 0), P(len * 0.85, w / 2 * 0.6), P(6, w / 2)], 'metal') + line([P(6, -7), P(6, 7)], 3.5) + line([P(-8, 0), P(6, 0)], 4.5)
   + dl([9, len * 0.3, len * 0.55, len * 0.82].map((t) => P(t, -w * 0.26)), 1.2, 'bone', 0.85) + dl([P(-6, 0), P(4, 0)], 2.4, 'wood') + dl([P(6, -6.5), P(6, 6.5)], 1.8, 'trim') + dc(...P(-9, 0), 2.3, 'trim'); };
 // Kris: wavy blade with a bright spine, gold hilt and guard.
-const kris = (x, y) => { const a = (-62 * Math.PI) / 180, dx = Math.cos(a), dy = Math.sin(a), nx = -dy, ny = dx, L = 38, up = [], dn = [], mid = []; for (let i = 0; i <= 9; i++) { const t = 6 + (L * i) / 9, wv = Math.sin(i * 1.1) * 2.4, wd = 3.4 * (1 - i / 10); up.push([x + dx * t + nx * (wv + wd), y + dy * t + ny * (wv + wd)]); dn.unshift([x + dx * t + nx * (wv - wd), y + dy * t + ny * (wv - wd)]); if (i < 9) mid.push([x + dx * t + nx * wv, y + dy * t + ny * wv]); } return poly([...up, ...dn], 'metal') + line([[x + nx * -6, y + ny * -6 + 6 * dy], [x + nx * 6, y + ny * 6 + 6 * dy]], 3.5) + line([[x - dx * 8, y - dy * 8], [x + dx * 6, y + dy * 6]], 4.5)
-  + dl(mid, 1.1, 'bone', 0.8) + dl([[x + nx * -5, y + ny * -5 + 6 * dy], [x + nx * 5, y + ny * 5 + 6 * dy]], 1.8, 'trim') + dl([[x - dx * 7, y - dy * 7], [x + dx * 5, y + dy * 5]], 2.6, 'trim') + dc(x - dx * 9 - 1.5, y - dy * 9, 2.4, 'trim'); };
-const longHair = (y = -88) => poly([[-5, y - 9], [-12, y - 7], [-26, y + 6], [-34, y + 26], [-22, y + 18], [-14, y + 22], [-12, y + 8], [-4, y + 2]], 'hair');
-const topknot = (y = -92) => circ(-1, y - 9, 5.5) + line([[-6, y - 3], [4, y - 3]], 2.4) + dl([[-5, y - 3], [3, y - 3]], 1.6, 'head');
-const headband = (y = -88) => line([[-9, y - 3], [9, y - 3]], 3, 'head') + poly([[-8, y - 3], [-18, y + 4], [-13, y + 8]], 'head') + poly([[-8, y - 3], [-20, y - 2], [-17, y + 3]], 'head') + dl([[-8, y - 3], [8, y - 3]], 1, 'trim', 0.9);
-// Gold armband with a dark groove, worn by Pintado warriors.
-const armband = (x, y) => ell(x, y, 4, 6, 0, 'trim') + dl([[x - 3.6, y], [x + 3.6, y]], 1, 'ink', 0.5);
-const beadCollar = (y = -70, w = 14) => poly([[-w, y], [w, y], [w - 3, y + 8], [0, y + 14], [-w + 3, y + 8]], 'trim') + [-0.75, -0.45, -0.15, 0.15, 0.45, 0.75].map((t, i) => dc(t * (w - 3), y + 7 + (1 - Math.abs(t)) * 4, 1.5, i % 2 ? 'cloth' : 'ink')).join('');
-// Barong: broad leaf blade with a bright edge and a gold-wrapped hilt.
-const barong = (x, y, k = 1) => poly([[x - 2, y + 3], [x + 4, y - 2], [x + 20 * k, y - 8 * k], [x + 36 * k, y - 34 * k], [x + 30 * k, y - 38 * k], [x + 12 * k, y - 26 * k], [x + 2, y + 6]], 'metal') + line([[x - 4, y], [x + 4, y + 7]], 3)
-  + dl([[x + 6, y - 2], [x + 20 * k, y - 10 * k], [x + 33 * k, y - 33 * k]], 1.3, 'bone', 0.85) + dl([[x - 4, y], [x + 4, y + 7]], 1.8, 'trim') + dc(x - 5, y + 5, 2.2, 'trim');
-// Pintado shoulder plate: a lacquered plate with a gold edge and two rivets.
-const plate = (sw) => poly([[-sw - 8, -72], [-1, -78], [4, -64], [-sw - 2, -58]], 'cloth') + dl([[-sw - 2, -58], [4, -64]], 1.6, 'trim') + dl([[-sw - 8, -72], [-1, -78]], 1.2, 'eye', 0.35) + dc(-sw * 0.5 - 3, -70, 1.4, 'trim') + dc(-sw * 0.5 + 1, -66, 1.4, 'trim');
-// Tagalog tunic: gold hem band, gold placket, folds shaded.
-const tunic = (w = 15, y = -26) => poly([[-9, -52], [9, -52], [w, y], [-w, y]], 'cloth') + dp([[2, -52], [9, -52], [w, y], [w * 0.3, y]], 'ink', 0.2) + dp([[-w, y], [w, y], [w - 0.8, y - 3.6], [-w + 0.8, y - 3.6]], 'trim') + dl([[0, -51], [0, y - 3.6]], 1.5, 'trim', 0.9) + [-0.6, 0, 0.6].map((t) => dc(t * (w - 3), y - 1.8, 0.9, 'cloth')).join('');
-// Putong (Tagalog headcloth): gold band and a shaded fold.
-const putong = (y = -90) => ell(0, y, 9.5, 6.5, 0, 'head') + poly([[-8, y - 1], [-20, y + 5], [-16, y + 11], [-6, y + 4]], 'head') + dl([[-9, y + 2], [9, y + 1]], 1.8, 'trim') + ds(`M-7,${y - 3} Q0,${y - 7} 7,${y - 3}`, 1.2, 'ink', 0.3);
-// Bahag (loincloth): Pintado red with a gold border; Cordillera woven stripes.
-const loin = (y = -36) => poly([[-8, -46], [9, -46], [8, y], [0, y + 6], [-8, y]], 'cloth')
-  + (style() === 'cordillera' ? weave(-7, 8, [-42, -39.5, -37, y + 1]) : dl([[-8, y], [0, y + 6], [8, y]], 1.6, 'trim') + dl([[0, -46], [0, y + 5]], 1.2, 'head', 0.9));
-/** Moro round shield: gold ring, boss and a crescent. */
-const roundShield = (x, y, r) => ell(x, y, r, r, 0, 'shield') + (PAL ? `<circle cx="${x}" cy="${y}" r="${r2(r * 0.74)}" fill="none" stroke="${col('trim')}" stroke-width="1.5"/>` : '') + dc(x, y, Math.max(2.2, r * 0.18), 'trim') + ds(`M${x - r * 0.42},${y - r * 0.38} a${r * 0.36},${r * 0.36} 0 1,0 ${r * 0.24},${r * 0.5} a${r * 0.28},${r * 0.28} 0 1,1 ${-r * 0.24},${-r * 0.5}`, 1.2, 'trim');
-const flag = (kind, y0 = -150) => {
-  const pole = line([[-28, -4], [-28, y0]], 3.5) + dl([[-28, -5], [-28, y0 + 1]], 1.8, 'wood') + dc(-28, y0 - 2, 2.6, 'trim');
-  const f = { tagalog: poly([[-28, y0], [-6, y0 + 2], [-12, y0 + 11], [-6, y0 + 22], [-28, y0 + 22]], 'banner'), pintado: poly([[-28, y0], [-14, y0 - 6], [-18, y0 + 8], [-10, y0 + 16], [-20, y0 + 18], [-14, y0 + 30], [-28, y0 + 22]], 'banner'), moro: poly([[-28, y0], [-8, y0 + 6], [-28, y0 + 24]], 'banner') + path(`M-34,${y0 - 6} a9,9 0 1,0 9,9 a7,7 0 1,1 -9,-9`, 'trim'), cordillera: poly([[-28, y0], [-8, y0], [-14, y0 + 8], [-8, y0 + 16], [-14, y0 + 24], [-8, y0 + 32], [-28, y0 + 32]], 'banner'), aswang: poly([[-28, y0], [-10, y0 + 4], [-14, y0 + 14], [-6, y0 + 24], [-18, y0 + 24], [-14, y0 + 36], [-24, y0 + 28], [-28, y0 + 34]], 'banner') }[kind];
-  return pole + f + (PAL ? f.replace(/fill="[^"]+"/g, `fill="none" stroke="${col('trim')}" stroke-width="1.3" stroke-opacity="0.85"`) : '');
-};
-
-
 /*
  * ---------- Organic drawing tools for the Aswang (Session 23 redesign) ----------
  * The human factions are built from clean geometric parts; the Aswang are drawn as creatures: sinewy limbs that taper,
@@ -241,39 +147,8 @@ const legT = (a, w0, w1, side) => taper(legPts(a, side), w0, w1);
 const sinew = (d, op = 0.35, w = 1.2) => ds(d, w, 'rimlight', op);
 
 /** id -> shapes. Faction language: Tagalog upright + flared tunic + geometric kalasag; Pintado leaning, bare, spiky, one shoulder plate; Moro slender long robes, turbans, curved blades, round shields; Cordillera stocky and wide with hourglass shields and head-axes; Aswang distorted. */
-export const FIGURES = {
-  // ---------- TAGALOG: upright, balanced, symmetric, geometric
-  tagalog_warrior: () => body({ front: [[14, -60], [22, -58]], back: [[-10, -58], [-4, -54]] }) + tunic() + putong() + hex(-17, -52, 9, 24) + F(kampilan(22, -58)),
-  tagalog_bowman: () => body({ front: [[18, -78], [26, -68]], back: [[-12, -66], [-8, -52]] }) + tunic(13, -30) + poly([[-17, -90], [0, -108], [17, -90]], 'head') + ell(0, -90, 18, 3, 0, 'head') + F(bow(27)) + quiver(),
-  tagalog_spearman: () => body({ front: [[14, -56], [24, -62]], back: [[-10, -60], [-4, -52]] }) + tunic() + F(spear(8, -36, 54, -112)) + hex(-18, -58, 9, 26) + putong(),
-  tagalog_champion: () => body({ sw: 14, hip: 9, head: 9, front: [[18, -60], [28, -62]], back: [[-18, -56], [-12, -46]] }) + tunic(20, -22) + poly([[-11, -92], [-16, -112], [-5, -106], [0, -120], [6, -106], [16, -112], [11, -92]], 'trim') + poly([[-16, -76], [-1, -80], [-2, -68], [-18, -66]], 'trim') + poly([[-12, -70], [-42, -26], [-28, -4], [-10, -38]], 'cape') + hex(-22, -52, 12, 30) + F(kampilan(28, -62)),
-  tagalog_conjurer: () => body({ front: [[16, -62], [24, -66]], skirt: [[-11, -56], [11, -56], [17, -4], [-17, -4]], bareLegs: false }) + poly([[-11, -86], [0, -106], [11, -86], [0, -76]], 'trim') + F(staff(24, -4, -100) + ring(24, -108, 8, 3, 'trim') + poly([[24, -118], [27, -124], [21, -124]], 'trim') + poly([[6, -70], [26, -50], [14, -50]], 'cloth')),
-  // ---------- PINTADO: forward lean, bare limbs, spiky hair, asymmetric plate (human, no tails)
-  pintado_warrior: () => lean(10, body({ crouch: 4, front: [[18, -62], [34, -58]], back: [[-12, -78], [-8, -92]] }) + loin() + longHair() + headband() + plate(9) + armband(19, -62) + F(sword(32, -58, -38, 44, 8, 8))),
-  pintado_marksman: () => lean(12, body({ crouch: 10, front: [[18, -72], [28, -78]], back: [[-12, -60], [-6, -52]] }) + loin(-34) + topknot() + poly([[2, -92], [14, -110], [8, -92]], 'feather') + F(bow(30, -100, -44, 18)) + armband(20, -74) + poly([[-8, -52], [-14, -52], [-17, -34], [-11, -32]])),
-  // Readability fix (director, item 2): thicker spear shaft and a broader leaf blade, the ponytail and headcloth knots as solid shapes.
-  pintado_spearman: () => lean(8, body({ crouch: 6, front: [[16, -54], [26, -60]], back: [[-8, -66], [6, -64]] }) + loin() + poly([[-8, -90], [-17, -80], [-8, -74]], 'head') + ell(0, -91, 10, 5.5, 0, 'head') + poly([[7, -93], [20, -102], [17, -86]], 'head') + poly([[-7, -90], [-21, -64], [-13, -61], [-2, -84]], 'hair') + F(line([[2, -20], [54, -84]], 4.6) + dl([[3, -21], [53, -83]], 3, 'wood') + dl([[48, -76], [52, -81]], 6.2, 'trim') + poly([[49, -80], [56, -102], [64, -82], [57, -76]], 'metal') + dl([[56, -80], [57, -97]], 1.2, 'bone', 0.85) + dp([[46, -72], [40, -62], [45, -74]], 'head')) + ell(8, -46, 8, 8) + armband(18, -56)),
-  pintado_berserker: () => lean(12, body({ sw: 15, hip: 10, head: 9, crouch: 8, front: [[18, -64], [24, -80]], back: [[-6, -66], [10, -82]] }) + poly([[-12, -90], [-18, -104], [-10, -98], [-12, -114], [-4, -102], [2, -116], [6, -102], [14, -112], [12, -90]]) + plate(15) + loin(-30) + F(headAxe(4, -62, 34, -114, 1.5)) + line([[-26, -50], [-30, -118]], 3) + circ(-30, -120, 6, 'bone') + circ(-30, -106, 4.5, 'bone') + circ(-26, -92, 4, 'bone')),
-  pintado_shaman: () => lean(6, body({ front: [[16, -64], [26, -72]], skirt: [[-9, -50], [9, -50], [14, -20], [8, -26], [4, -16], [-2, -26], [-8, -14], [-14, -22]] }) + feathers(8, -92, 150, 26) + F(staff(26, -4, -104) + poly([[24, -104], [26, -120], [28, -104]]) + poly([[24, -92], [21, -72], [26, -76]], 'feather') + circ(26, -66, 3.5, 'trim') + circ(22, -56, 3, 'trim')) + plate(9)),
-  // ---------- MORO: slender, layered long robes, turbans, curved blades, round bossed shields
-  moro_infantry: () => body({ sw: 8, front: [[16, -60], [24, -62]], bareLegs: false, skirt: [[-8, -56], [8, -56], [14, -6], [-14, -6]] }) + poly([[-10, -72], [10, -72], [20, -60], [-4, -52]], 'cape') + turban() + F(kris(24, -62)) + roundShield(8, -52, 12) + poly([[17, -52], [26, -52], [17, -48]]),
-  moro_ranger: () => body({ sw: 8, front: [[18, -78], [26, -68]], back: [[-12, -66], [-8, -52]], bareLegs: false, skirt: [[-8, -56], [8, -56], [13, -4], [-13, -4]] }) + poly([[-8, -76], [-24, -50], [-14, -30], [-6, -56]], 'cape') + turban() + F(stroke('M27,-98 Q38,-84 29,-72 Q38,-58 27,-42', 3.5, 'wood') + line([[27, -98], [27, -42]], 1.4) + dl([[27, -98], [27, -42]], 0.9, 'bone', 0.75) + dl([[30, -76], [30, -68]], 3.4, 'trim') + dc(27.6, -97, 1.6, 'trim') + dc(27.6, -43, 1.6, 'trim')) + quiver(),
-  moro_spearguard: () => body({ sw: 8, front: [[14, -56], [22, -60]], bareLegs: false, skirt: [[-8, -56], [8, -56], [14, -4], [-14, -4]] }) + turban() + F(spear(6, -30, 42, -126) + poly([[34, -120], [52, -126], [44, -112]], 'banner')) + roundShield(14, -54, 20) + circ(14, -54, 4, 'trim'),
-  moro_executioner: () => body({ sw: 13, hip: 9, head: 9, front: [[18, -62], [26, -70]], back: [[-12, -62], [14, -66]], bareLegs: false, skirt: [[-11, -56], [11, -56], [18, -4], [-18, -4]] }) + poly([[-10, -90], [0, -120], [10, -90]], 'metal') + poly([[-12, -90], [-18, -74], [-8, -76]], 'cape') + poly([[-12, -74], [4, -78], [14, -66], [-14, -56]], 'trim') + F(sword(24, -68, -58, 66, 15, -10)),
-  moro_mystic: () => body({ sw: 8, front: [[16, -62], [24, -66]], skirt: [[-10, -56], [10, -56], [17, -2], [-17, -2]], bareLegs: false }) + poly([[-8, -90], [0, -120], [8, -90]], 'head') + ell(0, -90, 10, 4, 0, 'head') + path('M0,-136 a9,9 0 1,0 9,9 a7,7 0 1,1 -9,-9', 'trim') + F(staff(24, -4, -104) + path('M24,-126 a9,9 0 1,0 9,9 a7,7 0 1,1 -9,-9', 'trim') + poly([[8, -70], [30, -56], [28, -42], [6, -52]], 'trim')) + poly([[-8, -20], [-26, -4], [-14, -4]], 'cape'),
-  // ---------- CORDILLERA: stocky, wide, short-legged, hourglass shields, head-axes
-  bontoc_warrior: () => body({ sw: 12, hip: 9, head: 8, crouch: 9, legW: 10, front: [[16, -56], [26, -66]], back: [[-12, -54], [-10, -46]] }) + loin(-26) + poly([[-9, -88], [9, -88], [8, -97], [-8, -97]], 'head') + poly([[-1, -97], [1, -108], [4, -97]], 'feather') + F(headAxe(24, -52, 38, -90, 1.05)) + hourglass(-20, -46, 52, 10),
-  kalinga_sharpshooter: () => body({ sw: 11, hip: 9, head: 8, crouch: 12, legW: 10, front: [[18, -72], [28, -66]], back: [[-12, -60], [-8, -50]] }) + loin(-24) + feathers(7, -86, 110, 28) + F(bow(30, -92, -34, 16)) + quiver() + hourglass(-24, -56, 40, 8),
-  ifugao_pikeman: () => body({ sw: 12, hip: 9, head: 8, crouch: 8, legW: 10, front: [[12, -54], [22, -60]], back: [[-12, -54], [-8, -46]] }) + loin(-26) + poly([[-8, -86], [8, -86], [10, -96], [0, -102], [-10, -96]], 'head') + F(spear(6, -16, 36, -146, 3.5)) + hourglass(-22, -52, 56, 11),
-  ifugao_aristocrat: () => body({ sw: 15, hip: 10, head: 9, front: [[18, -62], [26, -72]], back: [[-16, -58], [-10, -48]] }) + poly([[-12, -50], [12, -50], [16, -14], [-16, -14]], 'cloth') + weave(-13, 13, [-44, -40, -36, -26, -22, -18]) + beadCollar(-74, 18) + poly([[2, -98], [12, -108], [34, -106], [42, -96], [30, -98], [16, -94], [4, -92]], 'trim') + feathers(5, -96, 80, 18) + F(staff(26, -6, -112, 4) + path('M26,-112 Q44,-112 40,-92 Q36,-100 26,-98 Z', 'trim')) + ell(-20, -52, 7, 7, 0, 'trim'),
-  ibaloi_healer: () => body({ sw: 12, hip: 9, head: 8, crouch: 6, legW: 10, front: [[14, -62], [22, -56]], skirt: [[-11, -54], [11, -54], [14, -16], [-14, -16]] }) + poly([[-18, -86], [0, -100], [18, -86], [8, -84], [-8, -84]], 'head') + poly([[-14, -78], [-30, -76], [-34, -44], [-14, -44]], 'cloth') + weave(-32, -15, [-70, -66, -62, -52, -48]) + F(staff(22, -4, -96) + ell(22, -40, 7, 7, 0, 'wood') + ell(22, -66, 6, 8, 0, 'trim')),
-  // ---------- ASWANG: see ASWANG below (redesigned as monsters, Session 23)
-  // ---------- COMMANDERS: one per faction, each carries a war standard (the shared commander marker), larger than any standard unit
-  commander_tagalog: () => body({ sw: 12, hip: 8, front: [[18, -66], [26, -78]], back: [[-16, -56], [-10, -46]] }) + tunic(18, -22) + poly([[-9, -90], [0, -104], [9, -90]], 'trim') + path('M-3,-98 C-6,-126 14,-130 22,-112 C12,-114 4,-110 4,-98 Z', 'cape') + poly([[-12, -74], [-40, -22], [-26, -4], [-8, -40]], 'cape') + hex(-24, -52, 10, 28) + F(line([[26, -78], [58, -122]], 5) + dl([[27, -79], [57, -120]], 3.4, 'wood') + dl([[54, -116], [57, -120]], 6.4, 'trim') + poly([[54, -116], [72, -138], [64, -112]], 'metal') + dl([[59, -117], [69, -133]], 1.2, 'bone', 0.85) + dp([[52, -112], [44, -104], [50, -118]], 'cape')) + flag('tagalog'),
-  commander_pintado: () => lean(8, body({ sw: 14, hip: 10, crouch: 4, front: [[18, -66], [30, -84]], back: [[-12, -70], [-4, -90]] }) + loin(-30) + longHair(-90) + headband(-90) + plate(14) + beadCollar(-72, 16) + armband(20, -70) + armband(-14, -76) + F(sword(30, -84, -52, 52, 9, 8))) + flag('pintado'),
-  commander_moro: () => body({ sw: 10, hip: 7, front: [[18, -66], [26, -78]], back: [[-14, -58], [-8, -48]], bareLegs: false, skirt: [[-9, -56], [9, -56], [18, -4], [-18, -4]] }) + poly([[-12, -76], [-34, -40], [-30, -16], [-10, -50]], 'cape') + ell(0, -93, 12, 9, 0, 'head') + poly([[-6, -100], [0, -118], [6, -100]], 'trim') + poly([[-9, -94], [-20, -84], [-12, -86]], 'head') + F(barong(26, -78, 1.3)) + flag('moro'),
-  commander_cordillera: () => body({ sw: 13, hip: 9, head: 9, front: [[18, -64], [28, -74]], back: [[-14, -56], [-10, -46]] }) + poly([[-10, -76], [14, -78], [18, -28], [-20, -24]], 'cape') + weave(-16, 15, [-58, -54, -50, -38, -34, -30]) + beadCollar(-76, 15) + poly([[-8, -92], [8, -92], [10, -100], [-10, -100]], 'head') + feathers(5, -100, 70, 30) + F(staff(30, -4, -126, 4) + circ(30, -130, 6) + circ(30, -112, 5) + circ(30, -96, 5)) + flag('cordillera'),
-};
+/** id -> shapes. The figures are defined below: HUMANS (hero figures) and ASWANG (monsters). */
+export const FIGURES = {};
 
 /*
  * ASWANG, drawn to the director's Aswang roster reference (docs/art/aswang-reference.webp, BV-37): solid black predators with
@@ -375,6 +250,161 @@ const ASWANG = {
     + F(taper([[10, -88], [26, -76], [40, -82]], 6.5, 4.4) + claw([40, -82], [50, -86], [56, -78], 3.6, 'ink') + claw([40, -81], [49, -79], [53, -71], 3.6, 'ink') + claw([39, -80], [44, -74], [45, -66], 3.4, 'ink')),
 };
 Object.assign(FIGURES, ASWANG);
+/*
+ * HUMAN FACTIONS, drawn to the director's roster references (docs/art/reference-<faction>.webp, BV-38): black figures in a deep
+ * forward lunge, a headband (or turban) whose tails stream behind, an ornate vest with gold embroidery, a belt and an apron,
+ * the weapon thrust forward. Faction reads from headgear and dress: Tagalog red headband, maroon vest, gold-and-red baldric;
+ * Pintado wild hair, red vest with crossed gold straps, gold apron, patterned capes; Moro turbans and long green or gold tunics;
+ * Cordillera orange and red headbands, woven red garments. Pintado limbs keep their tattoos (BV-31).
+ */
+const fl = (amp = 1, off = 0) => (POSE.anim ? r2(Math.sin(((POSE.ph ?? 0) + off) * Math.PI * 2) * amp) : 0);
+const add = (a, b) => [r2(a[0] + b[0]), r2(a[1] + b[1])];
+/** A flap (apron, robe panel) that swings with a leg: rotated about the hip by part of the leg's swing. */
+const swingWith = (side, s, k = 0.55) => { const a = POSE.anim ? -(side > 0 ? POSE.legF : POSE.legB) * k : 0; return a ? `<g transform="rotate(${r2(a)} 0 -40)">${s}</g>` : s; };
+/** Diamond chain, the embroidery motif shared by the references (colour layer). */
+const diamonds = (p, q, n, w, r = 'trim') => Array.from({ length: n }, (_, i) => { const t = (i + 0.5) / n, x = p[0] + (q[0] - p[0]) * t, y = p[1] + (q[1] - p[1]) * t; return dp([[x, y - w], [x + w * 0.8, y], [x, y + w], [x - w * 0.8, y]], r); }).join('');
+const zigzag = (p, q, n, a, r = 'trim', w = 1.2) => { const dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L; return dl(Array.from({ length: n * 2 + 1 }, (_, i) => { const t = i / (n * 2), s = i % 2 ? a : -a; return [p[0] + dx * t + nx * s, p[1] + dy * t + ny * s]; }), w, r); };
+
+/** Weapons and gear for the hero figures. */
+const curvedBlade = (h, deg, len, w, curve) => sword(h[0], h[1], deg, len, w, curve);
+function drawnBow(h, d, size = 32) {
+  const top = [h[0] + 1, h[1] - size], bot = [h[0] + 1, h[1] + size];
+  return stroke(`M${top} Q${h[0] + 15},${h[1]} ${bot}`, 3.6, 'wood') + dl([top, d, bot], 0.9, 'bone', 0.85)
+    + dl([d, [h[0] + 15, h[1] - 0.6]], 1.6, 'wood') + dp([[h[0] + 14, h[1] - 3], [h[0] + 21, h[1] - 0.6], [h[0] + 14, h[1] + 1.8]], 'metal') + dp([[d[0] - 1, d[1] - 2.6], [d[0] + 4, d[1] - 0.3], [d[0] - 1, d[1] + 2]], 'feather')
+    + dl([[h[0] + 6.6, h[1] - 3], [h[0] + 6.6, h[1] + 3]], 3.6, 'trim');
+}
+const quiverBack = () => poly([[-7, -64], [-2, -66], [-11, -42], [-16, -44]], 'wood') + poly([[-6, -64], [-6, -72], [-3, -65]], 'feather') + poly([[-3, -65], [-1, -73], [0, -66]], 'feather') + dl([[-5.5, -57], [-11.5, -55]], 1.5, 'trim');
+const buckler = (c, r) => circ(c[0], c[1], r, 'shield') + (PAL ? `<circle cx="${c[0]}" cy="${c[1]}" r="${r - 1.4}" fill="none" stroke="${col('trim')}" stroke-width="2.6"/><circle cx="${c[0]}" cy="${c[1]}" r="${r2(r * 0.62)}" fill="none" stroke="${col('trim')}" stroke-width="0.9" stroke-opacity="0.6"/>` : '') + dc(c[0], c[1], 2.8, 'trim') + dp([[c[0] - r * 0.5, c[1] - r * 0.7], [c[0] + r * 0.2, c[1] - r * 0.85], [c[0] - r * 0.1, c[1] - r * 0.4]], 'eye', 0.12);
+const heater = (c, w, h) => { const d = `M${c[0] - w},${c[1] - h * 0.55} L${c[0] + w},${c[1] - h * 0.55} C${c[0] + w},${c[1] + h * 0.1} ${c[0] + w * 0.6},${c[1] + h * 0.5} ${c[0]},${c[1] + h * 0.75} C${c[0] - w * 0.6},${c[1] + h * 0.5} ${c[0] - w},${c[1] + h * 0.1} ${c[0] - w},${c[1] - h * 0.55} Z`; return path(d, 'shield') + (PAL ? `<path d="${d}" fill="none" stroke="${col('trim')}" stroke-width="2.6"/>` : '') + dc(c[0], c[1] - h * 0.05, 2.8, 'trim'); };
+/** A war banner on a pole held in the back hand, streaming behind; emblem by faction. */
+function banner(x, top, kind) {
+  const f = fl(2.2), cloth = [[x, top], [x - 28, top + 2 + f], [x - 22, top + 12], [x - 30, top + 23 - f], [x, top + 21]];
+  const em = { tagalog: dc(x - 13, top + 11, 4.2, 'trim') + [0, 45, 90, 135, 180, 225, 270, 315].map((a) => { const c = Math.cos((a * Math.PI) / 180), s = Math.sin((a * Math.PI) / 180); return dl([[x - 13 + c * 5.5, top + 11 + s * 5.5], [x - 13 + c * 8, top + 11 + s * 8]], 1.4, 'trim'); }).join(''),
+    moro: ds(`M${x - 10},${top + 5} a6,6 0 1,0 3,11 a4.6,4.6 0 1,1 -3,-11`, 1.8, 'trim') + dp([[x - 18, top + 9], [x - 17, top + 11.5], [x - 14.5, top + 11.5], [x - 16.5, top + 13], [x - 15.6, top + 15.6], [x - 18, top + 14], [x - 20.4, top + 15.6], [x - 19.5, top + 13], [x - 21.5, top + 11.5], [x - 19, top + 11.5]], 'trim'),
+    pintado: zigzag([x - 2, top + 7], [x - 24, top + 8], 4, 2.4) + zigzag([x - 2, top + 15], [x - 24, top + 16], 4, 2.4),
+    cordillera: weave(x - 26, x - 1, [top + 6, top + 9, top + 12, top + 16]) }[kind];
+  return line([[x, 2], [x, top - 4]], 3.6) + dl([[x, 1], [x, top - 3]], 1.8, 'wood') + dc(x, top - 5, 2.6, 'trim') + poly(cloth, 'banner') + (PAL ? `<polygon points="${pts(cloth)}" fill="none" stroke="${col('trim')}" stroke-width="1.3"/>` : '') + em;
+}
+function staffTop(x, y, kind) {
+  if (kind === 'ring') return ring(x, y - 7, 6.5, 3.2, 'trim') + dc(x, y - 7, 2.2, 'cape') + [0, 60, 120, 180, 240, 300].map((a) => { const c = Math.cos((a * Math.PI) / 180), s = Math.sin((a * Math.PI) / 180); return poly([[x + c * 8.6, y - 7 + s * 8.6], [x + c * 11.5 - s * 1.4, y - 7 + s * 11.5 + c * 1.4], [x + c * 11.5 + s * 1.4, y - 7 + s * 11.5 - c * 1.4]], 'trim'); }).join('');
+  if (kind === 'sun') return ring(x, y - 8, 6, 3, 'trim') + Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); return ell(r2(x + c * 10), r2(y - 8 + s * 10), 3.2, 2.2, r2((a * 180) / Math.PI), 'feather'); }).join('') + dc(x, y - 8, 2.4, 'cape') + taper(bez([x - 2, y - 1], [x - 8, y + 6], [x - 6, y + 14]), 2.6, 1.4, 'cape') + taper(bez([x + 2, y - 1], [x + 6, y + 8], [x + 3, y + 16]), 2.6, 1.4, 'cape');
+  if (kind === 'crescent') return path(`M${x - 8},${y - 16} a10,10 0 1,0 16,0 a8,8 0 1,1 -16,0`, 'trim') + dc(x, y - 4, 2.2, 'trim');
+  if (kind === 'spiral') return stroke(`M${x},${y} C${x},${y - 12} ${x + 12},${y - 14} ${x + 11},${y - 5} C${x + 10},${y + 1} ${x + 4},${y} ${x + 5},${y - 5}`, 3, 'trim');
+  return '';
+}
+const polearmAxe = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, nx = uy, ny = -ux; const at = (t, o) => [r2(a[0] + ux * t + nx * o), r2(a[1] + uy * t + ny * o)];
+  return line([a, b], 4.2) + dl([a, at(L - 2, 0)], 2.4, 'wood') + poly([at(L - 26, 1.5), at(L - 34, -19), at(L - 16, -26), at(L - 2, -16), at(L - 7, 1.5)], 'metal') + poly([at(L - 24, -1.5), at(L - 20, 9), at(L - 12, 8), at(L - 9, -1.5)], 'metal') + poly([at(L - 2, -2.4), at(L + 12, 0), at(L - 2, 2.8)], 'metal') + dl([at(L - 32, -18), at(L - 16, -24.5), at(L - 4, -16)], 1.4, 'bone', 0.85) + dl([at(L - 30, 0), at(L - 26, 0)], 6.2, 'trim'); };
+
+/**
+ * One hero figure. `f` faction; `bulk` widens heavies; `arm`/`armB` = [elbow, hand] of the front and back arm; `weapon(hand)` and
+ * `held(handB)` draw what each hand carries; `dress`: 'vest' (legs visible) or 'robe'; `headgear`: 'band', 'hair', 'turban';
+ * `band` colour role of the headband or turban; `cape` adds a flowing cape; `extra` draws behind everything (banner, quiver).
+ */
+function hero(s) {
+  const k = (s.bulk ?? 1) * 1.22, f = s.f, H = [0, -40], u = [0.2747, -0.9615], n = [0.9615, 0.2747];
+  const at = (t, o) => [r2(H[0] + u[0] * t + n[0] * o), r2(H[1] + u[1] * t + n[1] * o)];
+  const C = at(40.5, 3.6), R = 10.4 * Math.min(1.25, k / 1.22 + 0.1), SHf = at(26, 1), SHb = at(26, -2);
+  rig(SHf, SHb, -40);
+  const g = [];
+  const band = s.band ?? 'head', robe = s.dress === 'robe';
+  // Cape: streams back from the shoulders, patterned on the inside edge.
+  if (s.cape) {
+    const c = [at(28, -5), at(27, 2), [-10, -54], add([-30, -40], [0, fl(2)]), add([-46, -28], [0, fl(3, 0.2)]), add([-36, -27], [0, fl(2, 0.3)]), add([-44, -16], [0, fl(3, 0.4)]), [-24, -30], [-12, -36], at(12, -9)];
+    g.push(poly(c, 'cape') + dl([at(26, -6), [-12, -50], add([-32, -36], [0, fl(2)]), add([-42, -22], [0, fl(3, 0.4)])], 1.6, 'trim', 0.9) + (s.capeArt ? diamonds([-8, -48], [-34, -30], 4, 2.4) + zigzag([-12, -40], [-34, -24], 3, 2.2) : ''));
+  }
+  if (s.extra) g.push(s.extra);
+  // Hair behind the head (Pintado): long locks streaming back, a spiky crown.
+  if (s.headgear === 'hair') {
+    const locks = [[[-1, -8], [-12, -14], [-22, -10], [-30, -16]], [[-2, -5], [-14, -6], [-24, -1], [-32, -4]], [[-3, -2], [-12, 2], [-20, 8], [-27, 8]], [[0, -10], [-6, -18], [-14, -20], [-22, -26]]];
+    g.push(locks.map((l, i) => taper(bez(...l.map(([x, y], j) => [C[0] + x, C[1] + y + (j ? fl(1.6, i * 0.2) : 0)])), 5.2, 1.3, 'hair')).join('') + fur(bez([C[0] - 6, C[1] - 6], [C[0] - 2, C[1] - 12], [C[0] + 5, C[1] - 9]), 4, 1, 'hair', 0.8));
+    if (s.feathers) g.push([[-4, -10, -18, -26, 'feather'], [-2, -11, -10, -30, 'cape'], [1, -10, -2, -28, 'feather']].map(([x0, y0, x1, y1, r]) => taper(bez([C[0] + x0, C[1] + y0], [C[0] + (x0 + x1) / 2, C[1] + y1 + 6], [C[0] + x1, C[1] + y1]), 3.6, 1.2, r)).join(''));
+  }
+  // Back arm and whatever it holds (behind the body).
+  g.push(B(taper([SHb, ...s.armB], 6.4 * k, 4.8 * k) + circ(s.armB[1][0], s.armB[1][1], 3.2 * k) + (s.held ? s.held(s.armB[1]) : '')));
+  // Legs (the lunge) with the back apron flap; robed figures hide their legs.
+  if (!robe) {
+    g.push(legT([[-1, -40], [-11, -22], [-23, -3]], 9.6 * k, 6.6 * k, -1) + tattooLimb(LEGS[-1], 7.6 * k) + foot(-1, ell(-20.5, -1.6, 7.4, 3.2)));
+    if (s.apron !== false) g.push(swingWith(-1, poly([at(-1, -6.5 * k), at(-1, -1), [-5, -26], [-10, -22], [-13, -27]], s.apron ?? 'cloth')));
+    g.push(legT([[2, -40], [15, -25], [14, -3]], 9.6 * k, 6.6 * k, 1) + tattooLimb(LEGS[1], 7.6 * k) + foot(1, ell(17, -1.6, 7.4, 3.2)));
+  }
+  // Torso.
+  const torso = [at(-1, -5.6 * k), at(16, -7.6 * k), at(27, -7 * k), at(30, -2.6), at(30, 2.6), at(27, 6.2 * k), at(19, 7.2 * k), at(-1, 5.4 * k)];
+  g.push(poly(torso));
+  // Dress by faction (colour layer carries the embroidery; the vest and robe also add to the silhouette).
+  const vest = [at(-2, -6.8 * k), at(16, -8.8 * k), at(27.5, -8 * k), at(29.6, -3), at(29.6, 3), at(27.5, 7.2 * k), at(19, 8.4 * k), at(-2, 6.6 * k)];
+  if (robe) {
+    const top = at(26, -7.5 * k), topF = at(26, 6.8 * k), hemB = [-15 * k, -2], hemF = [22 * k, -2], wF = at(6, 9.5 * k), wB = at(6, -10 * k);
+    const sway = POSE.anim ? r2((POSE.legF - POSE.legB) * 0.22 + POSE.tilt) : 0;
+    const robeShape = poly([top, topF, wF, hemF, hemB, wB], s.robe ?? 'cloth') + dp([hemB, hemF, add(hemF, [-1, -4.5]), add(hemB, [1, -4.5])], 'trim') + dl([at(25, 3.6), [12, -4]], 2.4, 'trim') + zigzag([-11 * k, -12], [18 * k, -12], 6, 1.8, 'trim', 1.1) + diamonds(at(18, 4), [11, -16], 3, 1.8) + dp([wB, at(14, -8 * k), [-6, -30], hemB], 'ink', 0.16);
+    g.push(sway ? `<g transform="translate(0 -54) skewX(${sway}) translate(0 54)">${robeShape}</g>` : robeShape);
+  } else {
+    const long = s.tunic === 'long';
+    const vestShape = long ? [...vest.slice(0, 7), at(-2, 7.4 * k), [16, -22], [9, -18], [2, -23], [-6, -20], [-14, -24]] : vest;
+    g.push(poly(vestShape, s.vest ?? 'cloth') + dp([at(-2, -6.8 * k), at(16, -8.8 * k), at(26, -7.6 * k), at(14, -2)], 'ink', 0.18));
+    if (f === 'tagalog') g.push(taper([at(27, -6.5 * k), at(1, 6 * k)], 6, 5.4, 'cape') + dl([at(27.4, -4.4 * k), at(1.6, 7.8 * k)], 1, 'trim') + dl([at(26.6, -8.6 * k), at(0.6, 4 * k)], 1, 'trim') + diamonds(at(24, -4), at(5, 5), 4, 1.6) + dl([at(27.5, 7 * k), at(1, 6.3 * k)], 1.6, 'trim') + zigzag(at(20, -6.8 * k), at(6, -5.4 * k), 3, 1.4));
+    if (f === 'pintado') g.push(taper([at(27, -6 * k), at(1, 5.6 * k)], 3.6, 3.4, 'trim') + taper([at(27, 5.4 * k), at(1, -5.4 * k)], 3.6, 3.4, 'trim') + dc(...at(14, 0), 2.2, 'cape') + dl([at(27.5, 7 * k), at(1, 6.3 * k)], 1.4, 'trim') + diamonds(at(22, -6.6 * k), at(5, -5.6 * k), 3, 1.4));
+    if (f === 'moro') g.push(taper([at(27, -6 * k), at(2, 6 * k)], 4.4, 4, s.vest === 'trim' ? 'cloth' : 'trim') + dl([at(28.5, 3), at(-1, 7.6 * k), [15, -23]], 1.6, s.vest === 'trim' ? 'cloth' : 'trim') + diamonds(at(22, 3), at(6, 6), 3, 1.4, s.vest === 'trim' ? 'cloth' : 'trim'));
+    if (f === 'cordillera') { const ys = [6, 11, 16, 21]; g.push(ys.map((t, i) => dl([at(t, -6.8 * k), at(t, 7.4 * k)], 1.7, ['trim', 'ink', 'trim', 'ink'][i], i % 2 ? 0.75 : 1)).join('') + diamonds(at(8.5, -5.6 * k), at(8.5, 6.4 * k), 4, 1.3) + diamonds(at(18.5, -6.6 * k), at(18.5, 7.2 * k), 4, 1.3)); }
+    // Belt with a hanging knot.
+    g.push(poly([at(2, -7.2 * k), at(2, 7 * k), at(-2.6, 7 * k), at(-2.6, -7.2 * k)], s.belt ?? 'head') + dl([at(-0.3, -7 * k), at(-0.3, 6.8 * k)], 1, 'trim') + taper(bez(at(-1, 6.5 * k), [10, -38], [12, -30]), 2.6, 1.4, s.belt ?? 'head'));
+    // Front apron flap with embroidery.
+    if (s.apron !== false && !long) {
+      const ap = [at(-1, 1), at(-1, 6.8 * k), [11, -24], [6, -20], [1, -25]];
+      const apArt = f === 'cordillera' ? weave(2, 9, [-35, -32, -29, -26]) : diamonds([5, -36], [6, -25], 3, 1.8, f === 'pintado' ? 'cape' : 'trim') + (PAL ? `<polygon points="${pts(ap)}" fill="none" stroke="${col(f === 'pintado' ? 'cape' : 'trim')}" stroke-width="1.2"/>` : '');
+      g.push(swingWith(1, poly(ap, s.apron ?? (f === 'pintado' ? 'trim' : f === 'tagalog' ? 'cape' : 'cloth')) + apArt));
+    }
+  }
+  // Head and headgear.
+  g.push(taper([at(29, 0), at(33, 1.5)], 5.8, 5.4) + circ(C[0], C[1], R));
+  if (s.headgear === 'turban') {
+    const t = `M${C[0] - R - 1.2},${C[1] + 0.5} C${C[0] - R - 1.6},${C[1] - R - 6} ${C[0] + R + 1},${C[1] - R - 6.5} ${C[0] + R + 1.4},${C[1] - 0.5} Z`;
+    g.push(path(t, band) + taper(bez([C[0] - R, C[1] - 1], [C[0] - R - 6, C[1] + 4 + fl(1)], [C[0] - R - 9, C[1] + 12 + fl(1.5)]), 5, 3, band) + ds(`M${C[0] - R},${C[1] - 3} Q${C[0]},${C[1] - 1} ${C[0] + R},${C[1] - 4}`, 1.3, 'ink', 0.35) + ds(`M${C[0] - R + 1},${C[1] - 7} Q${C[0]},${C[1] - 5} ${C[0] + R - 1},${C[1] - 8}`, 1.2, 'ink', 0.3) + dc(C[0] + R - 1, C[1] - 4, 1.7, band === 'trim' ? 'cape' : 'trim'));
+  } else {
+    // Headband across the brow, knotted at the back, two long tails streaming behind.
+    const K = [C[0] - R + 0.6, C[1] - 3.2];
+    g.push(taper([[C[0] - R - 0.6, C[1] - 4.2], [C[0] + R - 0.8, C[1] - 2.6]], 5.2, 5, band)
+      + taper(bez(K, [K[0] - 8, K[1] - 4 + fl(2)], [K[0] - 16, K[1] + 1 - fl(2, 0.25)], [K[0] - 27, K[1] - 1 + fl(3, 0.5)]), 4.4, 1.6, band)
+      + taper(bez(K, [K[0] - 7, K[1] + 2], [K[0] - 14, K[1] + 7 + fl(2, 0.3)], [K[0] - 23, K[1] + 9 + fl(3, 0.6)]), 4, 1.5, band) + dc(K[0], K[1], 2.8, band));
+    if (s.feathers && s.headgear !== 'hair') g.push([[-3, -18, -16], [0, -10, -22], [3, -2, -24]].map(([x0, x1, y1], i) => taper(bez([C[0] + x0, C[1] - R + 1], [C[0] + (x0 + x1) / 2, C[1] - R + y1 / 2], [C[0] + x1, C[1] - R + y1]), 3.4, 1.2, i % 2 ? 'cape' : 'feather')).join(''));
+  }
+  g.push(dp([[C[0] + 2.4, C[1] + 1.1], [C[0] + 5.4, C[1] - 0.8], [C[0] + 9, C[1] + 0.3], [C[0] + 5.6, C[1] + 2.2]], f === 'moro' ? 'trim' : 'eye'));
+  // Front arm, a shoulder cap of the vest, the weapon.
+  g.push(F(taper([SHf, ...s.arm], 6.6 * k, 5 * k) + tattooLimb([SHf, ...s.arm], 6 * k) + (robe || f === 'cordillera' ? '' : poly([add(SHf, [-4, -3]), add(SHf, [4, -3.4]), add(SHf, [5, 4]), add(SHf, [-3, 5])], s.vest ?? 'cloth')) + circ(s.arm[1][0], s.arm[1][1], 3.3 * k) + (s.weapon ? s.weapon(s.arm[1]) : '')));
+  return g.join('');
+}
+
+const HUMANS = {
+  // ---------- TAGALOG RAJAHNATE (docs/art/reference-tagalog.webp)
+  tagalog_warrior: () => hero({ f: 'tagalog', arm: [[20, -57], [29, -54]], armB: [[-3, -56], [-9, -47]], weapon: (h) => curvedBlade(h, -26, 46, 8.5, -15) }),
+  tagalog_bowman: () => hero({ f: 'tagalog', extra: quiverBack(), arm: [[19, -66], [29, -65]], armB: [[-2, -63], [11, -68]], weapon: (h) => drawnBow(h, [11, -68]) }),
+  tagalog_spearman: () => hero({ f: 'tagalog', arm: [[19, -55], [28, -52]], armB: [[-2, -54], [8, -46]], weapon: () => spear(-16, -35, 60, -71, 3.4) }),
+  tagalog_champion: () => hero({ f: 'tagalog', bulk: 1.18, cape: true, arm: [[19, -59], [25, -56]], armB: [[-4, -56], [-10, -45]], weapon: (h) => buckler([h[0] + 4, h[1] - 1], 18) }),
+  tagalog_conjurer: () => hero({ f: 'tagalog', dress: 'robe', robe: 'cape', arm: [[18, -60], [26, -62]], armB: [[-2, -56], [-5, -45]], held: (h) => poly([[h[0] - 3, h[1] + 1], [h[0] + 4, h[1] + 1], [h[0] + 5, h[1] + 9], [h[0] - 4, h[1] + 9]], 'wood'), weapon: () => staff(27, -2, -102, 3.6) + staffTop(27, -102, 'ring') }),
+  commander_tagalog: () => hero({ f: 'tagalog', bulk: 1.08, cape: true, capeArt: true, arm: [[20, -62], [28, -66]], armB: [[-4, -60], [-11, -72]], held: () => banner(-12, -152, 'tagalog'), weapon: () => spear(20, -20, 42, -122, 3.6) }),
+  // ---------- VISAYAN PINTADOS (docs/art/reference-pintado.webp)
+  pintado_warrior: () => hero({ f: 'pintado', headgear: 'hair', arm: [[20, -57], [29, -56]], armB: [[-3, -57], [-9, -48]], weapon: (h) => curvedBlade(h, -18, 52, 8.5, -18) }),
+  pintado_marksman: () => hero({ f: 'pintado', headgear: 'hair', extra: quiverBack(), arm: [[19, -66], [29, -65]], armB: [[-2, -63], [11, -68]], weapon: (h) => drawnBow(h, [11, -68], 34) }),
+  pintado_spearman: () => hero({ f: 'pintado', headgear: 'hair', arm: [[19, -56], [28, -53]], armB: [[-2, -55], [8, -47]], weapon: () => spear(-18, -32, 64, -70, 3.6) }),
+  pintado_berserker: () => hero({ f: 'pintado', headgear: 'hair', bulk: 1.18, cape: true, capeArt: true, arm: [[19, -58], [25, -56]], armB: [[-4, -56], [-10, -45]], weapon: (h) => heater([h[0] + 5, h[1] - 2], 15, 33) }),
+  pintado_shaman: () => hero({ f: 'pintado', headgear: 'hair', feathers: true, cape: true, arm: [[18, -60], [26, -62]], armB: [[-3, -56], [-9, -47]], weapon: () => staff(27, -2, -100, 3.6) + staffTop(27, -100, 'sun') }),
+  commander_pintado: () => hero({ f: 'pintado', headgear: 'hair', feathers: true, bulk: 1.08, cape: true, capeArt: true, arm: [[20, -62], [28, -66]], armB: [[-3, -58], [-9, -48]], weapon: () => spear(22, -18, 40, -124, 3.6) }),
+  // ---------- MORO SULTANATE (docs/art/reference-moro.webp)
+  moro_infantry: () => hero({ f: 'moro', headgear: 'turban', tunic: 'long', arm: [[20, -57], [29, -55]], armB: [[-3, -56], [-9, -47]], weapon: (h) => curvedBlade(h, -26, 44, 6.8, -3) }),
+  moro_ranger: () => hero({ f: 'moro', headgear: 'turban', tunic: 'long', extra: quiverBack(), arm: [[19, -66], [29, -65]], armB: [[-2, -63], [11, -68]], weapon: (h) => drawnBow(h, [11, -68], 34) }),
+  moro_spearguard: () => hero({ f: 'moro', headgear: 'turban', band: 'trim', tunic: 'long', vest: 'trim', arm: [[19, -54], [27, -50]], armB: [[-2, -53], [7, -44]], weapon: () => spear(-24, -27, 62, -64, 3.4) }),
+  moro_executioner: () => hero({ f: 'moro', headgear: 'turban', band: 'trim', tunic: 'long', vest: 'trim', bulk: 1.18, arm: [[20, -58], [28, -58]], armB: [[-2, -56], [8, -50]], weapon: () => polearmAxe([-14, -36], [50, -76]) }),
+  moro_mystic: () => hero({ f: 'moro', headgear: 'turban', band: 'trim', dress: 'robe', arm: [[18, -60], [26, -62]], armB: [[-2, -56], [-5, -45]], weapon: () => staff(27, -2, -100, 3.6) + staffTop(27, -100, 'crescent') }),
+  commander_moro: () => hero({ f: 'moro', headgear: 'turban', band: 'trim', tunic: 'long', bulk: 1.08, cape: true, arm: [[20, -58], [29, -58]], armB: [[-4, -60], [-11, -72]], held: () => banner(-12, -152, 'moro'), weapon: (h) => curvedBlade(h, -30, 46, 7, -3) }),
+  // ---------- CORDILLERA HIGHLAND ALLIANCE (docs/art/reference-cordillera.webp)
+  bontoc_warrior: () => hero({ f: 'cordillera', band: 'cape', arm: [[20, -57], [29, -55]], armB: [[-3, -56], [-9, -47]], weapon: (h) => curvedBlade(h, -22, 38, 11.5, -9) }),
+  kalinga_sharpshooter: () => hero({ f: 'cordillera', band: 'head', vest: 'head', arm: [[20, -60], [29, -60]], armB: [[-2, -58], [8, -56]], weapon: () => spear(-20, -48, 66, -68, 3.4) }),
+  ifugao_pikeman: () => hero({ f: 'cordillera', band: 'head', vest: 'head', arm: [[18, -58], [24, -62]], armB: [[-2, -56], [8, -50]], weapon: () => spear(-2, -26, 46, -128, 3.6) }),
+  ifugao_aristocrat: () => hero({ f: 'cordillera', band: 'cape', bulk: 1.18, arm: [[19, -62], [26, -68]], armB: [[-3, -58], [-9, -48]], weapon: () => polearmAxe([16, -34], [40, -122]) }),
+  ibaloi_healer: () => hero({ f: 'cordillera', band: 'trim', dress: 'robe', robe: 'robe', arm: [[18, -60], [26, -62]], armB: [[-2, -56], [-5, -45]], weapon: () => staff(27, -2, -98, 3.6) + staffTop(27, -98, 'spiral') }),
+  commander_cordillera: () => hero({ f: 'cordillera', band: 'head', feathers: true, bulk: 1.08, cape: true, arm: [[20, -62], [27, -68]], armB: [[-4, -60], [-11, -72]], held: () => banner(-12, -152, 'cordillera'), weapon: () => polearmAxe([18, -30], [40, -118]) }),
+};
+Object.assign(FIGURES, HUMANS);
+
 FIGURES.commander = FIGURES.commander_tagalog;
 export const COMMANDER_ART = ['commander_tagalog', 'commander_pintado', 'commander_moro', 'commander_cordillera', 'commander_aswang'];
 export const ART_FACTION = (id) => (id.startsWith('commander_') ? id.slice(10) : null);
@@ -388,10 +418,10 @@ export const LOCAL_H = 172;
  */
 export const BASE = { ink: INK, eye: '#E9E2CF', metal: '#7C898C', bone: '#C5BBA7', wood: '#6B4A2E', hair: INK };
 export const PALETTES = {
-  tagalog: { ...BASE, style: 'tagalog', cloth: '#773E3B', cape: '#8F3B36', trim: '#B79A5B', head: '#773E3B', shield: '#773E3B', banner: '#773E3B', feather: '#B79A5B', rim: '#B79A5B' },
-  pintado: { ...BASE, style: 'pintado', tattoo: '#D9803F', cloth: '#B8602E', cape: '#773E3B', trim: '#B79A5B', head: '#A83A32', shield: '#7A3B2A', banner: '#B8602E', feather: '#B79A5B', rim: '#D9803F' },
-  moro: { ...BASE, style: 'moro', cloth: '#526B51', cape: '#3F5A47', trim: '#B79A5B', head: '#B79A5B', shield: '#526B51', banner: '#526B51', feather: '#B79A5B', rim: '#8FB596' },
-  cordillera: { ...BASE, style: 'cordillera', cloth: '#9A5A34', cape: '#9A5A34', trim: '#C5BBA7', head: '#6B4A2E', shield: '#3F5F86', banner: '#9A5A34', feather: '#C5BBA7', rim: '#6F95BF' },
+  tagalog: { ...BASE, style: 'tagalog', cloth: '#773E3B', cape: '#A83A32', trim: '#D9A848', head: '#A83A32', shield: '#20242C', banner: '#A83A32', feather: '#D9A848', rim: '#B79A5B' },
+  pintado: { ...BASE, style: 'pintado', tattoo: '#D9803F', cloth: '#A83A32', cape: '#A83A32', trim: '#D9A848', head: '#A83A32', shield: '#20242C', banner: '#B8602E', feather: '#D9803F', rim: '#D9803F' },
+  moro: { ...BASE, style: 'moro', cloth: '#526B51', cape: '#3F5A47', trim: '#D9A848', head: '#526B51', shield: '#20242C', banner: '#526B51', feather: '#D9A848', rim: '#8FB596' },
+  cordillera: { ...BASE, style: 'cordillera', cloth: '#8F3B36', cape: '#A83A32', trim: '#D9A848', head: '#D9803F', robe: '#526B51', shield: '#20242C', banner: '#8F3B36', feather: '#D9A848', rim: '#6F95BF' },
   aswang: { ...BASE, style: 'aswang', horse: '#B79A5B', rimlight: '#B070C8', cloth: '#6B3D7A', cape: '#4B2A5A', trim: '#C04FB5', head: '#6B3D7A', shield: '#4B2A5A', banner: '#4B2A5A', feather: '#C5BBA7', glow: '#C04FB5', wing: '#6B3D7A', rim: '#B070C8' },
 };
 /** Aswang bodies are themselves coloured (corrupted flesh, hide, bark). */

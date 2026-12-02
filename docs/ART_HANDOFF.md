@@ -1,6 +1,6 @@
 # Art handoff: silhouette and character design
 
-Read this first in a new art-focused session. Updated after Session 28 (see `docs/DEVLOG.md`). The director approves every step; do not skip ahead.
+Read this first in a new art-focused session. Updated after Session 29 (see `docs/DEVLOG.md`). The director approves every step; do not skip ahead.
 
 ## Where things stand
 | Step (master pipeline) | Status |
@@ -30,11 +30,12 @@ On a conflict the latest explicit director decision wins for gameplay and roster
 - Faction accent colours beyond the six master colours are **proposals**; flag them, do not treat them as approved.
 - Push after `npm run check` and the smoke test pass (the smoke test needs `npm run preview` running on port 4173). The director had Session 20's work pushed to `main` on request; ask before pushing to `main` again.
 
-## Faction language (as approved)
-- **Tagalog:** upright, symmetric, flared tunic, hexagonal kalasag, salakot/putong, kampilan.
-- **Pintado:** forward lean, bare limbs, long hair or top-knot with headbands (no crown shapes), one shoulder plate, bolo/sword.
-- **Moro:** slender, long layered robes, turbans, kris/barong, round bossed shields, crescents.
-- **Cordillera:** stocky, short-legged, hourglass shields, head-axes; Aristocrat has a kadangyan-style hornbill-beak headdress (Ifugao museum records); the Cordillera Commander design is an assumption (no source found).
+## Faction language (to the director's roster references, BV-38)
+All human units: black figures in a deep forward lunge, headband or turban with tails streaming behind, embroidered vest with belt and apron, weapon thrust forward (`hero()` in `figures.mjs`).
+- **Tagalog** (`docs/art/reference-tagalog.webp`): red headband, maroon vest, gold-and-red baldric; curved blade, bow, spear, round shield, ring staff, sun banner.
+- **Pintado** (`reference-pintado.webp`): wild streaming hair and red headband, red vest with crossed gold straps, gold apron, patterned capes, heater shield, sun staff, feathers; tattooed limbs (BV-31).
+- **Moro** (`reference-moro.webp`): green or gold turbans, long tunics with gold sashes; straight sword, low spear, great axe, crescent staff and banner.
+- **Cordillera** (`reference-cordillera.webp`): orange, red and gold headbands, woven red vests; bolo, javelin, pike, great axe, spiral staff, green robe.
 - **Aswang (to the director's reference, BV-37; `docs/art/aswang-reference.webp`):** solid black bodies, glowing magenta eyes, purple bat wings and magic, gold horse head on the Tikbalang. Corrupted Soul knuckle-walking ghoul, Manananggal winged severed torso with flowing hair, Tikbalang runner with spear, Kapre hunched brute with the knotted club, Mangkukulam hooded caster with a flame staff, Aswang Lord winged horned demon (wings are its commander mark). Side view only; no attack effects until the director asks. Organic tools in `figures.mjs`: `taper`, `bez`, `claw`, `fur`, `tatters`, `batWing`, `eyes`.
 
 ## Files and commands
@@ -67,7 +68,8 @@ Unit IDs live in `src/data/units.json`; the commander unit is `commander`, drawn
 ## Open decisions for the director
 1. Review the detail pass (`docs/art/detail-pass.png`, colour sheets) and the animation (`docs/art/animation-*.png`, viewer ANIMATE, battle).
 2. Approve or change the battlefield, title screen and UI art (BV-29).
-3. Review the Pintado tattoos (BV-31), the charging advance (BV-32) and the Aswang drawn to the reference (BV-37, `docs/art/aswang-redesign.png`).
+3. Review the human factions drawn to the references (BV-38, `docs/art/human-reference.png`), the Aswang (BV-37, `docs/art/aswang-redesign.png`) and the charging advance (BV-32).
+3b. Kalinga Sharpshooter: the reference shows a long javelin; the data says bow and the battle draws an arrow. Confirm javelin (then a javelin projectile) or bow.
 4. Special class per faction: deferred (BV-26).
 5b. Aswang attack effects from the reference (glowing tongue, magic spiral, ground-slam dust, dash streaks): not yet (BV-37).
 5. Phone test at battle scale on the director's device (pipeline step 6); texture memory per battle is about 50 MB with the test armies.
