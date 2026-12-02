@@ -23,6 +23,8 @@ export interface UnitDef {
   /** Command cost of one deploy (a whole group). */
   deployCost: number;
   cleave: number;
+  /** Area-of-effect attack (the Kapre): everything of the opposing side within `radius` of the struck target also takes `splash` x the damage. */
+  aoe: { radius: number; splash: number } | null;
   healPerSec: number;
   healRadius: number;
   tags: readonly string[];

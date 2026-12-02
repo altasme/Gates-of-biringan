@@ -171,12 +171,25 @@ describe('battle states', () => {
     const d = make({ player: army(['pintado_warrior', 1]), command: FIXED }); deploy(d, 'pintado_warrior'); run(d, 3); loseSoldiers(d, 'player', 99); stepField(d); expect(d.phase).toBe('defeat');
     const a = make(); deploy(a, 'pintado_warrior'); run(a, 3); loseSoldiers(a, 'player', 99); stepField(a); expect(a.phase).toBe('active');
   });
-  it('LOSE 3 removes three living player soldiers, front-most first, never the commander; only what remains when fewer', () => {
+  it('loseSoldiers (test helper) takes soldiers front-most first, never the commander, and only what remains when fewer', () => {
     const s = quiet({ player: army(['pintado_warrior', 4], ['commander', 1]) }); deploy(s, 'commander'); deploy(s, 'pintado_warrior', 4); order(s, 'advance'); run(s, 6);
     const front = [...mine(s)].filter((o) => o.defId !== 'commander').sort((a, b) => b.x - a.x).slice(0, 3).map((o) => o.id);
-    applyFieldCommand(s, { type: 'lose', side: 'player', count: 3 });
+    expect(loseSoldiers(s, 'player', 3)).toBe(3);
     expect(mine(s)).toHaveLength(2); expect(mine(s).some((o) => front.includes(o.id))).toBe(false); expect(mine(s).some((o) => o.defId === 'commander')).toBe(true);
     expect(loseSoldiers(s, 'player', 3)).toBe(1); expect(loseSoldiers(s, 'player', 3)).toBe(0);
+  });
+  it('the Kapre attack has an area of effect: soldiers beside the struck one take splash damage, soldiers far away do not', () => {
+    const s = make({ enemy: NONE, player: [], placed: [{ unit: 'kapre', x: 600 }] });
+    const k = s.soldiers[0] as { x: number };
+    const place = (x: number) => { s.soldiers.push({ id: `t${Math.round(x - k.x)}`, defId: 'pintado_berserker', side: 'player', x, px: x, y: 13, hp: 10000, maxHp: 10000, cooldown: 0, moving: false } as never); };
+    s.phase = 'active'; s.order = 'hold';
+    place(k.x - 10); place(k.x - 50); place(k.x - 400);
+    stepField(s);
+    const hp = (id: string) => (s.soldiers.find((o) => o.id === id) as { hp: number }).hp;
+    expect(10000 - hp('t-10')).toBeGreaterThan(0); // the struck soldier
+    expect(10000 - hp('t-50')).toBeGreaterThan(0); // within 90 units of it: splash
+    expect(10000 - hp('t-50')).toBeLessThan(10000 - hp('t-10'));
+    expect(hp('t-400')).toBe(10000); // far away
   });
   it('a fresh battle restores the identical initial test state', () => {
     const s = make(); deploy(s, 'pintado_warrior'); order(s, 'advance'); run(s, 20);
@@ -352,10 +365,10 @@ describe('golden battles (seeded regression)', () => {
   it('test configuration, seed 2', () => { const { result } = autoresolveField(undefined, 2); expect({ phase: result.phase, secs: Math.round(result.durationSecs), lost: result.playerKilled, slain: result.enemyKilled, morale: result.finalMorale }).toMatchInlineSnapshot(`
     {
       "lost": 19,
-      "morale": 0,
+      "morale": 46,
       "phase": "defeat",
-      "secs": 138,
-      "slain": 23,
+      "secs": 101,
+      "slain": 33,
     }
   `); });
 });

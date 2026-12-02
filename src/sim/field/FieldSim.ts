@@ -95,9 +95,7 @@ export type RallyResult = 'ok' | 'battle-over' | 'on-cooldown' | 'no-commander';
 
 export type FieldCommand =
   | { type: 'order'; order: BattleOrder }
-  | { type: 'rally' }
-  /** Debug (v4.0 §13.1): remove `count` living player soldiers (not the commander), front-most first. */
-  | { type: 'lose'; side: FieldSide; count: number };
+  | { type: 'rally' };
 
 /** The Rally ability: the commander steadies the army (+morale), then needs the cooldown (SPEC §5.5, §5.10). */
 export function rally(s: FieldState): RallyResult {
@@ -118,14 +116,10 @@ export function applyFieldCommand(s: FieldState, cmd: FieldCommand): boolean {
       s.order = cmd.order;
       if (cmd.order === 'retreat') withdraw(s); // RETREAT invokes the established Withdraw rule and ends the battle
       return true;
-    case 'lose':
-      loseSoldiers(s, cmd.side, cmd.count);
-      evaluate(s);
-      return true;
   }
 }
 
-/** Take `count` soldiers of a side (never the commander), the front-most first; returns how many were removed. */
+/** Test and tooling helper (the LOSE 3 debug button was dropped): take `count` soldiers of a side (never the commander), the front-most first; returns how many were removed. */
 export function loseSoldiers(s: FieldState, side: FieldSide, count: number): number {
   const dir = side === 'player' ? -1 : 1; // front-most = furthest toward the enemy
   const victims = s.soldiers.filter((o) => o.side === side && !isCommanderDef(o.defId)).sort((a, b) => dir * (a.x - b.x) || (a.id < b.id ? -1 : 1)).slice(0, count);
@@ -291,6 +285,16 @@ export function stepField(s: FieldState, dt = FIELD_STEP): void {
       const dmg = damageBetween(def, getDef(f.defId), Math.abs(f.x - u.x), (1 + (rng.next() * 2 - 1) * B.damageVariance) * weak);
       damage.set(f.id, (damage.get(f.id) ?? 0) + dmg);
       if (s.recordEvents) hits.push({ from: u.id, to: f.id, dmg });
+      if (def.aoe) {
+        // Area of effect: everything of the opposing side near the struck target also takes a share of the damage.
+        for (const o of foes) {
+          if (o.id === f.id || Math.abs(o.x - f.x) > def.aoe.radius) continue;
+          const sd = damageBetween(def, getDef(o.defId), Math.abs(o.x - u.x), (1 + (rng.next() * 2 - 1) * B.damageVariance) * weak) * def.aoe.splash;
+          damage.set(o.id, (damage.get(o.id) ?? 0) + sd);
+          if (s.recordEvents) hits.push({ from: u.id, to: o.id, dmg: sd });
+        }
+        if (s.recordEvents) s.events.push({ t: 'aoe', x: f.x, radius: def.aoe.radius });
+      }
     }
     u.cooldown = 1 / (def.atkPerSec * frenzyMultiplier(def, s.frenzy));
     if (s.recordEvents) s.events.push({ t: 'attack', from: u.id, to: (inReach[0] as Soldier).id, ranged: hasTag(def, 'ranged') });

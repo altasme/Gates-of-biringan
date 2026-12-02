@@ -4,7 +4,7 @@ import type { ClassId, UnitDef } from './types';
 interface RawClass { label: string; hp: number; dmg: number; atkPerSec: number; move: number; range: number; armor: number; deploy: number; cleave: number; tags: string[] }
 interface RawUnit {
   name: string; faction: string; class: string | null; color: string; weapon: string; scale: number; troops: number;
-  stats?: Partial<Omit<RawClass, 'tags' | 'deploy' | 'label'>>; tags?: string[]; deploy?: number; hover?: number; heal?: { perSec: number; radius: number };
+  stats?: Partial<Omit<RawClass, 'tags' | 'deploy' | 'label'>>; aoe?: { radius: number; splash: number }; tags?: string[]; deploy?: number; hover?: number; heal?: { perSec: number; radius: number };
 }
 
 const classes = unitsJson.classes as unknown as Record<string, RawClass>;
@@ -21,7 +21,7 @@ function resolve(id: string, raw: RawUnit): UnitDef {
     hp: s.hp, dmg: s.dmg, atkPerSec: s.atkPerSec, move: s.move, range: s.range, armor: s.armor, cleave: s.cleave,
     troops: raw.troops, deployCost: raw.deploy ?? base?.deploy ?? 1, healPerSec: raw.heal?.perSec ?? 0, healRadius: raw.heal?.radius ?? 0,
     tags: [...new Set([...(base?.tags ?? []), ...(raw.tags ?? [])])],
-    color: parseInt(raw.color.replace('#', ''), 16), weapon: raw.weapon, scale: raw.scale, hover: raw.hover ?? 0,
+    color: parseInt(raw.color.replace('#', ''), 16), weapon: raw.weapon, scale: raw.scale, hover: raw.hover ?? 0, aoe: raw.aoe ?? null,
   };
 }
 

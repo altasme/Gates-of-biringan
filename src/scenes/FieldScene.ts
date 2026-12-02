@@ -69,7 +69,7 @@ export class FieldScene extends Phaser.Scene {
     this.hud = new BattleHUD(this, () => this.scene.start('MainMenu'));
     this.deploy = new DeploymentPanel(this, FIELD_TEST.player.map((p) => p.unit), (id) => deployRegiment(this.state, id));
     this.tactical = new TacticalCommandPanel(this, (order: BattleOrder) => applyFieldCommand(this.state, { type: 'order', order }), () => { if (applyFieldCommand(this.state, { type: 'rally' })) sfx.play('ui'); });
-    this.debug = new DebugPanel(this, () => applyFieldCommand(this.state, { type: 'lose', side: 'player', count: 3 }), () => { this.state.phase = 'resetting'; this.scene.restart(); });
+    this.debug = new DebugPanel(this, () => { this.state.phase = 'resetting'; this.scene.restart(); });
     // The interface stays fixed on screen while the camera moves along the lane.
     for (const o of this.children.list as (Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.ScrollFactor & Phaser.GameObjects.Components.Depth)[]) if (o.depth >= 2000) o.setScrollFactor(0);
 
@@ -192,6 +192,7 @@ export class FieldScene extends Phaser.Scene {
           this.tweens.add({ targets: n, y: n.y - 30, alpha: 0, duration: 500, onComplete: () => { n.destroy(); this.floaters--; } });
         }
       } else if (e.t === 'death') { sfx.play('death'); }
+      else if (e.t === 'aoe') { this.aoeRing(e.x, e.radius); }
       else if (e.t === 'rally') { this.rallyRing(); sfx.play('rally'); haptic('heavy'); }
     }
     this.pending = [];
@@ -208,6 +209,12 @@ export class FieldScene extends Phaser.Scene {
   }
 
   /** Rally: a gold ring spreading from the commander, and a brief warm flash. */
+  /** Kapre ground slam: an expanding ring at the impact point showing the area of effect. */
+  private aoeRing(x: number, radius: number): void {
+    const ring = this.add.ellipse(x, this.groundY + 8, radius * 0.4, radius * 0.14).setStrokeStyle(4, 0xffb060, 0.9).setDepth(this.groundY + 400);
+    this.tweens.add({ targets: ring, displayWidth: radius * 2, displayHeight: radius * 0.7, alpha: 0, duration: 380, onComplete: () => ring.destroy() });
+  }
+
   private rallyRing(): void {
     const cmd = this.state.soldiers.find((o) => o.side === 'player' && getDef(o.defId).tags.includes('commander'));
     const cam = this.cameras.main;
@@ -248,6 +255,5 @@ export class FieldScene extends Phaser.Scene {
     const hasCmd = s.soldiers.some((o) => o.side === 'player' && getDef(o.defId).tags.includes('commander'));
     const rallyLabel = hasCmd && s.rallyCooldown > 0 ? `RALLY ${Math.ceil(s.rallyCooldown)}s` : 'RALLY';
     this.tactical.update(s.order, !isOver(s), rallyLabel, hasCmd && s.rallyCooldown <= 0);
-    this.debug.setEnabled(!isOver(s));
   }
 }

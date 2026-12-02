@@ -1,6 +1,6 @@
 /**
  * Browser smoke test (SPEC §6.5, Build Spec v4.0 §22): the game boots, the battle screen works (empty start, deploy, orders, Rally,
- * LOSE 3, RETREAT = Withdraw, RESET), a battle can be played to its end by the battle AI, and the console stays clean,
+ * RETREAT = Withdraw, RESET), a battle can be played to its end by the battle AI, and the console stays clean,
  * at 1280x720 and 1640x720. Runs against `npm run preview` on port 4173 (the CI job and `npm run smoke` start it).
  */
 import { chromium } from 'playwright';
@@ -46,12 +46,6 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     await scene(page, () => window.__game.scene.getScene('Field').tactical.rallyBtn.emit('pointerup'));
     if ((await ui()).cooldown < 40) fail(`${tag}: RALLY did not start its cooldown`);
 
-    // Debug: LOSE 3 removes three player soldiers (never the commander).
-    const before = (await ui()).soldiers;
-    await scene(page, () => window.__game.scene.getScene('Field').debug.lose.emit('pointerup'));
-    const lost = await ui();
-    if (lost.soldiers !== before - 3) fail(`${tag}: LOSE 3 went from ${before} to ${lost.soldiers} soldiers`);
-
     // RETREAT applies the Withdraw rule: the battle ends as a withdrawal and locks.
     await scene(page, () => window.__game.scene.getScene('Field').tactical.button('retreat').emit('pointerup'));
     const wd = await scene(page, () => { const s = window.__game.scene.getScene('Field').state; return { phase: s.phase, w: s.withdrawal }; });
@@ -76,7 +70,7 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     await page.waitForFunction(() => Object.keys(window.__game.textures.list).filter((k) => k.startsWith('sil-')).length === 31, null, { timeout: 15000 });
     await scene(page, () => { const sc = window.__game.scene.getScene('Silhouettes'); sc.btns[2].emit('pointerup'); sc.btns[4].emit('pointerup'); sc.btns[0].emit('pointerup'); });
     await page.waitForFunction(() => window.__game.scene.isActive('MainMenu'), null, { timeout: 10000 });
-    console.log(`✓ ${tag}: boots, empty start, deploy left, advance right, Aswang from the right, Rally, LOSE 3, RETREAT withdraws, RESET, battle played to ${end.phase}, silhouette screen, back to menu`);
+    console.log(`✓ ${tag}: boots, empty start, deploy left, advance right, Aswang from the right, Rally, RETREAT withdraws, RESET, battle played to ${end.phase}, silhouette screen, back to menu`);
   } catch (e) {
     fail(`${tag}: ${e.message}`);
   }

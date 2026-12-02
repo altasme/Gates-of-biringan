@@ -33,6 +33,7 @@ export type FieldEvent =
   | { t: 'attack'; from: string; to: string; ranged: boolean }
   | { t: 'hit'; from: string; to: string; dmg: number }
   | { t: 'death'; id: string; side: FieldSide }
+  | { t: 'aoe'; x: number; radius: number }
   | { t: 'rally' };
 
 /** One deployable group (a regiment): `troops` soldiers walk out when it is deployed. */

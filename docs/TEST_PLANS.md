@@ -57,7 +57,8 @@ Menu -> BATTLE. Layout: top HUD (BACK, camera arrows, soldier counter, minimap, 
 - [ ] The armies meet and EVERY soldier in reach joins the fight at the front line; nobody stands in a queue waiting behind others; soldiers fall and the fight keeps flowing
 - [ ] Archers shoot from a distance; spearmen are strong against the Kapre; Babaylan heal nearby allies (6 HP/s for the whole group)
 - [ ] The soldier counter rises as soldiers walk out and drops when they die; there is no limit
-- [ ] LOSE 3 removes three of your soldiers; RESET restores the very same start
+- [ ] RESET restores the very same start (the LOSE 3 button was dropped)
+- [ ] A Kapre strike shows an orange ring and also hurts soldiers standing next to the one it hit
 - [ ] VICTORY / DEFEAT banner appears and deployment and orders lock; BACK returns to the menu
 - [ ] The view feels like the original Stick War battle: one ground line, full-size soldiers, a base at each end, camera following the front, minimap showing the whole lane
 - [ ] Frame rate (30 fps floor), button size and readability, nothing overlapping or clipped
