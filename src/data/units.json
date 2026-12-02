@@ -352,7 +352,7 @@
         "armor": 3,
         "cleave": 1
       },
-      "aoe": { "radius": 90, "splash": 0.5 },
+      "aoe": { "radius": 120, "splash": 0.5 },
       "tags": [
         "large",
         "terror",

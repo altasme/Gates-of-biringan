@@ -355,3 +355,5 @@ Director answers on the open art questions (BV-23 to BV-28): palette approved; P
 - **Battlefield** (`npm run art:battlefield`): dusk layers with parallax, an earth path lighter than the soldiers so they read, the kuta and the Gates of Biringan.
 - **UI**: shared theme, buttons, bars, minimap, deploy cards with portraits, title screen.
 Checks: 131 tests, lint, build, smoke at 1280 and 1640 pass. Not done: phone test on a real device, tattoos, Special class, sound for new effects.
+
+Kapre AOE values set by the director: radius 120, splash 50% (was my placeholder 90).

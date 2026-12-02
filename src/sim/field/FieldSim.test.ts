@@ -187,7 +187,7 @@ describe('battle states', () => {
     stepField(s);
     const hp = (id: string) => (s.soldiers.find((o) => o.id === id) as { hp: number }).hp;
     expect(10000 - hp('t-10')).toBeGreaterThan(0); // the struck soldier
-    expect(10000 - hp('t-50')).toBeGreaterThan(0); // within 90 units of it: splash
+    expect(10000 - hp('t-50')).toBeGreaterThan(0); // within the radius of it: splash
     expect(10000 - hp('t-50')).toBeLessThan(10000 - hp('t-10'));
     expect(hp('t-400')).toBe(10000); // far away
   });
@@ -364,11 +364,11 @@ describe('golden battles (seeded regression)', () => {
   `));
   it('test configuration, seed 2', () => { const { result } = autoresolveField(undefined, 2); expect({ phase: result.phase, secs: Math.round(result.durationSecs), lost: result.playerKilled, slain: result.enemyKilled, morale: result.finalMorale }).toMatchInlineSnapshot(`
     {
-      "lost": 19,
-      "morale": 46,
-      "phase": "defeat",
-      "secs": 101,
-      "slain": 33,
+      "lost": 9,
+      "morale": 91,
+      "phase": "victory",
+      "secs": 124,
+      "slain": 48,
     }
   `); });
 });
