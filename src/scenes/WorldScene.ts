@@ -11,6 +11,8 @@ import { SaveManager } from '../platform/SaveManager';
 import { advanceTurn } from '../sim/campaign/turns';
 import { createOverworld, migrateOverworld, worldFor, type OverworldState } from '../sim/campaign/state';
 import { factionStock } from '../sim/campaign/inventory';
+import { settlementTexture } from '../render/SettlementArt';
+import { detailFor, labelsVisible, markerScale } from '../render/settlementVisual';
 import { populationCapacity } from '../sim/campaign/buildings';
 import { armiesAt, armiesList, moveArmy, reachable } from '../sim/campaign/armies';
 import { ArmyPanel } from '../ui/ArmyPanel';
@@ -28,7 +30,10 @@ export class WorldScene extends Phaser.Scene {
   game_state!: OverworldState;
   settlementPanel?: SettlementPanel;
   private saves = new SaveManager(new IndexedDbSaveStorage());
-  private marker?: Phaser.GameObjects.Image;
+  private settleImgs: { id: string; img: Phaser.GameObjects.Image; label: Phaser.GameObjects.Text }[] = [];
+  private settleView = { detail: '' as string, zoom: 0 };
+  /** Visual only: the settlements show their night look (lit windows). It is not campaign state and changes no rule. */
+  night = new URLSearchParams(location.search).has('night');
   selectedArmy?: string;
   armyPanel!: ArmyPanel;
   private armyMarkers: Phaser.GameObjects.GameObject[] = [];
@@ -81,7 +86,7 @@ export class WorldScene extends Phaser.Scene {
       settlementAt: (a) => Object.values(this.game_state.settlements).find((s) => s.col === a.col && s.row === a.row)?.id,
       isPlayer: (a) => a.faction === this.game_state.faction, message: () => this.armyMsg,
     });
-    this.drawMarkers(); this.drawArmies();
+    this.drawSettlements(); this.drawArmies();
     this.select({ col: first.col, row: first.row });
     this.input.on('pointerdown', this.down, this); this.input.on('pointermove', this.move, this); this.input.on('pointerup', this.up, this);
     this.input.on('wheel', (_p: unknown, _o: unknown, _dx: number, dy: number) => this.zoomTo(cam.zoom * (dy > 0 ? 0.9 : 1.1)));
@@ -112,6 +117,7 @@ export class WorldScene extends Phaser.Scene {
   /** Draw whatever part of the world the camera now sees. */
   private refreshView(): void {
     const cam = this.cameras.main, hw = cam.width / 2 / cam.zoom, hh = cam.height / 2 / cam.zoom, mx = cam.scrollX + cam.width / 2, my = cam.scrollY + cam.height / 2; // the view from the scroll and zoom (worldView lags a frame)
+    this.updateSettlementZoom();
     this.terrainView.show(mx - hw - 60, my - hh - 60, mx + hw + 60, my + hh + 60);
     const g = this.game_state, f = g.faction, pop = Object.values(g.settlements).filter((s) => s.faction === f);
     this.topBar.setText(`Turn ${g.turn}  |  ${FACTION_NAME}  |  Gold ${factionStock(g, f, 'gold')}  Food ${factionStock(g, f, 'food')}  Lumber ${factionStock(g, f, 'lumber')}  Iron ${factionStock(g, f, 'iron')}  Pop ${pop.reduce((n, s) => n + s.population, 0)}/${pop.reduce((n, s) => n + populationCapacity(s), 0)}`);
@@ -222,15 +228,36 @@ export class WorldScene extends Phaser.Scene {
   /** Open the building panel of a settlement. Changes autosave. */
   openSettlement(id: string): void {
     this.settlementPanel?.destroy();
-    this.settlementPanel = new SettlementPanel(this, this.game_state, id, (o) => { this.uiObjects.push(o); this.cameras.main.ignore(o); }, () => { this.refreshView(); void this.autosave(); }, () => { this.settlementPanel = undefined; this.refreshView(); }, new URLSearchParams(location.search).has('dev'));
+    this.settlementPanel = new SettlementPanel(this, this.game_state, id, (o) => { this.uiObjects.push(o); this.cameras.main.ignore(o); }, () => { this.drawSettlements(); this.refreshView(); void this.autosave(); }, () => { this.settlementPanel = undefined; this.refreshView(); }, new URLSearchParams(location.search).has('dev'));
   }
 
-  private drawMarkers(): void {
-    this.marker?.destroy();
-    const k = bake(this, 'world:village', 40, 40, (g) => { g.fillStyle(0x000000, 0.5).fillCircle(20, 22, 15); g.fillStyle(0xd9b45a, 1).fillCircle(20, 20, 14); g.fillStyle(0x3a2a14, 1).fillTriangle(8, 20, 20, 8, 32, 20).fillRect(11, 20, 18, 11); g.lineStyle(2, 0x140f1c, 1).strokeCircle(20, 20, 14); });
-    const out: Phaser.GameObjects.Image[] = [];
-    for (const s of Object.values(this.game_state.settlements)) { const p = hexToPixel(s, MAP.hexSize); const im = this.add.image(p.x, p.y, k).setDepth(4); this.ui.ignore(im); this.worldObjects.push(im); out.push(im); this.marker = im; }
+  /** Settlement art: one baked image per settlement (tier, faction, detail and day/night pick the texture) and a name label. Rebuilt when a settlement changes; only retextured/rescaled when the zoom crosses a threshold. */
+  drawSettlements(): void {
+    for (const s of this.settleImgs) { s.img.destroy(); s.label.destroy(); } this.settleImgs = [];
+    const zoom = this.cameras.main.zoom, detail = detailFor(zoom);
+    for (const s of Object.values(this.game_state.settlements)) {
+      const p = hexToPixel(s, MAP.hexSize), img = this.add.image(p.x - 6, p.y - 4, settlementTexture(this, s.faction, s.tier, detail, this.night)).setDepth(4).setScale(markerScale(zoom));
+      const label = this.add.text(p.x, p.y + 40, s.name, { fontFamily: UI_FONT, fontSize: '15px', fontStyle: 'bold', color: UI.text, stroke: '#0c0a12', strokeThickness: 4 }).setOrigin(0.5, 0).setDepth(4).setVisible(labelsVisible(zoom));
+      for (const o of [img, label]) { this.ui.ignore(o); this.worldObjects.push(o); }
+      this.settleImgs.push({ id: s.id, img, label });
+    }
+    this.settleView = { detail, zoom };
   }
+
+  /** On a zoom change: swap to the near or far texture, rescale markers and show or hide labels. No objects are created unless the detail level changes. */
+  private updateSettlementZoom(): void {
+    const zoom = this.cameras.main.zoom; if (zoom === this.settleView.zoom || !this.settleImgs.length) return;
+    const detail = detailFor(zoom), sc = markerScale(zoom);
+    for (const e of this.settleImgs) {
+      const s = this.game_state.settlements[e.id]; if (!s) continue;
+      if (detail !== this.settleView.detail) e.img.setTexture(settlementTexture(this, s.faction, s.tier, detail, this.night));
+      e.img.setScale(sc); e.label.setVisible(labelsVisible(zoom));
+    }
+    this.settleView = { detail, zoom };
+  }
+
+  /** Day/night look of the settlements (visual only). */
+  setNight(on: boolean): void { this.night = on; this.drawSettlements(); }
 
   /** Inspect a hex: the cursor moves to it and the panel describes it. */
   select(h: { col: number; row: number }): void {

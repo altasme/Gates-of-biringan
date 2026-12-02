@@ -1,0 +1,19 @@
+{
+  "_note": "Placeholder art direction for overworld settlements (not final art). Palettes and emblems are data so the art chat can restyle them. The emblem is the non-colour ownership marker.",
+  "detailZoom": 0.75,
+  "labelZoom": 0.6,
+  "factions": {
+    "tagalog":    { "style": "pitched", "wall": "#b99a62", "roof": "#7a4a22", "trim": "#e6d29a", "banner": "#b8392f", "emblem": "sun" },
+    "pintado":    { "style": "low",     "wall": "#c7ad7a", "roof": "#3f6f68", "trim": "#e9d9a0", "banner": "#2f7f8f", "emblem": "diamond" },
+    "moro":       { "style": "dome",    "wall": "#d9d0b4", "roof": "#2f5aa0", "trim": "#f0e2a8", "banner": "#2f8f58", "emblem": "crescent" },
+    "cordillera": { "style": "cone",    "wall": "#8a6c46", "roof": "#c9a24a", "trim": "#e8cf8a", "banner": "#8a3f2a", "emblem": "peak" },
+    "aswang":     { "style": "spire",   "wall": "#2a2236", "roof": "#4a2a5a", "trim": "#8a5ac0", "banner": "#5a2a7a", "emblem": "eye" }
+  },
+  "tiers": {
+    "smallVillage": { "houses": 3,  "hall": 0,   "walls": false, "towers": 0, "banners": 1 },
+    "largeVillage": { "houses": 6,  "hall": 0,   "walls": false, "towers": 0, "banners": 1 },
+    "town":         { "houses": 7,  "hall": 1.5, "walls": false, "towers": 0, "banners": 1 },
+    "city":         { "houses": 9,  "hall": 1.8, "walls": true,  "towers": 4, "banners": 2 },
+    "capitol":      { "houses": 8,  "hall": 2.5, "walls": true,  "towers": 4, "banners": 3 }
+  }
+}

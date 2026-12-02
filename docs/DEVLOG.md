@@ -435,3 +435,8 @@ The director's stricter brief (`SETTLEMENT_BUILDINGS_TASK_v2.md`) answered most 
 **Notes:** no day/night exists in the campaign yet (the briefs call it established; it is not in the code), so the army system is merely proven neutral to it. The range overlay is at most 60 baked-image hexes rebuilt only on change; markers are rebuilt only when armies change. The settlement system's single-army-per-hex assumption does not exist; stacks are drawn side by side.
 **Remaining:** battles and encounters, the turn manager (per-faction order, Aswang last, night), diplomacy (what counts as an enemy), recruitment into armies.
 
+## Session — Settlements on the overworld
+**Built:** `src/data/settlementArt.json`, `src/render/settlementVisual.ts` (pure data), `src/render/SettlementArt.ts` (baked placeholder art), WorldScene `drawSettlements` / zoom detail switching, validator `validateSettlementArt`, tests, a smoke step. The old placeholder village circle is gone.
+**Reused:** settlement state (name, faction, tier), the settlement panel, the army markers and the tap logic.
+**Not done:** a day/night state (none exists), final art, Aswang settlement rules (none), settlement capture visuals beyond ownership change.
+

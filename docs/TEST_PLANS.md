@@ -111,3 +111,11 @@ Menu -> BATTLE. Layout: top HUD (BACK, camera arrows, soldier counter, minimap, 
 - [ ] Reload the page: armies, squads and movement are as left.
 - [ ] Automated: `armies.test.ts` (start, capacity, allowance, movement, preview = validation, terrain, enemy rejection, refresh per faction, merge, transfer, five factions, neutrality, migration) and the smoke step.
 
+## Settlements on the overworld
+- [ ] The starting village is a small cluster of 3 houses with a banner, its name under it; the army marker sits at its lower right without hiding it.
+- [ ] Zoom out: the names disappear below 0.6, the houses become one silhouette with a bigger banner and one pip per tier; zoom in: houses return.
+- [ ] Tapping the village centre or its name area opens the settlement panel even with the army there; tapping the army shield selects the army.
+- [ ] Dragging across a settlement pans and opens nothing.
+- [ ] Open the page with `?night=1`: windows are lit.
+- [ ] Automated: `settlementVisual.test.ts` (tiers, five distinct identities, zoom thresholds, name persistence) and the smoke step.
+

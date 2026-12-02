@@ -87,6 +87,12 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     const ar = await scene(page, () => { const w = window.__game.scene.getScene('World'); const id = Object.keys(w.game_state.armies)[0]; const m = w.markerAt(id); w.tapWorld(m);
       return { sel: w.selectedArmy === id, id, reach: w.reachImgs.length, squads: w.game_state.armies[id].squads.length, moves: w.game_state.armies[id].remainingMovement, panelOn: w.armyPanel.btns.length > 0 }; });
     if (!ar.sel || ar.squads !== 3 || ar.moves !== 4 || ar.reach < 20 || !ar.panelOn) fail(`${tag}: army select wrong ${JSON.stringify(ar)}`);
+    // Settlements: the art is a baked texture per tier and faction, near and far; a tap on the village centre opens the settlement even with an army on the hex; the marker tap still selects the army.
+    const sv = await scene(page, () => { const w = window.__game.scene.getScene('World'); const v = w.game_state.settlements['village-1']; const e = w.settleImgs[0]; w.zoomTo(1); const near = e.img.texture.key; const labelNear = e.label.visible;
+      w.zoomTo(0.4); const far = e.img.texture.key; const labelFar = e.label.visible; w.zoomTo(1);
+      const px = e.label.x, py = e.label.y - 40; w.tapWorld({ x: px, y: py }); const opened = !!w.settlementPanel; w.settlementPanel?.destroy(); w.settlementPanel = undefined;
+      return { near, far, labelNear, labelFar, opened, armyStill: w.selectedArmy !== undefined, n: w.settleImgs.length, name: v.name }; });
+    if (!sv.near.includes(':near:') || !sv.far.includes(':far:') || !sv.labelNear || sv.labelFar || !sv.opened || !sv.armyStill || sv.n !== 1) fail(`${tag}: settlement art/interaction wrong ${JSON.stringify(sv)}`);
     const ar2 = await scene(page, () => { const w = window.__game.scene.getScene('World'); const a = w.game_state.armies[w.selectedArmy]; const t = w.reachImgs[0]; w.tapWorld({ x: t.x, y: t.y });
       return { moved: a.col !== w.game_state.settlements['village-1'].col || a.row !== w.game_state.settlements['village-1'].row, rem: a.remainingMovement, layer: Object.keys(w.world.armies).length }; });
     if (!ar2.moved || ar2.rem >= 4 || ar2.layer !== 1) fail(`${tag}: army move wrong ${JSON.stringify(ar2)}`);

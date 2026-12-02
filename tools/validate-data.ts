@@ -158,6 +158,17 @@ export function validateSettlementData(buildings: unknown, settlements: unknown)
   return out;
 }
 
+/** Settlement art data: every faction and every tier has a look, with a banner emblem (the non-colour ownership marker); emblems and styles differ per faction. */
+export function validateSettlementArt(art: unknown, factions: string[]): Issue[] {
+  const out: Issue[] = [], a = art as { factions?: Record<string, { emblem?: string; style?: string; banner?: string }>; tiers?: Record<string, { houses?: number }> };
+  for (const f of factions) if (!a.factions?.[f]?.emblem) out.push(`faction ${f} has no settlement emblem`);
+  const emblems = factions.map((f) => a.factions?.[f]?.emblem), styles = factions.map((f) => a.factions?.[f]?.style);
+  if (new Set(emblems).size !== emblems.length) out.push('settlement emblems must differ per faction');
+  if (new Set(styles).size !== styles.length) out.push('settlement styles must differ per faction');
+  for (const tier of ['smallVillage', 'largeVillage', 'town', 'city', 'capitol']) if (!a.tiers?.[tier]) out.push(`tier ${tier} has no settlement look`);
+  return out;
+}
+
 export function validateAll(dir = root): Issue[] {
   const issues: Issue[] = [];
   const walk = (d: string): void => {
@@ -185,6 +196,8 @@ export function validateAll(dir = root): Issue[] {
   catch (e) { issues.push(`strings/en.json: ${(e as Error).message}`); }
   try { issues.push(...validateSettlementData(readJson(join(dir, 'buildings.json')), readJson(join(dir, 'settlements.json'))).map((i) => `settlements ${i}`)); }
   catch (e) { issues.push(`settlements: ${(e as Error).message}`); }
+  try { issues.push(...validateSettlementArt(readJson(join(dir, 'settlementArt.json')), Object.keys((readJson(join(dir, 'units.json')) as { factions: object }).factions)).map((i) => `settlementArt ${i}`)); }
+  catch (e) { issues.push(`settlementArt: ${(e as Error).message}`); }
   return issues;
 }
 
