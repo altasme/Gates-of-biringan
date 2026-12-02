@@ -1,0 +1,126 @@
+{
+  "tagalog_warrior": {
+    "w": 180,
+    "h": 150
+  },
+  "tagalog_bowman": {
+    "w": 144,
+    "h": 156
+  },
+  "tagalog_spearman": {
+    "w": 176,
+    "h": 160
+  },
+  "tagalog_champion": {
+    "w": 272,
+    "h": 160
+  },
+  "tagalog_conjurer": {
+    "w": 124,
+    "h": 160
+  },
+  "commander_tagalog": {
+    "w": 224,
+    "h": 160
+  },
+  "pintado_warrior": {
+    "w": 230,
+    "h": 140
+  },
+  "pintado_marksman": {
+    "w": 196,
+    "h": 152
+  },
+  "pintado_spearman": {
+    "w": 254,
+    "h": 134
+  },
+  "pintado_berserker": {
+    "w": 248,
+    "h": 150
+  },
+  "pintado_shaman": {
+    "w": 182,
+    "h": 154
+  },
+  "commander_pintado": {
+    "w": 254,
+    "h": 158
+  },
+  "moro_infantry": {
+    "w": 190,
+    "h": 140
+  },
+  "moro_ranger": {
+    "w": 192,
+    "h": 146
+  },
+  "moro_spearguard": {
+    "w": 260,
+    "h": 140
+  },
+  "moro_executioner": {
+    "w": 260,
+    "h": 150
+  },
+  "moro_mystic": {
+    "w": 168,
+    "h": 150
+  },
+  "commander_moro": {
+    "w": 218,
+    "h": 154
+  },
+  "bontoc_warrior": {
+    "w": 158,
+    "h": 138
+  },
+  "kalinga_sharpshooter": {
+    "w": 204,
+    "h": 142
+  },
+  "ifugao_pikeman": {
+    "w": 220,
+    "h": 148
+  },
+  "ifugao_aristocrat": {
+    "w": 234,
+    "h": 140
+  },
+  "ibaloi_healer": {
+    "w": 170,
+    "h": 144
+  },
+  "commander_cordillera": {
+    "w": 204,
+    "h": 154
+  },
+  "corrupted_soul": {
+    "w": 140,
+    "h": 132
+  },
+  "manananggal": {
+    "w": 310,
+    "h": 134
+  },
+  "tikbalang": {
+    "w": 276,
+    "h": 156
+  },
+  "kapre": {
+    "w": 318,
+    "h": 160
+  },
+  "mangkukulam": {
+    "w": 190,
+    "h": 152
+  },
+  "commander_aswang": {
+    "w": 214,
+    "h": 150
+  },
+  "commander": {
+    "w": 224,
+    "h": 160
+  }
+}

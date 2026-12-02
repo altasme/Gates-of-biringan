@@ -16,7 +16,8 @@
     "art:silhouettes": "node tools/art/silhouettes.mjs",
     "smoke": "node tools/smoke.mjs",
     "check": "npm run typecheck && npm run lint && npm run validate-data && npm test && npm run build",
-    "art:readability": "node tools/art/readability.mjs"
+    "art:readability": "node tools/art/readability.mjs",
+    "art:roster": "python3 tools/art/extract-roster.py"
   },
   "dependencies": {
     "@capacitor/android": "8.6.3",

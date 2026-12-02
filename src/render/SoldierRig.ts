@@ -4,6 +4,8 @@ import type { Soldier } from '../sim/field/types';
 
 /** Soldier size on screen: large enough to read on a phone. */
 const UNIT_SCALE = 1.25;
+/** Roster-sheet art is stored at 2x of the sheet; 0.55 puts a standard soldier at about 75 px, as in the master art bible. */
+const ART_SCALE = 0.55;
 
 /**
  * Stick-War-style soldier seen from the side: part-based (head, body, legs, arms, weapon), animated by code.
@@ -21,6 +23,8 @@ export class SoldierRig extends Phaser.GameObjects.Container {
   readonly weaponKind: string;
   private readonly hover: number;
   private shadow?: Phaser.GameObjects.Ellipse;
+  /** Painted unit art from the director's roster sheet; when present it replaces the placeholder parts. */
+  private readonly art?: Phaser.GameObjects.Image;
   private readonly hpBack: Phaser.GameObjects.Rectangle;
   private readonly hpFill: Phaser.GameObjects.Rectangle;
   private readonly tinted: { part: Phaser.GameObjects.Shape; color: number }[] = [];
@@ -59,6 +63,14 @@ export class SoldierRig extends Phaser.GameObjects.Container {
       parts.unshift(this.shadow);
     }
     this.add(parts);
+    if (scene.textures.exists(`unit-${soldier.defId}`)) {
+      for (const p of parts) if (p !== this.hpBack && p !== this.hpFill && p !== this.shadow) (p as Phaser.GameObjects.Shape).setVisible(false);
+      this.art = scene.add.image(0, 0, `unit-${soldier.defId}`).setOrigin(0.5, 1).setScale(ART_SCALE);
+      this.addAt(this.art, this.shadow ? 1 : 0);
+      const top = -this.art.displayHeight - 10;
+      this.hpBack.setY(top); this.hpFill.setY(top);
+      this.shadow?.setY(unit.hover);
+    }
     for (const p of [this.torso, head, this.legA, this.legB]) this.tinted.push({ part: p, color: p.fillColor });
     this.setSize(24, 60);
     scene.add.existing(this);
@@ -72,7 +84,7 @@ export class SoldierRig extends Phaser.GameObjects.Container {
   /** Place at a world x on the ground line (screen y). `moving` drives the walk cycle; the health bar shows once hurt. */
   place(x: number, y: number, moving: boolean, dtMs: number, hpFraction: number): void {
     this.setPosition(x, y - this.hover);
-    this.setScale(this.facingSign * this.bigScale * UNIT_SCALE, this.bigScale * UNIT_SCALE);
+    if (this.art) this.setScale(this.facingSign, 1); else this.setScale(this.facingSign * this.bigScale * UNIT_SCALE, this.bigScale * UNIT_SCALE);
     this.setDepth(y);
     if (this.hover > 0) this.y -= Math.sin(this.scene.time.now / 220 + this.phase) * 3; // hovering bob
     if (moving) this.phase += dtMs * 0.014;
@@ -82,6 +94,11 @@ export class SoldierRig extends Phaser.GameObjects.Container {
     this.torso.y = -26 + (moving ? Math.abs(s) * -1.5 : 0);
     if (this.flashLeft > 0) { this.flashLeft = Math.max(0, this.flashLeft - dtMs); for (const t of this.tinted) t.part.setFillStyle(this.flashLeft > 0 ? 0xffffff : t.color); }
     if (this.swing > 0) { this.swing = Math.max(0, this.swing - dtMs); this.weapon.setRotation(-1.2 * Math.sin((this.swing / 180) * Math.PI)); } else this.weapon.setRotation(0);
+    if (this.art) {
+      const lunge = this.swing > 0 ? Math.sin((this.swing / 180) * Math.PI) : 0;
+      this.art.setPosition(lunge * 10, moving ? -Math.abs(s) * 3 : 0).setRotation(s * 0.05 + lunge * 0.14);
+      if (this.flashLeft > 0) this.art.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL); else this.art.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
+    }
     const hurt = hpFraction < 1;
     this.hpBack.setVisible(hurt); this.hpFill.setVisible(hurt).setScale(Math.max(0, hpFraction), 1);
   }
