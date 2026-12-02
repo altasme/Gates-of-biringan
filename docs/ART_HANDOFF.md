@@ -27,7 +27,7 @@ On a conflict the latest explicit director decision wins for gameplay and roster
 - Do not change unit IDs, `src/data/*.json`, combat, deployment, the battle camera or layout. Do not invent abilities or stats.
 - Clothing and weapon detail is approved in direction (BV-28); woven stripes on Cordillera cloth are part of it. Pintado tattoos are added (BV-31); no other faction gets skin patterns unless the director asks.
 - No faction-coloured outline (director).
-- All faction accents in `PALETTES` are approved (BV-23, BV-39). Any new colour is a proposal: add it to `proposed` in `colour.mjs` so the palette sheet stars it, and to the allowed list in `silhouettes.test.ts`.
+- All faction accents in `PALETTES` are approved (BV-23, BV-40). Any new colour is a proposal: add it to `proposed` in `colour.mjs` so the palette sheet stars it, and to the allowed list in `silhouettes.test.ts`.
 - Push after `npm run check` and the smoke test pass (the smoke test needs `npm run preview` running on port 4173). The director had Session 20's work pushed to `main` on request; ask before pushing to `main` again.
 
 ## Faction language (to the director's roster references, BV-38)
@@ -69,7 +69,7 @@ Unit IDs live in `src/data/units.json`; the commander unit is `commander`, drawn
 1. Review the detail pass (`docs/art/detail-pass.png`, colour sheets) and the animation (`docs/art/animation-*.png`, viewer ANIMATE, battle).
 2. Approve or change the battlefield, title screen and UI art (BV-29).
 3. Review the human factions drawn to the references (BV-38, `docs/art/human-reference.png`), the Aswang (BV-37, `docs/art/aswang-redesign.png`) and the charging advance (BV-32).
-3b. Kalinga Sharpshooter throws a javelin (BV-39); spears share one pointed head; flags are drawn by `flagArt()` in `figures.mjs` for banners and fort towers.
+3b. Kalinga Sharpshooter throws a javelin (BV-40); spears share one pointed head; flags are drawn by `flagArt()` in `figures.mjs` for banners and fort towers.
 4. Special class per faction: deferred (BV-26).
 5b. Aswang attack effects from the reference (glowing tongue, magic spiral, ground-slam dust, dash streaks): not yet (BV-37).
 5. Phone test at battle scale on the director's device (pipeline step 6); texture memory per battle is about 50 MB with the test armies.

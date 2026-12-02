@@ -62,9 +62,9 @@ sheets.push(['colour-greyscale-check', field('grayscale(1)'), 1640, 1230]);
 const roles = ['cloth', 'cape', 'trim', 'head', 'shield', 'banner', 'feather'];
 const sw = (c) => `<span style="display:inline-block;width:46px;height:30px;background:${c};border:1px solid #556;margin:3px;vertical-align:middle"></span>`;
 const base = [['Battlefield', '#20242C'], ['Antique Gold', '#B79A5B'], ['Blood Red', '#773E3B'], ['Forest Green', '#526B51'], ['Weathered Steel', '#7C898C'], ['Bone', '#C5BBA7']];
-const proposed = new Set([]); // every accent is approved now (BV-23, BV-39); a new proposal goes here and is starred on the sheet
+const proposed = new Set([]); // every accent is approved now (BV-23, BV-40); a new proposal goes here and is starred on the sheet
 const rowsP = factions.map((f) => `<tr><td style="padding:6px 14px;font-weight:700">${fname[f]}</td><td>${roles.map((r) => `${sw(PALETTES[f][r])}<small style="color:#9a9482">${r}${proposed.has(PALETTES[f][r].toUpperCase()) ? '*' : ''}</small>`).join(' ')}</td></tr>`).join('');
-sheets.push(['colour-palette', `<!doctype html><meta charset=utf-8><style>${css(NIGHT)}body{width:1900px}td{padding:4px}</style><h1>Colour palette</h1><p class=s>Master art bible palette: ${base.map(([n, c]) => `${sw(c)}${n} ${c}`).join(' &nbsp; ')}<br>Role colours per faction. All faction accents approved by the director (BV-23, BV-39). Aswang bodies are tinted per unit (flesh, hide, bark).</p><table>${rowsP}</table>`, 1900, 460]);
+sheets.push(['colour-palette', `<!doctype html><meta charset=utf-8><style>${css(NIGHT)}body{width:1900px}td{padding:4px}</style><h1>Colour palette</h1><p class=s>Master art bible palette: ${base.map(([n, c]) => `${sw(c)}${n} ${c}`).join(' &nbsp; ')}<br>Role colours per faction. All faction accents approved by the director (BV-23, BV-40). Aswang bodies are tinted per unit (flesh, hide, bark).</p><table>${rowsP}</table>`, 1900, 460]);
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 for (const [name, html, w, h] of sheets) {
