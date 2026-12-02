@@ -9,7 +9,7 @@ import { SettlementPanel } from '../ui/SettlementPanel';
 import { IndexedDbSaveStorage } from '../platform/IndexedDbSaveStorage';
 import { SaveManager } from '../platform/SaveManager';
 import { advanceTurn } from '../sim/campaign/turns';
-import { createOverworld, isOverworldState, worldFor, type OverworldState } from '../sim/campaign/state';
+import { createOverworld, migrateOverworld, worldFor, type OverworldState } from '../sim/campaign/state';
 import { factionStock } from '../sim/campaign/inventory';
 import { populationCapacity } from '../sim/campaign/buildings';
 
@@ -45,7 +45,7 @@ export class WorldScene extends Phaser.Scene {
   /** This session's overworld, else the newest overworld save (old 12-hex saves are ignored, never deleted), else a new one. */
   private async start(): Promise<void> {
     let st = this.registry.get('overworld') as OverworldState | undefined;
-    if (!st) { try { const l = await this.saves.loadNewest<unknown>(); if (l && isOverworldState(l.envelope.state)) st = l.envelope.state; } catch { /* a bad save must not stop a new campaign */ } }
+    if (!st) { try { const l = await this.saves.loadNewest<unknown>(); const m = l ? migrateOverworld(l.envelope.state) : undefined; if (m) st = m; } catch { /* a bad save must not stop a new campaign */ } }
     if (!this.scene.isActive()) return;
     st = st ?? createOverworld((this.registry.get('worldSeed') as number | undefined) ?? (Date.now() % 100000));
     this.game_state = st; this.registry.set('overworld', st); this.registry.set('worldSeed', st.seed);
@@ -142,7 +142,7 @@ export class WorldScene extends Phaser.Scene {
   /** Open the building panel of a settlement. Changes autosave. */
   openSettlement(id: string): void {
     this.settlementPanel?.destroy();
-    this.settlementPanel = new SettlementPanel(this, this.game_state, id, (o) => { this.uiObjects.push(o); this.cameras.main.ignore(o); }, () => { this.refreshView(); void this.autosave(); }, () => { this.settlementPanel = undefined; this.refreshView(); });
+    this.settlementPanel = new SettlementPanel(this, this.game_state, id, (o) => { this.uiObjects.push(o); this.cameras.main.ignore(o); }, () => { this.refreshView(); void this.autosave(); }, () => { this.settlementPanel = undefined; this.refreshView(); }, new URLSearchParams(location.search).has('dev'));
   }
 
   private drawMarkers(): void {

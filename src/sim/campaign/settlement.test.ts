@@ -111,7 +111,7 @@ describe('inventory', () => {
 
 describe('tier progression', () => {
   it('reports unmet requirements and refuses', () => {
-    const s = fresh(); expect(tierRequirements(s.settlements['village-1']!).ok).toBe(false); expect(upgradeTier(s, 'village-1').ok).toBe(false);
+    const s = fresh(); expect(tierRequirements(s, s.settlements['village-1']!).ok).toBe(false); expect(upgradeTier(s, 'village-1').ok).toBe(false);
   });
   it('is deterministic', () => {
     const a = fresh(), b = fresh(); for (const s of [a, b]) { rich(s); queueBuild(s, 'village-1', 'farm', 0); run(s, 8); }

@@ -1,6 +1,6 @@
 import { emptyStock, RESOURCES, tierDef, type Cost, type Resource, type Stock } from './catalog';
 import { activeEffects } from './buildings';
-import type { OverworldState, Settlement } from './state';
+import { treasuryOf, type OverworldState, type Settlement } from './state';
 
 /**
  * Resource storage and spending. Each settlement holds its own inventory (Gold, Lumber, Iron in Warehouses; Food in Granaries); the
@@ -26,7 +26,7 @@ export function treasuryCapacity(state: OverworldState, faction: string): number
 export const hasTreasury = (state: OverworldState, faction: string): boolean => treasuryCapacity(state, faction) !== undefined;
 
 export function factionStock(state: OverworldState, faction: string, r: Resource): number {
-  return factionSettlements(state, faction).reduce((n, s) => n + s.inventory[r], 0) + (state.faction === faction ? state.treasury[r] : 0);
+  return factionSettlements(state, faction).reduce((n, s) => n + s.inventory[r], 0) + treasuryOf(state, faction)[r];
 }
 export function factionStockAll(state: OverworldState, faction: string): Stock {
   const o = emptyStock(); for (const r of RESOURCES) o[r] = factionStock(state, faction, r); return o;
@@ -49,7 +49,7 @@ export function credit(state: OverworldState, s: Settlement, r: Resource, amount
   const toLocal = Math.min(amount, Math.max(0, localCapacity(s, r) - s.inventory[r]), room);
   s.inventory[r] += toLocal; room -= toLocal;
   const toTreasury = hasTreasury(state, s.faction) ? Math.min(amount - toLocal, room) : 0;
-  if (toTreasury > 0) state.treasury[r] += toTreasury;
+  if (toTreasury > 0) treasuryOf(state, s.faction)[r] += toTreasury;
   return toLocal + toTreasury;
 }
 
@@ -70,10 +70,21 @@ export function spend(state: OverworldState, ownerId: string, cost: Cost): { ok:
   for (const r of Object.keys(cost) as Resource[]) {
     let need = cost[r as 'gold'] ?? 0;
     for (const s of order) { const take = Math.min(need, s.inventory[r]); s.inventory[r] -= take; need -= take; }
-    if (need > 0) { state.treasury[r] -= Math.min(need, state.treasury[r]); }
+    if (need > 0) { const tr = treasuryOf(state, owner.faction); tr[r] -= Math.min(need, tr[r]); }
   }
   return { ok: true };
 }
 
 /** After any capacity change nothing is deleted: this only exists so callers have one place to re-check state (kept for save/load and demolition symmetry). */
+/**
+ * Credit a refund (cancel or demolish) through the same rules as production: local capacity first, then the Treasury, never beyond a ceiling.
+ * Returns what did not fit (reported to the caller, never silently added past capacity). All refund fractions are 0 placeholders for now.
+ */
+export function creditRefund(state: OverworldState, s: Settlement, cost: Cost, fraction: number): Stock {
+  const lost = emptyStock();
+  if (fraction <= 0) return lost;
+  for (const r of RESOURCES) { const a = Math.floor((cost[r as 'gold'] ?? 0) * fraction); if (a > 0) lost[r] = a - credit(state, s, r, a); }
+  return lost;
+}
+
 export function syncStorage(state: OverworldState): void { void state; }

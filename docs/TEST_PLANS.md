@@ -97,4 +97,8 @@ Menu -> BATTLE. Layout: top HUD (BACK, camera arrows, soldier counter, minimap, 
 - [ ] Marketplace shows its Gold bonus as PENDING and produces nothing.
 - [ ] Close and reopen CAMPAIGN (or reload): the settlement, buildings, projects and resources come back.
 - [ ] Automated: `settlement.test.ts` (rules, spending order, overflow, tiers, capture, determinism, the 20-building validator) and the smoke step (panel, Farm, END TURN).
+- [ ] Review pass: open the page with `?dev=1`, TIER view: DEV: POP sets the population (testing only); without `?dev=1` no such button exists.
+- [ ] Tier requirements show "(faction stock)" for Gold, Lumber, Iron; Population and buildings are the settlement's own.
+- [ ] A Marketplace without a Warehouse reads "INACTIVE - NOT OPERATING. Missing: Warehouse L1" in orange and its effect is "PENDING and inactive".
+- [ ] Automated: `review.test.ts` (faction-wide tier affordability, Treasury isolation per faction, migration, refunds vs capacity, all 20 buildings, all five unlocks, every tier transition).
 

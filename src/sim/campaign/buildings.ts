@@ -1,5 +1,5 @@
-import { buildingDef, CANCEL_REFUND, CAPTURE, DEMOLISH_REFUND, nextTier, RESOURCES, tierDef, tierRank, tierUpgradeFor, type BuildingDef, type Cost, type Effect, type Requirement, type Resource, type TierId } from './catalog';
-import { spend, syncStorage } from './inventory';
+import { buildingDef, CANCEL_REFUND, CAPTURE, DEMOLISH_REFUND, nextTier, tierDef, tierRank, tierUpgradeFor, type BuildingDef, type Cost, type Effect, type Requirement, type Resource, type TierId } from './catalog';
+import { creditRefund, factionStock, spend, syncStorage } from './inventory';
 import { HUMAN_FACTIONS, type OverworldState, type Project, type Settlement } from './state';
 
 /** Building rules: slots, prerequisites, construction and upgrade projects, queues, demolition, effects, tier progression. Pure; one implementation shared by every human faction. */
@@ -31,6 +31,14 @@ export function pendingEffects(s: Settlement): { building: string; level: number
   const out: { building: string; level: number; effect: Effect }[] = [];
   s.buildings.forEach((b, i) => { if (b) for (const e of buildingDef(b.id).levels[b.level - 1]!.effects) if (e.status === 'pending') out.push({ building: b.id, level: b.level, effect: e }); void i; });
   return out;
+}
+
+/** What a built slot is really doing, for the interface: operating or not, which effects apply now, which are pending, which prerequisites are missing. */
+export interface BuildingReport { operational: boolean; inEffect: Effect[]; idle: Effect[]; pending: Effect[]; missing: Requirement[] }
+export function describeBuilding(s: Settlement, slot: number): BuildingReport | undefined {
+  const b = s.buildings[slot]; if (!b) return undefined;
+  const lv = buildingDef(b.id).levels[b.level - 1]!, operational = isActive(s, slot);
+  return { operational, inEffect: operational ? lv.effects.filter((e) => e.status === 'active') : [], idle: operational ? [] : lv.effects.filter((e) => e.status === 'active'), pending: lv.effects.filter((e) => e.status === 'pending'), missing: missing(s, lv.requires) };
 }
 
 export const populationCapacity = (s: Settlement): number => tierDef(s.tier).basePopulationCapacity + activeEffects(s).filter((x) => x.effect.type === 'populationCapacity').reduce((n, x) => n + (x.effect.amount ?? 0), 0);
@@ -114,11 +122,7 @@ export function demolish(state: OverworldState, settlementId: string, slot: numb
   return OK;
 }
 const levelsPaid = (b: { id: string; level: number }): Cost => { const t: Record<string, number> = {}; for (let l = 1; l <= b.level; l++) for (const [k, v] of Object.entries(buildingDef(b.id).levels[l - 1]!.cost)) t[k] = (t[k] ?? 0) + (v ?? 0); return t; };
-function refund(state: OverworldState, s: Settlement, cost: Cost, fraction: number): void {
-  if (fraction <= 0) return;
-  for (const r of RESOURCES) { const a = Math.floor((cost[r as 'gold'] ?? 0) * fraction); if (a > 0) creditBack(state, s, r, a); }
-}
-function creditBack(state: OverworldState, s: Settlement, r: Resource, a: number): void { void state; s.inventory[r] += a; }
+function refund(state: OverworldState, s: Settlement, cost: Cost, fraction: number): void { creditRefund(state, s, cost, fraction); }
 
 export function cancelProject(state: OverworldState, settlementId: string, projectId: number): Result {
   const s = state.settlements[settlementId]; const p = s?.projects.find((x) => x.id === projectId);
@@ -178,11 +182,11 @@ export function progressConstruction(state: OverworldState, s: Settlement): void
 
 /** Tier progression: population, resources and exact buildings at exact levels, each with whether it is met. */
 export interface TierRequirement { label: string; met: boolean; have: number; need: number }
-export function tierRequirements(s: Settlement): { next?: TierId; items: TierRequirement[]; ok: boolean; placeholder: boolean } {
+export function tierRequirements(state: OverworldState, s: Settlement): { next?: TierId; items: TierRequirement[]; ok: boolean; placeholder: boolean } {
   const next = nextTier(s.tier), up = tierUpgradeFor(s.tier);
   if (!next || !up) return { items: [], ok: false, placeholder: false };
   const items: TierRequirement[] = [{ label: 'Population', met: s.population >= up.population, have: s.population, need: up.population }];
-  for (const [r, n] of Object.entries(up.resources)) items.push({ label: r[0]!.toUpperCase() + r.slice(1), met: (s.inventory[r as Resource] ?? 0) >= (n ?? 0), have: s.inventory[r as Resource] ?? 0, need: n ?? 0 });
+  for (const [r, n] of Object.entries(up.resources)) { const have = factionStock(state, s.faction, r as Resource); items.push({ label: `${r[0]!.toUpperCase()}${r.slice(1)} (faction stock)`, met: have >= (n ?? 0), have, need: n ?? 0 }); }
   for (const b of up.buildings) items.push({ label: `${buildingDef(b.building).name} level ${b.level}`, met: meets(s, b, 0), have: levelOf(s, b.building), need: b.level });
   return { next, items, ok: items.every((i) => i.met), placeholder: !!up.placeholder };
 }
@@ -190,7 +194,7 @@ export function tierRequirements(s: Settlement): { next?: TierId; items: TierReq
 export function upgradeTier(state: OverworldState, settlementId: string): Result {
   const s = state.settlements[settlementId]; if (!s) return fail('No such settlement.');
   if (!managed(s)) return fail('The Aswang do not use the settlement building system.');
-  const t = tierRequirements(s); if (!t.next) return fail('Already at the highest tier.');
+  const t = tierRequirements(state, s); if (!t.next) return fail('Already at the highest tier.');
   const unmet = t.items.filter((i) => !i.met); if (unmet.length) return fail(...unmet.map((i) => `${i.label}: ${i.have} of ${i.need}.`));
   const up = tierUpgradeFor(s.tier)!;
   const cost: Cost = {}; for (const [r, n] of Object.entries(up.resources)) if (n && r !== 'food') cost[r as 'gold'] = n;

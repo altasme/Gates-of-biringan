@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
-import { BUILDINGS, buildingDef, displayName, RESOURCES, tierDef, type Resource } from '../sim/campaign/catalog';
-import { activeEffects, canBuild, canUpgrade, cancelProject, constructionCapacity, demolish, isActive, moveProject, pauseProject, pendingEffects, populationCapacity, queueBuild, queueUpgrade, resumeProject, tierRequirements, upgradeTier } from '../sim/campaign/buildings';
-import { factionCeiling, factionStock, localCapacity, overCapacity } from '../sim/campaign/inventory';
+import { BUILDINGS, buildingDef, displayName, RESOURCES, tierDef, type Effect, type Resource } from '../sim/campaign/catalog';
+import { canBuild, describeBuilding, canUpgrade, cancelProject, constructionCapacity, demolish, moveProject, pauseProject, populationCapacity, queueBuild, queueUpgrade, resumeProject, tierRequirements, upgradeTier } from '../sim/campaign/buildings';
+import { factionCeiling, factionOverCapacity, factionStock, localCapacity, overCapacity } from '../sim/campaign/inventory';
 import { recruitableUnits } from '../sim/campaign/recruitment';
 import type { OverworldState, Settlement } from '../sim/campaign/state';
+import { devSetPopulation } from '../sim/campaign/dev';
 import { Button } from './Button';
 import { UI, UI_FONT } from './theme';
 
@@ -20,7 +21,7 @@ export class SettlementPanel {
   private confirmDemolish = false;
   btns: Button[] = [];
 
-  constructor(private scene: Phaser.Scene, private state: OverworldState, private id: string, private reg: (o: Phaser.GameObjects.GameObject) => void, private onChange: () => void, private onClose: () => void) { this.render(); }
+  constructor(private scene: Phaser.Scene, private state: OverworldState, private id: string, private reg: (o: Phaser.GameObjects.GameObject) => void, private onChange: () => void, private onClose: () => void, private dev = false) { this.render(); }
 
   private get s(): Settlement { return this.state.settlements[this.id]!; }
   destroy(): void { for (const o of this.objs) o.destroy(); this.objs = []; this.btns = []; }
@@ -43,14 +44,14 @@ export class SettlementPanel {
     this.text(24, 54, `Population ${s.population}/${populationCapacity(s)}   Construction ${s.projects.filter((p) => p.state !== 'queued').length}/${constructionCapacity(s)}   Status: ${s.status}   Recruits: ${recruitableUnits(s).join(', ') || 'none yet'}`, 20, UI.textDim);
     const res = RESOURCES.map((r) => `${r[0]!.toUpperCase()}${r.slice(1)} ${s.inventory[r]}/${localCapacity(s, r)}${overCapacity(s, r) ? ' OVER CAPACITY' : ''}`).join('   ');
     this.text(24, 82, `Settlement: ${res}`, 20);
-    this.text(24, 108, `Faction (all stores + Treasury): ${RESOURCES.map((r) => `${r} ${factionStock(this.state, s.faction, r)}/${factionCeiling(this.state, s.faction, r)}`).join('   ')}`, 20, UI.textDim);
+    this.text(24, 108, `Faction (all stores + Treasury): ${RESOURCES.map((r) => `${r} ${factionStock(this.state, s.faction, r)}/${factionCeiling(this.state, s.faction, r)}${factionOverCapacity(this.state, s.faction, r) ? " OVER" : ""}`).join('   ')}`, 20, UI.textDim);
     this.button(width - 240, 12, 'CLOSE', () => { this.destroy(); this.onClose(); }, 216, false, 24);
     this.button(width - 460, 12, this.mode === 'tier' ? 'SLOTS' : 'TIER', () => { this.mode = this.mode === 'tier' ? 'main' : 'tier'; this.msg = ''; this.render(); }, 200, this.mode === 'tier', 24);
     // Slot strip (touch buttons are at least 96 px, so slots are a row of numbered buttons; the list below names them)
     this.text(24, 140, `Building slots (${s.buildings.length}) - tap a number`, 20, UI.goldText);
     if (this.slot >= s.buildings.length) this.slot = 0;
     s.buildings.forEach((b, i) => this.button(24 + i * 104, 168, String(i + 1), () => { this.slot = i; this.mode = 'main'; this.msg = ''; this.confirmDemolish = false; this.render(); }, 96, this.slot === i, 28));
-    this.text(24, 282, s.buildings.map((b, i) => { const p = s.projects.find((x) => x.slot === i); return `${i + 1}. ${b ? `${buildingDef(b.id).name} L${b.level}  ${isActive(s, i) ? 'ACTIVE' : 'INACTIVE'}` : p ? `${buildingDef(p.building).name} (under construction)` : 'Empty'}${p ? `  [${p.state} ${p.turnsLeft}t]` : ''}`; }).join('\n'), 20, UI.text, 620);
+    this.text(24, 282, s.buildings.map((b, i) => { const p = s.projects.find((x) => x.slot === i); return `${i + 1}. ${b ? `${buildingDef(b.id).name} L${b.level}  ${stateTag(s, i)}` : p ? `${buildingDef(p.building).name} (under construction)` : 'Empty'}${p ? `  [${p.state} ${p.turnsLeft}t]` : ''}`; }).join('\n'), 20, UI.text, 620);
     if (this.mode === 'pick') this.renderPick(width); else if (this.mode === 'tier') this.renderTier(width); else this.renderSlot(width);
     this.text(24, height - 34, this.msg, 20, '#f0b080', width - 48);
   }
@@ -60,8 +61,10 @@ export class SettlementPanel {
     if (b) {
       const def = buildingDef(b.id), lv = def.levels[b.level - 1]!, flag = lv.mapping ? ' [mapping from SPEC 5.4]' : lv.placeholder ? ' [placeholder]' : '';
       this.text(x, 140, `${displayName(b.id, s.faction)} level ${b.level}${flag}`, 24, UI.goldText);
-      const eff = [...activeEffects(s).filter((e) => e.building === b.id).map((e) => `ACTIVE: ${e.effect.note ?? e.effect.type}`), ...pendingEffects(s).filter((e) => e.building === b.id).map((e) => `PENDING (no effect yet): ${e.effect.note ?? e.effect.type}`)];
-      this.text(x, 176, `${isActive(s, i) ? 'Active' : 'INACTIVE - a prerequisite is missing.'}\n${eff.join('\n')}`, 19, UI.text, width - x - 24);
+      const r = describeBuilding(s, i)!;
+      const head = r.operational ? (r.inEffect.length && r.pending.length ? 'ACTIVE - some effects work now, others are PENDING' : r.pending.length ? 'ACTIVE - but its effect is PENDING (not implemented yet)' : 'ACTIVE - effect in use') : `INACTIVE - NOT OPERATING. Missing: ${r.missing.map((m) => `${buildingDef(m.building).name} L${m.level}`).join(', ')}`;
+      const lines = [head, ...r.inEffect.map((e) => `IN EFFECT: ${effectText(e)}`), ...r.idle.map((e) => `NOT APPLIED (inactive): ${effectText(e)}`), ...r.pending.map((e) => `PENDING${r.operational ? '' : ' and inactive'}: ${effectText(e)}`)];
+      this.text(x, 176, lines.join('\n'), 19, r.operational ? UI.text : '#f0b080', width - x - 24);
       if (!p) {
         const up = canUpgrade(s, i), next = def.levels[b.level];
         this.button(x, 330, next ? `UPGRADE ${costLabel(next.cost)} ${next.turns}t` : 'MAX LEVEL', () => this.act(() => queueUpgrade(this.state, this.id, i), 'Upgrade started.'), 300, up.ok, 22);
@@ -97,12 +100,18 @@ export class SettlementPanel {
   }
 
   private renderTier(width: number): void {
-    const s = this.s, x = 680, t = tierRequirements(s);
+    const s = this.s, x = 680, t = tierRequirements(this.state, s);
     if (!t.next) { this.text(x, 142, 'Highest tier reached.', 22, UI.goldText); return; }
     this.text(x, 142, `Upgrade to ${tierDef(t.next).name}${t.placeholder ? ' [placeholder requirements]' : ''}`, 22, UI.goldText);
     this.text(x, 180, t.items.map((i) => `${i.met ? 'OK ' : 'NEED'}  ${i.label}: ${i.have}/${i.need}`).join('\n'), 19, UI.text, width - x - 24);
+    if (!t.items[0]!.met) this.text(x, 180 + t.items.length * 28 + 70, 'Population growth is not implemented yet, so this cannot be met in normal play (unresolved design blocker).', 18, '#f0b080', width - x - 24);
     this.text(x, 180 + t.items.length * 28 + 10, `New tier: ${tierDef(t.next).slots} slots (${tierDef(t.next).placeholder ? 'placeholder' : 'approved'}). Resources are spent when the upgrade starts.`, 18, UI.textDim, width - x - 24);
+    if (this.dev) this.button(x + 320, 500, `DEV: POP ${t.items[0]!.need}`, () => { devSetPopulation(this.state, this.id, t.items[0]!.need); this.msg = 'DEV ONLY: population set directly (growth is not implemented).'; this.onChange(); this.render(); }, 300, false, 20);
     this.button(x, 500, 'UPGRADE TIER', () => this.act(() => upgradeTier(this.state, this.id), 'Settlement upgraded.'), 300, t.ok, 24);
   }
 }
 const costLabel = (c: Partial<Record<Resource, number>>): string => RESOURCES.map((r) => (c[r] ? `${r[0]!.toUpperCase()}${c[r]}` : '')).filter(Boolean).join(' ') || 'free';
+
+const effectText = (e: Effect): string => e.note ?? [e.type, e.resource, e.class, e.amount !== undefined ? `+${e.amount}` : '', e.capacity !== undefined ? `cap ${e.capacity}` : '', e.baseHpBonusPct ? `+${e.baseHpBonusPct}% base HP` : ''].filter(Boolean).join(' ');
+/** Slot list tag: never shows an inactive building as operational. */
+const stateTag = (s: Settlement, i: number): string => { const r = describeBuilding(s, i)!; return r.operational ? (r.pending.length ? (r.inEffect.length ? 'ACTIVE (some effects pending)' : 'ACTIVE (effect pending)') : 'ACTIVE') : (r.pending.length ? 'INACTIVE (effect pending)' : 'INACTIVE'); };

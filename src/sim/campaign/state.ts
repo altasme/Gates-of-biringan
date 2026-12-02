@@ -29,9 +29,9 @@ export interface Settlement {
 }
 
 export interface OverworldState {
-  kind: 'overworld'; v: 1; seed: number; turn: number; faction: string;
-  /** Treasury shared storage: real resources held faction-wide (never a copy of the local totals). */
-  treasury: Stock;
+  kind: 'overworld'; v: 2; seed: number; turn: number; faction: string;
+  /** Treasury shared storage per faction: real resources held faction-wide (never a copy of the local totals). Every human faction has its own. */
+  treasuries: Record<string, Stock>;
   settlements: Record<string, Settlement>;
 }
 
@@ -45,10 +45,28 @@ export function createSettlement(id: string, name: string, faction: string, col:
 export function createOverworld(seed = 1): OverworldState {
   const w = generateWorld(seed);
   const village = createSettlement('village-1', START.name, 'pintado', w.playerStart.col, w.playerStart.row);
-  return { kind: 'overworld', v: 1, seed, turn: 1, faction: 'pintado', treasury: emptyStock(), settlements: { [village.id]: village } };
+  return { kind: 'overworld', v: 2, seed, turn: 1, faction: 'pintado', treasuries: { pintado: emptyStock() }, settlements: { [village.id]: village } };
 }
 
-export const isOverworldState = (s: unknown): s is OverworldState => typeof s === 'object' && s !== null && (s as { kind?: unknown }).kind === 'overworld' && (s as { v?: unknown }).v === 1;
+export const isOverworldState = (s: unknown): s is OverworldState => typeof s === 'object' && s !== null && (s as { kind?: unknown }).kind === 'overworld' && (s as { v?: unknown }).v === 2 && typeof (s as { treasuries?: unknown }).treasuries === 'object';
+
+/** The faction's Treasury shared storage (created empty on first use). */
+export function treasuryOf(state: OverworldState, faction: string): Stock { return (state.treasuries[faction] ??= emptyStock()); }
+
+/**
+ * Save migration. v1 (first settlement build) kept one global `treasury` that belonged to the player faction; v2 keys Treasury storage by
+ * faction. Returns undefined for anything that is not an overworld state (old 12-hex saves), which the caller ignores and never deletes.
+ */
+export function migrateOverworld(raw: unknown): OverworldState | undefined {
+  if (typeof raw !== 'object' || raw === null || (raw as { kind?: unknown }).kind !== 'overworld') return undefined;
+  const r = raw as { v?: unknown; treasury?: Stock; faction?: string };
+  if (r.v === 2) return isOverworldState(raw) ? raw : undefined;
+  if (r.v === 1 && r.treasury && typeof r.faction === 'string') {
+    const { treasury, ...rest } = raw as unknown as Record<string, unknown> & { treasury: Stock; faction: string };
+    return { ...rest, v: 2, treasuries: { [r.faction]: { ...emptyStock(), ...treasury } } } as unknown as OverworldState;
+  }
+  return undefined;
+}
 
 /** The world with the settlement and owner layers filled in from the settlements. */
 export function worldFor(state: OverworldState): World {
