@@ -15,6 +15,7 @@ import { DebugPanel } from '../ui/battle/DebugPanel';
 import { DeploymentPanel, type DeployButtonState } from '../ui/battle/DeploymentPanel';
 import { battleLayout, type BattleLayout } from '../ui/battle/layout';
 import { TacticalCommandPanel } from '../ui/battle/TacticalCommandPanel';
+import { bake } from '../ui/bake';
 import { Button } from '../ui/Button';
 import { UI_FONT } from '../ui/theme';
 
@@ -41,7 +42,7 @@ export class FieldScene extends Phaser.Scene {
   tactical!: TacticalCommandPanel;
   debug!: DebugPanel;
   groundY = 0;
-  private line!: Phaser.GameObjects.Graphics;
+  private line!: Phaser.GameObjects.Image;
   private scenery: Phaser.GameObjects.GameObject[] = [];
   private rigs = new Map<string, UnitSprite>();
   private acc = 0;
@@ -80,7 +81,7 @@ export class FieldScene extends Phaser.Scene {
   create(): void {
     createUnitAnims(this, this.artIds());
     this.cameras.main.setBackgroundColor(0x0d1218);
-    this.line = this.add.graphics().setDepth(4);
+    this.line = this.add.image(0, 0, bake(this, 'frontline:thin', 6, 134, (g) => this.dashes(g, 2)) ).setOrigin(0.5, 0).setDepth(4).setVisible(false);
     this.hud = new BattleHUD(this, () => this.scene.start('MainMenu'));
     this.deploy = new DeploymentPanel(this, FIELD_TEST.player.map((p) => p.unit), (id) => deployRegiment(this.state, id), (id) => { const a = artIdFor(id, FIELD_TEST.faction); return [textureKey(a), 'idle_0', UNIT_ART[a]?.origin ?? [0.5, 1]]; });
     this.tactical = new TacticalCommandPanel(this, (order: BattleOrder) => applyFieldCommand(this.state, { type: 'order', order }), () => { if (applyFieldCommand(this.state, { type: 'rally' })) sfx.play('ui'); });
@@ -146,11 +147,13 @@ export class FieldScene extends Phaser.Scene {
   }
 
   /** Soft dark bands behind the HUD and the control rows so the interface reads over the scenery. */
-  private uiShade(l: BattleLayout): Phaser.GameObjects.Graphics {
-    const g = this.add.graphics().setScrollFactor(0).setDepth(1990), c = 0x0b0816;
-    g.fillGradientStyle(c, c, c, c, 0.6, 0.6, 0, 0).fillRect(0, 0, l.width + 4, l.fieldTop + 30);
-    g.fillGradientStyle(c, c, c, c, 0, 0, 0.85, 0.85).fillRect(0, l.deployY - 70, l.width + 4, l.height - l.deployY + 70);
-    return g;
+  private uiShade(l: BattleLayout): Phaser.GameObjects.Image {
+    const c = 0x0b0816, w = l.width + 4, h = l.height;
+    const key = bake(this, `ui-shade:${w}x${h}:${l.fieldTop}:${l.deployY}`, w, h, (g) => {
+      g.fillGradientStyle(c, c, c, c, 0.6, 0.6, 0, 0).fillRect(0, 0, w, l.fieldTop + 30);
+      g.fillGradientStyle(c, c, c, c, 0, 0, 0.85, 0.85).fillRect(0, l.deployY - 70, w, h - l.deployY + 70);
+    });
+    return this.add.image(0, 0, key).setOrigin(0, 0).setScrollFactor(0).setDepth(1990);
   }
 
   override update(_t: number, delta: number): void {
@@ -283,11 +286,16 @@ export class FieldScene extends Phaser.Scene {
 
   /** The frontline is shown where the two armies meet (v3.4 §3), updated every frame. */
   private drawFrontline(): void {
-    const g = this.line; g.clear();
     const fl = frontline(this.state);
-    if (!fl) return;
-    g.lineStyle(fl.contact ? 4 : 2, fl.contact ? 0xffd27f : 0xe3c878, fl.contact ? 0.95 : 0.55);
-    for (let y = this.groundY - 110; y < this.groundY + 24; y += 16) g.lineBetween(fl.x, y, fl.x, y + 9);
+    if (!fl) { this.line.setVisible(false); return; }
+    const key = bake(this, fl.contact ? 'frontline:thick' : 'frontline:thin', 6, 134, (g) => this.dashes(g, fl.contact ? 4 : 2));
+    this.line.setTexture(key).setPosition(fl.x, this.groundY - 110).setAlpha(fl.contact ? 0.95 : 0.55).setTint(fl.contact ? 0xffd27f : 0xe3c878).setVisible(true);
+  }
+
+  /** The dashed frontline as a white picture (tinted per state); baked once, see ui/bake.ts. */
+  private dashes(g: Phaser.GameObjects.Graphics, width: number): void {
+    g.lineStyle(width, 0xffffff, 1);
+    for (let y = 0; y < 134; y += 16) g.lineBetween(3, y, 3, y + 9);
   }
 
   private updateUi(): void {

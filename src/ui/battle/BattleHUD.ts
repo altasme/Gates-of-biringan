@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { t } from '../../data/types';
 import type { Soldier } from '../../sim/field/types';
 import { Bar } from '../Bar';
+import { bake } from '../bake';
 import { Button } from '../Button';
 import { TITLE_FONT, UI, UI_FONT } from '../theme';
 import type { BattleLayout } from './layout';
@@ -18,8 +19,13 @@ export class BattleHUD {
   private readonly banner: Phaser.GameObjects.Text;
   private readonly mini: Phaser.GameObjects.Graphics;
   private miniRect = { x: 0, y: 0, w: 0, h: 22 };
+  private miniKey = '';
+  private miniFrame?: Phaser.GameObjects.Image;
+  private miniView?: Phaser.GameObjects.Image;
+  private readonly scene: Phaser.Scene;
 
   constructor(scene: Phaser.Scene, onBack: () => void) {
+    this.scene = scene;
     this.back = new Button(scene, 0, 0, t('battle.back').toUpperCase(), onBack, { width: 140, fontSize: 28 });
     this.panLeft = new Button(scene, 0, 0, t('battle.panLeft'), () => undefined, { width: ROW });
     this.panRight = new Button(scene, 0, 0, t('battle.panRight'), () => undefined, { width: ROW });
@@ -52,14 +58,27 @@ export class BattleHUD {
     this.banner.setText(banner);
   }
 
-  /** Minimap strip: the whole lane, every soldier as a tick, and the part the camera shows. */
+  /** Minimap strip: the whole lane, every soldier as a tick, and the part the camera shows. The frame and the camera window are baked images (see ui/bake.ts); only the soldier ticks are drawn each frame, as plain rectangles. */
   drawMinimap(units: Soldier[], scrollX: number, viewWidth: number, worldWidth: number): void {
     const { x, y, w, h } = this.miniRect;
-    const g = this.mini; g.clear();
     const mx = (wx: number) => x + (w * wx) / worldWidth;
-    g.fillStyle(0x0c0a12, 0.8).fillRoundedRect(x, y, w, h, 6).lineStyle(1.5, UI.gold, 0.8).strokeRoundedRect(x, y, w, h, 6);
-    g.fillStyle(0x6aa0d0, 0.5).fillRect(x + 3, y + h / 2 - 1, 6, 2).fillStyle(0xc04fb5, 0.6).fillRect(x + w - 9, y + h / 2 - 1, 6, 2); // the two bases
+    if (!this.miniFrame || this.miniKey !== `${w}x${h}`) {
+      this.miniKey = `${w}x${h}`;
+      const pad = 4;
+      const frameKey = bake(this.scene, `mini-frame:${w}x${h}`, w + pad * 2, h + pad * 2, (g) => {
+        g.fillStyle(0x0c0a12, 0.8).fillRoundedRect(pad, pad, w, h, 6).lineStyle(1.5, UI.gold, 0.8).strokeRoundedRect(pad, pad, w, h, 6);
+        g.fillStyle(0x6aa0d0, 0.5).fillRect(pad + 3, pad + h / 2 - 1, 6, 2).fillStyle(0xc04fb5, 0.6).fillRect(pad + w - 9, pad + h / 2 - 1, 6, 2); // the two bases
+      });
+      const vw = Math.round((w * viewWidth) / worldWidth), vh = h + 4;
+      const viewKey = bake(this.scene, `mini-view:${vw}x${vh}`, vw + 8, vh + 8, (g) => {
+        g.fillStyle(0xf0d48a, 0.1).fillRoundedRect(4, 4, vw, vh, 4).lineStyle(2, UI.goldBright).strokeRoundedRect(4, 4, vw, vh, 4);
+      });
+      this.miniFrame?.destroy(); this.miniView?.destroy();
+      this.miniFrame = this.scene.add.image(x - pad, y - pad, frameKey).setOrigin(0, 0).setDepth(1999).setScrollFactor(0);
+      this.miniView = this.scene.add.image(0, y - 2 - 4, viewKey).setOrigin(0, 0).setDepth(2002).setScrollFactor(0);
+    }
+    this.miniView?.setX(mx(scrollX) - 4);
+    const g = this.mini; g.clear();
     for (const u of units) g.fillStyle(u.side === 'player' ? 0x8cc0f0 : 0xe080d8).fillRect(mx(u.x) - 1, y + 5, 2, h - 10);
-    g.fillStyle(0xf0d48a, 0.1).fillRoundedRect(mx(scrollX), y - 2, (w * viewWidth) / worldWidth, h + 4, 4).lineStyle(2, UI.goldBright).strokeRoundedRect(mx(scrollX), y - 2, (w * viewWidth) / worldWidth, h + 4, 4);
   }
 }

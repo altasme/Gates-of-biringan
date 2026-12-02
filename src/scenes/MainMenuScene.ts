@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { t } from '../data/types';
 import { layer, preloadBattlefield } from '../render/battlefield';
 import { animKey, artPx, createUnitAnims, preloadUnitArt, textureKey, UNIT_ART } from '../render/unitArt';
+import { bake } from '../ui/bake';
 import { Button } from '../ui/Button';
 import { TITLE_FONT, UI, UI_FONT } from '../ui/theme';
 
@@ -61,9 +62,10 @@ export class MainMenuScene extends Phaser.Scene {
     const horizon = height - 164, ground = horizon + 21;
     const sky = layer(this, 'bf-sky', 0, horizon + 25, 0, 1);
     sky.setDisplaySize(Math.max(width, sky.displayWidth), Math.max(horizon + 25, sky.displayHeight));
-    const shade = this.add.graphics().setDepth(5);
-    shade.fillGradientStyle(0x0b0816, 0x0b0816, 0x0b0816, 0x0b0816, 0.55, 0.55, 0, 0).fillRect(0, 0, width, height * 0.45);
-    shade.fillGradientStyle(0x0b0816, 0x0b0816, 0x0b0816, 0x0b0816, 0, 0, 0.75, 0.75).fillRect(0, height - 120, width, 120);
+    const shade = this.add.image(0, 0, bake(this, `menu-shade:${width}x${height}`, width, height, (g) => {
+      g.fillGradientStyle(0x0b0816, 0x0b0816, 0x0b0816, 0x0b0816, 0.55, 0.55, 0, 0).fillRect(0, 0, width, height * 0.45);
+      g.fillGradientStyle(0x0b0816, 0x0b0816, 0x0b0816, 0x0b0816, 0, 0, 0.75, 0.75).fillRect(0, height - 120, width, 120);
+    })).setOrigin(0, 0).setDepth(5);
     this.scenery = [
       sky, layer(this, 'bf-far', -240, horizon, 0, 1), layer(this, 'bf-mid', -300, horizon + 14, 0, 1), layer(this, 'bf-ground', 0, horizon - 30, 0, 0), shade,
       ...HEROES.flatMap((id, i) => this.figure(id, 90 + i * 92, ground + (i % 2) * 8, 1)),
