@@ -1,58 +1,71 @@
-# Settlement Building System: architecture assessment and plan (for director review)
+# Settlement Building System: architecture review (version 2, for director approval)
 
-Status: **plan only, nothing implemented.** Brief: `docs/directives/SETTLEMENT_BUILDINGS_TASK.md`.
+Status: **plan only, nothing implemented; waiting for approval.** Briefs: `docs/directives/SETTLEMENT_BUILDINGS_TASK.md` and the stricter `..._v2.md`, which answers most of version 1's questions (unit unlocks, local and faction stock, the Treasury, tier requirements, pending-effect status). Version 1 of this plan is replaced by this one.
 
-## 1. Which campaign architecture is authoritative
+## 1. Architecture assessment
 | Piece | Verdict |
 |---|---|
-| `src/sim/campaign/CampaignSim.ts`, `types.ts`, `CampaignScene.ts`, `src/data/campaign.json` (the 12-hex slice) | **Obsolete prototype.** Its only "settlement" is a string on one hex. Kept only so the smoke test and its tests still run until the new battle integration replaces it. **Nothing is built on it.** |
-| `src/sim/campaign/hex.ts`, `world.ts`, `WorldScene.ts`, `WorldRenderer.ts`, `src/data/map.json` (the 30 x 30 overworld) | **Authoritative.** The world already has a `settlement` layer (hex index to settlement id), an `owner` layer and a fog layer. `CAMPAIGN` on the main menu opens it. |
-| `SaveManager` + `sim/core/save.ts` | Authoritative save system (3 rolling autosaves, 3 manual slots, temp-key write and verify, migrations). The overworld does **not** use it yet: it regenerates the world from a seed held in the scene registry. |
+| 12-hex slice (`CampaignSim.ts`, `types.ts`, `CampaignScene.ts`, `campaign.json`) | **Obsolete.** Its only settlement is a string on a hex. Not extended. Kept only until the new battle integration retires it. |
+| Overworld (`hex.ts`, `world.ts`, `WorldScene.ts`, `WorldRenderer.ts`, `map.json`) | **Authoritative.** `world.settlement` (hex index to settlement id) and `world.owner` layers exist and are empty. |
+| `SaveManager` + `sim/core/save.ts` | Authoritative saves (3 rolling autosaves, 3 manual slots, temp-key verify, migration table). The overworld does not use it yet (it regenerates from a seed kept in the scene registry). |
+1. **Existing settlement representation:** only the empty `world.settlement` layer. 2. **Ownership and faction data:** `world.owner` layer; faction roster and units in `units.json`. 3. **Turn progression:** none on the overworld (the label "Turn 1"). 4. **Resources and population:** none; the top bar shows dashes. 5. **Save architecture:** SaveManager as above. 6. **UI to reuse:** `Button`, `Bar`, `bake`, theme, safe-area, the world-camera plus interface-camera pattern in `WorldScene`. 7. **Tests and validation:** vitest suites beside the code, `tools/validate-data.ts` (`npm run validate-data`), `smoke.mjs`.
+**The gap:** because the overworld has no campaign state, turn function, ledger or settlement entities, phase 1 must create the *single* versions of them (`OverworldState`, one `advanceTurn`, one inventory model, settlement entities, the player's Small Village at the start hex) which the later turn-manager and economy steps extend. Nothing is duplicated because nothing exists to duplicate.
 
-## 2. The gap that matters for this task
-The brief says to connect to "existing campaign systems" and not duplicate a turn manager or economy. **The overworld has neither yet:** there is no campaign state object, no turn counter beyond the label "Turn 1", no resource ledger, no settlements as entities (only the empty layer), no starting village, and no overworld save. The old prototype's turn and army code must not be reused.
+## 2. Reused / files
+**Reused unchanged:** hex and world maths, SaveManager and `SaveStorage`, migrations table, bake/Button/theme, validation and test patterns, units roster (faction-specific recruit mapping).
+**Create** (pure TypeScript, `src/sim/campaign/`): `state.ts` (OverworldState, create, serialise, validate), `turns.ts` (`advanceTurn`, ordered hook list), `inventory.ts` (local inventories, capacity, faction aggregate, central spending, overflow), `settlements.ts` (entities, tiers, slots, tier progression), `buildings.ts` (catalog access, build, upgrade, demolish, prerequisites, active/inactive, effect totals, queue, pause, reorder, cancel, siege and capture interruption), `recruitment.ts` (`unlockedClasses`, `unitFor(faction, class)`; the recruiting action itself is a later step). Data: `src/data/settlements.json` (tiers), `src/data/buildings.json` (catalog, effects with a status field). Phaser: `src/scenes/SettlementPanel.ts` (building management), small changes to `WorldScene` (settlement marker, tap opens the panel, END TURN, a real top bar).
+**Modify:** `WorldScene`, `WorldRenderer` (village marker, placeholder), `tools/validate-data.ts`, `docs`. `sim/core/save.ts` only if needed (see section 6).
 
-So the first deliverable is the **minimal single foundations** that later steps extend rather than replace (so nothing is duplicated):
-- `OverworldState` (seed, turn, faction, resources, settlements, and the world's dynamic layers), saved through `SaveManager`.
-- **One** turn function (`advanceTurn`) with a hook list; the turn manager step (faction order, Aswang last, day/night) extends this same function.
-- **One** resource ledger (Gold, Food, Lumber, Iron, Population); the economy step (upkeep, income rules) extends it.
-- Settlement entities, with the player's **Small Village** placed at the start hex (the approved start: 1 army of 3 Infantry squads in a Small Village; the army itself stays for step 5).
+## 3. Data model (essentials)
+```ts
+OverworldState { kind: 'overworld'; v: 1; seed; turn; faction: 'pintado'; world layers (sparse);
+  settlements: Record<id, Settlement>; }
+Settlement { id; name; faction; hex; tier: 'smallVillage'|'largeVillage'|'town'|'city'|'capitol';
+  population; inventory: { gold; lumber; iron; food };            // local, capped by Warehouse / Granary
+  buildings: (Building|null)[];                                    // fixed slots, length from the tier
+  projects: Project[];                                             // active, paused and queued, in queue order
+  status: 'normal'|'besieged'|'captured' }
+Building { id: BuildingId; level: 1|2|3 }          // active/inactive is DERIVED from prerequisites, never stored
+Project { kind: 'build'|'upgrade'; building: BuildingId; slot; toLevel; turnsLeft; paid: Cost; state: 'active'|'paused'|'queued' }
+BuildingDef { id; names per faction; category; description; minTier; levels: [{ cost; turns; requires: [{building, level}]; effects: Effect[] }]; maxLevel: 3 }
+Effect { type: 'produce'|'storage'|'populationCapacity'|'unlockRecruit'|'unlockUpgrade'|'defense'|'treasuryCapacity'|'tradeBonus'|'transport'|'watchRange'|'garrison'|'equipment'|'administration'|'populationGrowth'; status: 'active'|'pending'; ... }
+```
+Only `active` effects enter any calculation; `pending` ones are shown ("This effect will become available when the corresponding game system is implemented.") and never change gameplay.
 
-## 3. Reused / modified / created
-**Reused unchanged:** `hex.ts`, `world.ts`, `SaveManager`, `bake`, `Button`, theme, safe-area, baked-texture rule (no per-frame Graphics), the test and smoke harness.
-**Modified:** `WorldScene` (tap a settlement opens its panel; END TURN; resource bar shows real numbers), `WorldRenderer`/scene (a placeholder village marker; art chat replaces), `sim/core/save.ts` (a migration entry only if the envelope version must change; I expect it does not, the new state has its own `kind: 'overworld'` so old 12-hex saves are ignored, never deleted or broken), `validate-data`.
-**Created** (all in `src/sim/campaign/`, pure TypeScript, plus data):
-`state.ts` (OverworldState, create, serialise), `turns.ts` (the one turn function), `economy.ts` (ledger, spend, produce, caps), `settlements.ts` (entities, tiers, slots, tier upgrade), `buildings.ts` (catalog access, construct, upgrade, demolish, queue, pause, reorder, cancel, prerequisites, active/inactive, effects) and data `src/data/settlements.json` (tiers) and `src/data/buildings.json` (catalog). Phaser side: `SettlementPanel` (building management UI) opened from `WorldScene`.
+## 4. Rules I will implement, with the proposals you asked for
+- **Recruitment unlocks (approved):** Barracks 1 Infantry; Archery Range 1 Archer; Armory 1 Spearman, Armory 2 Heavy; Warrior Academy 1 Support, resolved to the settlement faction's unit of that class from the roster. Armory equipment and all other pending effects never block an unlock.
+- **Tier upgrades:** per tier: population, resources and a list of `{ building id, level }`. No category-wide shortcut. All values data, flagged until approved.
+- **Slots:** fixed per tier, visible in the panel; an upgrade uses no extra slot.
+- **Construction:** up-front cost, turns, shared tier capacity (build plus upgrade), queue with automatic start when capacity frees, reorder, cancel, pause and resume (a paused project keeps its progress **and its construction slot**), demolition and replacement. Siege or capture interrupts (progress kept, nothing restarts by itself, resume after the siege or recapture). Enemy proximity never interrupts.
+- **Dependants:** demolishing a prerequisite leaves dependants standing but inactive; restoring it reactivates them. Inactive means no production, no unlocks, no effect totals.
+- **Aswang excluded:** the system refuses a non-human owner.
+- **PROPOSED deterministic spending rule (needs your approval):** for each resource, take first from the settlement that owns the project, then from the other settlements in ascending settlement id; stop when the amount is met; reject the whole purchase if the faction total is short (no partial payment); never go below zero.
+- **PROPOSED overflow policy (needs your approval):** when capacity falls (demolition, damage, capture) **nothing is deleted**. Stock above capacity stays, spending works as normal, and production and any credit for that resource in that settlement stops until it is back under the limit. The panel shows "over capacity" in red.
+- **PROPOSED Treasury capacity calculation (needs your ruling, see conflict C1):** without a Treasury the faction ceiling per resource is the sum of local capacities.
+- **Capture and siege (config, not invented):** a `capture` section in the data with damage chance, level loss, progress loss, repair costs, all **unset and flagged**; the hooks (`onSiege`, `onCapture`) exist, change status, interrupt projects and apply whatever the data says (nothing by default). No occupation, resistance or loyalty system.
 
-## 4. Design as I will build it (data-driven, no logic in code)
-- **Tiers:** Small Village, Large Village, Town, City, Capitol. Per tier: building slots, simultaneous constructions, the next-tier requirements (population, resources, required buildings) and which building level is allowed.
-- **Catalog:** the 18 buildings in six categories. Per building: id, per-faction display name, category, description, minimum tier, per-level cost (Gold, Lumber, Iron), per-level duration in turns, prerequisites (building and level), 3 levels, and per-level **effects** as typed records (`produce` resource per turn, `storageLocal`, `storageFaction`, `populationCapacity`, `unlockRecruit` class, `unlockUpgrade` tier, `defense`, `watchRange`, `transport`, `development`, `tradeBonus`, `garrison`).
-- **Construction:** costs are paid up front, progress in turns, tier-limited parallel builds, queue with reorder, cancel, pause and resume (progress kept), demolish and replace a slot, and prerequisite checks. If a prerequisite is demolished, dependants stay but go **inactive** (no effects, no unlocks) and reactivate when it is restored. Construction pauses on siege or capture only (the siege state arrives with the siege battles; the hook and the rule are implemented and tested now).
-- **Effects are real wherever the target system exists:** production adds resources in `advanceTurn`; storage caps the ledger; population capacity caps Population; recruitment and squad-upgrade unlocks are queried by `canRecruit` / `canUpgrade` (the recruitment step calls them); defense rating is exposed as `defenseOf(settlement)` for the siege battles.
-- **UI:** tap a settlement: panel with name, tier, slot grid, built buildings (level, active or not), an inspect view showing "provides now / provides next level / cost / duration / missing prerequisites", buttons BUILD, UPGRADE, DEMOLISH, a queue list with progress, up/down, pause, cancel. Landscape, mobile first, existing UI style.
+## 5. Conflicts between the documents and the briefs (and gaps)
+| # | Conflict | Proposal |
+|---|---|---|
+| C1 | **Treasury:** "the Treasury establishes the faction-wide storage ceiling", "local storage limits remain applicable", and "do not add Treasury capacity on top of local". Read together, a Treasury larger than the sum of the local limits could never be used (stock cannot exceed any settlement's limit), so it could only lower the ceiling. | Please rule. Option A (my recommendation): with an active Treasury the ceiling per resource is the Treasury capacity, and a settlement may hold stock above its local limit as long as the faction total stays within the ceiling (the local limit then only governs where *production* is credited first). Option B: the ceiling is min(Treasury, sum of locals) (the Treasury only ever restricts). |
+| C2 | SPEC 5.4's building list (Rice Fields, Marketplace +Gold, Fortifications, Village/Town/Fortress, "Forge and iron out of V1.0") against the new catalog, five resources and five tiers. | The new briefs win. The spec's Rice Fields numbers are used for Farm (Food +40 / +80 / +120; 80 / 160 / 320 Gold; 2 / 3 / 4 turns), Fortifications +25 / +50 / +100% base HP (120 / 240 / 480 Gold), Marketplace 100 / 200 / 400 Gold over 2 / 3 / 4 turns, Town 2 slots. The spec's Marketplace +Gold becomes a pending trade effect, not production. |
+| C3 | SPEC says a Village recruits Infantry, Spear, Archer and a Town adds Heavy and Babaylan. | Replaced by the building unlock table (approved). |
+| C4 | Many numbers are unapproved (costs, durations, production, storage, other slot counts, tier requirements, tier construction capacity, capture damage). | **Decision for you:** (A, recommended) ship them as flagged placeholders so the system is playable and testable; the UI marks them "placeholder", the validator lists them, each is one JSON edit. (B) leave them unset: the UI works but cannot build anything until you fill them in. |
+| C5 | Population is "tracked separately", yet tier upgrades need population and recruitment spends it; growth is pending. | Each settlement has a population number and a capacity (Housing, active effect); no growth is simulated. Where does the starting population come from? Proposal: a data value for the Small Village, flagged. |
+| C6 | "Squad upgrades must reuse existing approved upgrade systems": none exists. | Training buildings expose the unlock gates `basic` and `advanced` only; no upgrade effects until an upgrade system is approved. |
+| C7 | Recruitment itself (spending Population and Gold to make a squad) belongs to a later step. | This task provides `unlockedClasses(settlement)` and `unitFor`; no recruit button. |
 
-## 5. Values: what I will and will not invent
-The brief forbids inventing balance values; SPEC 5.4 approves a few. I propose:
-- **Use the approved numbers where they map:** Farm = SPEC "Rice Fields" (Food +40 / +80 / +120 per turn; 80 / 160 / 320 Gold; 2 / 3 / 4 turns); Marketplace costs 100 / 200 / 400 Gold, 2 / 3 / 4 turns (its +Gold in the spec becomes `tradeBonus`; its effect needs your ruling below); Fortifications +25 / +50 / +100% base HP, 120 / 240 / 480 Gold. Town has 2 building slots (spec).
-- **Everything else is a flagged placeholder** in the data (every record carries `"placeholder": true` until you approve it): costs, durations, production, storage, slot counts for the other tiers, tier-upgrade requirements. The validator lists unapproved values so none hides. The system works with them and each is one edit in JSON.
+## 6. Saves and compatibility
+The overworld gets its own state with `kind: 'overworld'` and its own `v`, stored in the existing envelope through `SaveManager` (no envelope version bump expected). The old 12-hex slice saves have another shape: the loader recognises only the new `kind` and **leaves old saves untouched** (backed up if corrupt, never deleted, never mis-read). Later changes to the state shape bump `v` with a migration function. The world terrain is regenerated from the seed, so saves hold only dynamic data.
 
-## 6. Conflicts and gaps I need you to rule on
-1. **Effects whose game system does not exist yet:** Transport Hub (no transport or transfers), Watchtower (fog and vision ranges undecided), Garrison (no garrison mechanic), Marketplace trade and transfers (no trading), Armory equipment, Administrative Hall development, population growth rule (Housing "supports growth": growth speed undecided). Proposal: define their effects as data and expose them through queries, show them honestly in the UI ("takes effect when X exists"), and implement the consuming system only when you approve it. They are not described-only labels, but their consumers do not exist.
-2. **Which building unlocks which unit class:** brief gives Barracks = Infantry, Archery Range = Archer. Spearman, Heavy and Support are unassigned. Proposal: Armory unlocks Spearman (level 1) and Heavy (level 2); Support (Shaman and equivalents) by Warrior Academy level 2? Needs your ruling.
-3. **Squad upgrades:** "basic" and "advanced" squad upgrades do not exist as a system. I will implement the unlock gates only (Training Grounds basic, Warrior Academy advanced) and no upgrade effects.
-4. **Local versus faction resources:** Warehouse and Granary are local storage, Treasury is faction-wide. Proposal: each settlement holds its own stock (capped by its Warehouse and Granary); the faction total is their sum, capped by the Treasury; spending draws from the faction total, taking from the settlement that builds first. Confirm, or say how stock should move between settlements.
-5. **Resources from the five-resource list:** Population is both a capacity-limited stock (Housing) and a recruitment cost. OK as proposed?
-6. **Which settlement exists at the start:** one Small Village at the start hex (approved). Others (neutral villages, the Aswang's places) wait for the settlement-placement step.
-7. **Capitol and Treasury:** the main Treasury belongs in the Capitol. Proposal: the Treasury is buildable only in a Capitol (levels 1 to 3), other tiers cannot build it, and with no Capitol the faction cap is the sum of local storage.
-8. **Tier upgrade requirements:** population, resources and infrastructure requirements are placeholders (section 5); the number of upgrade steps and what "infrastructure" means (a required building?) need confirming. Proposal: a required building and level per tier.
-9. **Aswang** do not use the system: enforced (the system refuses an Aswang owner).
+## 7. UI plan
+Tap the Small Village: a landscape side panel (existing style, safe-area aware, interface camera): overview (name, faction, tier, population, slots used of total, stock and capacity per resource, over-capacity warnings); slot grid with each building's level and an Inactive tag; tap a slot: details (what it provides now, what the next level provides, cost, turns, missing prerequisites with the reason, effect status Active / Pending with the standard wording), buttons BUILD / UPGRADE / DEMOLISH (with confirm), PAUSE / RESUME; a catalog list by category for empty slots; a queue section with capacity "n of m", reorder arrows, cancel; a tier progression card with each requirement shown met or missing. Every unavailable action states why. The world map is not redesigned.
 
-## 7. Order of work (each a reviewable push with the seven-point report)
-1. Foundations: `OverworldState`, ledger, `advanceTurn`, settlement entity, the Small Village at the start, save and load through `SaveManager`, END TURN, a real resource bar. Tests.
-2. Data: tiers, catalog, validator (placeholder flags).
-3. Building simulation and effects, with the full test list from the brief.
-4. UI: settlement panel and queue management; smoke test coverage.
-5. Verification: typecheck, lint, tests, data validation, build, and a phone check.
+## 8. Testing plan (matches the brief's list)
+Slot and tier rules; building, upgrade, max level; prerequisites, inactive and reactivation; demolition; all five recruit unlocks and the faction unit mapping; pending effects change nothing; production, Warehouse and Granary caps; faction aggregation; cross-settlement spending in the fixed order; Treasury (Capitol only, one active, ceiling); no negative stock, no duplication; capacity reduction and overflow; turn progression; capacity sharing, queue, automatic start, reorder, pause, resume, cancel; siege and capture interruption; tier progression with population, resources and exact building levels; slot unlocks; save and reload of every part including active construction and queues; old saves untouched. Plus `validate-data` for the new JSON, typecheck, lint, build, a smoke step, and a mobile-viewport check.
 
-## 8. Questions for the director before step 1
-Rulings on section 6, items 1, 2, 4, 7 and 8 (the others I will follow as proposed), and whether the proposed use of the approved SPEC 5.4 numbers is right.
+## 9. Phases (each pushed for review with the report)
+1 Data model and persistence (state, turn, inventories, the village) 2 Building definitions and catalog 3 Slots and prerequisites 4 Inventories, storage and spending 5 Construction and upgrades 6 Tier progression 7 Recruitment unlock integration 8 UI 9 Tests, validation, balance configuration.
+
+## 10. Needed from you before phase 1
+C1 (Treasury option A or B), the spending rule, the overflow policy, C4 (placeholders A or B), C5 (starting population source). Everything else follows the brief.
