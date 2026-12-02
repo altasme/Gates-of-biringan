@@ -12,6 +12,7 @@ Parked on 2026-12-02. None of these is started.
 | Animation test with an image/video tool | Two units through SpriteCook, Agent Sprite Forge or sprite-gen versus the current frame animation, at 75 px on the phone (needs the director's account). |
 | Real Aswang strength, matchup multipliers, the Heavy counter problem | Gameplay numbers awaiting the director (BV-20, BV-15). |
 | Withdraw details | Open details of the RETREAT rule (BV decisions). |
+| Lag on the phone: lower unit atlas density | Atlases are at 2x (about 90 MB of units in a battle); try 1.25x or 1x via `tools/art/sprites.mjs` once the fps readout shows the real frame rate. |
 | Gate A device test | Needs the director on the Redmi 14C (see SPEC section 7.2). |
 
 Next on the master roadmap (SPEC section 7.1): Gate A, then P3 Campaign map.

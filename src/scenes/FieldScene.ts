@@ -52,6 +52,7 @@ export class FieldScene extends Phaser.Scene {
   private floaters = 0;
   private endHandled = false;
   private lastPan = -Infinity;
+  private fpsTick = 0;
   /** Smoothed camera focus (world x): eased and speed-limited so a kill or a new nearest foe never makes the camera lunge. */
   private focusX: number | undefined;
   private initial: Record<string, number> = {};
@@ -165,6 +166,7 @@ export class FieldScene extends Phaser.Scene {
     this.autoFollow(delta);
     this.drawFrontline();
     this.updateUi();
+    if ((this.fpsTick = (this.fpsTick + 1) % 30) === 0) this.debug.setFps(this.game.loop.actualFps, this.state.soldiers.length);
   }
 
   /** One rig per living soldier standing on the ground line, interpolated between fixed steps. */
