@@ -166,3 +166,90 @@ describe('save migration', () => {
     expect(armyLayer(back, 30)).toEqual(armyLayer(s, 30)); expect(MAX_SQUADS).toBe(10);
   });
 });
+
+import { isEnemy } from './armies';
+const FIVE = ['tagalog', 'pintado', 'moro', 'cordillera', 'aswang'];
+const unitsOf = (f: string, n: number) => Array.from({ length: n }, () => ({ unitId: rosterOf(f)[0]!.id }));
+
+describe('BV-52 (approved): enemy identification', () => {
+  it('every faction other than the army\'s own is an enemy, for all five factions; there is no neutral or allied state', () => {
+    const s = fresh(); const armies = FIVE.map((f, i) => createArmy(s, f, at(10 + i, 10), unitsOf(f, 1)));
+    for (const a of armies) for (const b of armies) expect(isEnemy(a, b)).toBe(a.faction !== b.faction);
+  });
+  it('an army of any faction refuses to enter or cross any other faction\'s army, and may stack with its own', () => {
+    for (const mover of FIVE) for (const foe of FIVE) {
+      const s = fresh(), a = createArmy(s, mover, at(10, 10), unitsOf(mover, 1)), n = neighboursOf(MAP, a)[0]!; const b = createArmy(s, foe, n, unitsOf(foe, 1));
+      const r = moveArmy(s, a.id, n); if (mover === foe) { expect(r.ok).toBe(true); expect(b.col).toBe(n.col); } else { expect(r.ok).toBe(false); expect(r.reasons[0]).toMatch(/encounter/i); expect(a.col).toBe(10); }
+    }
+  });
+});
+
+describe('BV-52 (approved): merging', () => {
+  const pair = (n1: number, spent1: number, n2: number, spent2: number, same = true) => {
+    const s = fresh(), a = start(s); a.squads = warriors(n1).map((u, i) => ({ id: `a${i}`, unitId: u.unitId, soldiers: 8 })); a.movementAllowance = movementAllowanceFor(n1); a.remainingMovement = a.movementAllowance - spent1;
+    const b = createArmy(s, 'pintado', same ? a : at(a.col + 2, a.row), warriors(n2)); b.movementAllowance = movementAllowanceFor(n2); b.remainingMovement = b.movementAllowance - spent2; return { s, a, b };
+  };
+  it('needs the same hex and the same faction', () => {
+    const { s, a, b } = pair(2, 0, 2, 0); expect(canMerge(s, a.id, b.id).ok).toBe(true);
+    const far = pair(2, 0, 2, 0, false); expect(canMerge(far.s, far.a.id, far.b.id).reasons.join()).toMatch(/same hex/); const snap = JSON.stringify(far.s); mergeArmies(far.s, far.a.id, far.b.id); expect(JSON.stringify(far.s)).toBe(snap);
+    const foe = fresh(), x = start(foe), y = createArmy(foe, 'aswang', x, unitsOf('aswang', 1)); expect(canMerge(foe, x.id, y.id).reasons.join()).toMatch(/different factions/);
+  });
+  it('rejects more than 10 squads with an explanation', () => { const { s, a, b } = pair(6, 0, 5, 0); expect(canMerge(s, a.id, b.id).reasons.join()).toMatch(/Too many squads: 11 of 10/); });
+  // merged spent = max(spent A, spent B); remaining = max(0, new allowance - merged spent)
+  it.each([
+    // [squads A, spent A, squads B, spent B, expected allowance, expected remaining]
+    [3, 0, 2, 3, 3, 0], [3, 3, 2, 0, 3, 0], [2, 1, 2, 0, 3, 2], [2, 0, 2, 1, 3, 2], [1, 0, 1, 0, 4, 4], [3, 2, 4, 1, 2, 0], [4, 0, 3, 0, 2, 2], [2, 4, 2, 0, 3, 0], [1, 2, 1, 3, 4, 1],
+  ])('merge A(%i squads, %i spent) + B(%i squads, %i spent) gives allowance %i and remaining %i', (n1, sp1, n2, sp2, allowance, remaining) => {
+    const { s, a, b } = pair(n1, sp1, n2, sp2); expect(mergeArmies(s, a.id, b.id).ok).toBe(true);
+    expect(a.movementAllowance).toBe(allowance); expect(a.remainingMovement).toBe(remaining); expect(remaining).toBe(Math.max(0, allowance - Math.max(sp1, sp2)));
+  });
+  it('never restores movement: the result is never more rested than the more tired army, and swapping survivor and source gives the same movement', () => {
+    for (const [n1, sp1, n2, sp2] of [[2, 3, 2, 0], [3, 1, 1, 4], [1, 0, 3, 2]] as const) {
+      const x = pair(n1, sp1, n2, sp2), y = pair(n2, sp2, n1, sp1); mergeArmies(x.s, x.a.id, x.b.id); mergeArmies(y.s, y.a.id, y.b.id);
+      expect(x.a.remainingMovement).toBe(y.a.remainingMovement); expect(x.a.movementAllowance - x.a.remainingMovement).toBeGreaterThanOrEqual(Math.min(Math.max(sp1, sp2), x.a.movementAllowance));
+    }
+  });
+  it('keeps one stable army id, every squad id and soldier count, and removes the source from the state and the world layer', () => {
+    const { s, a, b } = pair(3, 0, 2, 1); a.squads[0]!.soldiers = 5; b.squads[1]!.soldiers = 2;
+    const before = [...a.squads, ...b.squads].map((q) => ({ ...q })); expect(mergeArmies(s, a.id, b.id).ok).toBe(true);
+    expect(a.squads.map((q) => ({ ...q }))).toEqual(before); expect(Object.keys(s.armies)).toEqual([a.id]); expect(worldFor(s).armies[a.row * 30 + a.col]).toEqual([a.id]);
+  });
+});
+
+describe('BV-52 (approved): transferring the final squad', () => {
+  it('moves the whole squad, removes the emptied source, keeps the receiver id and applies the spent-movement rule', () => {
+    const s = fresh(), recv = start(s), src = createArmy(s, 'pintado', recv, warriors(1)); src.squads[0]!.soldiers = 3; const squad = { ...src.squads[0]! };
+    recv.remainingMovement = 2; // spent 2 of 4; receiving one squad makes 4 squads: allowance 3, remaining 1
+    const total = recv.squads.length + src.squads.length, ids = [...recv.squads, ...src.squads].map((q) => q.id), srcId = src.id, recvId = recv.id;
+    expect(transferSquad(s, srcId, recvId, squad.id).ok).toBe(true);
+    expect(s.armies[srcId]).toBeUndefined(); expect(s.armies[recvId]).toBe(recv); expect(recv.id).toBe(recvId);
+    expect(recv.squads.find((q) => q.id === squad.id)).toEqual(squad); expect(recv.squads).toHaveLength(total); expect(recv.squads.map((q) => q.id).sort()).toEqual([...ids].sort());
+    expect(recv.movementAllowance).toBe(3); expect(recv.remainingMovement).toBe(1); expect(validateArmies(s)).toEqual([]);
+    expect(worldFor(s).armies[recv.row * 30 + recv.col]).toEqual([recvId]);
+  });
+  it('is refused, changing nothing, when the receiver is full, even for a last squad', () => {
+    const s = fresh(), recv = createArmy(s, 'pintado', at(8, 8), warriors(10)), src = createArmy(s, 'pintado', at(8, 8), warriors(1)); const snap = JSON.stringify(s);
+    expect(transferSquad(s, src.id, recv.id, src.squads[0]!.id).ok).toBe(false); expect(JSON.stringify(s)).toBe(snap);
+  });
+  it('never duplicates or loses a squad across a chain of transfers', () => {
+    const s = fresh(), a = start(s), b = createArmy(s, 'pintado', a, warriors(2)), c = createArmy(s, 'pintado', a, warriors(1));
+    const all = () => Object.values(s.armies).flatMap((x) => x.squads.map((q) => q.id)).sort(); const before = all();
+    transferSquad(s, c.id, a.id, c.squads[0]!.id); transferSquad(s, b.id, a.id, b.squads[0]!.id); transferSquad(s, b.id, a.id, b.squads[0]!.id);
+    expect(all()).toEqual(before); expect(Object.keys(s.armies)).toEqual([a.id]); expect(a.squads).toHaveLength(6);
+  });
+});
+
+describe('BV-52 (approved): faction turns and day/night are future work; army actions touch only army data', () => {
+  it('refreshing one faction never refreshes another, for every faction', () => {
+    for (const f of FIVE) {
+      const s = fresh(); const armies = FIVE.map((g, i) => { const a = createArmy(s, g, at(5 + i, 5), unitsOf(g, 1)); a.refreshedTurn = 0; a.remainingMovement = 0; return a; });
+      refreshMovement(s, f); for (const a of armies) expect(a.remainingMovement).toBe(a.faction === f ? a.movementAllowance : 0);
+    }
+  });
+  it('move, merge, transfer and refresh leave every non-army field of the campaign state exactly as it was', () => {
+    const s = fresh(), a = start(s), b = createArmy(s, 'pintado', a, warriors(2)), c = createArmy(s, 'pintado', a, warriors(1));
+    const rest = () => JSON.stringify({ ...s, armies: undefined, nextArmyId: 0, nextSquadId: 0 }), before = rest();
+    transferSquad(s, c.id, b.id, c.squads[0]!.id); mergeArmies(s, a.id, b.id); moveArmy(s, a.id, [...reachable(s, a).values()][0]!.hex); refreshMovement(s, 'pintado'); refreshMovement(s, 'aswang');
+    expect(rest()).toBe(before);
+  });
+});

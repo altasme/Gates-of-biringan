@@ -66,4 +66,11 @@ Status: **approved by the director (BV decision, answers in section 7 below); st
 
 ## 9. Progress
 - Steps 1 to 4 (hex grid and world, terrain rendering, camera pan and zoom, hex selection and inspection): built, tested (`world.test.ts`), in the smoke test.
-- Next: 5 army markers and selection, 6 movement and range, 7 merge and transfer, 8 settlement markers, 9 turn manager, 10 day/night, then 11 battle integration (with the siege battles first).
+- Steps 5 to 8 are built (see section 10). Next: 9 turn manager, 10 day/night, then 11 battle integration (with the siege battles first).
+
+## 10. Status after BV-52 (approved design vs implemented vs future)
+**Approved design rules** (DECISIONS BV-47, BV-52): armies of up to 10 squads; movement 4 / 3 / 2 hexes by squad count with no terrain cost; same-hex, same-faction merging and transfers; every other faction is an enemy until diplomacy exists; merging never restores movement; the last squad may be transferred; human factions take daytime turns, the Aswang always act last at night, the next human turn restores daytime.
+**Implemented:** world and camera (steps 1 to 4); armies, squads, markers, selection, range, movement, per-faction movement refresh, merge, transfer, army panel and save v3 (steps 5 to 7); settlement markers and names (step 8); the settlement building system.
+**Not implemented (future):** the turn manager with faction order (step 9), the day/night state and transition (step 10), battle integration and encounters (11), occupation (12), recruitment into armies, economy upkeep (14), fog (15), diplomacy and AI (16). The day/night cycle and the faction turn manager must not be described as existing.
+**Known limitations:** no battles or encounters, no casualties, no recruitment into armies, several armies on one hex are drawn side by side with small markers.
+
