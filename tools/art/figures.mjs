@@ -27,7 +27,6 @@ function body({ sw = 9, hip = 6, head = 8.5, hy = -84, lean = 0, crouch = 0, fro
   g.push(circ(0 + lean * 0.4, hy + crouch * 0.6, head), line([[0, shY], [lean * 0.3, hy + crouch * 0.6 + head - 2]], 5));
   return g.join('');
 }
-const hairSpikes = (y = -90, h = 14) => poly([[-7, y], [-9, y - h], [-3, y - h * 0.55], [0, y - h - 2], [3, y - h * 0.55], [9, y - h], [7, y]]);
 const turban = (y = -91) => ell(0, y, 11, 8) + poly([[-9, y], [-20, y + 8], [-10, y + 10]]);
 const kampilan = (x, y) => poly([[x - 2, y + 3], [x + 3, y - 2], [x + 31, y - 30], [x + 42, y - 36], [x + 36, y - 26], [x + 8, y + 5]]) + line([[x - 4, y - 3], [x + 5, y + 5]], 3);
 const bow = (x, top = -92, bottom = -38, bend = 14) => stroke(`M${x},${top} Q${x + bend},${(top + bottom) / 2} ${x},${bottom}`, 3.5) + line([[x, top], [x, bottom]], 1.4);
