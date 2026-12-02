@@ -213,7 +213,7 @@ export class FieldScene extends Phaser.Scene {
           const kind = from.projectile;
           this.time.delayedCall(from.impactMs, () => {
             if (!from.active || !to.active) return;
-            if (kind === 'tongue') this.tongue(from.x, from.y, to.x, to.y); else if (kind === 'arrow') this.arrow(from.x, from.y, to.x, to.y); else if (kind === 'javelin') this.arrow(from.x, from.y, to.x, to.y, true); else this.bolt(from.x, from.y, to.x, to.y);
+            if (kind === 'tongue') this.tongue(from.x + from.muzzle.x, from.y + from.muzzle.y, to); else if (kind === 'arrow') this.arrow(from.x, from.y, to.x, to.y); else if (kind === 'javelin') this.arrow(from.x, from.y, to.x, to.y, true); else this.bolt(from.x, from.y, to.x, to.y);
           });
         }
       } else if (e.t === 'hit') {
@@ -235,10 +235,30 @@ export class FieldScene extends Phaser.Scene {
   }
 
   /** The Manananggal's thread-like tongue, lashing diagonally down from the air to its target. */
-  private tongue(x1: number, y1: number, x2: number, y2: number): void {
-    const g = this.add.graphics().setDepth(1700);
-    g.lineStyle(3, 0xd05080, 0.95).lineBetween(x1, y1 - 40, x2, y2 - 20);
-    this.tweens.add({ targets: g, alpha: 0, duration: 220, onComplete: () => g.destroy() });
+  /**
+   * The Manananggal's tongue: a fleshy, tapering tongue that whips out of its mouth to the target in a wavy curl, strikes with a
+   * barbed tip and pulls back (about a third of a second). Follows the target while it moves.
+   */
+  private tongue(mx: number, my: number, to: UnitSprite): void {
+    const g = this.add.graphics().setDepth(1700), dur = 340;
+    this.tweens.addCounter({ from: 0, to: 1, duration: dur, onUpdate: (tw) => {
+      const t = tw.getValue() ?? 0, ext = t < 0.35 ? t / 0.35 : t < 0.55 ? 1 : 1 - (t - 0.55) / 0.45;
+      const tx = to.active ? to.x : mx, ty = to.active ? to.y - 42 : my;
+      const ex = mx + (tx - mx) * ext, ey = my + (ty - my) * ext, dx = ex - mx, dy = ey - my, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
+      const n = 26, wave = (1 - ext * 0.6) * Math.min(9, len * 0.08), mid: Phaser.Math.Vector2[] = [];
+      for (let i = 0; i <= n; i++) {
+        const s = i / n, sag = Math.sin(s * Math.PI) * len * 0.12, wob = Math.sin(s * Math.PI * 2.5 + t * 14) * wave * s;
+        mid.push(new Phaser.Math.Vector2(mx + dx * s + nx * wob, my + dy * s + ny * wob + sag));
+      }
+      g.clear();
+      // Flesh: segments that taper towards the tip; a pale wet highlight along the top; a barbed magenta tip (all line strokes, which the
+      // renderer draws reliably for live Graphics).
+      for (let i = 0; i < n; i++) g.lineStyle(7.2 - (i / n) * 4, 0x6b2340, 1).lineBetween(mid[i]!.x, mid[i]!.y, mid[i + 1]!.x, mid[i + 1]!.y);
+      g.lineStyle(1.3, 0xd86a9a, 0.85);
+      for (let i = 0; i < n - 3; i++) g.lineBetween(mid[i]!.x + nx * 1.4, mid[i]!.y + ny * 1.4 - 1, mid[i + 1]!.x + nx * 1.4, mid[i + 1]!.y + ny * 1.4 - 1);
+      const a = mid[n - 1]!, b = mid[n]!, ux = b.x - a.x, uy = b.y - a.y, ul = Math.hypot(ux, uy) || 1, fx = ux / ul, fy = uy / ul;
+      g.lineStyle(2.6, 0xc04fb5, 1).lineBetween(b.x + fx * 7, b.y + fy * 7, b.x - fy * 4, b.y + fx * 4).lineBetween(b.x + fx * 7, b.y + fy * 7, b.x + fy * 4, b.y - fx * 4).lineBetween(b.x, b.y, b.x + fx * 7, b.y + fy * 7);
+    }, onComplete: () => g.destroy() });
   }
 
   /** Rally: a gold ring spreading from the commander, and a brief warm flash. */

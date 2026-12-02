@@ -176,6 +176,14 @@ function batWing(root, wrist, tips, inner) {
 /** Glowing magenta eyes with a soft halo (the Aswang's signature in the reference). */
 const eyes = (a, b, r = 1.8) => dc(a[0], a[1], r + 2.6, 'glow', 0.22) + dc(b[0], b[1], r + 2, 'glow', 0.18) + dc(a[0], a[1], r, 'glow') + dc(b[0], b[1], r * 0.8, 'glow') + dc(a[0] - 0.4, a[1] - 0.4, r * 0.35, 'eye', 0.9);
 
+/** The Manananggal's tongue, from the mouth: coiled at rest, whipping out in a curl during the lash (POSE.tongue 0..1). */
+function mTongue() {
+  const e = POSE.anim ? POSE.tongue ?? 0 : 0, L = 5 + e * 46, w = (POSE.ph ?? 0) * Math.PI * 2, m = [11, -83];
+  const p1 = [m[0] + L * 0.35, m[1] - 3 - Math.sin(w) * 3 * e], p2 = [m[0] + L * 0.7, m[1] + L * 0.12 + Math.sin(w + 1.5) * 4 * e], p3 = [m[0] + L, m[1] + L * 0.42];
+  const ang = Math.atan2(p3[1] - p2[1], p3[0] - p2[0]), tip = [p3[0] + Math.cos(ang) * 4, p3[1] + Math.sin(ang) * 4];
+  return taper(bez(m, p1, p2, p3, 10), 3.8, 2.2, 'trim') + (e > 0.3 ? poly([[r2(p3[0] - Math.sin(ang) * 2.6), r2(p3[1] + Math.cos(ang) * 2.6)], [r2(tip[0]), r2(tip[1])], [r2(p3[0] + Math.sin(ang) * 2.6), r2(p3[1] - Math.cos(ang) * 2.6)]], 'trim') : '')
+    + dl(bez(m, p1, p2, p3, 10).slice(0, 9), 0.8, 'eye', 0.4);
+}
 const ASWANG = {
   // Corrupted Soul: a lean ghoul loping on its knuckles, round head thrust forward, long clawed arms.
   corrupted_soul: () => rig([10, -56], [2, -58], -38)
@@ -198,8 +206,8 @@ const ASWANG = {
     + B(taper([[-6, -77], [-15, -67], [-10, -58]], 5, 3.6) + claw([-10, -58], [-8, -52], [-4, -50], 3, 'ink') + claw([-11, -58], [-12, -52], [-9, -48], 3, 'ink'))
     + circ(2, -88, 7.5) + poly([[3, -85], [12, -84], [10, -80], [4, -80]]) + eyes([7, -90], [3.6, -90.6], 1.7)
     + wing(batWing([6, -77], [42, -108], [[94, -100], [84, -82], [68, -72], [50, -64]], [10, -66]))
-    + F(taper([[6, -77], [17, -69], [25, -77]], 5, 3.6) + claw([25, -77], [29, -84], [34, -86], 3.2, 'ink') + claw([25, -76], [31, -80], [35, -78], 3.2, 'ink')
-      + taper(bez([11, -83], [30, -78], [46, -64], [72, -40]), 4.2, 3, 'trim')),
+    + F(taper([[6, -77], [17, -69], [25, -77]], 5, 3.6) + claw([25, -77], [29, -84], [34, -86], 3.2, 'ink') + claw([25, -76], [31, -80], [35, -78], 3.2, 'ink'))
+    + mTongue(),
 
   // Tikbalang: a black, wiry runner with a gold horse head and a wild spiked mane streaming back; keeps its spear (director).
   tikbalang: () => lean(10, rig([10, -70], [-8, -72], -46)
@@ -406,14 +414,14 @@ const HUMANS = {
   tagalog_warrior: () => hero({ f: 'tagalog', arm: [[20, -57], [29, -54]], armB: [[-3, -56], [-9, -47]], weapon: (h) => curvedBlade(h, -26, 46, 8.5, -15) }),
   tagalog_bowman: () => hero({ f: 'tagalog', extra: quiverBack(), arm: [[19, -66], [29, -65]], armB: [[-2, -63], [11, -68]], weapon: (h) => drawnBow(h, [11, -68]) }),
   tagalog_spearman: () => hero({ f: 'tagalog', arm: [[19, -55], [28, -52]], armB: [[-2, -54], [8, -46]], weapon: () => spear(-16, -35, 60, -71, 3.4) }),
-  tagalog_champion: () => hero({ f: 'tagalog', bulk: 1.18, cape: true, arm: [[19, -59], [25, -56]], armB: [[-4, -56], [-10, -45]], weapon: (h) => buckler([h[0] + 4, h[1] - 1], 18) }),
+  tagalog_champion: () => hero({ f: 'tagalog', bulk: 1.18, cape: true, arm: [[19, -59], [25, -56]], armB: [[-6, -74], [-3, -88]], held: (h) => curvedBlade(h, -78, 50, 9, 14), weapon: (h) => buckler([h[0] + 4, h[1] - 1], 18) }),
   tagalog_conjurer: () => hero({ f: 'tagalog', dress: 'robe', robe: 'cape', arm: [[18, -60], [26, -62]], armB: [[-2, -56], [-5, -45]], held: (h) => poly([[h[0] - 3, h[1] + 1], [h[0] + 4, h[1] + 1], [h[0] + 5, h[1] + 9], [h[0] - 4, h[1] + 9]], 'wood'), weapon: () => staff(27, -2, -102, 3.6) + staffTop(27, -102, 'ring') }),
   commander_tagalog: () => hero({ f: 'tagalog', bulk: 1.08, cape: true, capeArt: true, arm: [[20, -62], [28, -66]], armB: [[-4, -60], [-11, -72]], held: () => banner(-12, -152, 'tagalog'), weapon: () => spear(20, -20, 42, -122, 3.6) }),
   // ---------- VISAYAN PINTADOS (docs/art/reference-pintado.webp)
   pintado_warrior: () => hero({ f: 'pintado', headgear: 'hair', arm: [[20, -57], [29, -56]], armB: [[-3, -57], [-9, -48]], weapon: (h) => curvedBlade(h, -18, 52, 8.5, -18) }),
   pintado_marksman: () => hero({ f: 'pintado', headgear: 'hair', extra: quiverBack(), arm: [[19, -66], [29, -65]], armB: [[-2, -63], [11, -68]], weapon: (h) => drawnBow(h, [11, -68], 34) }),
   pintado_spearman: () => hero({ f: 'pintado', headgear: 'hair', arm: [[19, -56], [28, -53]], armB: [[-2, -55], [8, -47]], weapon: () => spear(-18, -32, 64, -70, 3.6) }),
-  pintado_berserker: () => hero({ f: 'pintado', headgear: 'hair', bulk: 1.18, cape: true, capeArt: true, arm: [[19, -58], [25, -56]], armB: [[-4, -56], [-10, -45]], weapon: (h) => heater([h[0] + 5, h[1] - 2], 15, 33) }),
+  pintado_berserker: () => hero({ f: 'pintado', headgear: 'hair', bulk: 1.18, cape: true, capeArt: true, arm: [[19, -58], [25, -56]], armB: [[-6, -74], [-3, -88]], held: (h) => polearmAxe([h[0] - 2, h[1] + 12], [h[0] + 6, h[1] - 34]), weapon: (h) => heater([h[0] + 5, h[1] - 2], 15, 33) }),
   pintado_shaman: () => hero({ f: 'pintado', headgear: 'hair', feathers: true, cape: true, arm: [[18, -60], [26, -62]], armB: [[-3, -56], [-9, -47]], weapon: () => staff(27, -2, -100, 3.6) + staffTop(27, -100, 'sun') }),
   commander_pintado: () => hero({ f: 'pintado', headgear: 'hair', feathers: true, bulk: 1.08, cape: true, capeArt: true, arm: [[20, -62], [28, -66]], armB: [[-3, -58], [-9, -48]], weapon: () => spear(22, -18, 40, -124, 3.6) }),
   // ---------- MORO SULTANATE (docs/art/reference-moro.webp)

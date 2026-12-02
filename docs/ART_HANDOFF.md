@@ -1,6 +1,6 @@
 # Art handoff: silhouette and character design
 
-Read this first in a new art-focused session. Updated after Session 30 (see `docs/DEVLOG.md`). The director approves every step; do not skip ahead.
+Read this first in a new art-focused session. Updated after Session 31 (see `docs/DEVLOG.md`). The director approves every step; do not skip ahead.
 
 ## Where things stand
 | Step (master pipeline) | Status |

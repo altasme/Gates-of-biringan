@@ -19,6 +19,8 @@ export class UnitSprite extends Phaser.GameObjects.Container {
   readonly weaponKind: string;
   /** What this soldier's ranged attack launches: from the art (a javelin for the Kalinga Sharpshooter) or the data weapon. */
   readonly projectile: string;
+  /** Where a ranged attack leaves this soldier, relative to its position (screen px, already mirrored for the Aswang). */
+  readonly muzzle: { x: number; y: number };
   readonly artId: string;
   /** Milliseconds from the start of the attack clip to the frame where the blow lands (projectiles leave then). */
   readonly impactMs: number;
@@ -45,6 +47,8 @@ export class UnitSprite extends Phaser.GameObjects.Container {
     const art = UNIT_ART[this.artId];
     if (!art) throw new Error(`no unit art for ${this.artId}`);
     this.projectile = art.projectile ?? (unit.weapon === 'bow' ? 'arrow' : unit.weapon === 'tongue' ? 'tongue' : 'bolt');
+    const mz = art.muzzle ?? [10, -46 / PX_PER_UNIT];
+    this.muzzle = { x: (soldier.side === 'player' ? 1 : -1) * mz[0] * PX_PER_UNIT * unit.scale, y: mz[1] * PX_PER_UNIT * unit.scale };
     const atk = art.clips.attack;
     this.impactMs = atk ? ((atk.impact ?? 0) / atk.fps) * 1000 : 0;
     const walk = art.clips.walk;

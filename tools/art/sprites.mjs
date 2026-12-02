@@ -9,7 +9,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { COMMANDER_ART, frameSvg, rigInfo } from './figures.mjs';
-import { clipsFor, FLYERS, PROJECTILE, STYLE, WALK_AMP } from './anim.mjs';
+import { clipsFor, FLYERS, MUZZLE, PROJECTILE, STYLE, WALK_AMP } from './anim.mjs';
 
 // QUALITY=low: the same figures at half the pixel density (1x instead of 2x) for weaker phones, into public/art/units-low plus src/render/unitArt.low.json (pixel density only).
 const LOW = process.env.QUALITY === 'low';
@@ -70,7 +70,7 @@ for (const id of ids) {
   frameSvg(id, clips.idle.frames[0], { px: 0.1, box: BOX });
   const stride = FLYERS.has(id) ? 0 : Math.round(4 * Math.abs(rigInfo().hipY) * Math.sin((WALK_AMP * Math.PI) / 180) * 0.92 * 10) / 10;
   meta[id] = {
-    px, style: STYLE[id], ...(PROJECTILE[id] ? { projectile: PROJECTILE[id] } : {}), origin: [-BOX[0] / BOX[2], -BOX[1] / BOX[3]],
+    px, style: STYLE[id], ...(PROJECTILE[id] ? { projectile: PROJECTILE[id] } : {}), ...(MUZZLE[id] ? { muzzle: MUZZLE[id] } : {}), origin: [-BOX[0] / BOX[2], -BOX[1] / BOX[3]],
     clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { frames: c.frames.length, fps: c.fps, loop: c.loop, ...(c.impact !== undefined ? { impact: c.impact } : {}), ...(n === 'walk' ? { stride } : {}) }])),
   };
   console.log(`${id.padEnd(22)} ${frames.length} frames  atlas ${out.AW}x${out.AH}  ${(buf.length / 1024).toFixed(0)} KB`);

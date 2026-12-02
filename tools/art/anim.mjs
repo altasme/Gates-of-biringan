@@ -8,8 +8,8 @@ const TAU = Math.PI * 2;
 
 /** Which attack each art figure performs. */
 export const STYLE = {
-  tagalog_warrior: 'slash', tagalog_bowman: 'shoot', tagalog_spearman: 'thrust', tagalog_champion: 'slash', tagalog_conjurer: 'cast',
-  pintado_warrior: 'slash', pintado_marksman: 'shoot', pintado_spearman: 'thrust', pintado_berserker: 'smash', pintado_shaman: 'cast',
+  tagalog_warrior: 'slash', tagalog_bowman: 'shoot', tagalog_spearman: 'thrust', tagalog_champion: 'shieldslash', tagalog_conjurer: 'cast',
+  pintado_warrior: 'slash', pintado_marksman: 'shoot', pintado_spearman: 'thrust', pintado_berserker: 'shieldslash', pintado_shaman: 'cast',
   moro_infantry: 'slash', moro_ranger: 'shoot', moro_spearguard: 'thrust', moro_executioner: 'smash', moro_mystic: 'cast',
   bontoc_warrior: 'slash', kalinga_sharpshooter: 'throw', ifugao_pikeman: 'thrust', ifugao_aristocrat: 'smash', ibaloi_healer: 'cast',
   corrupted_soul: 'claw', manananggal: 'lash', tikbalang: 'thrust', kapre: 'smash', mangkukulam: 'cast',
@@ -18,6 +18,8 @@ export const STYLE = {
 /** Figures with no legs on the ground: they bob and flap instead of walking. */
 /** What a ranged attacker launches (the battle draws it); units not listed fall back to their data weapon. */
 export const PROJECTILE = { tagalog_bowman: 'arrow', pintado_marksman: 'arrow', moro_ranger: 'arrow', kalinga_sharpshooter: 'javelin', manananggal: 'tongue' };
+/** Where a ranged attack leaves the figure (art units, facing right): the Manananggal's mouth. */
+export const MUZZLE = { manananggal: [12, -84] };
 export const FLYERS = new Set(['manananggal', 'mangkukulam']);
 
 const ATTACKS = {
@@ -30,6 +32,10 @@ const ATTACKS = {
   thrust: { fps: 14, impact: 2, poses: [
     { arm: -8, tilt: -4, lunge: -4, legB: -8 }, { arm: -12, tilt: -7, lunge: -7, legF: 6, legB: -12 }, { arm: 12, tilt: 10, lunge: 12, legF: 20, legB: -14 },
     { arm: 15, tilt: 12, lunge: 15, legF: 22, legB: -16 }, { arm: 6, tilt: 6, lunge: 7, legF: 10, legB: -8 }, { arm: 0, tilt: 2, lunge: 2 }] },
+  // Shield and weapon (Tagalog Champion, Pintado Berserker; director): shield held forward, the weapon raised behind comes down over it.
+  shieldslash: { fps: 13, impact: 3, poses: [
+    { armB: -15, arm: -5, tilt: -3, lunge: -1 }, { armB: -35, arm: -8, tilt: -7, lunge: -3, legB: -6 }, { armB: -45, arm: -10, tilt: -9, lunge: -4, legB: -8 },
+    { armB: 95, arm: 10, tilt: 12, lunge: 8, legF: 14, legB: -10 }, { armB: 110, arm: 8, tilt: 14, lunge: 9, legF: 16, legB: -12 }, { armB: 40, arm: 2, tilt: 4, lunge: 2 }] },
   // Javelin throw (Kalinga Sharpshooter, director): wind back, hurl on the release frame, hand empty until it draws the next javelin.
   throw: { fps: 12, impact: 3, poses: [
     { arm: -20, tilt: -4, lunge: -2, legB: -6 }, { arm: -45, tilt: -9, lunge: -4, armB: 16, legB: -10 }, { arm: -58, tilt: -11, lunge: -5, armB: 22, legB: -12 },
@@ -44,8 +50,8 @@ const ATTACKS = {
     { arm: -30, tilt: -5, lunge: -2, bob: 1 }, { arm: -70, tilt: -10, lunge: -4, bob: 2, armB: 10, legB: -6 }, { arm: -82, tilt: -12, lunge: -5, bob: 2, armB: 12, legB: -8 },
     { arm: 42, tilt: 14, lunge: 8, legF: 14, legB: -8, bob: 3 }, { arm: 52, tilt: 14, lunge: 8, legF: 14, legB: -8, bob: 4 }, { arm: 15, tilt: 4, lunge: 2 }] },
   lash: { fps: 14, impact: 2, poses: [
-    { arm: -20, tilt: -6, wing: 1.1, bob: -3 }, { arm: -35, tilt: -10, wing: 1.15, bob: -5 }, { arm: 30, tilt: 16, lunge: 8, wing: 0.45, bob: 2 },
-    { arm: 40, tilt: 18, lunge: 10, wing: 0.4, bob: 3 }, { arm: 20, tilt: 8, lunge: 5, wing: 0.7 }, { arm: 0, tilt: 2, wing: 0.95 }] },
+    { arm: -20, tilt: -6, wing: 1.1, bob: -3, tongue: 0.1, ph: 0 }, { arm: -35, tilt: -10, wing: 1.15, bob: -5, tongue: 0.05, ph: 0.15 }, { arm: 30, tilt: 16, lunge: 8, wing: 0.45, bob: 2, tongue: 1, ph: 0.3 },
+    { arm: 40, tilt: 18, lunge: 10, wing: 0.4, bob: 3, tongue: 0.85, ph: 0.5 }, { arm: 20, tilt: 8, lunge: 5, wing: 0.7, tongue: 0.4, ph: 0.7 }, { arm: 0, tilt: 2, wing: 0.95, tongue: 0.1, ph: 0.9 }] },
 };
 
 const idle = (fly) => Array.from({ length: 4 }, (_, i) => { const s = Math.sin((i / 4) * TAU); return fly ? P({ ph: i / 4, bob: -3 * s, wing: 0.85 + 0.2 * s, arm: 2 * s, armB: -2 * s }) : P({ ph: i / 4, bob: 0.5 + 0.5 * s, arm: 1.5 * s, armB: 1.5 * s }); });
@@ -53,7 +59,7 @@ const idle = (fly) => Array.from({ length: 4 }, (_, i) => { const s = Math.sin((
  *  extension), the far arm pumping against the far leg, and the weapon carried at the ready for its attack style. The legs swing
  *  from one hip and pass each other (profile). The battle times this cycle from the soldier's real ground speed, so feet never slide. */
 export const WALK_AMP = 22;
-const CARRY = { slash: -22, claw: 12, thrust: 14, throw: -6, shoot: -4, cast: 6, smash: -34, lash: 20 };
+const CARRY = { shieldslash: 0, slash: -22, claw: 12, thrust: 14, throw: -6, shoot: -4, cast: 6, smash: -34, lash: 20 };
 const walk = (fly, style) => Array.from({ length: 12 }, (_, i) => {
   const ph = (i / 12) * TAU, s = Math.sin(ph), c = Math.cos(ph), carry = CARRY[style] ?? 0;
   if (fly) return P({ ph: i / 12, bob: -4 * s, wing: 0.72 + 0.4 * c, tilt: 12, lunge: 2, arm: carry * 0.6 + 3 * s, armB: -6 * s });
