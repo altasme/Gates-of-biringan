@@ -3,8 +3,10 @@ import { armiesList, isEnemy, moveArmy, reachable } from './armies';
 import { aiConfigFor, ASWANG, rulesFor, type AiConfig } from './gameSetup';
 import { hexKey, type Offset } from './hex';
 import { occupiedHexBy } from './occupation';
-import { assignSquad, formArmy, garrisonOf, jobsOf, queueRecruit, recruitOptions } from './recruitment';
+import { assignSquad, formArmy, garrisonOf, jobsOf, queueRecruit, recruitOptions, RECRUIT } from './recruitment';
 import { hexDistance } from './world';
+import behaviourJson from '../../data/aiBehaviour.json';
+import { defendersAt } from './battles';
 import type { Army, OverworldState } from './state';
 
 /**
@@ -65,21 +67,81 @@ export function stepToward(state: OverworldState, army: Army, target: Offset): O
   return best?.hex;
 }
 
+/** Decision-quality settings per difficulty (aiBehaviour.json, all unapproved placeholders): never bonuses to combat or economy. */
+export interface Behaviour { attackMinStrengthRatio: number; defendSettlements: boolean; retreatWhenOutmatched: boolean; recruitPerSettlementPerTurn: number }
+export const BEHAVIOUR = behaviourJson as unknown as { threatRadius: number; outmatchedRatio: number; difficulty: Record<string, Behaviour> };
+export const behaviourFor = (config: AiConfig): Behaviour => BEHAVIOUR.difficulty[config.difficulty] ?? BEHAVIOUR.difficulty.normal!;
+export const strengthOf = (a: Army): number => a.squads.reduce((n, q) => n + q.soldiers, 0);
+const enemyArmiesNear = (state: OverworldState, faction: string, h: Offset, radius: number): Army[] => armiesList(state).filter((e) => e.faction !== faction && hexDistance(e, h) <= radius);
+
+/**
+ * Recruitment: each owned settlement (ascending id) queues up to `recruitPerSettlementPerTurn` squads of the strongest class it can afford, with the full
+ * roster size of the unit; waiting squads join an army standing on the settlement (room permitting), else form a new army. Aswang do not recruit.
+ */
+export function aiRecruit(ctx: AiContext): { queued: number; assigned: number; formed: number } {
+  const { state, faction } = ctx, b = behaviourFor(ctx.config), out = { queued: 0, assigned: 0, formed: 0 };
+  if (faction === ASWANG) return out;
+  const order = ['heavy', 'spearman', 'archer', 'support', 'infantry'] as const;
+  for (const s of Object.values(state.settlements).filter((x) => x.faction === faction).sort((a, c) => (a.id < c.id ? -1 : 1))) {
+    // 1. waiting squads: to a friendly army on the hex with room, else a new army
+    for (const q of [...garrisonOf(s)]) {
+      const army = armiesList(state).find((a) => a.faction === faction && a.col === s.col && a.row === s.row && a.squads.length < 10);
+      if (army && assignSquad(state, s.id, q.id, army.id).ok) out.assigned++; else if (formArmy(state, s.id, [q.id]).ok) out.formed++;
+    }
+    // 2. new recruitment
+    let queued = 0;
+    while (queued < b.recruitPerSettlementPerTurn && jobsOf(s).length < RECRUIT.queueLimit) {
+      const opt = recruitOptions(s).filter((o) => o.available).sort((a, c) => order.indexOf(a.cls as never) - order.indexOf(c.cls as never)).find((o) => queueRecruit(state, s.id, o.cls, o.maxSoldiers).ok);
+      if (!opt) break; queued++; out.queued++;
+    }
+  }
+  return out;
+}
+
 /**
  * One AI faction's turn: each of its armies (ascending id), once, attacks a hostile hex in reach (the target if possible, else the nearest) or moves toward
  * its nearest target. Returns what it did, for tests and logs.
  */
-export function campaignAi(state: OverworldState, faction: string): { attacks: number; moves: number; idle: number } {
-  const ctx = aiContext(state, faction), result = { attacks: 0, moves: 0, idle: 0 };
+export function campaignAi(state: OverworldState, faction: string): { attacks: number; moves: number; idle: number; recruited: number; defended: number; retreated: number; declined: number } {
+  const ctx = aiContext(state, faction), result = { attacks: 0, moves: 0, idle: 0, recruited: 0, defended: 0, retreated: 0, declined: 0 }, b = behaviourFor(ctx.config);
+  result.recruited = aiRecruit(ctx).queued;
   const ids = armiesList(state).filter((a) => a.faction === faction).map((a) => a.id);
   for (const id of ids) {
     const army = state.armies[id]; if (!army || army.remainingMovement < 1) { result.idle++; continue; } // a battle may have removed it
     if (occupiedHexBy(state, faction, army)) { result.idle++; continue; } // hold the settlement until the occupation completes
+    const mine = Object.values(state.settlements).filter((s) => s.faction === faction && faction !== ASWANG);
+    // retreat: outmatched by a nearby enemy army, fall back toward the nearest own settlement (hard decision quality)
+    if (b.retreatWhenOutmatched && faction !== ASWANG && mine.length) {
+      const foes = enemyArmiesNear(state, faction, army, BEHAVIOUR.threatRadius), foe = foes.sort((x, y) => strengthOf(y) - strengthOf(x))[0];
+      if (foe && strengthOf(army) < strengthOf(foe) * BEHAVIOUR.outmatchedRatio) {
+        const home = mine.sort((x, y) => hexDistance(army, x) - hexDistance(army, y) || (x.id < y.id ? -1 : 1))[0]!;
+        if (!(army.col === home.col && army.row === home.row)) { const step = stepToward(state, army, home); if (step && moveArmy(state, army.id, step).ok) { result.retreated++; continue; } }
+        else { result.idle++; continue; }
+      }
+    }
+    // defend: a settlement with an enemy army close by is held, or reinforced by the nearest free army
+    if (b.defendSettlements && faction !== ASWANG) {
+      const threatened = mine.filter((s) => enemyArmiesNear(state, faction, s, BEHAVIOUR.threatRadius).length > 0).sort((x, y) => hexDistance(army, x) - hexDistance(army, y) || (x.id < y.id ? -1 : 1))[0];
+      if (threatened) {
+        if (army.col === threatened.col && army.row === threatened.row) { result.idle++; continue; }
+        const others = armiesList(state).filter((a) => a.faction === faction && a.id !== army.id && a.col === threatened.col && a.row === threatened.row);
+        if (!others.length) { const step = stepToward(state, army, threatened); if (step && moveArmy(state, army.id, step).ok) { result.defended++; continue; } }
+      }
+    }
     const targets = targetsFor(ctx, army); if (!targets.length) { result.idle++; continue; }
     const inReach = attackTargets(state, army), target = targets[0]!;
-    const aim = inReach.find((h) => hexKey(h) === hexKey(target.hex)) ?? inReach.sort((a, b) => hexDistance(army, a) - hexDistance(army, b) || hexIndex(state, a) - hexIndex(state, b))[0];
+    const wanted = inReach.find((h) => hexKey(h) === hexKey(target.hex)) ?? inReach.sort((a, c) => hexDistance(army, a) - hexDistance(army, c) || hexIndex(state, a) - hexIndex(state, c))[0];
+    // judge the fight: the defender's strength against this army's (easy never judges; the Aswang always attack)
+    const aim = wanted && faction !== ASWANG && b.attackMinStrengthRatio > 0 && !favourable(state, army, wanted, b.attackMinStrengthRatio) ? undefined : wanted;
+    if (wanted && !aim) result.declined++;
     if (aim) { const r = attackAndResolve(state, army.id, aim); if (r.ok) { result.attacks++; if (r.pending) break; continue; } } // the player defends: the turn waits for that battle
     const step = stepToward(state, army, target.hex); if (step && moveArmy(state, army.id, step).ok) result.moves++; else result.idle++;
   }
   return result;
+}
+
+/** Whether attacking this hex is judged worthwhile: this army's soldiers against the defending armies' (a settlement with no army in it is no obstacle). */
+function favourable(state: OverworldState, army: Army, hex: Offset, minRatio: number): boolean {
+  const def = defendersAt(state, army, hex); if (!def) return true;
+  const foe = def.armies.reduce((n, a) => n + strengthOf(a), 0); return foe === 0 || strengthOf(army) >= foe * minRatio;
 }

@@ -1,0 +1,11 @@
+{
+ "_note": "Campaign AI behaviour by difficulty. EVERY NUMBER AND SWITCH HERE IS AN UNAPPROVED PLACEHOLDER. Difficulty changes DECISION QUALITY only (whether the AI judges strength before attacking, defends threatened settlements, retreats when outmatched); it never gives bonuses to combat or the economy. The Aswang do not use these profiles.",
+ "placeholder": true,
+ "threatRadius": 3,
+ "outmatchedRatio": 0.5,
+ "difficulty": {
+  "easy": { "attackMinStrengthRatio": 0, "defendSettlements": false, "retreatWhenOutmatched": false, "recruitPerSettlementPerTurn": 1 },
+  "normal": { "attackMinStrengthRatio": 0.5, "defendSettlements": true, "retreatWhenOutmatched": false, "recruitPerSettlementPerTurn": 1 },
+  "hard": { "attackMinStrengthRatio": 1, "defendSettlements": true, "retreatWhenOutmatched": true, "recruitPerSettlementPerTurn": 1 }
+ }
+}

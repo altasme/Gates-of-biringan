@@ -29,7 +29,7 @@ describe('AI turn execution', () => {
   });
   it('cannot get stuck: a failing AI phase is recorded and the turn goes on, and an AI with no armies finishes at once', () => {
     AI_PHASES.tagalog = () => { throw new Error('bad'); }; const s = game(); const ev = endPlayerTurn(s); expect(ev.some((e) => e.type === 'aiFailed')).toBe(true); expect(isPlayerTurn(s)).toBe(true);
-    delete AI_PHASES.tagalog; for (const a of armiesList(s)) if (a.faction === 'tagalog') delete s.armies[a.id]; expect(campaignAi(s, 'tagalog')).toEqual({ attacks: 0, moves: 0, idle: 0 });
+    delete AI_PHASES.tagalog; for (const a of armiesList(s)) if (a.faction === 'tagalog') delete s.armies[a.id]; expect(campaignAi(s, 'tagalog')).toMatchObject({ attacks: 0, moves: 0, idle: 0 });
   });
   it('the player cannot act while an AI faction executes (it is not the player\'s turn then)', () => {
     const seen: boolean[] = []; AI_PHASES.tagalog = (st) => { seen.push(isPlayerTurn(st)); }; const s = game(); endPlayerTurn(s); expect(seen).toEqual([false]);
@@ -54,7 +54,7 @@ describe('relations and targets', () => {
   });
   it('with no valid target the army stays where it is', () => {
     const s = game(); for (const a of armiesList(s)) if (a.faction === 'pintado') delete s.armies[a.id]; for (const x of Object.values(s.settlements)) if (x.faction === 'pintado') delete s.settlements[x.id];
-    const t = of(s, 'tagalog'), at = [t.col, t.row]; expect(targetsFor(aiContext(s, 'tagalog'), t)).toEqual([]); expect(campaignAi(s, 'tagalog')).toEqual({ attacks: 0, moves: 0, idle: 1 }); expect([t.col, t.row]).toEqual(at); expect(t.remainingMovement).toBe(t.movementAllowance);
+    const t = of(s, 'tagalog'), at = [t.col, t.row]; expect(targetsFor(aiContext(s, 'tagalog'), t)).toEqual([]); expect(campaignAi(s, 'tagalog')).toMatchObject({ attacks: 0, moves: 0, idle: 1 }); expect([t.col, t.row]).toEqual(at); expect(t.remainingMovement).toBe(t.movementAllowance);
   });
 });
 

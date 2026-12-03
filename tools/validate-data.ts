@@ -213,6 +213,8 @@ export function validateAll(dir = root): Issue[] {
   catch (e) { issues.push(`settlements: ${(e as Error).message}`); }
   try { issues.push(...validateImprovements(readJson(join(dir, 'improvements.json')), readJson(join(dir, 'territory.json')), Object.keys((readJson(join(dir, 'map.json')) as { terrains: object }).terrains)).map((i) => `improvements ${i}`)); }
   catch (e) { issues.push(`improvements: ${(e as Error).message}`); }
+  try { issues.push(...validateAiBehaviour(readJson(join(dir, 'aiBehaviour.json'))).map((i) => `aiBehaviour ${i}`)); }
+  catch (e) { issues.push(`aiBehaviour: ${(e as Error).message}`); }
   try { issues.push(...validateSettlementArt(readJson(join(dir, 'settlementArt.json')), Object.keys((readJson(join(dir, 'units.json')) as { factions: object }).factions)).map((i) => `settlementArt ${i}`)); }
   catch (e) { issues.push(`settlementArt: ${(e as Error).message}`); }
   try { const m = readJson(join(dir, 'map.json')) as { cols: number; rows: number }; issues.push(...validateGameSetupData(readJson(join(dir, 'gameSetup.json')), Object.keys((readJson(join(dir, 'units.json')) as { factions: object }).factions), m).map((i) => `gameSetup ${i}`)); }
@@ -241,5 +243,15 @@ export function validateImprovements(imps: unknown, territory: unknown, terrains
   const rings = (territory as { ringsByTier?: Record<string, number> })?.ringsByTier ?? {}; let prev = 0;
   for (const tier of ['smallVillage', 'largeVillage', 'town', 'city', 'capitol']) { const r = rings[tier]; if (!Number.isInteger(r) || r! < 1) { out.push(`territory: tier ${tier} needs integer rings >= 1`); continue; } if (r! < prev) out.push(`territory: rings shrink at ${tier}`); prev = r!; }
   if (!(territory as { placeholder?: boolean })?.placeholder) out.push('territory rings must stay flagged placeholder until approved');
+  return out;
+}
+
+/** AI behaviour: every difficulty has the same switches, all flagged as unapproved placeholders, and a harder difficulty never judges fights less than an easier one. */
+export function validateAiBehaviour(data: unknown): Issue[] {
+  const out: Issue[] = [], d = data as { placeholder?: boolean; difficulty?: Record<string, { attackMinStrengthRatio?: number; defendSettlements?: boolean; retreatWhenOutmatched?: boolean; recruitPerSettlementPerTurn?: number }> };
+  if (!d?.placeholder) out.push('aiBehaviour must stay flagged placeholder until approved');
+  let prev = -1; for (const k of ['easy', 'normal', 'hard']) { const x = d?.difficulty?.[k]; if (!x) { out.push(`aiBehaviour: missing ${k}`); continue; }
+    if (typeof x.attackMinStrengthRatio !== 'number' || x.attackMinStrengthRatio < prev) out.push(`aiBehaviour ${k}: attackMinStrengthRatio must be a number not below the easier difficulty`); prev = x.attackMinStrengthRatio ?? prev;
+    if (typeof x.defendSettlements !== 'boolean' || typeof x.retreatWhenOutmatched !== 'boolean' || !Number.isInteger(x.recruitPerSettlementPerTurn)) out.push(`aiBehaviour ${k}: incomplete`); }
   return out;
 }

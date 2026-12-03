@@ -118,7 +118,7 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     // Defence: when an AI faction attacks the player, the turn stops at a battle the player fights as the defender; its result is written back and the turns resume.
     const df = await scene(page, () => { const w = window.__game.scene.getScene('World'); const g = w.game_state; delete g.armies['army-99']; const a = Object.values(g.armies).find((x) => x.faction === g.faction); const taken = new Set(Object.values(g.armies).map((x) => x.col + ',' + x.row));
       const hex = [{ col: a.col - 1, row: a.row }, { col: a.col + 1, row: a.row }, { col: a.col, row: a.row + 1 }, { col: a.col, row: a.row - 1 }].find((h) => h.col >= 0 && h.row >= 0 && !taken.has(h.col + ',' + h.row));
-      g.armies['army-98'] = { id: 'army-98', faction: 'tagalog', col: hex.col, row: hex.row, squads: [{ id: 'squad-98', unitId: 'tagalog_warrior', soldiers: 8 }], movementAllowance: 4, remainingMovement: 4, refreshedTurn: 0 };
+      g.armies['army-98'] = { id: 'army-98', faction: 'tagalog', col: hex.col, row: hex.row, squads: [1, 2, 3, 4, 5, 6].map((n) => ({ id: 'squad-98' + n, unitId: 'tagalog_warrior', soldiers: 8 })), movementAllowance: 4, remainingMovement: 4, refreshedTurn: 0 };
       w.instantTurns = true; w.endTurn(); return { pending: g.pendingBattle ? { side: g.pendingBattle.playerSide, def: g.pendingBattle.defenderFaction, id: g.pendingBattle.id } : null, player: g.faction }; });
     if (!df.pending || df.pending.side !== 'defender' || df.pending.def !== df.player) fail(`${tag}: defence not started ${JSON.stringify(df)}`);
     await page.waitForFunction(() => window.__game.scene.isActive('Field') && window.__game.scene.getScene('Field').hud, null, { timeout: 15000 });
