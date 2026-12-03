@@ -84,19 +84,19 @@
   },
   "factions": {
     "tagalog": {
-      "name": "Tagalog Rajahnate",
+      "name": "Kingdom of Lusong",
       "side": "player"
     },
     "pintado": {
-      "name": "Visayan Pintado",
+      "name": "The Pintado Confederacy",
       "side": "player"
     },
     "moro": {
-      "name": "Moro Sultanate",
+      "name": "The Sultanates of the South",
       "side": "player"
     },
     "cordillera": {
-      "name": "Cordillera Highland Alliance",
+      "name": "The Highland Clans",
       "side": "player"
     },
     "aswang": {

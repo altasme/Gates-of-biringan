@@ -7,8 +7,8 @@ import { chromium } from 'playwright';
 import { COMMANDER_ART, frameSvg } from './figures.mjs';
 import { clipsFor } from './anim.mjs';
 
-const units = JSON.parse(readFileSync('src/data/units.json', 'utf8')).units;
-const factions = { tagalog: 'Tagalog Rajahnate', pintado: 'Visayan Pintado', moro: 'Moro Sultanate', cordillera: 'Cordillera Highland Alliance', aswang: 'Aswang' };
+const registry = JSON.parse(readFileSync('src/data/units.json', 'utf8')), units = registry.units;
+const factions = Object.fromEntries(Object.entries(registry.factions).map(([id, f]) => [id, f.name])); // display names come from the faction registry
 const BOX = [-125, -200, 250, 225];
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 for (const [f, name] of Object.entries(factions)) {

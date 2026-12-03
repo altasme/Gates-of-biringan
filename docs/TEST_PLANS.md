@@ -103,7 +103,7 @@ Menu -> BATTLE. Layout: top HUD (BACK, camera arrows, soldier counter, minimap, 
 - [ ] Automated: `review.test.ts` (faction-wide tier affordability, Treasury isolation per faction, migration, refunds vs capacity, all 20 buildings, all five unlocks, every tier transition).
 
 ## Campaign armies
-- [ ] A new campaign shows a small Pintado shield marked 3 next to the village. Tapping it selects the army: the card lists Visayan Pintado - Army 1, Squads 3/10, Soldiers 24, Movement 4/4 and three Pintado Warrior (Infantry) 8/8 squads; reachable hexes glow green.
+- [ ] A new campaign shows a small Pintado shield marked 3 next to the village. Tapping it selects the army: the card lists The Pintado Confederacy - Army 1, Squads 3/10, Soldiers 24, Movement 4/4 and three Pintado Warrior (Infantry) 8/8 squads; reachable hexes glow green.
 - [ ] Tap a green hex: the army moves, Movement drops by the distance, the range shrinks. A hex farther than the movement left shows "Too far".
 - [ ] Dragging the map never moves or selects an army. Tapping the village centre still opens the settlement; SETTLEMENT in the army card does too.
 - [ ] END TURN refreshes movement to the full allowance once.
@@ -128,7 +128,7 @@ Menu -> BATTLE. Layout: top HUD (BACK, camera arrows, soldier counter, minimap, 
 - [ ] A second Treasury is refused in any settlement of the faction while one exists, even if it was carried over.
 
 ## Turn system and day/night (BV-58)
-- [ ] The top right shows 'Round 1 | Visayan Pintado (you) | Day'. END TURN: the Aswang banner appears, the map darkens with a faint fog and the top-right text turns purple 'Aswang (AI) | Night'; END TURN and map taps do nothing meanwhile; then the map brightens and 'Your turn - Round 2' shows; Round increases by one.
+- [ ] The top right shows 'Round 1 | The Pintado Confederacy (you) | Day'. END TURN: the Aswang banner appears, the map darkens with a faint fog and the top-right text turns purple 'Aswang (AI) | Night'; END TURN and map taps do nothing meanwhile; then the map brightens and 'Your turn - Round 2' shows; Round increases by one.
 - [ ] Settlement production and construction happen once per END TURN, at your turn; the army's movement refreshes to its allowance.
 - [ ] Reload the page after END TURN: round, resources and army are as left, and it is your turn in daytime.
 - [ ] Settlement windows are lit during the night fade.

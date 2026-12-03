@@ -62,6 +62,8 @@ The opening must state on screen that the game is alternate history and fantasy 
 | Tagalog Rajahnate | Kept |
 | Supernatural Forces | Name used for the enemy roster; "Aswang" remains the in-world umbrella term (U1) |
 
+> **Official faction names (renamed).** The factions were officially renamed: Tagalog Rajahnate is now **Kingdom of Lusong**, Visayan Pintado(s) **The Pintado Confederacy**, Moro Sultanate **The Sultanates of the South**, Cordillera Highland Alliance **The Highland Clans**; the Aswang keep the name **Aswang**. The table above is the original naming record and keeps its wording for the audit trail; the internal faction ids (`tagalog`, `pintado`, `moro`, `cordillera`, `aswang`) are unchanged. Everywhere else this spec uses the official names.
+
 ### 3.3 Unit names \[Approved — D8\]
 
 - The director's roster (Roster tab) is authoritative and replaces all v1 and v2 placeholder names, including Headtaker Elite.
@@ -182,10 +184,10 @@ Five shared classes carry all combat stats; the sixth slot, Special, is reserved
 
 | Faction | Trait (battle) | Trait (campaign) | Cost of the trait |
 | --- | --- | --- | --- |
-| Tagalog Rajahnate | **Royal Command:** soldiers within 200 units of the commander deal +15% damage and cannot drop below Shaken | +1 recruitment slot in Towns | No unit above Heavy tier except Rajah's Guard (max 4) |
-| Visayan Pintados | **Blood Momentum:** each kill +1 Momentum (max 10); each point +3% attack and move speed; −1 per 4 s without a kill | +1 movement the turn after a victory | −10% HP on all soldiers |
-| Moro Sultanate | **Veteran Corps** (replaces War Council): soldiers gain XP 50% faster; recruits from Towns start at 1 chevron (+8% HP and damage per chevron) | Captured commanders ransom at half cost | +20% recruit cost, +1 turn recruit time |
-| Cordillera Highland Alliance | **Homeland Advantage:** in Forest/Mountain hexes +2 armor and 2 free hidden ambushers at battle start | Fortress in Mountain hexes: +50% base HP | −1 movement on Plains; no pursuit bonus after victories |
+| Kingdom of Lusong | **Royal Command:** soldiers within 200 units of the commander deal +15% damage and cannot drop below Shaken | +1 recruitment slot in Towns | No unit above Heavy tier except Rajah's Guard (max 4) |
+| The Pintado Confederacy | **Blood Momentum:** each kill +1 Momentum (max 10); each point +3% attack and move speed; −1 per 4 s without a kill | +1 movement the turn after a victory | −10% HP on all soldiers |
+| The Sultanates of the South | **Veteran Corps** (replaces War Council): soldiers gain XP 50% faster; recruits from Towns start at 1 chevron (+8% HP and damage per chevron) | Captured commanders ransom at half cost | +20% recruit cost, +1 turn recruit time |
+| The Highland Clans | **Homeland Advantage:** in Forest/Mountain hexes +2 armor and 2 free hidden ambushers at battle start | Fortress in Mountain hexes: +50% base HP | −1 movement on Plains; no pursuit bonus after victories |
 
 Unit names per faction are in the Roster tab. Traits are data-driven and tunable; only Blood Momentum (Visayan) is needed for Release 0.5.
 
@@ -359,7 +361,7 @@ Phase names follow v1; Phases 8 and 9 are split across releases (8a/8b, 9a/9b). 
 | P6 Rival AI | 0.8 | Human AI factions; War / Truce / Alliance; scripted offers | Tag |
 | P7 Commanders | 0.8 | Traits, levels, wounds, capture | Tag |
 | P8a Second faction | 0.8 | Second playable faction (U4); enemy Pasatsat, Tikbalang, Kumao, Mambabarang; Acts II–III; one-time unlock | Release 0.8 |
-| P8b Remaining factions | 1.0 | Moro Sultanate and Cordillera Highland Alliance | Tag |
+| P8b Remaining factions | 1.0 | The Sultanates of the South and The Highland Clans | Tag |
 | P9b Endgame | 1.0 | Acts IV–V; Biringan; three endings | Tag |
 | P10–P12 | 1.0 | Final art and audio; tuning across screen sizes; release prep and store listing | Release 1.0 |
 
@@ -375,7 +377,7 @@ Phase names follow v1; Phases 8 and 9 are split across releases (8a/8b, 9a/9b). 
 
 Each release is complete and finishable on its own. The main schedule risk remains content — story, balance and art — rather than code (R1).
 
-1. **Release 0.5 — Act I (free):** Visayan Pintados only; about 12 hexes; campaign movement, recruitment, settlements and resources, army management; manual battles with autoresolve available; Aswang threat and Kapre encounters; save/load; campaign progression; one complete ending. Ships to Google Play closed testing after Gate C.
+1. **Release 0.5 — Act I (free):** The Pintado Confederacy only; about 12 hexes; campaign movement, recruitment, settlements and resources, army management; manual battles with autoresolve available; Aswang threat and Kapre encounters; save/load; campaign progression; one complete ending. Ships to Google Play closed testing after Gate C.
 2. **Release 0.8:** second playable faction, expanded campaign, more enemy variety, additional story and systems, one-time unlock.
 3. **Release 1.0:** full campaign, additional factions, Biringan endgame, remaining acts, three endings.
 

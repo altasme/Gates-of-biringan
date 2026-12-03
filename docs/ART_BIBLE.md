@@ -44,7 +44,7 @@ Full text: `docs/directives/MASTER_ART_DIRECTION.md`. Reference sheet: `docs/art
 
 **Priorities for every character, in order:** 1 silhouette, 2 weapon identity, 3 class recognition, 4 faction identity, 5 colour, 6 detail. Readable at small size; no texture or ornament over readability.
 
-**Faction identity:** Tagalog: disciplined, royal, balanced. Visayan Pintado: aggressive, tattooed, fierce. Moro Sultanate: refined martial, distinctive weapons, disciplined. Cordillera Highland Alliance: rugged highland, practical equipment. Aswang: unnatural, corrupted, monstrous, supernatural silhouettes.
+**Faction identity:** Tagalog: disciplined, royal, balanced. The Pintado Confederacy: aggressive, tattooed, fierce. The Sultanates of the South: refined martial, distinctive weapons, disciplined. The Highland Clans: rugged highland, practical equipment. Aswang: unnatural, corrupted, monstrous, supernatural silhouettes.
 
 **Proportion tiers (reference sheet):** Standard (Infantry, Archer, Spearman), Elite (Heavy, Support), Signature (Tikbalang, Kapre).
 
