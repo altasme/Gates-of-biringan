@@ -1,0 +1,123 @@
+/**
+ * Asset intake (visual overhaul, BV-93): validate and process ONE generated image into game textures, then record it in the manifest.
+ *   node tools/art/intake.mjs <asset-id> <image.png> [--check] [--manifest path] [--public dir] [--source dir]
+ * What it does, by the asset's `kind` in src/assets/manifest.json:
+ *  - every kind: keeps the raw original in art-source/<id>.png with its SHA-256, so any texture can be re-made from the source.
+ *  - concept: stores the source only (style keys never enter the game).
+ *  - texture: must be opaque; checks the four seams against the image's own detail (a visible seam fails); scales to size.w x2 (HIGH) and x1 (LOW).
+ *  - object / sprite / icon / ui / portrait: needs transparency. A flat plain background (ImageGen fallback) is removed and reported; the object
+ *    must not touch the image edges (cropped = rejected) and should keep about 8 % margin (warning); it is trimmed to its pixels and scaled so its
+ *    target size (size.h or size.w, world px at zoom 1) is x2 for HIGH and x1 for LOW.
+ *  - parts: not handled yet (part sheets get their own splitter with the first one delivered).
+ * Nothing is written when a check fails. --check validates without writing. Statuses only go missing/placeholder -> prototype; approval is the director's.
+ */
+import { createHash } from 'node:crypto';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { chromium } from 'playwright';
+
+const args = process.argv.slice(2);
+const opt = (name, def) => { const i = args.indexOf(name); return i >= 0 ? args.splice(i, 2)[1] : def; };
+const flag = (name) => { const i = args.indexOf(name); if (i >= 0) args.splice(i, 1); return i >= 0; };
+const MANIFEST = opt('--manifest', 'src/assets/manifest.json'), PUBLIC = opt('--public', 'public'), SOURCE = opt('--source', 'art-source');
+const CHECK = flag('--check');
+const [id, input] = args;
+if (!id || !input) { console.error('usage: node tools/art/intake.mjs <asset-id> <image.png> [--check]'); process.exit(2); }
+
+const manifest = JSON.parse(readFileSync(MANIFEST, 'utf8'));
+const entry = manifest.assets.find((a) => a.id === id);
+if (!entry) { console.error(`✗ ${id}: not in ${MANIFEST}`); process.exit(1); }
+if (entry.kind === 'parts') { console.error(`✗ ${id}: part sheets are not handled by intake yet`); process.exit(1); }
+const raw = readFileSync(input);
+const sha256 = createHash('sha256').update(raw).digest('hex');
+
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+const page = await browser.newPage();
+const result = await page.evaluate(async ({ b64, entry }) => {
+  const errors = [], notes = [];
+  const img = new Image(); img.src = `data:image/png;base64,${b64}`;
+  await img.decode().catch(() => errors.push('not a decodable image'));
+  if (errors.length) return { errors, notes };
+  const W = img.naturalWidth, H = img.naturalHeight;
+  const cv = new OffscreenCanvas(W, H), g = cv.getContext('2d'); g.drawImage(img, 0, 0);
+  const data = g.getImageData(0, 0, W, H), d = data.data;
+  if (Math.min(W, H) < 512) errors.push(`too small: ${W}x${H} (expected 1024 on the short side)`);
+  if (entry.kind === 'concept') return { errors, notes, W, H };
+  const px = (x, y) => (y * W + x) * 4;
+  // Downscale in halving steps for quality, then to the exact size.
+  const scaleTo = async (src, w, h) => {
+    let cur = src, cw = src.width, ch = src.height;
+    while (cw / 2 >= w && ch / 2 >= h) { const n = new OffscreenCanvas(Math.round(cw / 2), Math.round(ch / 2)), ng = n.getContext('2d'); ng.imageSmoothingQuality = 'high'; ng.drawImage(cur, 0, 0, n.width, n.height); cur = n; cw = n.width; ch = n.height; }
+    const out = new OffscreenCanvas(w, h), og = out.getContext('2d'); og.imageSmoothingQuality = 'high'; og.drawImage(cur, 0, 0, w, h);
+    const blob = await out.convertToBlob({ type: 'image/webp', quality: 0.92 });
+    return await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
+  };
+  const toB64 = (canvas, w, h) => scaleTo(canvas, w, h);
+
+  if (entry.kind === 'texture') {
+    let transparent = 0; for (let i = 3; i < d.length; i += 4) if (d[i] < 250) transparent++;
+    if (transparent > W * H * 0.001) errors.push('a ground texture must be opaque');
+    // Seam check: the jump across each wrap edge, against the image's own typical neighbour difference.
+    const diff = (a, b) => Math.abs(d[a] - d[b]) + Math.abs(d[a + 1] - d[b + 1]) + Math.abs(d[a + 2] - d[b + 2]);
+    let lr = 0, base = 0, tb = 0, baseV = 0;
+    for (let y = 0; y < H; y++) { lr += diff(px(0, y), px(W - 1, y)); base += diff(px(W / 2, y), px(W / 2 + 1, y)); }
+    for (let x = 0; x < W; x++) { tb += diff(px(x, 0), px(x, H - 1)); baseV += diff(px(x, H / 2), px(x, H / 2 + 1)); }
+    const rH = lr / Math.max(1, base), rV = tb / Math.max(1, baseV);
+    notes.push(`seams: left-right ${rH.toFixed(2)}x, top-bottom ${rV.toFixed(2)}x the normal neighbour difference`);
+    if (rH > 2.5 || rV > 2.5) errors.push('not seamless: a visible seam at the tile edge (more than 2.5x the normal detail)');
+    const tw = entry.size.w * 2, th = entry.size.h * 2;
+    return { errors, notes, W, H, outW: tw, outH: th, high: await toB64(cv, tw, th), low: await toB64(cv, tw / 2, th / 2) };
+  }
+
+  // Transparent kinds. A flat plain background is removed by flood fill from the edges.
+  let transparent = 0; for (let i = 3; i < d.length; i += 4) if (d[i] < 16) transparent++;
+  if (transparent < W * H * 0.02) {
+    const corners = [px(0, 0), px(W - 1, 0), px(0, H - 1), px(W - 1, H - 1)];
+    const c0 = [d[corners[0]], d[corners[0] + 1], d[corners[0] + 2]];
+    const flat = corners.every((c) => Math.abs(d[c] - c0[0]) + Math.abs(d[c + 1] - c0[1]) + Math.abs(d[c + 2] - c0[2]) < 24);
+    if (!flat) errors.push('no transparency and no flat background to remove');
+    else {
+      const tol = 40, seen = new Uint8Array(W * H), q = [];
+      const near = (i) => Math.abs(d[i] - c0[0]) + Math.abs(d[i + 1] - c0[1]) + Math.abs(d[i + 2] - c0[2]) < tol;
+      for (let x = 0; x < W; x++) q.push(x, (H - 1) * W + x); for (let y = 0; y < H; y++) q.push(y * W, y * W + W - 1);
+      let removed = 0;
+      while (q.length) { const k = q.pop(); if (seen[k]) continue; seen[k] = 1; const i = k * 4; if (!near(i)) continue; d[i + 3] = 0; removed++; const x = k % W, y = (k / W) | 0; if (x > 0) q.push(k - 1); if (x < W - 1) q.push(k + 1); if (y > 0) q.push(k - W); if (y < H - 1) q.push(k + W); }
+      // Soften the cut edge: pixels next to removed ones get partial alpha by colour closeness.
+      for (let k = 0; k < W * H; k++) { const i = k * 4; if (d[i + 3] === 0) continue; const x = k % W, y = (k / W) | 0; const nb = [x > 0 && d[i - 1] === 0, x < W - 1 && d[i + 7] === 0, y > 0 && d[i - W * 4 + 3] === 0, y < H - 1 && d[i + W * 4 + 3] === 0].some(Boolean); if (nb) { const e = Math.abs(d[i] - c0[0]) + Math.abs(d[i + 1] - c0[1]) + Math.abs(d[i + 2] - c0[2]); d[i + 3] = Math.min(255, Math.round(255 * Math.min(1, e / 90))); } }
+      g.putImageData(data, 0, 0);
+      notes.push(`flat background removed (${Math.round((removed / (W * H)) * 100)} % of the image); check the edges by eye`);
+    }
+  }
+  if (errors.length) return { errors, notes, W, H };
+  // Bounding box of the object's pixels; it must not be cropped.
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[px(x, y) + 3] > 12) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return { errors: ['the image is empty after removing the background'], notes, W, H };
+  const m = Math.min(x0 / W, y0 / H, (W - 1 - x1) / W, (H - 1 - y1) / H);
+  if (m <= 0.002) errors.push('the object touches the image edge (cropped); regenerate with more empty margin');
+  else if (m < 0.08) notes.push(`margin only ${Math.round(m * 100)} % (8 % asked); fine if nothing is cut off`);
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+  notes.push(`object ${bw}x${bh} px in a ${W}x${H} image`);
+  const trim = new OffscreenCanvas(bw + 4, bh + 4); trim.getContext('2d').drawImage(cv, x0 - 2, y0 - 2, bw + 4, bh + 4, 0, 0, bw + 4, bh + 4);
+  const k = entry.size.h ? entry.size.h / bh : entry.size.w / bw;
+  const ow = Math.max(2, Math.round((bw + 4) * k * 2)), oh = Math.max(2, Math.round((bh + 4) * k * 2));
+  return { errors, notes, W, H, outW: ow, outH: oh, high: await toB64(trim, ow, oh), low: await toB64(trim, Math.max(1, Math.round(ow / 2)), Math.max(1, Math.round(oh / 2))) };
+}, { b64: raw.toString('base64'), entry });
+await browser.close();
+
+for (const n of result.notes ?? []) console.log(`  · ${n}`);
+if (result.errors.length) { for (const e of result.errors) console.error(`✗ ${id}: ${e}`); process.exit(1); }
+console.log(`✓ ${id}: ${entry.kind} ${result.W}x${result.H}${result.outW ? ` -> ${result.outW}x${result.outH} (HIGH)` : ''}`);
+if (CHECK) process.exit(0);
+
+const srcFile = `${SOURCE}/${id}.png`;
+mkdirSync(dirname(srcFile), { recursive: true }); copyFileSync(input, srcFile);
+if (entry.kind !== 'concept') {
+  const rel = (q) => `${manifest.dirs[q]}/${entry.category}/${id}.webp`;
+  for (const [q, b64] of [['high', result.high], ['low', result.low]]) { const f = `${PUBLIC}/${rel(q)}`; mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, Buffer.from(b64, 'base64')); }
+  entry.files = { high: rel('high'), low: rel('low'), w: result.outW, h: result.outH };
+}
+entry.source = { file: srcFile, sha256, intake: new Date().toISOString().slice(0, 10), ...(result.notes.length ? { notes: result.notes } : {}) };
+if (entry.status === 'missing' || entry.status === 'placeholder') entry.status = 'prototype';
+writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2) + '\n');
+console.log(`  recorded in ${MANIFEST} (status ${entry.status}); source kept as ${srcFile}`);

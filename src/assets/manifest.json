@@ -1,0 +1,517 @@
+{
+  "_note": "Visual overhaul asset manifest (BV-93). One entry per planned asset. status: missing | placeholder | prototype | approved | final; nothing is final until the director approves it. brief: file in docs/visual-overhaul/briefs/ (or pending). size: target size in world pixels at campaign zoom 1 (the HIGH texture is 2x, LOW 1x). anchor: the pivot (0..1). files and source are written by tools/art/intake.mjs. Do not hand-edit statuses.",
+  "version": 1,
+  "dirs": {
+    "high": "art/campaign",
+    "low": "art/campaign-low",
+    "source": "art-source"
+  },
+  "assets": [
+    {
+      "status": "missing",
+      "id": "concept_style_world",
+      "category": "concept",
+      "kind": "concept",
+      "brief": "batch-01-style-keys.md",
+      "prototype": 1
+    },
+    {
+      "status": "missing",
+      "id": "concept_style_miniatures",
+      "category": "concept",
+      "kind": "concept",
+      "brief": "batch-01-style-keys.md",
+      "prototype": 3
+    },
+    {
+      "status": "missing",
+      "id": "terrain_plains_ground",
+      "category": "terrain",
+      "kind": "texture",
+      "terrain": "plains",
+      "brief": "batch-02-terrain-prototype.md",
+      "size": {
+        "w": 256,
+        "h": 256
+      },
+      "prototype": 1
+    },
+    {
+      "status": "missing",
+      "id": "terrain_forest_ground",
+      "category": "terrain",
+      "kind": "texture",
+      "terrain": "forest",
+      "brief": "batch-02-terrain-prototype.md",
+      "size": {
+        "w": 256,
+        "h": 256
+      },
+      "prototype": 1
+    },
+    {
+      "status": "missing",
+      "id": "terrain_hills_ground",
+      "category": "terrain",
+      "kind": "texture",
+      "terrain": "hills",
+      "brief": "batch-02-terrain-prototype.md",
+      "size": {
+        "w": 256,
+        "h": 256
+      },
+      "prototype": 1
+    },
+    {
+      "status": "missing",
+      "id": "terrain_mountains_ground",
+      "category": "terrain",
+      "kind": "texture",
+      "terrain": "mountains",
+      "brief": "batch-02-terrain-prototype.md",
+      "size": {
+        "w": 256,
+        "h": 256
+      },
+      "prototype": 1
+    },
+    {
+      "status": "missing",
+      "id": "terrain_coast_ground",
+      "category": "terrain",
+      "kind": "texture",
+      "terrain": "coast",
+      "brief": "batch-02-terrain-prototype.md",
+      "size": {
+        "w": 256,
+        "h": 256
+      },
+      "prototype": 1
+    },
+    {
+      "status": "missing",
+      "id": "terrain_swamp_ground",
+      "category": "terrain",
+      "kind": "texture",
+      "terrain": "swamp",
+      "brief": "batch-02-terrain-prototype.md",
+      "size": {
+        "w": 256,
+        "h": 256
+      },
+      "prototype": 1
+    },
+    {
+      "status": "missing",
+      "id": "terrain_river_water",
+      "category": "terrain",
+      "kind": "texture",
+      "terrain": "river",
+      "brief": "batch-02-terrain-prototype.md",
+      "size": {
+        "w": 256,
+        "h": 256
+      },
+      "prototype": 1
+    },
+    {
+      "status": "missing",
+      "id": "deco_forest_trees_a",
+      "category": "decoration",
+      "kind": "object",
+      "terrain": "forest",
+      "brief": "batch-02-terrain-prototype.md",
+      "size": {
+        "h": 40
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "prototype": 1
+    },
+    {
+      "status": "missing",
+      "id": "deco_palms_a",
+      "category": "decoration",
+      "kind": "object",
+      "terrain": "coast",
+      "brief": "batch-02-terrain-prototype.md",
+      "size": {
+        "h": 38
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "prototype": 1
+    },
+    {
+      "status": "missing",
+      "id": "deco_rocks_a",
+      "category": "decoration",
+      "kind": "object",
+      "terrain": "hills",
+      "brief": "batch-02-terrain-prototype.md",
+      "size": {
+        "h": 18
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "prototype": 1
+    },
+    {
+      "status": "missing",
+      "id": "deco_swamp_reeds_a",
+      "category": "decoration",
+      "kind": "object",
+      "terrain": "swamp",
+      "brief": "batch-02-terrain-prototype.md",
+      "size": {
+        "h": 30
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "prototype": 1
+    },
+    {
+      "status": "missing",
+      "id": "deco_hill_mound_a",
+      "category": "decoration",
+      "kind": "object",
+      "terrain": "hills",
+      "brief": "batch-02-terrain-prototype.md",
+      "size": {
+        "w": 60
+      },
+      "anchor": [
+        0.5,
+        0.85
+      ],
+      "prototype": 1
+    },
+    {
+      "status": "missing",
+      "id": "deco_mountain_a",
+      "category": "decoration",
+      "kind": "object",
+      "terrain": "mountains",
+      "brief": "batch-02-terrain-prototype.md",
+      "size": {
+        "w": 84
+      },
+      "anchor": [
+        0.5,
+        0.9
+      ],
+      "prototype": 1
+    },
+    {
+      "status": "missing",
+      "id": "portal_active",
+      "category": "portal",
+      "kind": "object",
+      "brief": "batch-02-terrain-prototype.md",
+      "size": {
+        "h": 70
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "prototype": 1
+    },
+    {
+      "status": "missing",
+      "id": "settle_lusong_house_a",
+      "category": "settlement",
+      "kind": "object",
+      "brief": "pending",
+      "prototype": 2,
+      "faction": "tagalog",
+      "size": {
+        "w": 24
+      },
+      "anchor": [
+        0.5,
+        1
+      ]
+    },
+    {
+      "status": "missing",
+      "id": "settle_lusong_hall",
+      "category": "settlement",
+      "kind": "object",
+      "brief": "pending",
+      "prototype": 2,
+      "faction": "tagalog",
+      "entity": "barangay_hall",
+      "size": {
+        "w": 34
+      },
+      "anchor": [
+        0.5,
+        1
+      ]
+    },
+    {
+      "status": "missing",
+      "id": "army_lusong_base",
+      "category": "army",
+      "kind": "sprite",
+      "brief": "pending",
+      "prototype": 3,
+      "faction": "tagalog",
+      "size": {
+        "h": 58
+      },
+      "anchor": [
+        0.5,
+        1
+      ]
+    },
+    {
+      "status": "missing",
+      "id": "army_lusong_parts",
+      "category": "army",
+      "kind": "parts",
+      "brief": "pending",
+      "prototype": 7,
+      "faction": "tagalog"
+    },
+    {
+      "status": "missing",
+      "id": "army_kapre_base",
+      "category": "army",
+      "kind": "sprite",
+      "brief": "pending",
+      "prototype": 4,
+      "faction": "aswang",
+      "entity": "kapre",
+      "size": {
+        "h": 62
+      },
+      "anchor": [
+        0.5,
+        1
+      ]
+    },
+    {
+      "status": "missing",
+      "id": "army_kapre_parts",
+      "category": "army",
+      "kind": "parts",
+      "brief": "pending",
+      "prototype": 4,
+      "faction": "aswang",
+      "entity": "kapre"
+    },
+    {
+      "status": "missing",
+      "id": "building_barracks_l1",
+      "category": "building",
+      "kind": "object",
+      "brief": "pending",
+      "prototype": 5,
+      "entity": "barracks",
+      "level": 1,
+      "size": {
+        "w": 128
+      },
+      "anchor": [
+        0.5,
+        1
+      ]
+    },
+    {
+      "status": "missing",
+      "id": "building_granary_l1",
+      "category": "building",
+      "kind": "object",
+      "brief": "pending",
+      "prototype": 5,
+      "entity": "granary",
+      "level": 1,
+      "size": {
+        "w": 128
+      },
+      "anchor": [
+        0.5,
+        1
+      ]
+    },
+    {
+      "status": "missing",
+      "id": "building_palisade_l1",
+      "category": "building",
+      "kind": "object",
+      "brief": "pending",
+      "prototype": 5,
+      "entity": "palisade",
+      "level": 1,
+      "size": {
+        "w": 128
+      },
+      "anchor": [
+        0.5,
+        1
+      ]
+    },
+    {
+      "status": "missing",
+      "id": "building_scaffold",
+      "category": "building",
+      "kind": "object",
+      "brief": "pending",
+      "prototype": 5,
+      "state": "construction",
+      "size": {
+        "w": 128
+      },
+      "anchor": [
+        0.5,
+        1
+      ]
+    },
+    {
+      "status": "missing",
+      "id": "ui_panel_frame",
+      "category": "ui",
+      "kind": "ui",
+      "brief": "pending",
+      "prototype": 6,
+      "size": {
+        "w": 192,
+        "h": 192
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "nineSlice": 48
+    },
+    {
+      "status": "missing",
+      "id": "ui_button",
+      "category": "ui",
+      "kind": "ui",
+      "brief": "pending",
+      "prototype": 6,
+      "size": {
+        "w": 192,
+        "h": 96
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "nineSlice": 32
+    },
+    {
+      "status": "missing",
+      "id": "icon_gold",
+      "category": "resource",
+      "kind": "icon",
+      "brief": "pending",
+      "prototype": 6,
+      "entity": "gold",
+      "size": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "status": "missing",
+      "id": "icon_food",
+      "category": "resource",
+      "kind": "icon",
+      "brief": "pending",
+      "prototype": 6,
+      "entity": "food",
+      "size": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "status": "missing",
+      "id": "icon_lumber",
+      "category": "resource",
+      "kind": "icon",
+      "brief": "pending",
+      "prototype": 6,
+      "entity": "lumber",
+      "size": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "status": "missing",
+      "id": "icon_iron",
+      "category": "resource",
+      "kind": "icon",
+      "brief": "pending",
+      "prototype": 6,
+      "entity": "iron",
+      "size": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "status": "missing",
+      "id": "icon_population",
+      "category": "resource",
+      "kind": "icon",
+      "brief": "pending",
+      "prototype": 6,
+      "entity": "population",
+      "size": {
+        "w": 32,
+        "h": 32
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "status": "missing",
+      "id": "portrait_messenger_lusong",
+      "category": "portrait",
+      "kind": "portrait",
+      "brief": "pending",
+      "prototype": 6,
+      "faction": "tagalog",
+      "size": {
+        "w": 128,
+        "h": 128
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    }
+  ]
+}

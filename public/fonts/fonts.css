@@ -1,0 +1,7 @@
+/* Bundled, offline fonts (visual overhaul, BV-93). Both SIL Open Font License 1.1; licence texts beside this file.
+   Cinzel (headings, titles): https://github.com/NDISCOVER/Cinzel . Inter (body, labels, HUD numbers with tabular figures): https://github.com/rsms/inter */
+@font-face { font-family: 'Cinzel'; src: url('./cinzel-latin-600-normal.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: block; }
+@font-face { font-family: 'Cinzel'; src: url('./cinzel-latin-700-normal.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: block; }
+@font-face { font-family: 'Inter'; src: url('./inter-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: block; }
+@font-face { font-family: 'Inter'; src: url('./inter-latin-600-normal.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: block; }
+@font-face { font-family: 'Inter'; src: url('./inter-latin-700-normal.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: block; }
