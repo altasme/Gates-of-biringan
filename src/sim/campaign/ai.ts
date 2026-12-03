@@ -76,7 +76,7 @@ export function campaignAi(state: OverworldState, faction: string): { attacks: n
     const targets = targetsFor(ctx, army); if (!targets.length) { result.idle++; continue; }
     const inReach = attackTargets(state, army), target = targets[0]!;
     const aim = inReach.find((h) => hexKey(h) === hexKey(target.hex)) ?? inReach.sort((a, b) => hexDistance(army, a) - hexDistance(army, b) || hexIndex(state, a) - hexIndex(state, b))[0];
-    if (aim && attackAndResolve(state, army.id, aim).ok) { result.attacks++; continue; }
+    if (aim) { const r = attackAndResolve(state, army.id, aim); if (r.ok) { result.attacks++; if (r.pending) break; continue; } } // the player defends: the turn waits for that battle
     const step = stepToward(state, army, target.hex); if (step && moveArmy(state, army.id, step).ok) result.moves++; else result.idle++;
   }
   return result;

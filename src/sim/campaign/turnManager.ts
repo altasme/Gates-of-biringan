@@ -60,7 +60,8 @@ export function beginFactionTurn(state: OverworldState, hooks: TurnHooks = {}, e
 export function runAiAction(state: OverworldState, hooks: TurnHooks = {}, events: TurnEvent[] = []): TurnEvent[] {
   const f = activeFaction(state);
   if (state.turnState.aiRound?.[f] === state.turn) { events.push(ev(state, 'aiAction', f, 'already acted this round')); return events; } // never twice in one turn
-  try { const ai = AI_PHASES[f] ?? (campaignAiActive(state) ? campaignAi : undefined); if (ai) ai(state, f, aiConfigFor(state.setup, f)); /* the selected difficulty reaches an AI only through this config */ hooks.onFactionActionPhase?.(state, f); (state.turnState.aiRound ??= {})[f] = state.turn; events.push(ev(state, 'aiAction', f, ai ? undefined : `no AI for this mode: no action`)); }
+  if (state.pendingBattle) return events; // a battle the player must fight is waiting
+  try { const ai = AI_PHASES[f] ?? (campaignAiActive(state) ? campaignAi : undefined); if (ai) ai(state, f, aiConfigFor(state.setup, f)); /* the selected difficulty reaches an AI only through this config */ hooks.onFactionActionPhase?.(state, f); if (state.pendingBattle) return events; (state.turnState.aiRound ??= {})[f] = state.turn; events.push(ev(state, 'aiAction', f, ai ? undefined : `no AI for this mode: no action`)); }
   catch (e) { (state.turnState.aiRound ??= {})[f] = state.turn; events.push(ev(state, 'aiFailed', f, e instanceof Error ? e.message : String(e))); }
   return events;
 }
@@ -84,7 +85,7 @@ export function runUntilPlayer(state: OverworldState, hooks: TurnHooks = {}, eve
   for (let i = 0; i < guard; i++) {
     beginFactionTurn(state, hooks, events);
     if (activeFaction(state) === state.setup.playerFaction) return events;
-    runAiAction(state, hooks, events); endFactionTurn(state, hooks, events);
+    runAiAction(state, hooks, events); if (state.pendingBattle) return events; /* the turn resumes once the player's defence is fought and written back */ endFactionTurn(state, hooks, events);
   }
   throw new Error('turn engine did not reach the player turn'); // cannot happen with a valid setup; fails loudly rather than hanging
 }

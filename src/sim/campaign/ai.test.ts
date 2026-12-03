@@ -70,9 +70,9 @@ describe('AI movement', () => {
     const s = game(), t = of(s, 'tagalog'); const tgt = targetsFor(aiContext(s, 'tagalog'), t)[0]!; const blocker = createArmy(s, 'moro', { col: t.col + Math.sign(tgt.hex.col - t.col), row: t.row }, [{ unitId: unit('moro') }]);
     const step = stepToward(s, t, tgt.hex); if (step) { expect(step.col === blocker.col && step.row === blocker.row).toBe(false); expect(neighboursOf(grid, step).length).toBeGreaterThan(0); }
   });
-  it('an AI army next to a hostile army attacks it, the battle is resolved once and written back, army ids intact', () => {
+  it('an AI army next to the player\'s army attacks it; the battle waits for the player to defend (BV-70), nothing resolved yet', () => {
     const s = game(), p = of(s, 'pintado'), hex = neighboursOf(grid, p)[0]!; const foe = createArmy(s, 'tagalog', hex, [{ unitId: unit('tagalog') }, { unitId: unit('tagalog') }, { unitId: unit('tagalog') }]); const r = campaignAi(s, 'tagalog');
-    expect(r.attacks).toBe(1); expect(s.resolvedBattles).toHaveLength(1); expect(s.pendingBattle).toBeUndefined(); expect(validateArmies(s)).toEqual([]); void foe;
+    expect(r.attacks).toBe(1); expect(s.resolvedBattles).toBeUndefined(); expect(s.pendingBattle?.playerSide).toBe('defender'); expect(validateArmies(s)).toEqual([]); void foe;
   });
   it('never exceeds the 10-squad limit (it never changes squads) and leaves every army valid', () => {
     const s = game(['pintado', 'tagalog', 'moro', 'cordillera']); for (let i = 0; i < 6; i++) endPlayerTurn(s); for (const a of armiesList(s)) expect(a.squads.length).toBeLessThanOrEqual(MAX_SQUADS); expect(validateArmies(s)).toEqual([]);

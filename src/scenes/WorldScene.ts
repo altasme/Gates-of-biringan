@@ -342,6 +342,7 @@ export class WorldScene extends Phaser.Scene {
     if (this.locked || !isPlayerTurn(this.game_state)) return;
     this.settlementPanel?.destroy(); this.settlementPanel = undefined; this.armyPanel.hide(); this.selectedArmy = undefined; this.armyMsg = '';
     const events = advanceTurn(this.game_state); this.world = worldFor(this.game_state);
+    const pb = this.game_state.pendingBattle; if (pb) { void this.autosave().then(() => { if (this.alive) this.scene.start('Field', { setup: battleSetupFor(this.game_state, pb), overworld: { id: pb.id } }); }); return; } // an enemy attacked the player: the player fights the defence
     this.drawArmies(); this.drawReach(); this.drawTerritory(); this.drawCorruption(); this.drawSettlements(); if (this.selected) this.select(this.selected); void this.autosave();
     this.playTurns(events);
   }

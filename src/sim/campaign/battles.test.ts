@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyBattleResult, attackAndResolve, attackTargets, autoResolveBattle, battleSetupFor, friendlyControlled, retreatHex, startBattle, type BattleRequest } from './battles';
+import { applyBattleResult, attackTargets, autoResolveBattle, battleSetupFor, friendlyControlled, retreatHex, startBattle, type BattleRequest } from './battles';
 import { createArmy, validateArmies } from './armies';
 import { addSettlement, createOverworld, migrateOverworld, type OverworldState } from './state';
 import { addPortal } from './corruption';
@@ -94,8 +94,8 @@ describe('write-back', () => {
 });
 
 describe('computer-resolved battles', () => {
-  it('an AI attack is fought headless and written back once, deterministically, conserving squad ids', () => {
-    const run = () => { const s = game(), a = mine(s), { foe, hex } = foeNextTo(s); const ids = new Set([...a.squads, ...foe.squads].map((q) => q.id)); const r = attackAndResolve(s, foe.id, { col: a.col, row: a.row }); void hex; return { s, r, ids, a, foe }; };
+  it('a battle nobody plays is fought headless and written back once, deterministically, conserving squad ids', () => {
+    const run = () => { const s = game(), a = mine(s), { foe, hex } = foeNextTo(s); const ids = new Set([...a.squads, ...foe.squads].map((q) => q.id)); const st = startBattle(s, foe.id, { col: a.col, row: a.row }); if (!st.ok) throw new Error('no battle'); const au = autoResolveBattle(s, st.request); const r = { ok: au.applied }; void hex; return { s, r, ids, a, foe }; };
     const x = run(), y = run(); expect(x.r.ok).toBe(true); expect(JSON.stringify(x.s)).toBe(JSON.stringify(y.s)); expect(x.s.pendingBattle).toBeUndefined(); expect(x.s.resolvedBattles).toHaveLength(1);
     for (const ar of Object.values(x.s.armies)) for (const q of ar.squads) { expect(x.ids.has(q.id) || q.id.startsWith('squad-')).toBe(true); expect(q.soldiers).toBeLessThanOrEqual(8); expect(q.soldiers).toBeGreaterThan(0); } expect(validateArmies(x.s)).toEqual([]);
   });

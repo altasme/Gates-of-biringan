@@ -80,9 +80,10 @@ export function startBattle(state: OverworldState, armyId: string, hex: Offset):
   if (!attackTargets(state, a).some((t) => t.col === hex.col && t.row === hex.row)) return { ok: false, reasons: ['That hex is out of reach this turn.'] };
   // the defender: every squad of its armies on the hex, frozen
   const defSnapshot: ArmySnapshot = Object.freeze({ armyId: def.armies[0]?.id ?? `garrison-${hex.col}x${hex.row}`, faction: def.faction, squads: Object.freeze(def.armies.flatMap((x) => snapshotArmy(x).squads)) });
-  const humanDefends = def.faction === state.setup.playerFaction && !!def.settlementId && a.faction !== state.setup.playerFaction;
+  const playerDefends = def.faction === state.setup.playerFaction && a.faction !== state.setup.playerFaction; // the player's side is attacked: the player fights it (BV-70)
+  const humanDefends = playerDefends && !!def.settlementId;
   const type: BattleType = def.settlementId || def.portalId ? (humanDefends ? 'SIEGE_DEFENSE' : 'SIEGE_ATTACK') : 'FIELD_BATTLE';
-  const request: BattleRequest = { id, type, hex: { col: hex.col, row: hex.row }, round: state.turn, attackerArmyId: a.id, attackerFaction: a.faction, defenderFaction: def.faction, defenderArmyIds: def.armies.map((x) => x.id), attacker: snapshotArmy(a), defender: defSnapshot, playerSide: type === 'SIEGE_DEFENSE' ? 'defender' : 'attacker', ...(def.settlementId ? { settlementId: def.settlementId } : {}), ...(def.portalId ? { portalId: def.portalId } : {}) };
+  const request: BattleRequest = { id, type, hex: { col: hex.col, row: hex.row }, round: state.turn, attackerArmyId: a.id, attackerFaction: a.faction, defenderFaction: def.faction, defenderArmyIds: def.armies.map((x) => x.id), attacker: snapshotArmy(a), defender: defSnapshot, playerSide: type === 'SIEGE_DEFENSE' || playerDefends ? 'defender' : 'attacker', ...(def.settlementId ? { settlementId: def.settlementId } : {}), ...(def.portalId ? { portalId: def.portalId } : {}) };
   // enter the battle hex: the steps needed to get next to it, then one more
   const reach = reachable(state, a, a.remainingMovement - 1), here = { col: a.col, row: a.row };
   const next = [{ hex: here, steps: 0 }, ...reach.values()].filter((r) => ADJACENT(state, hex).some((n) => n.col === r.hex.col && n.row === r.hex.row)).sort((x, y) => x.steps - y.steps || x.hex.row * 99 + x.hex.col - (y.hex.row * 99 + y.hex.col))[0]!;
@@ -141,25 +142,38 @@ export function applyBattleResult(state: OverworldState, request: BattleRequest,
     for (const id of ids) { const a = state.armies[id]; if (!a) continue; a.squads = a.squads.filter((q) => { if (!survivors.has(q.id)) return true; const n = survivors.get(q.id)!; if (n <= 0) return false; q.soldiers = Math.min(q.soldiers, n); return true; }); if (a.squads.length === 0) delete state.armies[id]; else rebalanceMovement(a); }
   };
   write(playerArmyIds, playerSurvivors); write(enemyArmyIds, enemySurvivors);
+  finishBattle(state, request, winner); return { applied: true, winner };
+}
+
+/** The shared end of every battle: the loser's surviving armies retreat, a destroyed Portal stops, the battle is recorded as resolved exactly once. */
+function finishBattle(state: OverworldState, request: BattleRequest, winner: 'attacker' | 'defender'): void {
   // 3. the loser's surviving armies retreat one hex, if they can
   const loserIsAttacker = winner === 'defender', loserFaction = loserIsAttacker ? request.attackerFaction : request.defenderFaction, loserIds = loserIsAttacker ? [request.attackerArmyId] : request.defenderArmyIds;
   retreatAll(state, loserFaction, loserIds, request.hex);
   if (request.portalId && winner === 'attacker') { const portal = (state.portals ?? []).find((p) => p.id === request.portalId); if (portal) portal.active = false; } // a destroyed Portal stops generating and spreading
   (state.resolvedBattles ??= []).push(request.id); delete state.pendingBattle; state.lastBattle = { id: request.id, round: request.round, hex: request.hex, winner, attackerFaction: request.attackerFaction, defenderFaction: request.defenderFaction };
-  return { applied: true, winner };
 }
 
 /** Resolve a battle without anyone playing it (computer-controlled battles): the engine runs headless with its battle AI, seeded from the battle id, then the result is written back. A battle the headless run cannot finish changes nothing and is cleared (flagged, rare). */
 export function autoResolveBattle(state: OverworldState, request: BattleRequest): { applied: boolean; winner?: 'attacker' | 'defender' } {
+  if (request.defender.squads.length === 0 || request.attacker.squads.length === 0) { // nobody to fight: the side with troops wins without the engine (an undefended settlement falls to its attacker)
+    if (state.pendingBattle?.id !== request.id || state.resolvedBattles?.includes(request.id)) return { applied: false };
+    const winner = request.defender.squads.length === 0 ? 'attacker' : 'defender'; finishBattle(state, request, winner); return { applied: true, winner };
+  }
   const seed = Math.floor(hash01(request.id) * 1e9) + 1, { state: field } = autoresolveField(battleSetupFor(state, request), seed);
   const r = applyBattleResult(state, request, field);
   if (!r.applied && state.pendingBattle?.id === request.id) { (state.resolvedBattles ??= []).push(request.id); delete state.pendingBattle; }
   return { applied: r.applied, winner: r.winner };
 }
 
-/** Attack and resolve at once with nobody playing (an AI attack): the one entry point the AI uses. */
-export function attackAndResolve(state: OverworldState, armyId: string, hex: Offset): { ok: boolean; reasons: string[]; winner?: 'attacker' | 'defender' } {
+/**
+ * Attack and resolve at once (an AI attack): the one entry point the AI uses. When the PLAYER's side is attacked, the battle is NOT resolved: it stays pending
+ * (`pending: true`) so the player can fight the defence with the existing battle engine, and its result is written back by the same rules afterwards.
+ * Battles between AI factions, and the Aswang against an AI faction, are resolved automatically.
+ */
+export function attackAndResolve(state: OverworldState, armyId: string, hex: Offset): { ok: boolean; reasons: string[]; winner?: 'attacker' | 'defender'; pending?: boolean } {
   const s = startBattle(state, armyId, hex); if (!s.ok) return s;
+  if (s.request.defenderFaction === state.setup.playerFaction && s.request.attackerFaction !== state.setup.playerFaction && s.request.defender.squads.length > 0) return { ok: true, reasons: [], pending: true }; // a defence with no squads to command cannot be fought: it is resolved automatically
   const r = autoResolveBattle(state, s.request); return { ok: true, reasons: [], winner: r.winner };
 }
 
