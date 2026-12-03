@@ -275,8 +275,10 @@ export class WorldScene extends Phaser.Scene {
   /** The selected hex's territory text and its single build / upgrade button (only on the player's own territory, on the player's turn). */
   private territoryInfo(i: number): string {
     const st = this.game_state, owner = territoryOwner(st, i); if (!owner) return 'Territory: none';
+    const here = Object.values(st.settlements).find((s) => s.col + s.row * this.world.cols === i), occ = here ? st.occupations?.[here.id] : undefined;
+    const occupied = occ ? `   OCCUPIED by ${FACTIONS[occ.faction]?.name ?? occ.faction}: ${occ.turns} of 3 turns` : '';
     const im = st.improvements?.[i], ring = ringOf(st, i);
-    return `Territory: ${owner.name} (${FACTIONS[owner.faction]?.name ?? owner.faction}), ring ${ring}   Improvement: ${im ? `${improvementDef(im.id).name} L${im.level}${im.build ? ` (building to L${im.build.toLevel}, ${im.build.turnsLeft} turns left)` : ''}` : 'none'}`;
+    return `Territory: ${owner.name} (${FACTIONS[owner.faction]?.name ?? owner.faction}), ring ${ring}${occupied}   Improvement: ${im ? `${improvementDef(im.id).name} L${im.level}${im.build ? ` (building to L${im.build.toLevel}, ${im.build.turnsLeft} turns left)` : ''}` : 'none'}`;
   }
   private refreshTerritoryButton(i: number): string {
     this.territoryBtn?.destroy(); this.territoryBtn = undefined; const st = this.game_state, owner = territoryOwner(st, i);

@@ -6,6 +6,7 @@ import type { BattleType, FieldSetup, FieldState } from '../field/types';
 import { hash01 } from '../core/hash';
 import { activeEffects } from './buildings';
 import { activePortals } from './corruption';
+import { beginOccupation, reviewOccupation } from './occupation';
 import { DIRECTIONS, toAxial, toOffset, hexKey, type Offset } from './hex';
 import { isEnemy, rebalanceMovement, reachable, armiesAt } from './armies';
 import { ASWANG, mapDims } from './gameSetup';
@@ -150,6 +151,8 @@ function finishBattle(state: OverworldState, request: BattleRequest, winner: 'at
   // 3. the loser's surviving armies retreat one hex, if they can
   const loserIsAttacker = winner === 'defender', loserFaction = loserIsAttacker ? request.attackerFaction : request.defenderFaction, loserIds = loserIsAttacker ? [request.attackerArmyId] : request.defenderArmyIds;
   retreatAll(state, loserFaction, loserIds, request.hex);
+  if (request.settlementId && winner === 'attacker') beginOccupation(state, request.settlementId, request.attackerFaction); // a won siege: the occupation begins (three turns to hold)
+  reviewOccupation(state, request.hex); // an occupier driven off its hex loses the occupation at once
   if (request.portalId && winner === 'attacker') { const portal = (state.portals ?? []).find((p) => p.id === request.portalId); if (portal) portal.active = false; } // a destroyed Portal stops generating and spreading
   (state.resolvedBattles ??= []).push(request.id); delete state.pendingBattle; state.lastBattle = { id: request.id, round: request.round, hex: request.hex, winner, attackerFaction: request.attackerFaction, defenderFaction: request.defenderFaction };
 }

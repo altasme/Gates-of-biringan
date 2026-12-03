@@ -8,6 +8,7 @@ import { validateBattles, type BattleLog, type BattleRequest } from './battles';
 import { startPositions } from './startPositions';
 import { runUntilPlayer, validateTurnState, type TurnState } from './turnManager';
 import { addStartingArmy, armyLayer, validateArmies } from './armies';
+import { validateOccupations, type Occupation } from './occupation';
 import { ensureTerritory, expandTerritory, migrateToTerritory, validateTerritory, type Improvement } from './territory';
 import { emptyStock, START, tierDef, type Cost, type Stock, type TierId } from './catalog';
 
@@ -80,6 +81,8 @@ export interface OverworldState {
   territory?: Record<number, string>;
   /** Tile improvements by hex index (Farm / Lumber Yard / Gold Mine): not settlement buildings, no slots or construction capacity. */
   improvements?: Record<number, Improvement>;
+  /** Settlements being occupied after a won siege (settlement id to occupier and progress). Optional: absent means none. */
+  occupations?: Record<string, Occupation>;
   /** Notes from the one-time migration of old Farm / Lumber Mill / Gold Mine buildings, kept so nothing is lost silently. */
   migrationNotes?: string[];
   /** The faction turn engine's state (`turn` above is the round number). */
@@ -162,7 +165,7 @@ export function migrateOverworld(raw: unknown): OverworldState | undefined {
     else if (c && typeof c === 'object') r = { ...r, corruption: Object.fromEntries(Object.entries(c as Record<string, unknown>).map(([k, v]) => [k, typeof v === 'string' ? { level: v, age: 0 } : v])) };
   }
   if (r.v === 4 && isOverworldState(r) && !r.territory && !validateArmies(r).length) migrateToTerritory(r); // BV-69: territory and improvements, once
-  if (r.v === 4 && isOverworldState(r)) return validateArmies(r).length || validateTerritory(r).length || validateTurnState(r).length || validateGameSetup(r.setup).length || validateVictoryFields(r).length || validateBattles(r).length ? undefined : r;
+  if (r.v === 4 && isOverworldState(r)) return validateArmies(r).length || validateTerritory(r).length || validateOccupations(r).length || validateTurnState(r).length || validateGameSetup(r.setup).length || validateVictoryFields(r).length || validateBattles(r).length ? undefined : r;
   return undefined;
 }
 

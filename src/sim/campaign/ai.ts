@@ -2,6 +2,7 @@ import { attackAndResolve, attackTargets } from './battles';
 import { armiesList, isEnemy, moveArmy, reachable } from './armies';
 import { aiConfigFor, ASWANG, rulesFor, type AiConfig } from './gameSetup';
 import { hexKey, type Offset } from './hex';
+import { occupiedHexBy } from './occupation';
 import { assignSquad, formArmy, garrisonOf, jobsOf, queueRecruit, recruitOptions } from './recruitment';
 import { hexDistance } from './world';
 import type { Army, OverworldState } from './state';
@@ -73,6 +74,7 @@ export function campaignAi(state: OverworldState, faction: string): { attacks: n
   const ids = armiesList(state).filter((a) => a.faction === faction).map((a) => a.id);
   for (const id of ids) {
     const army = state.armies[id]; if (!army || army.remainingMovement < 1) { result.idle++; continue; } // a battle may have removed it
+    if (occupiedHexBy(state, faction, army)) { result.idle++; continue; } // hold the settlement until the occupation completes
     const targets = targetsFor(ctx, army); if (!targets.length) { result.idle++; continue; }
     const inReach = attackTargets(state, army), target = targets[0]!;
     const aim = inReach.find((h) => hexKey(h) === hexKey(target.hex)) ?? inReach.sort((a, b) => hexDistance(army, a) - hexDistance(army, b) || hexIndex(state, a) - hexIndex(state, b))[0];

@@ -1,0 +1,61 @@
+import occupationJson from '../../data/occupation.json';
+import { captureSettlement } from './buildings';
+import { armiesAt } from './armies';
+import type { Offset } from './hex';
+import type { OverworldState } from './state';
+
+/**
+ * Settlement capture and occupation (roadmap milestone 5). A won Siege Attack against a settlement begins an occupation by the attacking faction; the
+ * occupier must hold it for `turnsRequired` (3, approved) consecutive campaign turns, then ownership transfers exactly once. What interrupts an occupation
+ * is NOT approved: the placeholder rule (occupation.json) cancels it when the occupier has no army on the hex at the start of its own turn.
+ */
+export const OCCUPATION = occupationJson as unknown as { turnsRequired: number; interruption: { placeholder: boolean; rule: string } };
+export interface Occupation { faction: string; turns: number; since: number }
+
+const hexOf = (s: { col: number; row: number }): Offset => ({ col: s.col, row: s.row });
+const occupierPresent = (state: OverworldState, id: string): boolean => { const s = state.settlements[id], o = state.occupations?.[id]; return !!s && !!o && armiesAt(state, hexOf(s)).some((a) => a.faction === o.faction); };
+
+/** A siege won against a settlement: begin (or hand over) the occupation. Idempotent for the same occupier (progress is never reset or duplicated). */
+export function beginOccupation(state: OverworldState, settlementId: string, occupier: string): void {
+  const s = state.settlements[settlementId]; if (!s || s.faction === occupier) return;
+  const cur = state.occupations?.[settlementId]; if (cur?.faction === occupier) return;
+  (state.occupations ??= {})[settlementId] = { faction: occupier, turns: 0, since: state.turn }; // a different occupier replaces the old one: its progress ends
+}
+export const occupationOf = (state: OverworldState, settlementId: string): Occupation | undefined => state.occupations?.[settlementId];
+export const occupiedHexBy = (state: OverworldState, faction: string, hex: Offset): boolean =>
+  Object.entries(state.occupations ?? {}).some(([id, o]) => o.faction === faction && state.settlements[id]?.col === hex.col && state.settlements[id]?.row === hex.row);
+
+/** After a battle on a hex: an occupation whose occupier no longer has an army there ends at once (it was defeated or driven off). */
+export function reviewOccupation(state: OverworldState, hex: Offset): void {
+  for (const [id, o] of Object.entries(state.occupations ?? {})) { const s = state.settlements[id]; if (s && s.col === hex.col && s.row === hex.row && !occupierPresent(state, id)) { delete state.occupations![id]; void o; } }
+}
+
+/**
+ * Ownership transfer, exactly once: the settlement, its territory and improvements, buildings and unlocks go to the new owner (the settlement id is the
+ * link, so territory and improvements follow with no copy). The old owner's recruitment queue and waiting squads cannot continue for the new owner and
+ * are removed (flagged). Production counts only from the new owner's next turn; nothing is awarded retroactively.
+ */
+export function transferSettlement(state: OverworldState, settlementId: string, newFaction: string): void {
+  const s = state.settlements[settlementId]; if (!s || s.faction === newFaction) return;
+  captureSettlement(state, settlementId, newFaction); s.status = 'normal'; // construction stays paused (resumable by the new owner)
+  delete s.recruiting; delete s.garrison; delete state.occupations?.[settlementId];
+}
+
+/** The occupier's turn start (once per faction per round, from the economy step): progress each of its occupations, cancel those it no longer holds, complete those that reached the required turns. */
+export function processOccupations(state: OverworldState, faction: string): void {
+  for (const id of Object.keys(state.occupations ?? {}).sort()) {
+    const o = state.occupations![id]!; if (o.faction !== faction) continue;
+    if (!state.settlements[id] || state.settlements[id]!.faction === faction) { delete state.occupations![id]; continue; }
+    if (!occupierPresent(state, id)) { delete state.occupations![id]; continue; } // placeholder interruption rule
+    o.turns += 1; if (o.turns >= OCCUPATION.turnsRequired) transferSettlement(state, id, faction);
+  }
+}
+
+export function validateOccupations(state: OverworldState): string[] {
+  const out: string[] = [];
+  for (const [id, o] of Object.entries(state.occupations ?? {})) {
+    if (!state.settlements[id]) out.push(`occupation of unknown settlement ${id}`); else if (!state.setup.turnOrder.includes(o.faction)) out.push(`occupation of ${id} by a faction not in the game`);
+    if (!Number.isInteger(o.turns) || o.turns < 0 || o.turns >= OCCUPATION.turnsRequired) out.push(`occupation of ${id} has invalid progress`);
+  }
+  return out;
+}
