@@ -42,7 +42,7 @@
    "fog": true
   },
   "campaign": {
-   "populationGrowth": false,
+   "populationGrowth": true,
    "corruption": false,
    "elimination": false,
    "aiStarts": false,

@@ -193,5 +193,16 @@
   "approved": "BV-63",
   "perTurn": 2,
   "_note": "APPROVED (BV-63): +2 population per settlement owner's turn, never above capacity. Configurable."
+ },
+ "passiveIncome": {
+  "_note": "Approved economy fix (director): every human settlement earns passive Gold per owner turn by tier and a flat Lumber amount, on top of buildings and improvements. Credited once per owner turn through the normal storage and overflow rules.",
+  "gold": {
+   "smallVillage": 10,
+   "largeVillage": 15,
+   "town": 20,
+   "city": 25,
+   "capitol": 30
+  },
+  "lumber": 5
  }
 }

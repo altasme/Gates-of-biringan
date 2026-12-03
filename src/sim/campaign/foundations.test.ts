@@ -47,9 +47,10 @@ describe('population growth (Conquer Mode)', () => {
     const s = conquer(['pintado']); endPlayerTurn(s); endPlayerTurn(s); const back = migrateOverworld(JSON.parse(JSON.stringify(s)))!; expect(homeOf(back, 'pintado').population).toBe(24);
     const t = conquer(['pintado']); for (let i = 0; i < 3; i++) endPlayerTurn(t); expect(homeOf(t, 'pintado').population).toBe(26); void devSetPopulation;
   });
-  it('Campaign Mode is unchanged: no growth unless its configuration enables it', () => {
-    expect(SETUP_RULES.modeRules.campaign).toEqual({ populationGrowth: false, corruption: false, elimination: false, aiStarts: false, ai: false, fog: true });
-    const c = campaign(); for (let i = 0; i < 5; i++) endPlayerTurn(c); expect(homeOf(c, 'pintado').population).toBe(20);
+  it('Campaign Mode grows population by default (approved economy fix) and growth can be disabled by configuration', () => {
+    expect(SETUP_RULES.modeRules.campaign).toEqual({ populationGrowth: true, corruption: false, elimination: false, aiStarts: false, ai: false, fog: true });
+    const c = campaign(), h = homeOf(c, 'pintado'); const seen = [h.population]; for (let i = 0; i < 6; i++) { endPlayerTurn(c); seen.push(h.population); expect(h.population).toBeLessThanOrEqual(populationCapacity(h)); } expect(seen).toEqual([20, 22, 24, 26, 28, 30, 30]); // existing BV-63 rate (+2/owner turn), capped by Housing
+    SETUP_RULES.modeRules.campaign.populationGrowth = false; try { const d = campaign(); for (let i = 0; i < 5; i++) endPlayerTurn(d); expect(homeOf(d, 'pintado').population).toBe(20); } finally { SETUP_RULES.modeRules.campaign.populationGrowth = true; }
   });
 });
 

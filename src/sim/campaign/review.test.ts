@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { passiveIncomeOf } from './turns';
 import { agriculturalFor, placeImprovementNear } from './territory';
 import { freeSlots, describeBuilding, isActive, queueBuild, tierRequirements, upgradeTier } from './buildings';
 import { BUILDINGS, buildingDef, tierDef, TIER_IDS, TIER_UPGRADES } from './catalog';
@@ -40,7 +41,7 @@ describe('tier-upgrade validation is faction-wide for resources, local for popul
     const s = fresh(), v = ready(s); v.inventory.gold = 150; v.inventory.lumber = 150;
     expect(upgradeTier(s, v.id).ok).toBe(true); expect(v.inventory.gold).toBe(50); expect(v.inventory.lumber).toBe(50);
     for (let i = 0; i < 5; i++) advanceTurn(s);
-    expect(v.inventory.gold).toBe(50); expect(v.inventory.lumber).toBe(50);
+    const pi = passiveIncomeOf(v.tier); expect(v.inventory.gold).toBe(50 + 5 * pi.gold); expect(v.inventory.lumber).toBe(50 + 5 * pi.lumber); // only the passive income of the new tier was added: nothing was charged twice
   });
   it('a failed upgrade deducts nothing', () => {
     const s = fresh(), v = ready(s); v.inventory.gold = 99; v.inventory.lumber = 100;

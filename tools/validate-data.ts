@@ -157,6 +157,12 @@ export function validateSettlementData(buildings: unknown, settlements: unknown)
   const s = settlements as { tiers?: { id: string; placeholder?: boolean; approvedSlots?: string; slotsMapping?: boolean }[]; cancelRefundFraction?: { unapprovedBalancePlaceholder?: boolean }; demolishRefundFraction?: { unapprovedBalancePlaceholder?: boolean } };
   for (const t of (s.tiers ?? []) as { id: string; buildingSlots?: number; constructionCapacity?: number }[]) { if (!Number.isInteger(t.buildingSlots) || t.buildingSlots! < 1) out.push(`tier ${t.id} needs integer buildingSlots`); if (!Number.isInteger(t.constructionCapacity) || t.constructionCapacity! < 1) out.push(`tier ${t.id} needs integer constructionCapacity`); }
   for (const t of s.tiers ?? []) if (!t.placeholder && !t.approvedSlots) out.push(`tier ${t.id} is neither approved nor flagged placeholder`);
+  const pi = (settlements as { passiveIncome?: { gold?: Record<string, unknown>; lumber?: unknown } }).passiveIncome;
+  if (!pi) out.push('passiveIncome block is missing');
+  else {
+    for (const t of s.tiers ?? []) { const g = pi.gold?.[t.id]; if (!Number.isInteger(g) || (g as number) < 0) out.push(`passiveIncome.gold needs a non-negative integer for tier ${t.id}`); }
+    if (!Number.isInteger(pi.lumber) || (pi.lumber as number) < 0) out.push('passiveIncome.lumber must be a non-negative integer');
+  }
   if (!s.cancelRefundFraction?.unapprovedBalancePlaceholder || !s.demolishRefundFraction?.unapprovedBalancePlaceholder) out.push('refund values must be flagged unapproved placeholders');
   return out;
 }

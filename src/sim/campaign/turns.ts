@@ -13,6 +13,10 @@ import { processOccupations } from './occupation';
 import { processRecruitment } from './recruitment';
 import populationJson from '../../data/settlements.json';
 
+/** Passive income of a human settlement per owner turn (approved economy fix, settlements.json `passiveIncome`): Gold by tier plus a flat Lumber amount. */
+const PASSIVE = (populationJson as unknown as { passiveIncome: { gold: Record<string, number>; lumber: number } }).passiveIncome;
+export const passiveIncomeOf = (tier: string): { gold: number; lumber: number } => ({ gold: PASSIVE.gold[tier] ?? 0, lumber: PASSIVE.lumber });
+
 /** Population added per owner turn (a configurable placeholder, settlements.json). */
 export const POPULATION_GROWTH = (populationJson as unknown as { populationGrowth: { perTurn: number } }).populationGrowth;
 
@@ -35,6 +39,7 @@ export function processFactionEconomy(state: OverworldState, faction: string): v
     if (!occupied) {
       const prod = { ...productionOf(s) };
       for (const [r, n] of Object.entries(improvementProduction(state, s.id))) prod[r as Resource] = (prod[r as Resource] ?? 0) + n; // tile improvements on the territory this settlement controls now
+      const pi = passiveIncomeOf(s.tier); prod.gold = (prod.gold ?? 0) + pi.gold; prod.lumber = (prod.lumber ?? 0) + pi.lumber; // passive income, once per owner turn (this function runs once per faction per round)
       for (const r of RESOURCES) credit(state, s, r as Resource, prod[r] ?? 0);
     }
     progressConstruction(state, s);

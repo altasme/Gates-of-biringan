@@ -166,11 +166,11 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     // Settlement buildings: the village opens its panel, a Housing is queued, END TURN builds it, resources show in the top bar.
     const sb = await scene(page, () => { const w = window.__game.scene.getScene('World'); const v = w.game_state.settlements['village-1']; w.openSettlement('village-1'); const p = w.settlementPanel; const had = p.btns.length;
       p.slot = 0; p.mode = 'pick'; p.render(); const picks = p.btns.length; const r = (window.__farm = { gold0: v.inventory.gold }); void r; return { slots: v.buildings.length, had, picks, tier: v.tier, pop: v.population }; });
-    if (sb.tier !== 'smallVillage' || sb.slots !== 1 || sb.pop !== 20 || sb.had < 3 || sb.picks < 8) fail(`${tag}: settlement panel wrong ${JSON.stringify(sb)}`);
+    if (sb.tier !== 'smallVillage' || sb.slots !== 1 || sb.pop !== 22 || sb.had < 3 || sb.picks < 8) fail(`${tag}: settlement panel wrong ${JSON.stringify(sb)}`);
     const sb2 = await scene(page, () => { const w = window.__game.scene.getScene('World'); const v = w.game_state.settlements['village-1']; const p = w.settlementPanel;
       let fb; for (let pg = 0; pg < 4 && !fb; pg++) { p.page = pg; p.render(); fb = p.btns.find((b) => b.list[1].text.startsWith('Housing')); } fb.emit('pointerup'); const queued = v.projects.length; p.destroy(); w.settlementPanel = undefined;
       for (let i = 0; i < 2; i++) w.btns[3].emit('pointerup'); return { queued, built: v.buildings[0]?.id, turn: w.game_state.turn, top: w.topBar.text }; });
-    if (sb2.queued !== 1 || sb2.built !== 'housing' || sb2.turn !== 4 || !sb2.top.includes('Gold 70')) fail(`${tag}: settlement build/turn wrong ${JSON.stringify(sb2)}`);
+    if (sb2.queued !== 1 || sb2.built !== 'housing' || sb2.turn !== 4 || !sb2.top.includes('Gold 90')) fail(`${tag}: settlement build/turn wrong ${JSON.stringify(sb2)}`);
     // Territory: the player's controlled plains hex offers the faction's agricultural tile improvement (no building slot used); building it spends and records it.
     const tr = await scene(page, () => { const w = window.__game.scene.getScene('World'), st = w.game_state, v = st.settlements['village-1']; v.inventory.gold = 500; const cols = w.world.cols;
       const hex = Object.keys(st.territory).map(Number).find((i) => w.world.terrain[i] === 'plains' && !st.improvements[i] && i !== v.row * cols + v.col); if (hex === undefined) return { none: true };

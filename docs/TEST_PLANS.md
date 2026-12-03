@@ -207,3 +207,6 @@ Menu -> BATTLE. Layout: top HUD (BACK, camera arrows, soldier counter, minimap, 
 - [ ] Hard AI answers a nearby army with recruitment before development; Easy does not.
 - [ ] Automated: `fog.test.ts`, `movement.test.ts`, `ownership.test.ts`, `agriculture.test.ts`, `aiSpending.test.ts`, `armies.test.ts`.
 
+
+## Economy Progression Fix (BV-84)
+Automated: `economyFix.test.ts` (income per tier and faction, no duplicate processing, overflow, atomic spend, agriculture unchanged, Campaign growth capped by Housing and disable-able, deadlock detector). Measurement: `npx tsx tools/progression-report.ts --player=dev|ai --seeds=1,2,3,4,5`.

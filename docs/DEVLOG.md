@@ -478,3 +478,6 @@ Applied the approved rings, occupation side effects (suspended production/recrui
 ## Ownership, movement, fog of war, faction agriculture, AI spending (BV-77 to BV-79)
 Settlement management is limited to the player's faction in the UI and the simulation; the Army Panel groups squads by unit. Army movement uses the size-based allowance, one action per turn, mountain cost and impassable water (heap Dijkstra). Fog of war (`fog.ts`) with a per-hex overlay and no information leaks; AI limited to what it can see or has explored. The generic Farm became four faction agricultural improvements with map art; the Large Village prerequisite is faction-aware and ignores inactive improvements; AI spending follows five configurable priorities with a recruitment reserve (`aiSpending.ts`).
 
+
+## Economy Progression Fix (BV-84)
+Passive income (`settlements.json` `passiveIncome`), Campaign population growth on by default, `src/sim/campaign/progression.ts` (`upgradeBlockers`, `DeadlockDetector`), `tools/progression-report.ts` (multi-seed 100-turn measurement), `economyFix.test.ts`, `passiveIncome` data validation. Findings: see the final report in the task hand-off (Town reached ~turn 65, City blocked by Iron; Cordillera can be permanently stuck at Small Village when no Hills/Mountains lie in its 1-ring territory).

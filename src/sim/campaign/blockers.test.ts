@@ -1,3 +1,4 @@
+import { SETUP_RULES } from './gameSetup';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -20,7 +21,7 @@ describe('population: growth is deferred, requirements stay', () => {
   it('starts at 20, the requirements are 25 / 50 / 100 / 200, and nothing grows population', () => {
     const s = fresh(), v = village(s); expect(v.population).toBe(20);
     expect(TIER_UPGRADES.map((u) => u.population)).toEqual([25, 50, 100, 200]);
-    rich(v); for (let i = 0; i < 60; i++) advanceTurn(s); expect(v.population).toBe(20);
+    SETUP_RULES.modeRules.campaign.populationGrowth = false; try { rich(v); for (let i = 0; i < 60; i++) advanceTurn(s); expect(v.population).toBe(20); } finally { SETUP_RULES.modeRules.campaign.populationGrowth = true; } // growth can still be switched off by configuration
   });
   it('a tier upgrade is refused for population alone, with the reason, and nothing is spent', () => {
     const s = fresh(), v = village(s); rich(v); farm(s, v); const before = JSON.stringify(v);
