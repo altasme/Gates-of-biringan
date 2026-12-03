@@ -219,3 +219,6 @@ Automated: `ironBuiltIn.test.ts`. Measurement: `npx tsx tools/progression-report
 
 ## Gold reserve (BV-88)
 Automated: `goldReserve.test.ts`. Measurement: `npx tsx tools/gold-benchmark.ts` (development only, 4 factions x seeds 1-5), `npx tsx tools/ai-sim.ts --scenario=recruit|aivai` (Aswang OFF) and `--aswang=on` stress. Manual: none (no UI change).
+
+## Defence stress (BV-89)
+`npx tsx tools/defense-stress.ts --turns=130 [--scenario=none|ordinary|overwhelming|prolonged|late|lateNear|lateOverwhelming|multi|extra]` on the current tree, and the same file copied into a checkout of f43d4aa for the previous AI. Aswang start/horde OFF; Aswang-enabled stress runs stay separate (`tools/ai-sim.ts --aswang=on`).

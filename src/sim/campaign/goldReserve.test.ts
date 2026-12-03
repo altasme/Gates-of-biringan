@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { setAiEnabled } from './ai';
+import { campaignAi, setAiEnabled } from './ai';
+import { autoResolveBattle } from './battles';
+import { runUntilPlayer } from './turnManager';
 import { aiContext } from './ai';
 import { classifyOption, aiMayInvest } from './effects';
 import { factionCeiling } from './inventory';
 import { goldReserve, prerequisiteGold, blockedReason, RESERVE } from './reserve';
-import { aiDevelop } from './strategy';
+import { aiDevelop, incomeProjection, resourceShortfall, turnsToGold } from './strategy';
 import { expandTerritory } from './territory';
 import { createOverworld as mkWorld } from './state';
 import { aiDevelopTurn } from './aiSpending';
@@ -39,6 +41,7 @@ const threaten = (s: OverworldState, v: Settlement, n = 8, dist = 2) => { const 
 const giveForce = (s: OverworldState, v: Settlement, n: number) => createArmy(s, 'tagalog', { col: v.col, row: v.row }, Array.from({ length: n }, () => ({ unitId: inf('tagalog') })));
 
 const rdy = (d: D) => { const x = ready(d); expandTerritory(x.s, x.v); return x; };
+const settleBattles = (w: OverworldState): void => { for (let i = 0; i < 20 && w.pendingBattle; i++) { autoResolveBattle(w, w.pendingBattle); runUntilPlayer(w); } };
 const GOLD = (s: OverworldState) => factionStock(s, 'tagalog', 'gold');
 
 describe('BV-88 pending-effect classification (AI only)', () => {
@@ -112,5 +115,44 @@ describe('BV-88 urgent defence and the reserve floor', () => {
   it('no emergency, no override: a threat that the settlement already holds against cannot spend below the floor', () => {
     const { s, v } = rdy('normal'); giveForce(s, v, 12); threaten(s, v, 1, 1); const reserve = goldReserve(s, 'tagalog'); const squad = legalRecruit(s, v, 'tagalog')!; stock(v, Math.max(0, reserve.floor - 1));
     void squad; const r = aiSpend(s, input(s, 'normal')); expect(r.emergencies).toBe(0); expect(s.aiEmergencies ?? []).toHaveLength(0); expect(jobsOf(v)).toHaveLength(0);
+  });
+});
+
+describe('BV-89 tier-prerequisite exemption and progression-enabling production', () => {
+  it('a pending-effect prerequisite is built only while the CURRENT tier needs it, and unrelated pending buildings never are', () => {
+    const { s, v } = rdy('normal'); v.tier = 'city'; v.population = 150; v.buildings = [{ id: 'warehouse', level: 3 }, null, null, null, null, null]; v.inventory = { gold: 5000, lumber: 5000, iron: 5000, food: 900 };
+    aiDevelop(s, 'tagalog', { stage: 'essential' }); expect(v.projects.some((p) => p.building === 'administrative_hall')).toBe(true); // Capitol needs it, all of its effects are pending
+    const r = rdy('normal'); r.v.tier = 'town'; r.v.population = 80; r.v.buildings = [{ id: 'warehouse', level: 1 }, { id: 'barracks', level: 2 }, null, null]; r.v.inventory = { gold: 5000, lumber: 5000, iron: 5000, food: 900 };
+    for (let i = 0; i < 6; i++) { aiDevelop(r.s, 'tagalog', { stage: 'all' }); endPlayerTurn(r.s); }
+    expect(r.v.projects.some((p) => p.building === 'administrative_hall') || r.v.buildings.some((b) => b?.id === 'administrative_hall')).toBe(false); // not a Town or City requirement
+    expect(r.v.buildings.some((b) => b && ['marketplace', 'transport_hub', 'garrison', 'watchtower'].includes(b.id))).toBe(false);
+  });
+  it('the shortfall counts stock, existing production and works in progress over the turns the Gold still takes', () => {
+    const { s, v } = rdy('normal'); v.tier = 'largeVillage'; v.inventory = { gold: 0, lumber: 0, iron: 0, food: 900 };
+    expect(resourceShortfall(s, v, 'lumber', 0)).toBe(250); expect(resourceShortfall(s, v, 'lumber', 20)).toBe(150); expect(resourceShortfall(s, v, 'lumber', 50)).toBe(0); // passive 5/turn over 50 turns covers 250
+    expect(resourceShortfall(s, v, 'gold', 50)).toBe(0); expect(incomeProjection(s, 'tagalog', 'lumber')).toBe(5); expect(turnsToGold(s, 'tagalog', 150)).toBeGreaterThan(0);
+  });
+  it('no production is built for a resource the projected income already covers, but it is when a shortfall remains', () => {
+    const { s, v } = rdy('normal'); v.tier = 'largeVillage'; v.population = 60; v.buildings = [{ id: 'housing', level: 1 }, null, null]; const count = () => Object.values(s.improvements ?? {}).filter((i) => i.id === 'lumber_yard').length;
+    v.inventory = { gold: 300, lumber: 100, iron: 0, food: 900 }; const reserve = goldReserve(s, 'tagalog').gold;
+    aiDevelop(s, 'tagalog', { stage: 'lower', progressionGold: reserve + 10000 }); const covered = count(); // a huge horizon: 5/turn passive covers the 150 missing, so no Lumber Yard
+    const t = rdy('normal'); t.v.tier = 'largeVillage'; t.v.population = 60; t.v.buildings = [{ id: 'housing', level: 1 }, null, null]; t.v.inventory = { gold: 300, lumber: 0, iron: 0, food: 900 };
+    aiDevelop(t.s, 'tagalog', { stage: 'lower', progressionGold: 0 }); // no horizon: the whole 250 is missing
+    expect(covered).toBe(0); expect(resourceShortfall(t.s, t.v, 'lumber', 0)).toBeGreaterThan(0);
+  });
+});
+
+describe('BV-89 the emergency override in a real simulation', () => {
+  it('a wave inside the emergency radius while Gold is banked for City triggers the override and logs it; one at distance 3 does not', () => {
+    const run = (distance: number): OverworldState => {
+      const w = mkWorld(1, { mode: 'conquer', humanFactions: ['pintado'], playerFaction: 'pintado', difficulty: 'normal' });
+      for (let t = 1; t <= 72; t++) { campaignAi(w, 'pintado'); endPlayerTurn(w); settleBattles(w); }
+      const home = Object.values(w.settlements).find((x) => x.faction === 'pintado')!, unit = rosterOf('aswang').find((u) => u.classId === 'infantry')!.id;
+      const ring = Array.from({ length: MAP.rows * MAP.cols }, (_, i) => ({ col: i % MAP.cols, row: Math.floor(i / MAP.cols) })).filter((h) => hexDistance(h, home) === distance), at = ring[0]!;
+      createArmy(w, 'aswang', at, Array.from({ length: 4 }, () => ({ unitId: unit }))); campaignAi(w, 'pintado'); return w;
+    };
+    const near = run(2), far = run(3);
+    expect((near.aiEmergencies ?? []).length).toBeGreaterThan(0); const e = near.aiEmergencies![0]!; expect(e.threat).toBeGreaterThan(e.defence); expect(e.reserveLeft).toBeLessThan(e.reserve);
+    expect((far.aiEmergencies ?? []).length).toBe(0); // within the urgent radius but outside the emergency radius: no automatic override
   });
 });

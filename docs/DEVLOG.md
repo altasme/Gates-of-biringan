@@ -493,3 +493,6 @@ Data: `buildings.json` (faction names/descriptions, 13 faction buildings, branch
 
 ## Gold reserve and pending-effect rule (BV-88)
 `effects.ts`, `reserve.ts` (new), `strategy.ts`, `aiSpending.ts`, `state.ts` (`aiEmergencies`), `aiBehaviour.json` (`goldReserve`), `goldReserve.test.ts`, `tools/gold-benchmark.ts`, `tools/ai-sim.ts` (override count). Storage, costs, income, Iron, recruitment costs, Aswang untouched.
+
+## Reserve refinements and defence stress test (BV-89)
+`strategy.ts` (`resourceShortfall`, `incomeProjection`, `turnsToGold`; production gated by projected shortfall), `goldReserve.test.ts` (prerequisite exemption, shortfall, real-sim override), `tools/defense-stress.ts` (new). No cost, income, recruitment, reserve percentage or emergency condition changed.

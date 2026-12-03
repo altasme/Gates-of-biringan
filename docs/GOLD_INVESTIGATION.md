@@ -140,3 +140,48 @@ Every faction and seed produced the same result: **Large 9, Town 39, City 94, Ca
 
 ## Tests
 `goldReserve.test.ts` (13 tests): classification (active/partial/pending/inactive, upgrade increments, AI never builds a pending faction building), reserve amount and recalculation, release reasons and recovery, Warehouse-projected ceiling, optional spending held / resumed, needed production allowed, deterministic development turn, routine recruitment blocked, urgent defence above the floor, a genuine emergency below the floor with its log entry, and no override without an emergency. `npm run check`: 744 tests (51 files).
+
+---
+
+# Part 4 — BV-89: exemptions, emergency radius and defence stress test
+
+## 1. Tier-prerequisite exemption (approved, retained)
+Only the unmet buildings of the CURRENT tier's own upgrade (`tryBuildingRequirement`) are exempt from the pending-effect rule; the exemption is re-evaluated every call against the current tier and what is actually unmet, so a prerequisite stops being exempt as soon as it is built or the tier changes. Unrelated pending buildings/upgrades (Marketplace, Transport Hub, faction buildings, branch choices outside the tier path) stay ineligible. No effect was activated. Test: Capitol's Administrative Hall is queued by a City, and a Town never builds it nor any other unrelated pending building.
+
+## 2. Progression-enabling production (approved, refined)
+Lumber Yard / Iron Diggings levels are bought under the reserve-exempt payment only while the next tier would still lack the resource: `shortfall = need - stock - projected income x turns`, where the projected income is passive Lumber plus existing production plus works under construction counted as finished, and the turns are those the tier's Gold still needs at the projected Gold income (`turnsToGold`). One level is added per turn only while a shortfall remains, so production never overshoots the projected need; with no shortfall the same improvement is optional spending under the reserve. Costs, production values, tier requirements and construction/terrain/ownership rules are unchanged.
+**Effect on the baseline (decision needed):** removing the unnecessary levels moved the development-only result from Large 9 / Town 39 / City 94 (BV-88) to **Large 9 / Town 34 / City 81, City in 20/20 runs, Capitol not reached**, optional Gold 272 (was 400, mean over 20 runs). It is a direct, measured consequence of requirement 2 ("avoid unnecessary upgrades"), not a forced change; if you want the BV-88 numbers kept as the benchmark, the refinement has to be dropped or loosened. Gold at turns 10/20/30/50/100 (mean): 15 / 45 / 195 / 65 / 95; reserve held 330 / 250 / 250 / 600 / 1500.
+
+## 3. Emergency radius
+`emergencyRadius` = 2 stays in `aiBehaviour.json` `goldReserve` as the provisional configurable value. An enemy within 2 hexes does NOT trigger the override by itself: the enemy must also beat the defence the settlement has at that moment (`threat x attackMargin > defence`). Logging in `state.aiEmergencies` (threat, defence, Gold spent, reserve, reserve left) is unchanged, and the override is used only by urgent defence (routine recruitment, offence and optional development cannot use it). Unit test: a strong defence with an enemy at distance 1 produces no override.
+
+## 4. Defence stress test (`tools/defense-stress.ts`)
+**Method.** The same file was run against the previous AI (a checkout of f43d4aa, no Gold reserve) and the current AI. Equivalent conditions: Conquer map, ONLY the tested faction human (so it has no conquest to march off to; an earlier two-human version was discarded because the AI sent its only army to conquer the enemy village and left its home empty), difficulty normal, Aswang start army and horde OFF (the Aswang faction is only the source of scripted waves; no Aswang value changed), fog off, seeds 1-3 x the four human factions = 12 runs per scenario, 130 turns, the tested faction plays `campaignAi` (recruitment + development). A scripted wave is an Aswang army of N squads (a squad = 10 corrupted souls; the start army is 3 squads of 8) placed at a given distance from the first settlement and driven by the normal turn engine. If the lone army is destroyed the game would end as a human victory; that result is cleared so the run measures what happens next (a defeat is never cleared). Scenarios: **none** (control), **ordinary** (t50, 3 squads, d4), **overwhelming** (t50, 6 squads, d3), **prolonged** (t40...96 every 8 turns, 4 squads, d4, rotating side), **late** (t72, 4 squads, d3, while the current AI banks Gold for City), **lateNear** (t72, 4 squads, d2), **lateOverwhelming** (t72, 8 squads, d2), **multi** (two settlements, waves of 4 squads every 8 turns from t56). The timing matters: a squad costs 320 Gold and income is 20 Gold/turn, and recruitment needs a Barracks, so early waves find nobody able to recruit in either version.
+Approximations: "Gold retained for progression" = Gold held at the first wave and at the end plus the City turn; "reinforcements" counts armies that moved while an enemy stood within 3 hexes of a settlement (0 in single-settlement runs); recovery = turns from the first threatened recruitment until Gold regains its earlier level.
+
+**Results (12 runs each; previous AI -> current AI).**
+| Scenario | Recruited (Gold) | Gold at first wave | Waves defended | Settlements lost | Enemy armies eliminated | Overrides | Recovery | City |
+|---|---|---|---|---|---|---|---|---|
+| none (control) | 0 -> 0 | - | - | 0 -> 0 | - | 0 -> 0 | - | never -> t81 (12/12), Town 66 -> 34 |
+| ordinary | 0 -> 0 | 42 -> 65 | 12/12 -> 12/12 | 0 -> 0 | 12/12 -> 12/12 | 0 -> 0 | - | never -> t81 |
+| overwhelming | 0 -> 0 | 42 -> 65 | 0/12 -> 0/12 | 12 -> 12 | 0/12 -> 0/12 | 0 -> 0 | - | none |
+| prolonged | 0 -> 0 | 52 -> 45 | 84/96 -> 84/96 | 12 -> 12 (all) | 4/16 -> 4/16 | 0 -> 0 | - | none |
+| late (d3) | 0.3 (107) -> 0 | 75 -> 425 | 12/12 -> 12/12 | 0 -> 0 | 12/12 -> 12/12 | 0 -> 0 | - | never -> t81 |
+| lateNear (d2) | 0.3 (107) -> 1 (320) | 75 -> 425 | 12/12 -> 12/12 | 0 -> 0 | 12/12 -> 12/12 | 0 -> **12** | **16 turns** | never -> t97 (+16 vs control) |
+| lateOverwhelming (d2, 8 squads) | 0 -> 1 (320) | 75 -> 425 | 0/12 -> 0/12 | 12 -> 12 | 0/12 -> 0/12 | 0 -> 12 | - | none |
+| multi (2 villages) | 3 (960) -> 2.7 (853) | 63 -> 300 | 48/72 -> 48/72 | 24 -> 24 (all) | 24/48 -> 20/44 | 0 -> 8 | - | none; Town 68 -> 46 |
+
+Squads at the end in the won scenarios: 3 -> 3 (ordinary), 3 -> 3.7 (lateNear). Reinforcement moves (multi): 4.7 -> 3.
+
+**Reading (facts first).**
+- The override works in real simulations: 12/12 lateNear runs and 8 multi runs logged an override (an automated test also covers it with a real sim); it bought one squad (320 Gold) that the previous AI could not afford at all (it held 75 Gold), the wave was beaten with one more squad left, and City slipped 16 turns (t81 -> t97), still within 100.
+- In every scenario where the previous AI held, the current AI held; where the previous AI collapsed (overwhelming, prolonged, lateOverwhelming, multi) the current one collapsed identically. No scenario got worse for the reserve. The reduced recruitment seen in BV-88 is mostly the previous AI spending its Gold on recruitment in the two-faction Conquer scenario; with a squad at 320 Gold and 20 Gold/turn neither version can recruit meaningfully early.
+- A wave at distance 3 (inside the urgent radius, outside the emergency radius) never spent banked Gold, and in these runs it was beaten by the standing army anyway; whether a faster or larger enemy would find the settlement short is NOT shown by these scenarios (the 6 and 8 squad waves are overwhelming at any radius with one affordable squad).
+
+**Conclusion.** The reserve does not create an unacceptable defensive weakness in these scenarios; it makes banked Gold available through the logged override where the old AI had none. The large losses (overwhelming/prolonged/multi) are the same in both versions and come from the recruitment price against income and the army size, which this task does not change.
+
+## 5. Open issues for design approval
+1. Baseline: the refined production rule gives Large 9 / Town 34 / City 81 (not 9/39/94). Keep it (recommended: it is what requirement 2 asks for) or loosen it.
+2. A wave at distance 3 can reach the settlement in the following engine turn; `emergencyRadius` 2 may be shorter than a fast enemy's reach. Not changed (reviewing results first), a radius of 3 is the obvious test to approve.
+3. A single squad (320 Gold) cannot answer an overwhelming wave; recruitment cost or Gold income would have to change for the AI to survive overwhelming or prolonged pressure (out of scope here).
+4. Recruitment pacing: `additionalTargetSquadsPerSettlement` (3) equals the start army, so a single-settlement faction never recruits except urgently.

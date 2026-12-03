@@ -2,12 +2,13 @@ import { armiesAt, armiesList } from './armies';
 import { getDef } from '../battle/defs';
 import { hexKey, type Offset } from './hex';
 import { hexDistance } from './world';
-import { branchesFor, buildingDef, nextTier, tierUpgradeFor, type Cost, type TierId } from './catalog';
+import { branchesFor, buildingDef, nextTier, tierUpgradeFor, type Cost, type Resource, type TierId } from './catalog';
+import settlementsJson from '../../data/settlements.json';
 import behaviourJson from '../../data/aiBehaviour.json';
 import { factionStock } from './inventory';
 import { aiMayInvest } from './effects';
 import { mapDims } from './gameSetup';
-import { branchNeed, canBuild, canUpgrade, constructionCapacity, freeSlots, managed, levelOf, queueBuild, queueUpgrade, tierRequirements, upgradeTier } from './buildings';
+import { productionOf, branchNeed, canBuild, canUpgrade, constructionCapacity, freeSlots, managed, levelOf, queueBuild, queueUpgrade, tierRequirements, upgradeTier } from './buildings';
 import { IMPROVEMENTS, availableTo, improvementDef, improvementRequirement, buildImprovement, canBuildImprovement, canUpgradeImprovement, improvementsOf, territoryOf, upgradeImprovement } from './territory';
 import type { Knowledge } from './fog';
 import type { Army, OverworldState, Settlement } from './state';
@@ -116,7 +117,7 @@ export function aiDevelop(state: OverworldState, faction: string, opts: DevelopO
         if (tryBuildingRequirement(state, s, up.buildings, okNeeded)) { actions++; continue; }
       }
     }
-    if (stage !== 'essential' && (tryProductionImprovement(state, s, ok, okNeeded) || tryFactionBuilding(state, s, ok))) actions++;
+    if (stage !== 'essential' && (tryProductionImprovement(state, s, ok, okNeeded, turnsToGold(state, faction, opts.progressionGold ?? 0)) || tryFactionBuilding(state, s, ok))) actions++;
   }
   return actions;
 }
@@ -181,13 +182,35 @@ function tryFactionBuilding(state: OverworldState, s: Settlement, ok: (c: Cost) 
   }
   return false;
 }
-/** Iron is developed when the settlement's NEXT tier upgrade needs more Iron than the faction holds (nothing earlier needs it), through the normal improvement rules. */
-function ironNeeded(state: OverworldState, s: Settlement): boolean { const need = tierUpgradeFor(s.tier)?.resources.iron ?? 0; return need > factionStock(state, s.faction, 'iron'); }
-/** Lumber or Iron the settlement's next tier upgrade needs and the faction does not hold (BV-88: producing it is progression, exempt from the Gold reserve). */
-function resourceNeeded(state: OverworldState, s: Settlement, r: string | undefined): boolean { const up = tierUpgradeFor(s.tier); return (r === 'lumber' || r === 'iron') && !!up && (up.resources[r] ?? 0) > factionStock(state, s.faction, r); }
-function tryProductionImprovement(state: OverworldState, s: Settlement, ok: (c: Cost) => boolean, okNeeded: (c: Cost) => boolean = ok): boolean {
-  const defs = IMPROVEMENTS.filter((x) => availableTo(x, s.faction) && (!x.deposit || ironNeeded(state, s)));
-  const needed = (d: { resource?: string }): boolean => resourceNeeded(state, s, d.resource);
+const PASSIVE = (settlementsJson as unknown as { passiveIncome: { gold: Record<string, number>; lumber: number } }).passiveIncome;
+/** Income per turn of `r` of the whole faction as things stand, counting improvements that are being built or upgraded as already finished (so one shortfall is never answered twice). */
+export function incomeProjection(state: OverworldState, faction: string, r: Resource): number {
+  let n = 0;
+  for (const s of Object.values(state.settlements).filter((x) => x.faction === faction && managed(x) && !state.occupations?.[x.id])) {
+    n += (r === 'gold' ? PASSIVE.gold[s.tier] ?? 0 : r === 'lumber' ? PASSIVE.lumber : 0) + (productionOf(s)[r] ?? 0);
+    for (const [k, im] of Object.entries(state.improvements ?? {})) {
+      if (state.territory?.[Number(k)] !== s.id) continue; const def = improvementDef(im.id); if (def.resource !== r) continue;
+      const lv = Math.max(im.level, im.build?.toLevel ?? 0); if (lv >= 1) n += def.levels[lv - 1]!.produce;
+    }
+  }
+  return n;
+}
+/** BV-89: how much of `r` the settlement's NEXT tier upgrade will still lack once the Gold for it is ready: need - stock - projected income over the turns the other requirements (Gold) still take. 0 = no investment needed. `horizon` is those turns. */
+export function resourceShortfall(state: OverworldState, s: Settlement, r: string | undefined, horizon: number): number {
+  const up = tierUpgradeFor(s.tier); if (!up || (r !== 'lumber' && r !== 'iron')) return 0;
+  return Math.max(0, (up.resources[r] ?? 0) - factionStock(state, s.faction, r) - incomeProjection(state, s.faction, r) * horizon);
+}
+/** Turns until the faction holds `gold` at its projected Gold income (0 when already there or no target given). */
+export function turnsToGold(state: OverworldState, faction: string, gold: number): number { const inc = incomeProjection(state, faction, 'gold'); return gold <= factionStock(state, faction, 'gold') ? 0 : inc <= 0 ? Infinity : Math.ceil((gold - factionStock(state, faction, 'gold')) / inc); }
+/**
+ * BV-89: Lumber Yard and Iron Diggings are PROGRESSION-ENABLING only while the next tier would still lack the resource after existing stock, existing production and works under
+ * construction have run for `horizon` turns (the time the tier's Gold still takes); only then do they use the reserve-exempt payment, and a level is added only while a shortfall
+ * remains, so production never overshoots the projected need. Everything else (including the same improvements when no shortfall is projected) is optional spending under the reserve.
+ */
+function tryProductionImprovement(state: OverworldState, s: Settlement, ok: (c: Cost) => boolean, okNeeded: (c: Cost) => boolean = ok, horizon = 0): boolean {
+  const short = (r: string | undefined): boolean => resourceShortfall(state, s, r, horizon) > 0;
+  const defs = IMPROVEMENTS.filter((x) => availableTo(x, s.faction) && (!x.deposit || short(x.resource)));
+  const needed = (d: { resource?: string }): boolean => short(d.resource);
   for (const d of [...defs.filter(needed), ...defs.filter((x) => !needed(x))]) {
     const pay = needed(d) ? okNeeded : ok;
     const have = improvementsOf(state, s.id).filter((x) => x.improvement.id === d.id);
