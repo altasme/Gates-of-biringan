@@ -19,7 +19,7 @@ const farHex = (s: OverworldState, f: string) => { const d = mapDims(s.setup.map
 describe('fog of war: three states', () => {
   it('starting territory is visible and a far hex is unexplored', () => {
     const s = game(), h = home(s, 'pintado'); expect(fogAt(s, 'pintado', h)).toBe('visible');
-    for (const [k, sid] of Object.entries(s.territory ?? {})) if (s.settlements[sid].faction === 'pintado') expect(visibleSet(s, 'pintado').has(Number(k))).toBe(true);
+    for (const [k, sid] of Object.entries(s.territory ?? {})) if (s.settlements[sid]?.faction === 'pintado') expect(visibleSet(s, 'pintado').has(Number(k))).toBe(true);
     expect(fogAt(s, 'pintado', farHex(s, 'pintado'))).toBe('unexplored');
   });
   it('an army sees exactly its own hex plus one ring', () => {
