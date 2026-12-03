@@ -62,7 +62,7 @@ The opening must state on screen that the game is alternate history and fantasy 
 | Tagalog Rajahnate | Kept |
 | Supernatural Forces | Name used for the enemy roster; "Aswang" remains the in-world umbrella term (U1) |
 
-> **Official faction names (renamed).** The factions were officially renamed: Tagalog Rajahnate is now **Kingdom of Lusong**, Visayan Pintado(s) **The Pintado Confederacy**, Moro Sultanate **The Sultanates of the South**, Cordillera Highland Alliance **The Highland Clans**; the Aswang keep the name **Aswang**. The table above is the original naming record and keeps its wording for the audit trail; the internal faction ids (`tagalog`, `pintado`, `moro`, `cordillera`, `aswang`) are unchanged. Everywhere else this spec uses the official names.
+> **Official faction names (renamed).** The factions were officially renamed: Tagalog Rajahnate is now **The Kingdom of Lusong**, Visayan Pintado(s) **The Pintado Confederacy**, Moro Sultanate **The Sultanates of the South**, Cordillera Highland Alliance **The Highland Clans**; the Aswang keep the name **Aswang**. The table above is the original naming record and keeps its wording for the audit trail; the internal faction ids (`tagalog`, `pintado`, `moro`, `cordillera`, `aswang`) are unchanged. Everywhere else this spec uses the official names.
 
 ### 3.3 Unit names \[Approved — D8\]
 
@@ -184,7 +184,7 @@ Five shared classes carry all combat stats; the sixth slot, Special, is reserved
 
 | Faction | Trait (battle) | Trait (campaign) | Cost of the trait |
 | --- | --- | --- | --- |
-| Kingdom of Lusong | **Royal Command:** soldiers within 200 units of the commander deal +15% damage and cannot drop below Shaken | +1 recruitment slot in Towns | No unit above Heavy tier except Rajah's Guard (max 4) |
+| The Kingdom of Lusong | **Royal Command:** soldiers within 200 units of the commander deal +15% damage and cannot drop below Shaken | +1 recruitment slot in Towns | No unit above Heavy tier except Rajah's Guard (max 4) |
 | The Pintado Confederacy | **Blood Momentum:** each kill +1 Momentum (max 10); each point +3% attack and move speed; −1 per 4 s without a kill | +1 movement the turn after a victory | −10% HP on all soldiers |
 | The Sultanates of the South | **Veteran Corps** (replaces War Council): soldiers gain XP 50% faster; recruits from Towns start at 1 chevron (+8% HP and damage per chevron) | Captured commanders ransom at half cost | +20% recruit cost, +1 turn recruit time |
 | The Highland Clans | **Homeland Advantage:** in Forest/Mountain hexes +2 armor and 2 free hidden ambushers at battle start | Fortress in Mountain hexes: +50% base HP | −1 movement on Plains; no pursuit bonus after victories |

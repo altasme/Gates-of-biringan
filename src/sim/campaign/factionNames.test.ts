@@ -9,7 +9,7 @@ import { evaluateConquerVictory, markEliminated } from './victory';
 import { armiesList } from './armies';
 
 /** The official names (the faction registry in units.json is the single source of display names). */
-const OFFICIAL: Record<string, string> = { tagalog: 'Kingdom of Lusong', pintado: 'The Pintado Confederacy', moro: 'The Sultanates of the South', cordillera: 'The Highland Clans', aswang: 'Aswang' };
+const OFFICIAL: Record<string, string> = { tagalog: 'The Kingdom of Lusong', pintado: 'The Pintado Confederacy', moro: 'The Sultanates of the South', cordillera: 'The Highland Clans', aswang: 'Aswang' };
 const OLD = ['Tagalog Rajahnate', 'Visayan Pintado', 'Moro Sultanate', 'Cordillera Highland Alliance', 'Aswang Dominion'];
 
 function files(dir: string, ext: string[], out: string[] = []): string[] {
@@ -40,7 +40,7 @@ describe('the rename leaves saves and systems alone', () => {
   it('a save stores ids only, so an old save loads and shows the new names', () => {
     const s = createOverworld(7, { mode: 'conquer', humanFactions: ['tagalog', 'pintado', 'moro'], playerFaction: 'pintado' }); const json = JSON.stringify(s);
     for (const n of [...Object.values(OFFICIAL).filter((x) => x !== 'Aswang'), ...OLD]) expect(json).not.toContain(n);
-    const back = migrateOverworld(JSON.parse(json))!; expect(back).toEqual(s); expect(FACTIONS[back.setup.playerFaction]!.name).toBe('The Pintado Confederacy'); expect(back.setup.turnOrder.map((f) => FACTIONS[f]!.name)).toEqual(['Kingdom of Lusong', 'The Pintado Confederacy', 'The Sultanates of the South', 'Aswang']);
+    const back = migrateOverworld(JSON.parse(json))!; expect(back).toEqual(s); expect(FACTIONS[back.setup.playerFaction]!.name).toBe('The Pintado Confederacy'); expect(back.setup.turnOrder.map((f) => FACTIONS[f]!.name)).toEqual(['The Kingdom of Lusong', 'The Pintado Confederacy', 'The Sultanates of the South', 'Aswang']);
   });
   it('faction selection, army and settlement ownership and the turn order work for every faction', () => {
     for (const f of humanFactionPool()) { const s = createOverworld(3, { mode: 'conquer', humanFactions: humanFactionPool(), playerFaction: f }); expect(s.faction).toBe(f); expect(armiesList(s)[0]!.faction).toBe(f); expect(Object.values(s.settlements)[0]!.faction).toBe(f); expect(activeFaction(s)).toBe(f); }
