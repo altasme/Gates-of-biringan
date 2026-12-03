@@ -65,5 +65,10 @@
    "decisions": "strategic targets",
    "attacks": "coordinated"
   }
+ },
+ "aiStart": {
+  "_note": "APPROVED (BV-63): AI starting settlements are at least this many hex-grid steps from the player's start and from each other. Terrain validity: plains first; relaxed in fixed deterministic steps (edge margin, then other land) but NEVER the distance; if the map cannot satisfy it the placement fails loudly.",
+  "approved": "BV-63",
+  "minDistance": 10
  }
 }

@@ -4,7 +4,7 @@ import { AI_PHASES, endPlayerTurn } from './turnManager';
 import { growPopulation, POPULATION_GROWTH, processFactionEconomy } from './turns';
 import { captureSettlement, populationCapacity, tierRequirements, upgradeTier } from './buildings';
 import { addSettlement, createOverworld, migrateOverworld, type OverworldState } from './state';
-import { corruptedCount, corruptionAt, corruptionSources, markCorrupted, setCorruption, spreadCorruption } from './corruption';
+import { addPortal, corruptedCount, corruptionAt, markCorrupted, setCorruption, spreadCorruption } from './corruption';
 import { FORCE_SOURCES, aswangEliminationStatus, canGenerateForces, humanEliminatedByRule, updateEliminations } from './elimination';
 import { evaluateConquerVictory, isEliminated, markEliminated } from './victory';
 import { createArmy, validateArmies, maxSoldiers } from './armies';
@@ -89,36 +89,42 @@ describe('faction elimination (its own evaluator)', () => {
 });
 
 describe('world corruption', () => {
-  const withAswang = (): { s: OverworldState; src: number } => { const s = conquer(['pintado']); const a = addSettlement(s, 'village-90', ASWANG, 14, 14); return { s, src: hexOf(a) }; };
+  const withPortal = (): { s: OverworldState; src: number } => { const s = conquer(['pintado']); const p = addPortal(s, 14, 14); return { s, src: p.row * 30 + p.col }; };
   it('every hex is Pure, Corrupted or Blighted; Pure is the default and is not stored', () => {
     const s = conquer(['pintado']); expect(corruptionAt(s, 5)).toBe('pure'); setCorruption(s, 5, 'corrupted'); setCorruption(s, 6, 'blighted'); expect([corruptionAt(s, 5), corruptionAt(s, 6)]).toEqual(['corrupted', 'blighted']);
-    setCorruption(s, 5, 'pure'); expect(corruptionAt(s, 5)).toBe('pure'); expect(s.corruption).toEqual({ 6: 'blighted' }); expect(setCorruption(s, 99999, 'corrupted')).toBe(false);
+    setCorruption(s, 5, 'pure'); expect(corruptionAt(s, 5)).toBe('pure'); expect(Object.keys(s.corruption!)).toEqual(['6']); expect(setCorruption(s, 99999, 'corrupted')).toBe(false);
   });
-  it('spreads to neighbouring hexes only on Aswang turns, once per round, deterministically', () => {
-    const { s, src } = withAswang(); expect(corruptedCount(s)).toBe(0); const d = { cols: 30, rows: 30 };
+  it('each active Portal corrupts exactly one adjacent hex per Aswang turn, and only on Aswang turns, once per round', () => {
+    const { s, src } = withPortal(); const grid = { cols: 30, rows: 30 };
+    processFactionEconomy(s, 'pintado'); expect(corruptedCount(s)).toBe(0); // a human turn: nothing
     endPlayerTurn(s); expect(corruptedCount(s)).toBe(1); const first = Number(Object.keys(s.corruption!)[0]);
-    expect(neighboursOf(d, { col: src % 30, row: Math.floor(src / 30) }).map((n) => n.row * 30 + n.col)).toContain(first);
-    endPlayerTurn(s); expect(corruptedCount(s)).toBe(3); // the Aswang hex and the corrupted hex each corrupt one more neighbour
-    const twin = withAswang(); endPlayerTurn(twin.s); expect(Object.keys(twin.s.corruption!)).toEqual([String(first)]); // the same seed spreads the same way
+    expect(neighboursOf(grid, { col: src % 30, row: Math.floor(src / 30) }).map((n) => n.row * 30 + n.col)).toContain(first);
+    processFactionEconomy(s, ASWANG); const n = corruptedCount(s); expect(n).toBe(2); processFactionEconomy(s, ASWANG); expect(corruptedCount(s)).toBe(n); // round 2's Aswang turn spreads once, and not again if called again
   });
-  it('does not spread on human turns, and not twice for one Aswang turn', () => {
-    const { s } = withAswang(); processFactionEconomy(s, 'pintado'); expect(corruptedCount(s)).toBe(0); // a human faction's turn processing
-    processFactionEconomy(s, ASWANG); const n = corruptedCount(s); processFactionEconomy(s, ASWANG); expect(corruptedCount(s)).toBe(n);
+  it('several Portals each add one hex and never process the same hex twice in a turn; a destroyed Portal adds nothing', () => {
+    const s = conquer(['pintado']); addPortal(s, 14, 14); addPortal(s, 15, 14); const two = spreadCorruption(s); expect(two).toHaveLength(2); expect(new Set(two).size).toBe(2);
+    expect(spreadCorruption(s)).toHaveLength(2); expect(corruptedCount(s)).toBe(4); s.portals![1]!.active = false; expect(spreadCorruption(s)).toHaveLength(1);
+    const again = conquer(['pintado']); addPortal(again, 14, 14); addPortal(again, 15, 14); expect(spreadCorruption(again)).toEqual(two); // deterministic
+  });
+  it('a Corrupted hex becomes Blighted after three Aswang turns, tracked per hex', () => {
+    const s = conquer(['pintado']); addPortal(s, 14, 14); const [a] = spreadCorruption(s); expect(corruptionAt(s, a!)).toBe('corrupted');
+    spreadCorruption(s); spreadCorruption(s); expect(corruptionAt(s, a!)).toBe('corrupted'); const [late] = Object.keys(s.corruption!).map(Number).filter((i) => i !== a && s.corruption![i]!.age === 0);
+    spreadCorruption(s); expect(corruptionAt(s, a!)).toBe('blighted'); expect(late === undefined || corruptionAt(s, late) === 'corrupted').toBe(true); // the newer hexes have their own, later clock
   });
   it('corruption never changes ownership or destroys a settlement, and is independent of elimination and victory', () => {
-    const s = conquer(['pintado']), v = homeOf(s, 'pintado'); setCorruption(s, hexOf(v), 'blighted'); const a = addSettlement(s, 'village-91', ASWANG, v.col + 1, v.row);
+    const s = conquer(['pintado']), v = homeOf(s, 'pintado'); setCorruption(s, hexOf(v), 'blighted'); addPortal(s, v.col + 1, v.row);
     for (let i = 0; i < 6; i++) endPlayerTurn(s);
-    expect(s.settlements[v.id]).toBe(v); expect(v.faction).toBe('pintado'); expect(a.faction).toBe(ASWANG); expect(v.buildings).toHaveLength(1); expect(isEliminated(s, 'pintado')).toBe(false); expect(evaluateConquerVictory(s).status).toBe('ongoing');
+    expect(s.settlements[v.id]).toBe(v); expect(v.faction).toBe('pintado'); expect(v.buildings).toHaveLength(1); expect(isEliminated(s, 'pintado')).toBe(false); expect(evaluateConquerVictory(s).status).toBe('ongoing');
   });
-  it('the sources are Aswang settlements and corrupted hexes (a pending placeholder choice); nothing spreads with none', () => {
-    const none = conquer(['pintado']); expect(corruptionSources(none)).toEqual([]); expect(spreadCorruption(none)).toEqual([]); for (let i = 0; i < 3; i++) endPlayerTurn(none); expect(corruptedCount(none)).toBe(0);
+  it('nothing spreads without a Portal (none exist at the start: their number is undecided)', () => { const none = conquer(['pintado']); expect(none.portals).toBeUndefined(); for (let i = 0; i < 3; i++) endPlayerTurn(none); expect(corruptedCount(none)).toBe(0); });
+  it('corruption progress and Portals are saved and restored, and older forms migrate', () => {
+    const { s } = withPortal(); for (let i = 0; i < 3; i++) endPlayerTurn(s); const back = migrateOverworld(JSON.parse(JSON.stringify(s)))!; expect(back.corruption).toEqual(s.corruption); expect(back.portals).toEqual(s.portals);
+    spreadCorruption(back); spreadCorruption(s); expect(back.corruption).toEqual(s.corruption); // the clocks continue exactly
+    const old = JSON.parse(JSON.stringify(s)); old.corruption = [3, 4]; expect(migrateOverworld(old)!.corruption).toEqual({ 3: { level: 'corrupted', age: 0 }, 4: { level: 'corrupted', age: 0 } });
+    const mid = JSON.parse(JSON.stringify(s)); mid.corruption = { 5: 'blighted' }; expect(migrateOverworld(mid)!.corruption).toEqual({ 5: { level: 'blighted', age: 0 } });
+    const bad = JSON.parse(JSON.stringify(s)); bad.corruption = { 5: { level: 'ruined', age: 0 } }; expect(migrateOverworld(bad)).toBeUndefined();
   });
-  it('is saved and restored, and the first list-form saves migrate', () => {
-    const { s } = withAswang(); endPlayerTurn(s); endPlayerTurn(s); const back = migrateOverworld(JSON.parse(JSON.stringify(s)))!; expect(back.corruption).toEqual(s.corruption);
-    const old = JSON.parse(JSON.stringify(s)); old.corruption = [3, 4]; expect(migrateOverworld(old)!.corruption).toEqual({ 3: 'corrupted', 4: 'corrupted' });
-    const bad = JSON.parse(JSON.stringify(s)); bad.corruption = { 5: 'ruined' }; expect(migrateOverworld(bad)).toBeUndefined();
-  });
-  it('Campaign Mode has no corruption', () => { const c = campaign(); addSettlement(c, 'village-90', ASWANG, 14, 14); for (let i = 0; i < 3; i++) endPlayerTurn(c); expect(corruptedCount(c)).toBe(0); });
+  it('Campaign Mode has no corruption', () => { const c = campaign(); addPortal(c, 14, 14); for (let i = 0; i < 3; i++) endPlayerTurn(c); expect(corruptedCount(c)).toBe(0); });
 });
 
 describe('starting configurations', () => {
@@ -138,10 +144,10 @@ describe('starting configurations', () => {
     expect(new Set(sets.map((x) => `${x.col},${x.row}`)).size).toBe(4); expect(new Set(sets.map((x) => x.name)).size).toBe(4); expect(new Set(Object.values(s.armies).flatMap((a) => a.squads.map((q) => q.id))).size).toBe(12);
     expect([homeOf(s, 'pintado').col, homeOf(s, 'pintado').row]).toEqual([MAP.playerStart.col, MAP.playerStart.row]);
   });
-  it('the other starting places are spread plains hexes, the same for the same seed', () => {
+  it('the other starting places are at least 10 hexes from the player and from each other, on valid terrain, the same for the same seed', () => {
     const a = conquer(['tagalog', 'pintado', 'moro', 'cordillera'], 'pintado'), b = conquer(['tagalog', 'pintado', 'moro', 'cordillera'], 'pintado'); expect(Object.values(a.settlements)).toEqual(Object.values(b.settlements));
     const w = generateWorld(7), sets = Object.values(a.settlements); for (const x of sets) expect(w.terrain[index(w, x)]).toBe('plains');
-    for (let i = 0; i < sets.length; i++) for (let j = i + 1; j < sets.length; j++) expect(hexDistance(sets[i]!, sets[j]!)).toBeGreaterThanOrEqual(4);
+    for (let i = 0; i < sets.length; i++) for (let j = i + 1; j < sets.length; j++) expect(hexDistance(sets[i]!, sets[j]!)).toBeGreaterThanOrEqual(10);
     expect(startPositions(w, [], 2)).toEqual(startPositions(w, [], 2));
   });
   it('only the player is player-controlled; the others are AI; Campaign Mode still starts with the player only', () => {
@@ -173,5 +179,25 @@ describe('difficulty', () => {
     const s = conquer(['pintado'], 'pintado', 'easy'); expect(migrateOverworld(JSON.parse(JSON.stringify(s)))!.setup.difficulty).toBe('easy');
     expect(() => createOverworld(7, { mode: 'conquer', humanFactions: ['pintado'], playerFaction: 'pintado', difficulty: 'nightmare' as never })).toThrow(/difficulty/);
     const a = conquer(['pintado', 'tagalog'], 'pintado', 'easy'), b = conquer(['pintado', 'tagalog'], 'pintado', 'hard'); for (const g of [a, b]) { endPlayerTurn(g); g.setup.difficulty = 'normal'; } expect(a).toEqual(b);
+  });
+});
+
+import { aiStartMinDistance, StartPlacementError } from './startPositions';
+import { SIEGE_TEST } from '../field/testBattles';
+import { createField } from '../field/FieldSim';
+import { testBattle } from '../field/testBattles';
+describe('BV-63 approved balance defaults', () => {
+  it('siege values: Portal 3000, Walls 2500, defense timer 300 seconds', () => {
+    expect([SIEGE_TEST.portalHp, SIEGE_TEST.wallHp, SIEGE_TEST.defenseSecs]).toEqual([3000, 2500, 300]);
+    expect(createField(testBattle('SIEGE_ATTACK', 'ASWANG')).baseObjective!.hp).toBe(3000); expect(createField(testBattle('SIEGE_ATTACK', 'HUMAN')).baseObjective!.hp).toBe(2500); expect(createField(testBattle('SIEGE_DEFENSE', 'ASWANG')).defenseTimer).toBe(300);
+  });
+  it('AI starts are at least 10 hex steps from the player and from each other on every seed tried, deterministically (the +2 growth value is the approved table value)', () => {
+    expect(aiStartMinDistance()).toBe(10); expect(POPULATION_GROWTH.perTurn).toBe(2);
+    for (let seed = 1; seed <= 40; seed++) { const s = createOverworld(seed, { mode: 'conquer', humanFactions: ['tagalog', 'pintado', 'moro', 'cordillera'], playerFaction: 'pintado' }), sets = Object.values(s.settlements); expect(sets).toHaveLength(4); for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) expect(hexDistance(sets[i]!, sets[j]!)).toBeGreaterThanOrEqual(10); }
+  });
+  it('an impossible placement fails loudly instead of breaking the distance, and a smaller distance is only ever used when asked for', () => {
+    const w = generateWorld(7); expect(() => startPositions(w, [MAP.playerStart], 12)).toThrow(StartPlacementError); expect(() => startPositions(w, [MAP.playerStart], 3, 60)).toThrow(/at least 60 hexes/);
+    const near = startPositions(w, [MAP.playerStart], 3, 4); for (const p of near) expect(hexDistance(p, MAP.playerStart)).toBeGreaterThanOrEqual(4);
+    expect(hexDistance({ col: 0, row: 0 }, { col: 0, row: 10 })).toBe(10); // the distance is in hexes, not pixels
   });
 });

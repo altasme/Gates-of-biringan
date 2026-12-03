@@ -103,7 +103,7 @@ describe('Aswang objective: corruption and victory are separate', () => {
   it('corruption and elimination are independent states: neither implies the other', () => {
     const s = game(); markEliminated(s, 'moro'); expect(corruptedCount(s)).toBe(0); expect(isCorrupted(s, 5)).toBe(false);
     const t = game(); markCorrupted(t, [1, 2, 3]); expect(isEliminated(t, 'moro')).toBe(false); expect(t.eliminated).toBeUndefined();
-    expect(markCorrupted(t, [999999])).toBe(false); expect(markCorrupted(t, [3, 2])).toBe(true); expect(t.corruption).toEqual({ 1: 'corrupted', 2: 'corrupted', 3: 'corrupted' });
+    expect(markCorrupted(t, [999999])).toBe(false); expect(markCorrupted(t, [3, 2])).toBe(true); expect(Object.fromEntries(Object.entries(t.corruption!).map(([k, v]) => [k, v.level]))).toEqual({ 1: 'corrupted', 2: 'corrupted', 3: 'corrupted' });
   });
   it('a human victory needs the Aswang threat eliminated, never the corruption, a unit or a portal; Campaign Mode is not evaluated here', () => {
     const s = game(); markCorrupted(s, [1]); expect(evaluateConquerVictory(s).status).toBe('ongoing'); markEliminated(s, ASWANG); expect(evaluateConquerVictory(s).status).toBe('humanVictory');
@@ -111,7 +111,7 @@ describe('Aswang objective: corruption and victory are separate', () => {
     const c = createOverworld(1); markEliminated(c, 'pintado'); expect(evaluateConquerVictory(c)).toMatchObject({ applies: false, status: 'ongoing' });
   });
   it('corruption and eliminations are saved and validated; unknown factions and off-map hexes are refused', () => {
-    const s = game(); markEliminated(s, 'moro'); markCorrupted(s, [4, 8]); const back = migrateOverworld(JSON.parse(JSON.stringify(s)))!; expect(back.eliminated).toEqual(['moro']); expect(back.corruption).toEqual({ 4: 'corrupted', 8: 'corrupted' }); expect(validateVictoryFields(back)).toEqual([]);
-    expect(markEliminated(s, 'nobody')).toBe(false); const bad = JSON.parse(JSON.stringify(s)); bad.corruption = { 900: 'corrupted' }; expect(migrateOverworld(bad)).toBeUndefined(); const bad2 = JSON.parse(JSON.stringify(s)); bad2.eliminated = ['zzz']; expect(migrateOverworld(bad2)).toBeUndefined();
+    const s = game(); markEliminated(s, 'moro'); markCorrupted(s, [4, 8]); const back = migrateOverworld(JSON.parse(JSON.stringify(s)))!; expect(back.eliminated).toEqual(['moro']); expect(back.corruption).toEqual({ 4: { level: 'corrupted', age: 0 }, 8: { level: 'corrupted', age: 0 } }); expect(validateVictoryFields(back)).toEqual([]);
+    expect(markEliminated(s, 'nobody')).toBe(false); const bad = JSON.parse(JSON.stringify(s)); bad.corruption = { 900: { level: 'corrupted', age: 0 } }; expect(migrateOverworld(bad)).toBeUndefined(); const bad2 = JSON.parse(JSON.stringify(s)); bad2.eliminated = ['zzz']; expect(migrateOverworld(bad2)).toBeUndefined();
   });
 });

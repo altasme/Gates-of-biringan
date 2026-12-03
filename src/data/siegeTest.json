@@ -1,6 +1,7 @@
 {
-  "_note": "UNAPPROVED PLACEHOLDER numbers for the siege test battles (the Portal and Wall health and the defense timer have no approved values). Real values come from the campaign: Wall health from the settlement's defense (Fortifications raise base HP), the Portal from the Aswang stronghold.",
-  "portalHp": 3000,
-  "wallHp": 4000,
-  "defenseSecs": 120
+ "_note": "APPROVED initial balance defaults (BV-63, director): Portal health 3000, Walls health 2500, Siege Defense timer 300 seconds. Configurable for future balancing; the immediate-victory rules do not depend on them.",
+ "portalHp": 3000,
+ "wallHp": 2500,
+ "defenseSecs": 300,
+ "approved": "BV-63"
 }

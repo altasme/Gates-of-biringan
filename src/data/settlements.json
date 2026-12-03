@@ -188,8 +188,8 @@
  },
  "_slotsNote": "buildingSlots = how many NEW (non-carried) buildings a settlement of this tier can hold or have under construction. It is NOT a cap on total retained buildings: buildings carried over from earlier tiers stay built, stay active, and do not count. constructionCapacity = how many construction projects can run at the same time (a different, separate system; 1/1/2/2/3 is preserved). Upgrading an existing building uses neither a new slot nor an extra project slot beyond the project capacity.",
  "populationGrowth": {
-  "placeholder": true,
+  "approved": "BV-63",
   "perTurn": 2,
-  "_note": "Population added to a settlement on its owner's turn, never above its capacity (tier base plus Housing). The amount is a configurable PLACEHOLDER, not a balance decision. No food use, no loss, no migration."
+  "_note": "APPROVED (BV-63): +2 population per settlement owner's turn, never above capacity. Configurable."
  }
 }

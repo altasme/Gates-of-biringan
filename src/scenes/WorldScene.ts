@@ -239,7 +239,7 @@ export class WorldScene extends Phaser.Scene {
       g.lineStyle(2, kind === 'blighted' ? 0xa050d0 : 0xc080e8, 0.9);
       const c = { x: HEX_W / 2 + 4, y: MAP.hexSize + 4 }; for (let i = 0; i < (kind === 'blighted' ? 7 : 4); i++) { const a = i * 1.7 + 0.4; g.lineBetween(c.x + Math.cos(a) * 6, c.y + Math.sin(a) * 6, c.x + Math.cos(a + 0.3) * (kind === 'blighted' ? 30 : 22), c.y + Math.sin(a + 0.3) * (kind === 'blighted' ? 30 : 22)); }
     });
-    for (const [k, level] of Object.entries(cor)) { const i = Number(k), p = hexToPixel({ col: i % MAP.cols, row: Math.floor(i / MAP.cols) }, MAP.hexSize), im = this.add.image(p.x, p.y, tex(level)).setDepth(2); this.ui.ignore(im); this.worldObjects.push(im); this.corruptImgs.push(im); }
+    for (const [k, level] of Object.entries(cor)) { const i = Number(k), p = hexToPixel({ col: i % MAP.cols, row: Math.floor(i / MAP.cols) }, MAP.hexSize), im = this.add.image(p.x, p.y, tex(level.level)).setDepth(2); this.ui.ignore(im); this.worldObjects.push(im); this.corruptImgs.push(im); }
   }
 
   /** Army markers: a baked faction shield with the squad count, one per army (only a few exist), rebuilt only when armies change. */

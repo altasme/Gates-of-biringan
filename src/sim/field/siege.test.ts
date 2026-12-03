@@ -163,7 +163,7 @@ describe('battle configuration, results and the six playable test battles', () =
   it('the objective lines follow the spec for every battle type', () => {
     expect(objectiveLines(createField(testBattle('FIELD_BATTLE', 'ASWANG')))[0]).toBe('OBJECTIVE: DEFEAT THE ASWANG LORD'); expect(objectiveLines(createField(testBattle('FIELD_BATTLE', 'HUMAN')))[0]).toBe('OBJECTIVE: DEFEAT THE COMMANDER');
     expect(objectiveLines(createField(testBattle('SIEGE_ATTACK', 'ASWANG'))).slice(0, 2)).toEqual(['OBJECTIVE: DESTROY THE PORTAL', `PORTAL HEALTH: ${SIEGE_TEST.portalHp} / ${SIEGE_TEST.portalHp}`]);
-    expect(objectiveLines(createField(testBattle('SIEGE_DEFENSE', 'ASWANG')))[1]).toBe('TIME REMAINING: 2:00');
+    expect(objectiveLines(createField(testBattle('SIEGE_DEFENSE', 'ASWANG')))[1]).toBe('TIME REMAINING: 5:00');
   });
   it('the player army can be built from campaign squads, each squad one deployment with its exact soldiers', () => {
     const w = createOverworld(1), a = Object.values(w.armies)[0]!; const p = snapshotToPlayer(snapshotArmy(a)); expect(p).toEqual([{ unit: 'commander', available: 1, enabled: true }, ...a.squads.map((q) => ({ unit: q.unitId, available: 1, troops: q.soldiers, enabled: true }))]);

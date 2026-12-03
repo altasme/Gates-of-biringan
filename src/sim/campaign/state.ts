@@ -2,7 +2,7 @@ import { generateWorld, index, type World } from './world';
 import { generateSettlementName, cleanName } from './names';
 import { buildGameSetup, defaultGameSetup, mapDims, rulesFor, validateGameSetup, type GameSetup, type SetupOptions } from './gameSetup';
 import { validateVictoryFields } from './victory';
-import type { CorruptionState } from './corruption';
+import type { CorruptionCell, Portal } from './corruption';
 import { startPositions } from './startPositions';
 import { runUntilPlayer, validateTurnState, type TurnState } from './turnManager';
 import { addStartingArmy, armyLayer, validateArmies } from './armies';
@@ -52,7 +52,9 @@ export interface OverworldState {
   /** How this game is configured (mode, human factions, player, difficulty, map size, turn order). */
   setup: GameSetup;
   /** Persistent corruption per hex (sparse: a hex not listed is Pure): hex index to 'corrupted' or 'blighted'. Separate from ownership; absent means none anywhere. */
-  corruption?: Record<number, Exclude<CorruptionState, 'pure'>>;
+  corruption?: Record<number, CorruptionCell>;
+  /** The Aswang's Portals (force generators and corruption sources). None exist at the start: their number and placement are undecided. */
+  portals?: Portal[];
   /** Factions marked eliminated by the elimination evaluator (or explicitly). Not derived from corruption or territory. */
   eliminated?: string[];
   /** The first decisive Conquer Mode result, when there is one (nothing ends the game on screen yet). */
@@ -124,7 +126,11 @@ export function migrateOverworld(raw: unknown): OverworldState | undefined {
     if (!setup.ok) return undefined;
     r = { ...r, v: 4, setup: setup.setup, turnState: { index: 0, phase: 'action', night: false, economyRound: { [s3.faction]: s3.turn } } };
   }
-  if (r.v === 4 && Array.isArray((r as { corruption?: unknown }).corruption)) r = { ...r, corruption: Object.fromEntries(((r as { corruption: number[] }).corruption).map((i) => [i, 'corrupted'])) }; // the first, simpler form: a list of corrupted hexes
+  if (r.v === 4) { // older corruption forms: a list of hex indices, or a map of hex to level, become hex to { level, age }
+    const c = (r as { corruption?: unknown }).corruption;
+    if (Array.isArray(c)) r = { ...r, corruption: Object.fromEntries((c as number[]).map((i) => [i, { level: 'corrupted', age: 0 }])) };
+    else if (c && typeof c === 'object') r = { ...r, corruption: Object.fromEntries(Object.entries(c as Record<string, unknown>).map(([k, v]) => [k, typeof v === 'string' ? { level: v, age: 0 } : v])) };
+  }
   if (r.v === 4 && isOverworldState(r)) return validateArmies(r).length || validateTurnState(r).length || validateGameSetup(r.setup).length || validateVictoryFields(r).length ? undefined : r;
   return undefined;
 }
