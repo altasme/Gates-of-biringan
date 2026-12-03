@@ -4,7 +4,7 @@ import { createArmy, moveArmy, moveCost, reachable } from './armies';
 import { exploredSet, fogAt, knowledgeFor, sanitizeFog, setFogEnabled, updateExploration, visibleSet } from './fog';
 import { transferSettlement } from './occupation';
 import { createOverworld, migrateOverworld, type OverworldState } from './state';
-import { hexDistance, MAP, neighboursOf } from './world';
+import { hexDistance, hexesWithin, MAP, neighboursOf } from './world';
 import { rosterOf } from '../battle/defs';
 import { mapDims } from './gameSetup';
 import { terrainGrid } from './terrainCache';
@@ -23,11 +23,11 @@ describe('fog of war: three states', () => {
     for (const [k, sid] of Object.entries(s.territory ?? {})) if (s.settlements[sid]?.faction === 'pintado') expect(visibleSet(s, 'pintado').has(Number(k))).toBe(true);
     expect(fogAt(s, 'pintado', farHex(s, 'pintado'))).toBe('unexplored');
   });
-  it('an army sees exactly its own hex plus one ring', () => {
+  it('an army sees exactly its own hex plus two rings', () => {
     const s = game(), far = farHex(s, 'pintado'), a = createArmy(s, 'pintado', far, units('pintado', 2));
-    const vis = visibleSet(s, 'pintado'), ring = [far, ...neighboursOf(mapDims(s.setup.mapSize), far)];
+    const vis = visibleSet(s, 'pintado'), ring = hexesWithin(mapDims(s.setup.mapSize), far, 2);
     for (const h of ring) expect(vis.has(idx(s, h))).toBe(true);
-    const two = Array.from(vis).filter((i) => i !== idx(s, far) && hexDistance({ col: i % MAP.cols, row: Math.floor(i / MAP.cols) }, far) === 2);
+    const two = Array.from(vis).filter((i) => i !== idx(s, far) && hexDistance({ col: i % MAP.cols, row: Math.floor(i / MAP.cols) }, far) === 3);
     expect(two.every((i) => !ring.some((h) => idx(s, h) === i))).toBe(true); expect(a.faction).toBe('pintado');
   });
   it('moving reveals new hexes and they stay explored after the army leaves', () => {
@@ -65,10 +65,10 @@ describe('capture and saves', () => {
 
 describe('high ground and unexplored movement', () => {
   const find = (s: OverworldState, t: string, ok: (h: { col: number; row: number }) => boolean) => { const d = mapDims(s.setup.mapSize); for (let row = 2; row < d.rows - 2; row++) for (let col = 2; col < d.cols - 2; col++) if (terrainGrid(s)[row * d.cols + col] === t && ok({ col, row })) return { col, row }; throw new Error(t); };
-  it('an army standing on Mountains sees one extra ring (2 hexes), on other terrain only 1', () => {
+  it('an army standing on Mountains sees one extra ring (3 hexes), on other terrain 2', () => {
     const s = game(), d = mapDims(s.setup.mapSize), m = find(s, 'mountains', (h) => !Object.values(s.settlements).some((x) => hexDistance(x, h) < 5)); const a = createArmy(s, 'pintado', m, units('pintado', 1));
-    const two = (): number => [...visibleSet(s, 'pintado')].filter((i) => hexDistance({ col: i % d.cols, row: Math.floor(i / d.cols) }, m) === 2).length;
-    expect(two()).toBeGreaterThanOrEqual(10); expect([...visibleSet(s, 'pintado')].some((i) => hexDistance({ col: i % d.cols, row: Math.floor(i / d.cols) }, m) === 3 && !Object.values(s.settlements).some((x) => x.faction === 'pintado'))).toBe(false);
+    const two = (): number => [...visibleSet(s, 'pintado')].filter((i) => hexDistance({ col: i % d.cols, row: Math.floor(i / d.cols) }, m) === 3).length;
+    expect(two()).toBeGreaterThanOrEqual(10); expect([...visibleSet(s, 'pintado')].some((i) => hexDistance({ col: i % d.cols, row: Math.floor(i / d.cols) }, m) === 4 && !Object.values(s.settlements).some((x) => x.faction === 'pintado'))).toBe(false);
     delete s.armies[a.id]; const flat = find(s, 'plains', (h) => !Object.values(s.settlements).some((x) => hexDistance(x, h) < 5)); createArmy(s, 'pintado', flat, units('pintado', 1)); expect(two()).toBe(0);
   });
   it('unexplored hexes cost a flat 1 to enter (a mountain does not cost more until it is explored); explored mountains cost 2', () => {

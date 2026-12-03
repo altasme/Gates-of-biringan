@@ -1,5 +1,6 @@
 import { mapDims, rulesFor } from './gameSetup';
-import { neighboursOf } from './world';
+import armiesJson from '../../data/armies.json';
+import { hexesWithin } from './world';
 import { terrainGrid } from './terrainCache';
 import type { Offset } from './hex';
 import type { OverworldState } from './state';
@@ -27,9 +28,10 @@ export function visibleSet(state: OverworldState, faction: string): Set<number> 
   for (const s of Object.values(state.settlements)) if (s.faction === faction) { out.add(indexOf(state, s)); }
   for (const [k, sid] of Object.entries(state.territory ?? {})) if (state.settlements[sid]?.faction === faction) out.add(Number(k));
   const ter = terrainGrid(state);
-  for (const a of Object.values(state.armies)) if (a.faction === faction) { // own hex plus one ring; standing on Mountains (high ground) adds one more ring
-    out.add(indexOf(state, a)); const ring = neighboursOf(d, a); for (const n of ring) out.add(indexOf(state, n));
-    if (ter[indexOf(state, a)] === 'mountains') for (const n of ring) for (const m of neighboursOf(d, n)) out.add(indexOf(state, m));
+  const v = armiesJson.vision;
+  for (const a of Object.values(state.armies)) if (a.faction === faction) { // own hex plus the army's rings; high ground (Mountains) adds more while it stands there
+    const rings = v.armyRings + (ter[indexOf(state, a)] === v.highGroundTerrain ? v.highGroundBonusRings : 0);
+    for (const n of hexesWithin(d, a, rings)) out.add(indexOf(state, n));
   }
   for (const p of state.portals ?? []) if (p.active && faction === state.setup.aswang) out.add(indexOf(state, p));
   return out;

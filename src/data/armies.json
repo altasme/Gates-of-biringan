@@ -1,7 +1,8 @@
 {
-  "_note": "Campaign army rules. APPROVED (Fog of War and movement brief): max 10 squads; movement allowance by squad count 1-5 = 3 hexes, 6-8 = 2, 9-10 = 1; an army makes ONE movement action per faction turn (remaining movement is 0 afterwards); entering a mountain hex costs 1 extra movement point except for the factions in mountainExempt (Aswang, Highland Clans/cordillera), so a 9-10 squad army cannot enter mountains; water (river / shallow water) is impassable to every army and never part of a path; coast and every other terrain cost 1. Battle terrain rules are unchanged.",
+  "_note": "Campaign army rules. APPROVED (Fog of War and movement brief): max 10 squads; movement allowance by squad count 1-5 = 3 hexes, 6-8 = 2, 9-10 = 1; an army makes ONE movement action per faction turn (remaining movement is 0 afterwards); entering a mountain hex costs 1 extra movement point except for the factions in mountainExempt (Aswang, Highland Clans/cordillera), so a 9-10 squad army cannot enter mountains; water (river / shallow water) is impassable to every army and never part of a path; coast and every other terrain cost 1. Army vision (director): an army sees armyRings hex rings around its hex (2); standing on highGroundTerrain (Mountains) adds highGroundBonusRings (1). Battle terrain rules are unchanged.",
   "maxSquads": 10,
   "movement": [ { "maxSquads": 5, "hexes": 3 }, { "maxSquads": 8, "hexes": 2 }, { "maxSquads": 10, "hexes": 1 } ],
   "terrain": { "impassable": ["river"], "extraCost": { "mountains": 1 }, "mountainExempt": ["aswang", "cordillera"] },
+  "vision": { "armyRings": 2, "highGroundBonusRings": 1, "highGroundTerrain": "mountains" },
   "start": { "unitClass": "infantry", "squads": 3 }
 }
