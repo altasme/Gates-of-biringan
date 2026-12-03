@@ -5,12 +5,13 @@ import { createOverworld, type OverworldState } from './state';
 import { generateWorld, hexDistance, neighboursOf, MAP, terrainAt } from './world';
 import { rosterOf } from '../battle/defs';
 import { hexKey } from './hex';
+import { terrainGrid } from './terrainCache';
 
 beforeEach(() => setAiEnabled(false)); afterEach(() => setAiEnabled(false));
 const grid = { cols: MAP.cols, rows: MAP.rows };
 const game = (): OverworldState => createOverworld(7, { mode: 'conquer', humanFactions: ['pintado', 'tagalog'], playerFaction: 'pintado' });
 const units = (f: string, n: number) => Array.from({ length: n }, () => ({ unitId: rosterOf(f).find((u) => u.classId === 'infantry')!.id }));
-const terr = (s: OverworldState, h: { col: number; row: number }) => terrainAt(generateWorld(s.seed, grid.cols, grid.rows), h);
+const terr = (s: OverworldState, h: { col: number; row: number }) => terrainGrid(s)[h.row * grid.cols + h.col];
 /** A land hex next to a hex of the wanted terrain (and that terrain hex), free of settlements and armies. */
 function nextTo(s: OverworldState, want: string): { from: { col: number; row: number }; to: { col: number; row: number } } {
   const w = generateWorld(s.seed, grid.cols, grid.rows), taken = new Set([...Object.values(s.settlements), ...Object.values(s.armies)].map((x) => hexKey(x)));
