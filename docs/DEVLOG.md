@@ -471,3 +471,6 @@ Built `territory.ts` (rings, first-claim ownership, improvements, production, mi
 
 ## Conquer roadmap milestones (this pass)
 Territory and improvements (BV-69), player-controlled defensive battles (BV-70), settlement capture and three-turn occupation (BV-71), AI recruitment/defence/retreat with difficulty as decision quality (BV-72), Aswang starting-configuration system left undecided (BV-73). Recruitment, horde engine, corruption and elimination were already built (BV-63 to BV-68) and are integrated with these. Open: every placeholder flagged in those rows, the occupation interruption rule, Aswang start values, horde numbers, ring counts, improvement numbers.
+
+## Design decisions, corruption effects, safe migration, AI strategy (BV-74 to BV-76)
+Applied the approved rings, occupation side effects (suspended production/recruitment/recruitment progress), Aswang start and horde defaults (`horde.ts` interval schedule with saved `hordeLastRound`, `aswangStart.ts` adjacent starting corruption); corruption makes improvements inactive; `migrateToTerritory` now keeps unplaceable legacy improvements as unplaced records with a placement UI; added `strategy.ts` (roles, saved objectives, no-duplicate planning, development) behind difficulty switches. Test setup neutralizes the Aswang start and horde for older tests (`src/test/setup.ts`).

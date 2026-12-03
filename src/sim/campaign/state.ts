@@ -9,6 +9,7 @@ import { startPositions } from './startPositions';
 import { runUntilPlayer, validateTurnState, type TurnState } from './turnManager';
 import { addStartingArmy, armyLayer, validateArmies } from './armies';
 import { applyAswangStart } from './aswangStart';
+import type { Objective } from './strategy';
 import { validateOccupations, type Occupation } from './occupation';
 import { ensureTerritory, expandTerritory, migrateToTerritory, validateTerritory, type Improvement, type UnplacedImprovement } from './territory';
 import { emptyStock, START, tierDef, type Cost, type Stock, type TierId } from './catalog';
@@ -82,6 +83,8 @@ export interface OverworldState {
   territory?: Record<number, string>;
   /** Tile improvements by hex index (Farm / Lumber Yard / Gold Mine): not settlement buildings, no slots or construction capacity. */
   improvements?: Record<number, Improvement>;
+  /** The human AI's current objective per army (strategy.ts), revised each AI turn. Optional: absent means none. */
+  objectives?: Record<string, Objective>;
   /** The campaign round of the last Aswang horde generation (0 = none yet); saved so a reload never double-generates. */
   hordeLastRound?: number;
   /** Legacy improvements a migration could not place on a hex (kept, producing nothing, until the player places them). Absent means none. */

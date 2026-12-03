@@ -19,7 +19,8 @@ const foeNextTo = (s: OverworldState, faction = 'tagalog') => createArmy(s, fact
 
 describe('player-controlled defence (BV-70)', () => {
   it('an AI faction attacking the player\'s army starts a pending Field Battle with the player as defender, and the AI turn waits', () => {
-    const s = game(), home = mine(s), away = neighboursOf(grid, home)[1]!; home.col = away.col; home.row = away.row; const foe = createArmy(s, 'tagalog', neighboursOf(grid, away)[2]!, squads('tagalog', [8, 8, 8])); endPlayerTurn(s);
+    const s = game(); s.setup.difficulty = 'easy'; // Easy attacks the nearest hostile hex (the army); a planning AI would take the undefended village instead
+    const home = mine(s), away = neighboursOf(grid, home)[1]!; home.col = away.col; home.row = away.row; const foe = createArmy(s, 'tagalog', neighboursOf(grid, away)[2]!, squads('tagalog', [8, 8, 8])); endPlayerTurn(s);
     const p = s.pendingBattle!; expect(p).toBeDefined(); expect(p.type).toBe('FIELD_BATTLE'); expect(p.playerSide).toBe('defender'); expect(p.defenderFaction).toBe('pintado'); expect(p.attackerArmyId).toBe(foe.id);
     expect(activeFaction(s)).toBe('tagalog'); expect(isPlayerTurn(s)).toBe(false); expect(s.turnState.aiRound?.tagalog).toBeUndefined(); // the AI has not finished its turn
     const setup = battleSetupFor(s, p); expect(setup.faction).toBe('pintado'); expect(setup.enemyFaction).toBe('tagalog'); expect(setup.player.length).toBe(mine(s).squads.length); // the player commands the defending army

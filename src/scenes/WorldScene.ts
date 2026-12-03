@@ -21,7 +21,7 @@ import { populationCapacity } from '../sim/campaign/buildings';
 import { applyBattleResult, attackTargets, battleSetupFor, startBattle } from '../sim/campaign/battles';
 import { armiesAt, armiesList, moveArmy, reachable } from '../sim/campaign/armies';
 import { ArmyPanel } from '../ui/ArmyPanel';
-import { IMPROVEMENTS, buildImprovement, canBuildImprovement, canUpgradeImprovement, ensureTerritory, improvementDef, ringOf, terrainOfHex, territoryOwner, upgradeImprovement } from '../sim/campaign/territory';
+import { IMPROVEMENTS, buildImprovement, canBuildImprovement, canPlaceUnplaced, canUpgradeImprovement, ensureTerritory, improvementActive, improvementDef, placeUnplaced, unplacedOf, ringOf, terrainOfHex, territoryOwner, upgradeImprovement } from '../sim/campaign/territory';
 import { rosterOf } from '../sim/battle/defs';
 
 
@@ -48,6 +48,7 @@ export class WorldScene extends Phaser.Scene {
   private terrImgs: Phaser.GameObjects.Image[] = [];
   /** The one build / upgrade button of the selected hex (each terrain has exactly one improvement), if any. */
   territoryBtn?: Button;
+  recoverBtns: Button[] = [];
   private armyMsg = '';
   /** True while AI turns or a day/night transition play: the player's actions are ignored. Camera pan and zoom stay free. */
   locked = false;
@@ -82,7 +83,7 @@ export class WorldScene extends Phaser.Scene {
   init(data?: { overworldResult?: { id: string; field: import('../sim/field/types').FieldState } }): void { this.incoming = data?.overworldResult; }
   create(): void {
     // Phaser reuses this scene object when it is started again: forget everything of the previous run (its display objects are already destroyed).
-    this.worldObjects = []; this.uiObjects = []; this.settleImgs = []; this.settleView = { detail: '', zoom: 0 }; this.armyMarkers = []; this.reachImgs = []; this.corruptImgs = []; this.terrImgs = []; this.territoryBtn = undefined; this.btns = [];
+    this.worldObjects = []; this.recoverBtns = []; this.uiObjects = []; this.settleImgs = []; this.settleView = { detail: '', zoom: 0 }; this.armyMarkers = []; this.reachImgs = []; this.corruptImgs = []; this.terrImgs = []; this.territoryBtn = undefined; this.btns = [];
     this.selectedArmy = undefined; this.selected = undefined; this.armyMsg = ''; this.locked = false; this.nightNow = false; this.settlementPanel = undefined; this.drag = undefined; this.pinch = undefined; this.playbackTimer = undefined;
     this.alive = true; this.events.once('shutdown', () => { this.alive = false; this.world = undefined as unknown as World; this.game_state = undefined as unknown as OverworldState; }); void this.start(); }
 
@@ -278,7 +279,19 @@ export class WorldScene extends Phaser.Scene {
     const here = Object.values(st.settlements).find((s) => s.col + s.row * this.world.cols === i), occ = here ? st.occupations?.[here.id] : undefined;
     const occupied = occ ? `   OCCUPIED by ${FACTIONS[occ.faction]?.name ?? occ.faction}: ${occ.turns} of 3 turns` : '';
     const im = st.improvements?.[i], ring = ringOf(st, i);
-    return `Territory: ${owner.name} (${FACTIONS[owner.faction]?.name ?? owner.faction}), ring ${ring}${occupied}   Improvement: ${im ? `${improvementDef(im.id).name} L${im.level}${im.build ? ` (building to L${im.build.toLevel}, ${im.build.turnsLeft} turns left)` : ''}` : 'none'}`;
+    return `Territory: ${owner.name} (${FACTIONS[owner.faction]?.name ?? owner.faction}), ring ${ring}${occupied}   Improvement: ${im ? `${improvementDef(im.id).name} L${im.level}${im.build ? ` (building to L${im.build.toLevel}, ${im.build.turnsLeft} turns left)` : ''}${improvementActive(st, i) ? '' : ` - INACTIVE (${st.corruption?.[i]?.level ?? 'corrupted'} hex, produces nothing)`}` : 'none'}`;
+  }
+  /** Recovery of legacy improvements a save migration could not place: one PLACE button per matching unplaced record that can go on the selected hex. */
+  private refreshRecoverButtons(i: number): string {
+    for (const b of this.recoverBtns) b.destroy(); this.recoverBtns = []; const st = this.game_state, owner = territoryOwner(st, i);
+    if (!owner || owner.faction !== st.faction) return '';
+    const list = unplacedOf(st, owner.id); if (!list.length) return '';
+    const { height } = this.scale.gameSize; let y = height - 276;
+    list.forEach((u) => {
+      if (!canPlaceUnplaced(st, u.id, i, st.faction).ok || !isPlayerTurn(st) || this.selectedArmy || this.locked) return;
+      const def = improvementDef(u.kind); this.recoverBtns.push(this.addUi(new Button(this, 18 + 180, y, `PLACE ${def.name.toUpperCase()} L${u.level} (RECOVERED)`, () => { if (placeUnplaced(st, u.id, i, st.faction).ok) { this.drawTerritory(); this.refreshView(); this.select(this.selected!); void this.autosave(); } }, { width: 360, fontSize: 20 }).setDepth(12))); y -= 50;
+    });
+    return `\nUnplaced (recovered) improvements of ${owner.name}: ${list.map((u) => `${improvementDef(u.kind).name} L${u.level}${u.build ? ` (work to L${u.build.toLevel} kept)` : ''}`).join(', ')} - they produce nothing until placed on an eligible hex of this settlement's territory.`;
   }
   private refreshTerritoryButton(i: number): string {
     this.territoryBtn?.destroy(); this.territoryBtn = undefined; const st = this.game_state, owner = territoryOwner(st, i);
@@ -445,8 +458,8 @@ export class WorldScene extends Phaser.Scene {
     this.selected = h; const p = hexToPixel(h, MAP.hexSize);
     this.cursor?.setPosition(p.x - HEX_W / 2 - 8, p.y - MAP.hexSize - 8).setVisible(true);
     const i = index(this.world, h), t = MAP.terrains[this.world.terrain[i]!];
-    const lines = [`Hex (${h.col}, ${h.row})   ${t.name}   elevation ${this.world.elevation[i]}`, `Corruption: ${this.game_state.corruption?.[i] ?? 'pure'}   Owner: ${this.world.owner[i] ? FACTIONS[this.world.owner[i]!]?.name ?? this.world.owner[i] : 'none'}   Settlement: ${this.world.settlement[i] ?? 'none'}`, `Armies: ${(this.world.armies[i] ?? []).length}   Resource: ${this.world.resource[i] ?? 'none'}   Objective: ${this.world.objective[i] ?? 'none'}`, `Exploration: ${['unexplored', 'explored', 'visible'][this.world.fog[i]!]}${MAP.fog.enabled ? '' : ' (fog of war off)'}`];
-    lines.push(this.territoryInfo(i)); const why = this.refreshTerritoryButton(i); if (why) lines.push(why.trim());
+    const lines = [`Hex (${h.col}, ${h.row})   ${t.name}   elevation ${this.world.elevation[i]}`, `Corruption: ${this.game_state.corruption?.[i]?.level ?? 'pure'}   Owner: ${this.world.owner[i] ? FACTIONS[this.world.owner[i]!]?.name ?? this.world.owner[i] : 'none'}   Settlement: ${this.world.settlement[i] ?? 'none'}`, `Armies: ${(this.world.armies[i] ?? []).length}   Resource: ${this.world.resource[i] ?? 'none'}   Objective: ${this.world.objective[i] ?? 'none'}`, `Exploration: ${['unexplored', 'explored', 'visible'][this.world.fog[i]!]}${MAP.fog.enabled ? '' : ' (fog of war off)'}`];
+    lines.push(this.territoryInfo(i)); const why = this.refreshTerritoryButton(i); if (why) lines.push(why.trim()); const rec = this.refreshRecoverButtons(i); if (rec) lines.push(rec.trim());
     this.panel.setText(lines.join('\n')).setVisible(!this.selectedArmy);
   }
 

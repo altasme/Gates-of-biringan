@@ -250,10 +250,12 @@ export function validateImprovements(imps: unknown, territory: unknown, terrains
 
 /** AI behaviour: every difficulty has the same switches, all flagged as unapproved placeholders, and a harder difficulty never judges fights less than an easier one. */
 export function validateAiBehaviour(data: unknown): Issue[] {
-  const out: Issue[] = [], d = data as { placeholder?: boolean; difficulty?: Record<string, { attackMinStrengthRatio?: number; defendSettlements?: boolean; retreatWhenOutmatched?: boolean; recruitPerSettlementPerTurn?: number }> };
+  const out: Issue[] = [], d = data as { placeholder?: boolean; weakArmyFraction?: number; attackMargin?: number; difficulty?: Record<string, { attackMinStrengthRatio?: number; defendSettlements?: boolean; retreatWhenOutmatched?: boolean; recruitPerSettlementPerTurn?: number; planning?: boolean; reinforceAllies?: boolean; developSettlements?: boolean; targetSelection?: string }> };
   if (!d?.placeholder) out.push('aiBehaviour must stay flagged placeholder until approved');
   let prev = -1; for (const k of ['easy', 'normal', 'hard']) { const x = d?.difficulty?.[k]; if (!x) { out.push(`aiBehaviour: missing ${k}`); continue; }
     if (typeof x.attackMinStrengthRatio !== 'number' || x.attackMinStrengthRatio < prev) out.push(`aiBehaviour ${k}: attackMinStrengthRatio must be a number not below the easier difficulty`); prev = x.attackMinStrengthRatio ?? prev;
-    if (typeof x.defendSettlements !== 'boolean' || typeof x.retreatWhenOutmatched !== 'boolean' || !Number.isInteger(x.recruitPerSettlementPerTurn)) out.push(`aiBehaviour ${k}: incomplete`); }
+    if (typeof x.defendSettlements !== 'boolean' || typeof x.retreatWhenOutmatched !== 'boolean' || !Number.isInteger(x.recruitPerSettlementPerTurn)) out.push(`aiBehaviour ${k}: incomplete`);
+    if (typeof x.planning !== 'boolean' || typeof x.reinforceAllies !== 'boolean' || typeof x.developSettlements !== 'boolean' || !['nearest', 'weakest'].includes(x.targetSelection ?? '')) out.push(`aiBehaviour ${k}: strategy switches incomplete`); }
+  for (const k of ['weakArmyFraction', 'attackMargin'] as const) if (typeof d?.[k] !== 'number' || d[k]! <= 0) out.push(`aiBehaviour: ${k} must be a positive number`);
   return out;
 }

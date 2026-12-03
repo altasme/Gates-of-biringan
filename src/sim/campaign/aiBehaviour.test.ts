@@ -37,8 +37,8 @@ describe('difficulty changes decision quality (placeholders), never combat or ec
     const e = outmatched('easy'); const re = campaignAi(e.s, 'tagalog'); expect(re.attacks).toBe(1);
     const h = outmatched('hard'); const rh = campaignAi(h.s, 'tagalog'); expect(rh.attacks).toBe(0); expect(rh.retreated).toBe(1); expect(hexDistance(h.a, home(h.s, 'tagalog'))).toBeLessThan(hexDistance(neighboursOf(grid, h.p)[0]!, home(h.s, 'tagalog')));
   });
-  it('Normal judges the fight (declines a hopeless attack) but does not retreat', () => {
-    const n = outmatched('normal'); const r = campaignAi(n.s, 'tagalog'); expect(r.attacks).toBe(0); expect(r.declined).toBe(1); expect(r.retreated).toBe(0);
+  it('Normal does not throw the weak army at a hopeless fight (planning finds it inadequate, it waits in reserve) and does not retreat', () => {
+    const n = outmatched('normal'); const r = campaignAi(n.s, 'tagalog'); expect(r.attacks).toBe(0); expect(r.retreated).toBe(0); expect(n.s.objectives![n.a.id]!.role).toBe('reserve');
   });
   it('difficulty changes no unit, combat or economy value: the same state differs only through decisions', () => {
     const a = game('easy'), b = game('hard'); expect(a.treasuries).toEqual(b.treasuries); expect(Object.values(a.settlements).map((x) => x.inventory)).toEqual(Object.values(b.settlements).map((x) => x.inventory)); expect(strengthOf(army(a, 'tagalog'))).toBe(strengthOf(army(b, 'tagalog')));

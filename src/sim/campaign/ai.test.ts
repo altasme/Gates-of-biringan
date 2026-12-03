@@ -80,9 +80,8 @@ describe('AI movement', () => {
 });
 
 describe('difficulty and recruitment access', () => {
-  it('difficulty reaches the AI through its config but changes no decision yet: Easy, Normal and Hard play identically', () => {
-    const run = (d: 'easy' | 'normal' | 'hard') => { const s = game(['pintado', 'tagalog'], d); for (let i = 0; i < 3; i++) endPlayerTurn(s); s.setup.difficulty = 'normal'; return JSON.stringify(s); };
-    expect(aiContext(game(['pintado', 'tagalog'], 'hard'), 'tagalog').config.difficulty).toBe('hard'); expect(run('easy')).toBe(run('hard'));
+  it('difficulty reaches the AI through its config (what it changes is tested in aiBehaviour.test.ts and strategy.test.ts)', () => {
+    expect(aiContext(game(['pintado', 'tagalog'], 'hard'), 'tagalog').config.difficulty).toBe('hard'); expect(aiContext(game(['pintado', 'tagalog'], 'easy'), 'tagalog').config.difficulty).toBe('easy');
   });
   it('the human AI can reach the recruitment system (options, queue, assign, form) through its context', () => {
     const s = game(), ctx = aiContext(s, 'tagalog'), v = Object.values(s.settlements).find((x) => x.faction === 'tagalog')!; v.inventory = { gold: 900, lumber: 0, iron: 0, food: 200 };

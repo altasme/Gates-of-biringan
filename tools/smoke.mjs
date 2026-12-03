@@ -102,7 +102,7 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     await scene(page, () => window.__game.scene.getScene('ConquerSetup').start());
     await page.waitForFunction(() => window.__game.scene.isActive('World') && window.__game.scene.getScene('World').game_state, null, { timeout: 15000 });
     const cw = await scene(page, () => { const w = window.__game.scene.getScene('World'); const g = w.game_state; return { mode: g.setup.mode, player: g.faction, order: g.setup.turnOrder.join(), armies: Object.keys(g.armies).length, info: w.turnInfo.text }; });
-    if (cw.mode !== 'conquer' || cw.player !== 'moro' || cw.order !== 'tagalog,moro,aswang' || cw.armies !== 2) fail(`${tag}: conquer game wrong ${JSON.stringify(cw)}`);
+    if (cw.mode !== 'conquer' || cw.player !== 'moro' || cw.order !== 'tagalog,moro,aswang' || cw.armies !== 3) fail(`${tag}: conquer game wrong ${JSON.stringify(cw)}`);
     // Battle from the map: attacking an adjacent enemy army starts a field battle from the real armies; finishing it writes the result back once.
     const bt = await scene(page, () => { const w = window.__game.scene.getScene('World'); const g = w.game_state; const a = Object.values(g.armies).find((x) => x.faction === g.faction); const hex = { col: a.col + 1, row: a.row };
       g.armies['army-99'] = { id: 'army-99', faction: 'tagalog', col: hex.col, row: hex.row, squads: [{ id: 'squad-99', unitId: 'tagalog_warrior', soldiers: 8 }], movementAllowance: 4, remainingMovement: 4, refreshedTurn: g.turn };

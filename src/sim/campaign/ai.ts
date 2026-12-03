@@ -5,9 +5,12 @@ import { hexKey, type Offset } from './hex';
 import { occupiedHexBy } from './occupation';
 import { assignSquad, formArmy, garrisonOf, jobsOf, queueRecruit, recruitOptions, RECRUIT } from './recruitment';
 import { hexDistance } from './world';
+import { getDef } from '../battle/defs';
 import behaviourJson from '../../data/aiBehaviour.json';
 import { defendersAt } from './battles';
+import { aiDevelop, objectiveHex, planObjectives, sameHex, strengthOf } from './strategy';
 import type { Army, OverworldState } from './state';
+export { strengthOf };
 
 /**
  * The first campaign AI: simple, deterministic and rule-based, built so smarter behaviour can be added later without a rewrite. It works only on the
@@ -68,10 +71,9 @@ export function stepToward(state: OverworldState, army: Army, target: Offset): O
 }
 
 /** Decision-quality settings per difficulty (aiBehaviour.json, all unapproved placeholders): never bonuses to combat or economy. */
-export interface Behaviour { attackMinStrengthRatio: number; defendSettlements: boolean; retreatWhenOutmatched: boolean; recruitPerSettlementPerTurn: number }
-export const BEHAVIOUR = behaviourJson as unknown as { threatRadius: number; outmatchedRatio: number; difficulty: Record<string, Behaviour> };
+export interface Behaviour { attackMinStrengthRatio: number; defendSettlements: boolean; retreatWhenOutmatched: boolean; recruitPerSettlementPerTurn: number; planning: boolean; reinforceAllies: boolean; developSettlements: boolean; targetSelection: 'nearest' | 'weakest' }
+export const BEHAVIOUR = behaviourJson as unknown as { threatRadius: number; outmatchedRatio: number; weakArmyFraction: number; attackMargin: number; difficulty: Record<string, Behaviour> };
 export const behaviourFor = (config: AiConfig): Behaviour => BEHAVIOUR.difficulty[config.difficulty] ?? BEHAVIOUR.difficulty.normal!;
-export const strengthOf = (a: Army): number => a.squads.reduce((n, q) => n + q.soldiers, 0);
 const enemyArmiesNear = (state: OverworldState, faction: string, h: Offset, radius: number): Army[] => armiesList(state).filter((e) => e.faction !== faction && hexDistance(e, h) <= radius);
 
 /**
@@ -102,14 +104,33 @@ export function aiRecruit(ctx: AiContext): { queued: number; assigned: number; f
  * One AI faction's turn: each of its armies (ascending id), once, attacks a hostile hex in reach (the target if possible, else the nearest) or moves toward
  * its nearest target. Returns what it did, for tests and logs.
  */
-export function campaignAi(state: OverworldState, faction: string): { attacks: number; moves: number; idle: number; recruited: number; defended: number; retreated: number; declined: number } {
-  const ctx = aiContext(state, faction), result = { attacks: 0, moves: 0, idle: 0, recruited: 0, defended: 0, retreated: 0, declined: 0 }, b = behaviourFor(ctx.config);
+export function campaignAi(state: OverworldState, faction: string): { attacks: number; moves: number; idle: number; recruited: number; defended: number; retreated: number; declined: number; developed: number } {
+  const ctx = aiContext(state, faction), result = { attacks: 0, moves: 0, idle: 0, recruited: 0, defended: 0, retreated: 0, declined: 0, developed: 0 }, b = behaviourFor(ctx.config);
+  if (faction !== ASWANG && b.developSettlements) result.developed = aiDevelop(state, faction); // tier upgrades and improvements through the normal rules, before recruitment spends the rest
   result.recruited = aiRecruit(ctx).queued;
+  const plan = faction !== ASWANG && b.planning ? planObjectives(state, faction, { threatRadius: BEHAVIOUR.threatRadius, weakArmyFraction: BEHAVIOUR.weakArmyFraction, attackMargin: BEHAVIOUR.attackMargin, reinforceAllies: b.reinforceAllies, retreatWeak: b.retreatWhenOutmatched, targetSelection: b.targetSelection }) : undefined;
   const ids = armiesList(state).filter((a) => a.faction === faction).map((a) => a.id);
   for (const id of ids) {
     const army = state.armies[id]; if (!army || army.remainingMovement < 1) { result.idle++; continue; } // a battle may have removed it
     if (occupiedHexBy(state, faction, army)) { result.idle++; continue; } // hold the settlement until the occupation completes
     const mine = Object.values(state.settlements).filter((s) => s.faction === faction && faction !== ASWANG);
+    const obj = plan?.[id];
+    if (obj) { // the planned objective decides: defend / reserve / reinforce move or hold; attack goes for its own target only
+      const dest = objectiveHex(state, obj);
+      if (obj.role !== 'attack') {
+        if (!dest || sameHex(army, dest)) { result.idle++; continue; }
+        const step = stepToward(state, army, dest); if (step && moveArmy(state, army.id, step).ok) { if (obj.role === 'defend') result.defended++; else if (obj.role === 'reserve' && b.retreatWhenOutmatched && strengthOf(army) < BEHAVIOUR.weakArmyFraction * army.squads.reduce((n, q) => n + getDef(q.unitId).troops, 0)) result.retreated++; else result.moves++; } else result.idle++;
+        continue;
+      }
+      if (!dest) { result.idle++; continue; }
+      const reach = attackTargets(state, army), aim = reach.find((h) => sameHex(h, dest)) ?? [...reach].sort((x, y) => hexDistance(army, x) - hexDistance(army, y) || hexIndex(state, x) - hexIndex(state, y))[0]; // its own target, else the nearest hostile hex in reach if the fight is judged favourable
+      if (aim) {
+        if (b.attackMinStrengthRatio > 0 && !favourable(state, army, aim, b.attackMinStrengthRatio)) result.declined++;
+        else { const r = attackAndResolve(state, army.id, aim); if (r.ok) { result.attacks++; if (r.pending) break; continue; } }
+      }
+      const step = stepToward(state, army, dest); if (step && moveArmy(state, army.id, step).ok) result.moves++; else result.idle++;
+      continue;
+    }
     // retreat: outmatched by a nearby enemy army, fall back toward the nearest own settlement (hard decision quality)
     if (b.retreatWhenOutmatched && faction !== ASWANG && mine.length) {
       const foes = enemyArmiesNear(state, faction, army, BEHAVIOUR.threatRadius), foe = foes.sort((x, y) => strengthOf(y) - strengthOf(x))[0];

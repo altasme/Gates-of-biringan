@@ -1,0 +1,133 @@
+import { armiesAt, armiesList } from './armies';
+import { getDef } from '../battle/defs';
+import { hexKey, type Offset } from './hex';
+import { hexDistance } from './world';
+import { tierUpgradeFor } from './catalog';
+import { mapDims } from './gameSetup';
+import { canBuild, canUpgrade, managed, levelOf, queueBuild, queueUpgrade, tierRequirements, upgradeTier } from './buildings';
+import { IMPROVEMENTS, buildImprovement, canBuildImprovement, canUpgradeImprovement, improvementsOf, territoryOf, upgradeImprovement } from './territory';
+import type { Army, OverworldState, Settlement } from './state';
+
+/**
+ * The human campaign AI's strategy layer (Doc A). It only DECIDES: every action goes through the existing rules (recruitment, Siege Attack, occupation, tier
+ * requirements, improvements). Roles are AI decision labels, not player mechanics:
+ *  - attack: go for an enemy target (settlement, else army), only when the force assigned to it is judged adequate;
+ *  - defend: hold or go to a threatened own settlement until the threat is covered;
+ *  - reinforce: join a friendly army that has room (Hard only);
+ *  - reserve: weakened armies and armies with nothing worthwhile to do fall back to the nearest own settlement instead of duplicating effort.
+ * Objectives are saved in `state.objectives` (one per army) and revised every AI turn; an unchanged objective keeps its `since` round.
+ * All thresholds live in aiBehaviour.json as unapproved placeholders. Difficulty only switches decision quality (planning, reinforcing, development,
+ * target choice); there are no bonuses. The Aswang never use this layer.
+ */
+export type Role = 'attack' | 'defend' | 'reinforce' | 'reserve';
+export interface ObjectiveTarget { kind: 'settlement' | 'army'; id: string; col: number; row: number }
+export interface Objective { role: Role; target?: ObjectiveTarget; since: number }
+export interface PlanSettings { threatRadius: number; weakArmyFraction: number; attackMargin: number; reinforceAllies: boolean; retreatWeak: boolean; targetSelection: 'nearest' | 'weakest' }
+
+export const strengthOf = (a: Army): number => a.squads.reduce((n, q) => n + q.soldiers, 0);
+const fullStrength = (a: Army): number => a.squads.reduce((n, q) => n + getDef(q.unitId).troops, 0);
+const byId = <T extends { id: string }>(a: T, b: T): number => (a.id < b.id ? -1 : 1);
+const near = (state: OverworldState, faction: string, h: Offset, radius: number): Army[] => armiesList(state).filter((e) => e.faction !== faction && hexDistance(e, h) <= radius);
+const hex = (o: Offset): Offset => ({ col: o.col, row: o.row });
+
+/** Plan every army of one human faction: returns (and saves) one objective per army. Deterministic: ties break by id. */
+export function planObjectives(state: OverworldState, faction: string, cfg: PlanSettings): Record<string, Objective> {
+  const mine = armiesList(state).filter((a) => a.faction === faction).sort(byId), homes = Object.values(state.settlements).filter((s) => s.faction === faction).sort(byId);
+  const plan: Record<string, Objective> = {}, free = new Set(mine.map((a) => a.id)), take = (a: Army, role: Role, target?: ObjectiveTarget): void => { plan[a.id] = { role, ...(target ? { target } : {}), since: state.turn }; free.delete(a.id); };
+  const nearest = <T extends Offset & { id: string }>(from: Offset, list: T[]): T | undefined => [...list].sort((x, y) => hexDistance(from, x) - hexDistance(from, y) || byId(x, y))[0];
+  const freeArmies = (): Army[] => mine.filter((a) => free.has(a.id));
+  // 1. (difficulty: retreat) weakened armies fall back to the nearest own settlement and wait there
+  for (const a of mine) if (cfg.retreatWeak && homes.length && strengthOf(a) < fullStrength(a) * cfg.weakArmyFraction) { const h = nearest(a, homes)!; take(a, 'reserve', { kind: 'settlement', id: h.id, ...hex(h) }); }
+  // 2. defend threatened settlements, most exposed first; armies already there hold; add the nearest free army only while the threat is not covered
+  const exposure = (s: Settlement): { threat: number; cover: number } => ({ threat: near(state, faction, s, cfg.threatRadius).reduce((n, e) => n + strengthOf(e), 0), cover: armiesAt(state, hex(s)).filter((a) => a.faction === faction).reduce((n, a) => n + strengthOf(a), 0) });
+  const threatened = homes.map((s) => ({ s, ...exposure(s) })).filter((x) => x.threat > 0).sort((x, y) => (y.threat - y.cover) - (x.threat - x.cover) || byId(x.s, y.s));
+  for (const t of threatened) {
+    let cover = t.cover; const target: ObjectiveTarget = { kind: 'settlement', id: t.s.id, ...hex(t.s) };
+    for (const a of freeArmies().filter((x) => x.col === t.s.col && x.row === t.s.row)) { take(a, 'defend', target); }
+    while (cover < t.threat) { const a = nearest(t.s, freeArmies()); if (!a) break; take(a, 'defend', target); cover += strengthOf(a); }
+  }
+  // 3. attack: enemy settlements (else enemy armies) ordered by the difficulty's target selection; send the nearest free armies until the force is adequate; skip targets the free forces cannot take
+  const foeStrength = (h: Offset): number => armiesAt(state, h).filter((a) => a.faction !== faction).reduce((n, a) => n + strengthOf(a), 0);
+  const fromSettlements = Object.values(state.settlements).filter((s) => s.faction !== faction).map((s) => ({ id: s.id, kind: 'settlement' as const, ...hex(s) }));
+  const targets = fromSettlements.length ? fromSettlements : armiesList(state).filter((a) => a.faction !== faction).map((a) => ({ id: a.id, kind: 'army' as const, ...hex(a) }));
+  const dist = (t: Offset): number => Math.min(...mine.map((a) => hexDistance(a, t)), Infinity);
+  const need = (t: Offset & { kind: string }): number => Math.max(1, Math.ceil(foeStrength(t) * cfg.attackMargin));
+  const ordered = targets.map((t) => ({ t, need: need(t), d: dist(t) })).sort((x, y) => (cfg.targetSelection === 'weakest' ? x.need - y.need : 0) || x.d - y.d || byId(x.t, y.t));
+  for (const { t, need: required } of ordered) {
+    const avail = freeArmies().reduce((n, a) => n + strengthOf(a), 0); if (avail < required) continue; // not worth it yet (and no piecemeal duplicate effort)
+    let assigned = 0; const target: ObjectiveTarget = { kind: t.kind, id: t.id, col: t.col, row: t.row };
+    while (assigned < required) { const a = nearest(t, freeArmies()); if (!a) break; take(a, 'attack', target); assigned += strengthOf(a); }
+    if (!free.size) break;
+  }
+  // 4. what is left: join a friendly army with room (Hard), otherwise wait in reserve at the nearest own settlement
+  for (const a of freeArmies()) {
+    const lead = cfg.reinforceAllies ? nearest(a, mine.filter((x) => x.id !== a.id && !free.has(x.id) && plan[x.id]!.role !== 'reserve' && x.squads.length + a.squads.length <= 10)) : undefined;
+    if (lead) { take(a, 'reinforce', { kind: 'army', id: lead.id, ...hex(lead) }); continue; }
+    const h = homes.length ? nearest(a, homes) : undefined; take(a, 'reserve', h ? { kind: 'settlement', id: h.id, ...hex(h) } : undefined);
+  }
+  // keep `since` for objectives that did not change; forget armies that are gone
+  const prev = state.objectives ?? {}, next: Record<string, Objective> = {};
+  for (const [id, o] of Object.entries(plan)) { const p = prev[id]; next[id] = p && p.role === o.role && p.target?.id === o.target?.id && p.target?.kind === o.target?.kind ? { ...o, since: p.since } : o; }
+  state.objectives = next; return next;
+}
+
+/** The hex an army should hold or move to under its objective (reinforce follows the lead army's current position). */
+export function objectiveHex(state: OverworldState, o: Objective): Offset | undefined {
+  if (!o.target) return undefined;
+  if (o.target.kind === 'army') { const a = state.armies[o.target.id]; return a ? hex(a) : undefined; }
+  const s = state.settlements[o.target.id]; return s ? hex(s) : undefined;
+}
+export const sameHex = (a: Offset, b: Offset): boolean => hexKey(a) === hexKey(b);
+
+/**
+ * Settlement development through the existing rules only: upgrade the tier when every requirement is met; else work on the first unmet requirement
+ * that can be acted on (a tier-prerequisite improvement or building); else build or upgrade a production improvement. At most ONE action per settlement per turn.
+ * Returns how many actions were taken. Settlements under occupation do nothing.
+ */
+export function aiDevelop(state: OverworldState, faction: string): number {
+  let actions = 0;
+  for (const s of Object.values(state.settlements).filter((x) => x.faction === faction && managed(x)).sort(byId)) {
+    if (state.occupations?.[s.id]) continue;
+    const t = tierRequirements(state, s); if (!t.next) continue;
+    if (t.ok && upgradeTier(state, s.id).ok) { actions++; continue; }
+    const up = tierUpgradeFor(s.tier);
+    if (up && !t.ok) {
+      if (tryImprovementRequirement(state, s, up.improvements ?? [])) { actions++; continue; }
+      if (tryBuildingRequirement(state, s, up.buildings)) { actions++; continue; }
+    }
+    if (tryProductionImprovement(state, s)) actions++;
+  }
+  return actions;
+}
+function eligibleHexes(state: OverworldState, s: Settlement, kind: string): number[] {
+  const cols = hexColsOf(state), pos = (h: number): Offset => ({ col: h % cols, row: Math.floor(h / cols) });
+  return territoryOf(state, s.id).filter((h) => canBuildImprovement(state, h, kind, s.faction).ok).sort((a, b) => hexDistance(s, pos(a)) - hexDistance(s, pos(b)) || a - b);
+}
+const hexColsOf = (state: OverworldState): number => mapDims(state.setup.mapSize).cols;
+function tryImprovementRequirement(state: OverworldState, s: Settlement, reqs: { improvement: string; level: number }[]): boolean {
+  for (const r of reqs) {
+    const have = improvementsOf(state, s.id).filter((x) => x.improvement.id === r.improvement);
+    if (have.some((x) => x.improvement.level >= r.level)) continue;
+    const growing = have.find((x) => x.improvement.build); if (growing) return false; // already on its way: wait
+    const up = have.find((x) => canUpgradeImprovement(state, x.hex, s.faction).ok); if (up) return upgradeImprovement(state, up.hex, s.faction).ok;
+    const h = eligibleHexes(state, s, r.improvement)[0]; if (h !== undefined) return buildImprovement(state, h, r.improvement, s.faction).ok;
+  }
+  return false;
+}
+function tryBuildingRequirement(state: OverworldState, s: Settlement, reqs: { building: string; level: number }[]): boolean {
+  for (const r of reqs) {
+    if (levelOf(s, r.building) >= r.level || s.projects.some((p) => p.building === r.building)) continue;
+    const slot = s.buildings.findIndex((b) => b && b.id === r.building && b.level < r.level);
+    if (slot >= 0) { if (canUpgrade(s, slot).ok) return queueUpgrade(state, s.id, slot).ok; continue; }
+    for (let i = 0; i < s.buildings.length; i++) if (s.buildings[i] === null && canBuild(state, s, r.building, i).ok) return queueBuild(state, s.id, r.building, i).ok;
+  }
+  return false;
+}
+function tryProductionImprovement(state: OverworldState, s: Settlement): boolean {
+  for (const d of IMPROVEMENTS) {
+    const have = improvementsOf(state, s.id).filter((x) => x.improvement.id === d.id);
+    const up = have.find((x) => canUpgradeImprovement(state, x.hex, s.faction).ok); if (up && upgradeImprovement(state, up.hex, s.faction).ok) return true;
+    if (!have.length) { const h = eligibleHexes(state, s, d.id)[0]; if (h !== undefined && buildImprovement(state, h, d.id, s.faction).ok) return true; }
+  }
+  return false;
+}

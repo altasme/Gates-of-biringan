@@ -1,11 +1,13 @@
 {
- "_note": "Campaign AI behaviour by difficulty. EVERY NUMBER AND SWITCH HERE IS AN UNAPPROVED PLACEHOLDER. Difficulty changes DECISION QUALITY only (whether the AI judges strength before attacking, defends threatened settlements, retreats when outmatched); it never gives bonuses to combat or the economy. The Aswang do not use these profiles.",
+ "_note": "Campaign AI behaviour by difficulty. EVERY NUMBER AND SWITCH HERE IS AN UNAPPROVED PLACEHOLDER (design decisions: the AI config stays provisional; difficulty is only claimed functional where a test shows it changes decisions). Difficulty changes DECISION QUALITY only: judging strength before attacking, defending, retreating, strategic planning (roles Attack/Defend/Reinforce/Reserve with saved objectives, no duplicate effort, several fronts), reinforcing friendly armies, developing settlements (tier upgrades and improvements through the normal rules) and how targets are chosen; it never gives bonuses to combat or the economy. The Aswang do not use these profiles. weakArmyFraction: an army below this fraction of its full strength is 'weakened' and falls back to reserve. attackMargin: the assigned force must reach the defenders' strength times this to be judged adequate.",
  "placeholder": true,
  "threatRadius": 3,
  "outmatchedRatio": 0.5,
+ "weakArmyFraction": 0.4,
+ "attackMargin": 1,
  "difficulty": {
-  "easy": { "attackMinStrengthRatio": 0, "defendSettlements": false, "retreatWhenOutmatched": false, "recruitPerSettlementPerTurn": 1 },
-  "normal": { "attackMinStrengthRatio": 0.5, "defendSettlements": true, "retreatWhenOutmatched": false, "recruitPerSettlementPerTurn": 1 },
-  "hard": { "attackMinStrengthRatio": 1, "defendSettlements": true, "retreatWhenOutmatched": true, "recruitPerSettlementPerTurn": 1 }
+  "easy": { "attackMinStrengthRatio": 0, "defendSettlements": false, "retreatWhenOutmatched": false, "recruitPerSettlementPerTurn": 1, "planning": false, "reinforceAllies": false, "developSettlements": false, "targetSelection": "nearest" },
+  "normal": { "attackMinStrengthRatio": 0.5, "defendSettlements": true, "retreatWhenOutmatched": false, "recruitPerSettlementPerTurn": 1, "planning": true, "reinforceAllies": false, "developSettlements": true, "targetSelection": "nearest" },
+  "hard": { "attackMinStrengthRatio": 1, "defendSettlements": true, "retreatWhenOutmatched": true, "recruitPerSettlementPerTurn": 1, "planning": true, "reinforceAllies": true, "developSettlements": true, "targetSelection": "weakest" }
  }
 }

@@ -186,3 +186,12 @@ Menu -> BATTLE. Layout: top HUD (BACK, camera arrows, soldier counter, minimap, 
 - [ ] Upgrade the village to a Large Village (25 population, Farm improvement): the territory outline grows by one ring.
 - [ ] Load an older save: it opens, its Farm/Lumber Mill/Gold Mine buildings appear as improvements.
 - [ ] Automated: `territory.test.ts`.
+
+## Design decisions, corruption, migration, AI strategy (BV-74 to BV-76)
+- [ ] Start a Conquer game: two Portals appear far from the villages, each with a purple Corrupted hex next to it; one Aswang army of three Corrupted Soul squads stands on the first Portal.
+- [ ] Play past round 3: a new Corrupted Soul squad appears at each active Portal; later rounds generate more often.
+- [ ] Select a hex with an improvement after it turns Corrupted: the panel says INACTIVE; production does not include it; BUILD/UPGRADE are refused on Corrupted hexes.
+- [ ] Siege a village, win, and hold it: while OCCUPIED it produces nothing and cannot queue recruits; after 3 turns it changes owner.
+- [ ] Load an older save whose Farm cannot be placed: the hex panel of that settlement lists the unplaced improvement and offers PLACE on an eligible hex.
+- [ ] Hard AI plays differently from Easy (develops, plans, falls back with weak armies).
+- [ ] Automated: `territory.test.ts`, `occupation.test.ts`, `horde.test.ts`, `aswangStart.test.ts`, `strategy.test.ts`.
