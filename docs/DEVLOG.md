@@ -502,3 +502,6 @@ Data: `buildings.json` (faction names/descriptions, 13 faction buildings, branch
 
 ## Art handoff updated for the full art revamp (BV-91)
 `docs/ART_HANDOFF.md`: new top section (scope, contracts, open decisions, suggested order), earlier sections relabelled as the previous generation. Docs only.
+
+## Session — Visual overhaul Phase 0 audit (visual session)
+Read the director's visual overhaul specification and locked decisions (BV-92) and the updated art handoff (BV-91). Audited the campaign rendering (`WorldScene`, `src/render`, `src/ui`), the data the art must represent (7 terrains, 5 settlement tiers with 1 to 5 slots, 30 buildings in 6 categories, 8 improvements, deposits, Portals, fog), and file ownership by commit session trailers (167 files campaign only, 5 visual only, 19 both). Wrote `docs/visual-overhaul/PHASE0_AUDIT.md`: classified inventory, architecture, proposed ownership, integration requests R1 to R7 to the campaign session (movement presentation events, renderer and HUD mount points, battle effects module, Portal getter, event kinds), Phase 1 art standards, asset requirements with counts and texture budget, the seven-prototype plan, risks and questions. Saved the brief and the decisions under `docs/directives/`. No code, data or art changed.
