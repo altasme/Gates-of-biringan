@@ -1,11 +1,35 @@
 {
-  "_note": "Game setup for both modes (Conquer and Campaign) and the turn visuals. Placeholders: difficulty has no effect yet (no AI), only the standard 30 x 30 map exists, and the Campaign scenarios (story, objectives) are not designed. The Aswang always take their turn last.",
-  "modes": ["conquer", "campaign"],
-  "difficulties": ["easy", "normal", "hard"],
-  "mapSizes": { "standard": { "cols": 30, "rows": 30 } },
-  "humanFactionPool": ["tagalog", "pintado", "moro", "cordillera"],
-  "maxHumanFactions": 4,
-  "aswang": "aswang",
-  "defaults": { "mode": "conquer", "humanFactions": ["pintado"], "playerFaction": "pintado", "difficulty": "normal", "mapSize": "standard" },
-  "visual": { "bannerMs": 900, "transitionMs": 700, "nightOverlay": "#5a68a8", "nightAlpha": 0.55 }
+ "_note": "Game setup for both modes and the turn visuals. The human factions come from the faction registry (units.json), never from a copy here. PLACEHOLDERS: the difficulty names have NO approved gameplay effect (stored and passed on only); only map sizes the generator and renderer truly support may be listed (validate-data checks each entry against the real map). The Aswang always take their turn last.",
+ "modes": [
+  "conquer",
+  "campaign"
+ ],
+ "difficulties": [
+  "easy",
+  "normal",
+  "hard"
+ ],
+ "mapSizes": {
+  "standard": {
+   "cols": 30,
+   "rows": 30,
+   "label": "30 x 30 hexes"
+  }
+ },
+ "aswang": "aswang",
+ "defaults": {
+  "mode": "campaign",
+  "humanFactions": [
+   "pintado"
+  ],
+  "playerFaction": "pintado",
+  "difficulty": "normal",
+  "mapSize": "standard"
+ },
+ "visual": {
+  "bannerMs": 900,
+  "transitionMs": 700,
+  "nightOverlay": "#5a68a8",
+  "nightAlpha": 0.55
+ }
 }

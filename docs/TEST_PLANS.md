@@ -134,3 +134,14 @@ Menu -> BATTLE. Layout: top HUD (BACK, camera arrows, soldier counter, minimap, 
 - [ ] Settlement windows are lit during the night fade.
 - [ ] Automated: `turnManager.test.ts` (queue, rotation, hooks, no-op and failing AI, day/night, save/load mid-round and on the Aswang turn, army and settlement integration, migration) and the smoke turn-playback step.
 
+## Conquer Mode setup (BV-59)
+- [ ] The main menu shows CAMPAIGN and CONQUER side by side; CONQUER opens 'CONQUER MODE - NEW GAME' with Pintado IN and YOU, the other three OUT.
+- [ ] Tap a faction to include it (count and turn order update); tap YOU/PLAY AS to choose who you play; the others read AI. The turn order always lists the Aswang last, at night.
+- [ ] Exclude the faction you play: the orange message 'No player faction is selected.' appears and START GAME is disabled; choose a player and it enables.
+- [ ] Difficulty cycles easy/normal/hard and the screen says it has no gameplay effect yet; the map reads 30 x 30 hexes, only size supported.
+- [ ] START GAME enters the overworld as the chosen faction; END TURN runs the other chosen factions then the Aswang at night, in order; reload and CONQUER does not start over (the game is saved in its own slots); then CAMPAIGN still opens the Campaign game untouched.
+- [ ] Automated: `conquer.test.ts`, `ConquerSave.test.ts`, the smoke setup step.
+
+## Aswang objective and victory (BV-60)
+- [ ] Automated only (no screen yet): `conquer.test.ts` 'Aswang objective': full corruption never wins, all participating humans eliminated wins for the Aswang, excluded humans do not count, corruption and elimination are independent, battle rules untouched.
+

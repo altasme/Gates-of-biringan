@@ -1,6 +1,7 @@
 import { generateWorld, index, type World } from './world';
 import { generateSettlementName, cleanName } from './names';
-import { buildGameSetup, defaultGameSetup, validateGameSetup, type GameSetup, type SetupOptions } from './gameSetup';
+import { buildGameSetup, defaultGameSetup, mapDims, validateGameSetup, type GameSetup, type SetupOptions } from './gameSetup';
+import { validateVictoryFields } from './victory';
 import { runUntilPlayer, validateTurnState, type TurnState } from './turnManager';
 import { addStartingArmy, armyLayer, validateArmies } from './armies';
 import { emptyStock, START, tierDef, type Cost, type Stock, type TierId } from './catalog';
@@ -48,6 +49,10 @@ export interface OverworldState {
   nextArmyId: number; nextSquadId: number;
   /** How this game is configured (mode, human factions, player, difficulty, map size, turn order). */
   setup: GameSetup;
+  /** Persistent map state of the Aswang corruption: the indices of corrupted hexes. Nothing spreads it yet (the mechanics are undesigned); absent means none. Independent of victory. */
+  corruption?: number[];
+  /** Factions explicitly marked eliminated by the campaign-level system. Not derived from settlements, armies or corruption (the definition is undecided). */
+  eliminated?: string[];
   /** The faction turn engine's state (`turn` above is the round number). */
   turnState: TurnState;
 }
@@ -79,7 +84,7 @@ export function renameSettlement(state: OverworldState, id: string, name: string
 export function createOverworld(seed = 1, setupOptions?: SetupOptions): OverworldState {
   const built = setupOptions ? buildGameSetup(setupOptions) : { ok: true as const, setup: defaultGameSetup() };
   if (!built.ok) throw new Error(`invalid game setup: ${built.issues.join('; ')}`);
-  const setup = built.setup, player = setup.playerFaction, w = generateWorld(seed);
+  const setup = built.setup, player = setup.playerFaction, dims = mapDims(setup.mapSize), w = generateWorld(seed, dims.cols, dims.rows);
   const village = createSettlement('village-1', generateSettlementName(seed, 'village-1', player), player, w.playerStart.col, w.playerStart.row); village.nameSource = 'generated';
   const st: OverworldState = { kind: 'overworld', v: 4, seed, turn: 1, faction: player, treasuries: { [player]: emptyStock() }, settlements: { [village.id]: village }, armies: {}, nextArmyId: 1, nextSquadId: 1, setup, turnState: { index: 0, phase: 'pending', night: false, economyRound: { [player]: 1 } } };
   addStartingArmy(st, village); runUntilPlayer(st); return st;
@@ -110,13 +115,13 @@ export function migrateOverworld(raw: unknown): OverworldState | undefined {
     if (!setup.ok) return undefined;
     r = { ...r, v: 4, setup: setup.setup, turnState: { index: 0, phase: 'action', night: false, economyRound: { [s3.faction]: s3.turn } } };
   }
-  if (r.v === 4 && isOverworldState(r)) return validateArmies(r).length || validateTurnState(r).length || validateGameSetup(r.setup).length ? undefined : r;
+  if (r.v === 4 && isOverworldState(r)) return validateArmies(r).length || validateTurnState(r).length || validateGameSetup(r.setup).length || validateVictoryFields(r).length ? undefined : r;
   return undefined;
 }
 
 /** The world with the settlement and owner layers filled in from the settlements. */
 export function worldFor(state: OverworldState): World {
-  const w = generateWorld(state.seed);
+  const dims = mapDims(state.setup.mapSize), w = generateWorld(state.seed, dims.cols, dims.rows);
   for (const s of Object.values(state.settlements)) { const i = index(w, { col: s.col, row: s.row }); w.settlement[i] = s.id; w.owner[i] = s.faction; }
   w.armies = armyLayer(state, w.cols);
   return w;

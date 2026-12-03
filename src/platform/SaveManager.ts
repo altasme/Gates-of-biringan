@@ -21,16 +21,19 @@ export interface LoadResult<S> {
  * backups, never silently deleted.
  */
 export class SaveManager {
-  constructor(private readonly storage: SaveStorage) {}
+  /** `namespace` keeps a game mode's slots apart from another's: '' is the original slot names (Campaign and every older save), 'conquer' has its own three autosaves and three manual slots. */
+  constructor(private readonly storage: SaveStorage, private readonly namespace = '') {}
+  private key(kind: SlotKind, index: number): string { return this.namespace ? `${this.namespace}-${slotKey(kind, index)}` : slotKey(kind, index); }
+  private get tmpKey(): string { return this.namespace ? `${this.namespace}-${TMP_KEY}` : TMP_KEY; }
 
   /** Write `json` into `key` through the temp key. Throws (and changes nothing) if verification fails. */
   private async safeWrite(key: string, json: string): Promise<void> {
-    await this.storage.set(TMP_KEY, json);
-    const back = await this.storage.get(TMP_KEY);
+    await this.storage.set(this.tmpKey, json);
+    const back = await this.storage.get(this.tmpKey);
     if (back !== json) throw new Error('save verification failed: read-back mismatch');
     assertEnvelope(JSON.parse(back));
     await this.storage.set(key, json);
-    await this.storage.delete(TMP_KEY);
+    await this.storage.delete(this.tmpKey);
   }
 
   private async readEnvelope(key: string): Promise<SaveEnvelope | undefined> {
@@ -41,10 +44,10 @@ export class SaveManager {
 
   /** Autosave into the rolling slots: an empty slot first, otherwise the oldest (or corrupt) one. */
   async autosave<S>(seed: number, state: S, now = Date.now()): Promise<string> {
-    let target = slotKey('auto', 0);
+    let target = this.key('auto', 0);
     let oldest = Infinity;
     for (let i = 0; i < AUTOSAVE_SLOTS; i++) {
-      const key = slotKey('auto', i);
+      const key = this.key('auto', i);
       let age: number;
       try {
         const env = await this.readEnvelope(key);
@@ -61,7 +64,7 @@ export class SaveManager {
 
   /** Manual save. Returns 'needs-confirm' if the slot is occupied and overwrite was not confirmed. */
   async manualSave<S>(index: number, seed: number, state: S, overwrite = false, now = Date.now()): Promise<'saved' | 'needs-confirm'> {
-    const key = slotKey('manual', index);
+    const key = this.key('manual', index);
     if (!overwrite && (await this.storage.get(key)) !== undefined) return 'needs-confirm';
     await this.safeWrite(key, JSON.stringify(createEnvelope(seed, state, now)));
     return 'saved';
@@ -80,8 +83,8 @@ export class SaveManager {
     const quarantined: string[] = [];
     let best: { envelope: SaveEnvelope; key: string } | undefined;
     const keys = [
-      ...Array.from({ length: AUTOSAVE_SLOTS }, (_, i) => slotKey('auto', i)),
-      ...Array.from({ length: MANUAL_SLOTS }, (_, i) => slotKey('manual', i)),
+      ...Array.from({ length: AUTOSAVE_SLOTS }, (_, i) => this.key('auto', i)),
+      ...Array.from({ length: MANUAL_SLOTS }, (_, i) => this.key('manual', i)),
     ];
     for (const key of keys) {
       try {

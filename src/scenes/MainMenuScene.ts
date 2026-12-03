@@ -22,6 +22,7 @@ export class MainMenuScene extends Phaser.Scene {
   silhouetteBtn!: Button;
   settingsBtn!: Button;
   campaignBtn!: Button;
+  conquerBtn!: Button;
 
   constructor() { super('MainMenu'); }
 
@@ -39,9 +40,10 @@ export class MainMenuScene extends Phaser.Scene {
     this.note = this.add.text(0, 0, t('game.disclaimer'), { fontFamily: UI_FONT, fontSize: '18px', color: UI.textDim, stroke: '#0c0a12', strokeThickness: 3 }).setOrigin(0.5).setDepth(10);
     this.battleBtn = new Button(this, 0, 0, 'BATTLE', () => this.scene.start('Field'), { width: 420, height: 96, fontSize: 40 });
     this.silhouetteBtn = new Button(this, 0, 0, 'UNIT ART VIEWER', () => this.scene.start('Silhouettes'), { width: 360, fontSize: 24 });
-    this.campaignBtn = new Button(this, 0, 0, 'CAMPAIGN', () => this.scene.start('World'), { width: 420, height: 96, fontSize: 36 });
+    this.campaignBtn = new Button(this, 0, 0, 'CAMPAIGN', () => { this.registry.set('gameMode', 'campaign'); this.scene.start('World'); }, { width: 340, height: 96, fontSize: 32 });
+    this.conquerBtn = new Button(this, 0, 0, 'CONQUER', () => this.scene.start('ConquerSetup'), { width: 340, height: 96, fontSize: 32 });
     this.settingsBtn = new Button(this, 0, 0, 'SETTINGS', () => this.scene.start('Settings'), { width: 360, fontSize: 24 });
-    for (const b of [this.battleBtn, this.campaignBtn, this.silhouetteBtn, this.settingsBtn]) b.setDepth(10);
+    for (const b of [this.battleBtn, this.campaignBtn, this.conquerBtn, this.silhouetteBtn, this.settingsBtn]) b.setDepth(10);
     this.layout();
     this.scale.on('resize', this.layout, this);
     this.events.once('shutdown', () => this.scale.off('resize', this.layout, this));
@@ -76,7 +78,8 @@ export class MainMenuScene extends Phaser.Scene {
     for (const o of this.scenery.slice(0, 4) as Phaser.GameObjects.Image[]) o.setDepth(-10 + this.scenery.indexOf(o));
     this.title.setPosition(width / 2, height * 0.2);
     this.battleBtn.setPosition(width / 2, height * 0.36);
-    this.campaignBtn.setPosition(width / 2, this.battleBtn.y + this.battleBtn.height / 2 + this.campaignBtn.height / 2 + 12);
+    this.campaignBtn.setPosition(width / 2 - 175, this.battleBtn.y + this.battleBtn.height / 2 + this.campaignBtn.height / 2 + 12);
+    this.conquerBtn.setPosition(width / 2 + 175, this.campaignBtn.y);
     this.silhouetteBtn.setPosition(width / 2, this.campaignBtn.y + this.campaignBtn.height / 2 + this.silhouetteBtn.height / 2 + 12);
     this.settingsBtn.setPosition(width / 2, this.silhouetteBtn.y + this.silhouetteBtn.height / 2 + this.settingsBtn.height / 2 + 10);
     this.note.setPosition(width / 2, height - 40);

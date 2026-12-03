@@ -172,6 +172,18 @@ export function validateSettlementArt(art: unknown, factions: string[]): Issue[]
   return out;
 }
 
+/** Game setup data: modes, difficulties, and that every registered map size is one the generator and renderer really support (none may be listed otherwise). */
+export function validateGameSetupData(setup: unknown, factions: string[], map: { cols: number; rows: number }): Issue[] {
+  const out: Issue[] = [], s = setup as { modes?: string[]; difficulties?: string[]; mapSizes?: Record<string, { cols: number; rows: number }>; aswang?: string; defaults?: { difficulty?: string; mapSize?: string; mode?: string } };
+  if (!s.modes?.includes('conquer') || !s.modes?.includes('campaign')) out.push('modes must include conquer and campaign');
+  if (!s.difficulties?.length) out.push('no difficulties'); if (!s.difficulties?.includes(s.defaults?.difficulty ?? '')) out.push('default difficulty is not registered');
+  if (!s.aswang || !factions.includes(s.aswang)) out.push('the Aswang faction is not in the registry');
+  const sizes = Object.entries(s.mapSizes ?? {}); if (!sizes.length) out.push('no map size');
+  for (const [id, d] of sizes) if (d.cols !== map.cols || d.rows !== map.rows) out.push(`map size ${id} (${d.cols} x ${d.rows}) is not supported by the generator and renderer`);
+  if (!(s.defaults?.mapSize && s.mapSizes?.[s.defaults.mapSize])) out.push('default map size is not registered');
+  return out;
+}
+
 export function validateAll(dir = root): Issue[] {
   const issues: Issue[] = [];
   const walk = (d: string): void => {
@@ -201,6 +213,8 @@ export function validateAll(dir = root): Issue[] {
   catch (e) { issues.push(`settlements: ${(e as Error).message}`); }
   try { issues.push(...validateSettlementArt(readJson(join(dir, 'settlementArt.json')), Object.keys((readJson(join(dir, 'units.json')) as { factions: object }).factions)).map((i) => `settlementArt ${i}`)); }
   catch (e) { issues.push(`settlementArt: ${(e as Error).message}`); }
+  try { const m = readJson(join(dir, 'map.json')) as { cols: number; rows: number }; issues.push(...validateGameSetupData(readJson(join(dir, 'gameSetup.json')), Object.keys((readJson(join(dir, 'units.json')) as { factions: object }).factions), m).map((i) => `gameSetup ${i}`)); }
+  catch (e) { issues.push(`gameSetup: ${(e as Error).message}`); }
   return issues;
 }
 

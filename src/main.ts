@@ -9,6 +9,7 @@ import { CampaignScene } from './scenes/CampaignScene';
 import { DeviceTestScene } from './scenes/DeviceTestScene';
 import { MainMenuScene } from './scenes/MainMenuScene';
 import { SettingsScene } from './scenes/SettingsScene';
+import { ConquerSetupScene } from './scenes/ConquerSetupScene';
 import { WorldScene } from './scenes/WorldScene';
 import { SilhouetteScene } from './scenes/SilhouetteScene';
 
@@ -22,7 +23,7 @@ const game = new Phaser.Game({
   // Render cap: 60 fps even on 120 Hz screens (SPEC §6.7, C10).
   fps: { target: balance.render.fpsCap, limit: balance.render.fpsCap },
   input: { activePointers: 3 },
-  scene: [BootScene, MainMenuScene, FieldScene, SilhouetteScene, SettingsScene, DeviceTestScene, CampaignScene, WorldScene],
+  scene: [BootScene, MainMenuScene, FieldScene, SilhouetteScene, SettingsScene, DeviceTestScene, CampaignScene, WorldScene, ConquerSetupScene],
 });
 
 // Height stays 720; width flexes 1280-1640 with the screen aspect ratio (SPEC §6.8).

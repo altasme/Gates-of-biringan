@@ -78,6 +78,18 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
 
     // The campaign map (Phase 3): 12 hexes, move an army, end the turn, attack a defended hex, play the battle at speed, write the result back.
     // The overworld: the world has 900 hexes, the view draws chunks, a tap selects a hex, zoom and pan move the camera.
+    // Conquer Mode setup: pick factions and the player, an invalid choice blocks the start, a valid one starts a new Conquer game with its own saves; Campaign afterwards is untouched.
+    await scene(page, () => window.__game.scene.getScene('MainMenu').conquerBtn.emit('pointerup'));
+    await page.waitForFunction(() => window.__game.scene.isActive('ConquerSetup'), null, { timeout: 10000 });
+    const cs = await scene(page, () => { const s = window.__game.scene.getScene('ConquerSetup'); const a = s.btns.length; s.toggle('tagalog'); s.toggle('moro'); s.toggle('pintado'); const noPlayer = s.result; const blocked = s.start(); s.setPlayer('moro');
+      const r = s.result; return { a, noPlayerOk: noPlayer.ok, blocked: blocked.length, active: window.__game.scene.isActive('ConquerSetup'), ok: r.ok, order: r.ok ? r.setup.turnOrder : null, ai: r.ok ? r.setup.aiFactions : null }; });
+    if (cs.a < 8 || cs.noPlayerOk || !cs.blocked || !cs.active || !cs.ok || cs.order.join() !== 'tagalog,moro,aswang' || cs.ai.join() !== 'tagalog') fail(`${tag}: conquer setup wrong ${JSON.stringify(cs)}`);
+    await scene(page, () => window.__game.scene.getScene('ConquerSetup').start());
+    await page.waitForFunction(() => window.__game.scene.isActive('World') && window.__game.scene.getScene('World').game_state, null, { timeout: 15000 });
+    const cw = await scene(page, () => { const w = window.__game.scene.getScene('World'); const g = w.game_state; return { mode: g.setup.mode, player: g.faction, order: g.setup.turnOrder.join(), armies: Object.keys(g.armies).length, info: w.turnInfo.text }; });
+    if (cw.mode !== 'conquer' || cw.player !== 'moro' || cw.order !== 'tagalog,moro,aswang' || cw.armies !== 1) fail(`${tag}: conquer game wrong ${JSON.stringify(cw)}`);
+    await scene(page, () => window.__game.scene.start('MainMenu'));
+    await page.waitForFunction(() => window.__game.scene.isActive('MainMenu'), null, { timeout: 10000 });
     await scene(page, () => window.__game.scene.getScene('MainMenu').campaignBtn.emit('pointerup'));
     await page.waitForFunction(() => window.__game.scene.isActive('World') && window.__game.scene.getScene('World').world, null, { timeout: 15000 });
     await page.waitForTimeout(500);

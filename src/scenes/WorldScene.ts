@@ -31,6 +31,7 @@ export class WorldScene extends Phaser.Scene {
   world!: World;
   game_state!: OverworldState;
   settlementPanel?: SettlementPanel;
+  /** Campaign Mode keeps the original save slots; Conquer Mode has its own, so neither can overwrite the other. */
   private saves = new SaveManager(new IndexedDbSaveStorage());
   private settleImgs: { id: string; img: Phaser.GameObjects.Image; label: Phaser.GameObjects.Text }[] = [];
   private settleView = { detail: '' as string, zoom: 0 };
@@ -65,17 +66,26 @@ export class WorldScene extends Phaser.Scene {
 
   constructor() { super('World'); }
 
-  create(): void { void this.start(); }
+  private alive = false;
+  create(): void {
+    // Phaser reuses this scene object when it is started again: forget everything of the previous run (its display objects are already destroyed).
+    this.worldObjects = []; this.uiObjects = []; this.settleImgs = []; this.settleView = { detail: '', zoom: 0 }; this.armyMarkers = []; this.reachImgs = []; this.btns = [];
+    this.selectedArmy = undefined; this.selected = undefined; this.armyMsg = ''; this.locked = false; this.nightNow = false; this.settlementPanel = undefined; this.drag = undefined; this.pinch = undefined; this.playbackTimer = undefined;
+    this.alive = true; this.events.once('shutdown', () => { this.alive = false; this.world = undefined as unknown as World; this.game_state = undefined as unknown as OverworldState; }); void this.start(); }
 
-  /** This session's overworld, else the newest overworld save (old 12-hex saves are ignored, never deleted), else a new one. */
+  /** This session's overworld for the chosen mode, else that mode's newest overworld save (old 12-hex saves are ignored, never deleted), else a new Campaign game. */
   private async start(): Promise<void> {
+    const mode = (this.registry.get('gameMode') as 'campaign' | 'conquer' | undefined) ?? 'campaign';
+    this.saves = new SaveManager(new IndexedDbSaveStorage(), mode === 'conquer' ? 'conquer' : '');
     let st = this.registry.get('overworld') as OverworldState | undefined;
+    if (st && (st.setup.mode === 'conquer') !== (mode === 'conquer')) st = undefined; // a session state of the other mode is never reused
     if (!st) { try { const l = await this.saves.loadNewest<unknown>(); const m = l ? migrateOverworld(l.envelope.state) : undefined; if (m) st = m; } catch { /* a bad save must not stop a new campaign */ } }
-    if (!this.scene.isActive()) return;
+    if (!this.alive) return; // the scene was left while the save was loading
+    if (st && mode === 'campaign' && st.setup.mode === 'conquer') st.setup = { ...st.setup, mode: 'campaign' }; // saves from before the mode split were made by the Campaign button, in the original slots
     st = st ?? createOverworld((this.registry.get('worldSeed') as number | undefined) ?? (Date.now() % 100000));
     this.game_state = st; this.registry.set('overworld', st); this.registry.set('worldSeed', st.seed);
     const pending = isPlayerTurn(st) ? [] : resumeTurns(st); // a save made between turns or during an AI turn is completed once, repeating nothing
-    this.build(); if (pending.length) void this.autosave(); this.applyNight(isNight(st), true);
+    this.build(); if (pending.length || this.registry.get('newGame')) void this.autosave(); this.registry.set('newGame', false); this.applyNight(isNight(st), true);
   }
 
   private async autosave(): Promise<void> { try { await this.saves.autosave(this.game_state.seed, this.game_state); } catch { /* the next action saves again */ } }

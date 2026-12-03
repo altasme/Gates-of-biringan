@@ -445,3 +445,9 @@ The director's stricter brief (`SETTLEMENT_BUILDINGS_TASK_v2.md`) answered most 
 **Notes:** the engine runs a whole round synchronously and the result is saved before the picture plays, so a reload during the animation lands on a stable state; the scene replays only banners and the fade. `advanceTurn` is now a wrapper over `endPlayerTurn`. Several existing tests needed no change; two version assertions moved to v4.
 **Remaining:** AI behaviour, the Conquer setup screen, campaign scenario data, other map sizes, a settlement-owner capture hook for the economy.
 
+## Session — Conquer Mode setup and Aswang victory
+**Built:** `ConquerSetupScene`, main menu CONQUER button, `buildConquerSetup` and registry-derived human factions, map size reaching the generator, `SaveManager` namespaces (Conquer slots apart from Campaign), `victory.ts` (corruption, elimination, evaluator), `validateGameSetupData`, tests (`conquer.test.ts`, `ConquerSave.test.ts`), a smoke step.
+**Found and fixed:** WorldScene reused its previous run's objects when started again (a latent bug that the second World start exposed); a scene that is not yet 'active' during create() made the async start abort silently; both fixed (reset on create and shutdown, an `alive` flag).
+**Findings to report:** the brief said five human factions, the registry has four plus the Aswang; difficulty has no approved definition; AI factions have no starting content.
+**Remaining:** AI behaviour, the settlement ownership-change economy hook, the definition of elimination, corruption mechanics, a game-over flow, additional map sizes.
+

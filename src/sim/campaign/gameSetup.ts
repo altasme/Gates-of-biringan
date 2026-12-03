@@ -1,5 +1,6 @@
 import setupJson from '../../data/gameSetup.json';
 import { FACTIONS } from '../battle/defs';
+import { MAP } from './world';
 
 export type GameMode = 'conquer' | 'campaign';
 export type Difficulty = 'easy' | 'normal' | 'hard';
@@ -22,8 +23,15 @@ export interface GameSetup {
   turnOrder: string[];
 }
 
-export const SETUP_RULES = setupJson as unknown as { modes: GameMode[]; difficulties: Difficulty[]; mapSizes: Record<string, { cols: number; rows: number }>; humanFactionPool: string[]; maxHumanFactions: number; aswang: string; defaults: { mode: GameMode; humanFactions: string[]; playerFaction: string; difficulty: Difficulty; mapSize: string }; visual: { bannerMs: number; transitionMs: number; nightOverlay: string; nightAlpha: number } };
+export const SETUP_RULES = setupJson as unknown as { modes: GameMode[]; difficulties: Difficulty[]; mapSizes: Record<string, { cols: number; rows: number; label: string }>; aswang: string; defaults: { mode: GameMode; humanFactions: string[]; playerFaction: string; difficulty: Difficulty; mapSize: string }; visual: { bannerMs: number; transitionMs: number; nightOverlay: string; nightAlpha: number } };
 export const ASWANG = SETUP_RULES.aswang;
+/** Every implemented human faction, in registry order (the single source: units.json). */
+export const humanFactionPool = (): string[] => Object.keys(FACTIONS).filter((f) => FACTIONS[f]!.side === 'player');
+export const maxHumanFactions = (): number => humanFactionPool().length;
+/** Map sizes the generator AND the renderer really support: a registered size counts only if it matches the real map. Others are never offered. */
+export const supportedMapSizes = (): { id: string; cols: number; rows: number; label: string }[] =>
+  Object.entries(SETUP_RULES.mapSizes).filter(([, d]) => d.cols === MAP.cols && d.rows === MAP.rows).map(([id, d]) => ({ id, ...d }));
+export const mapDims = (id: string): { cols: number; rows: number } => { const d = SETUP_RULES.mapSizes[id]; return d ? { cols: d.cols, rows: d.rows } : { cols: MAP.cols, rows: MAP.rows }; };
 
 export interface SetupOptions { mode?: GameMode; humanFactions?: string[]; playerFaction?: string; difficulty?: Difficulty; mapSize?: string; /** Campaign mode only: a predefined order (humans, then the Aswang last). */ turnOrder?: string[] }
 
@@ -32,8 +40,8 @@ export function validateGameSetup(s: GameSetup): string[] {
   const out: string[] = [];
   if (!SETUP_RULES.modes.includes(s.mode)) out.push(`unknown mode ${s.mode}`);
   if (!SETUP_RULES.difficulties.includes(s.difficulty)) out.push(`unknown difficulty ${s.difficulty}`);
-  if (!SETUP_RULES.mapSizes[s.mapSize]) out.push(`unknown map size ${s.mapSize}`);
-  if (s.humanFactions.length < 1 || s.humanFactions.length > SETUP_RULES.maxHumanFactions) out.push(`${s.humanFactions.length} human factions (1 to ${SETUP_RULES.maxHumanFactions})`);
+  if (!supportedMapSizes().some((m) => m.id === s.mapSize)) out.push(`unsupported map size ${s.mapSize}`);
+  if (s.humanFactions.length < 1 || s.humanFactions.length > maxHumanFactions()) out.push(`${s.humanFactions.length} human factions (1 to ${maxHumanFactions()})`);
   if (new Set(s.humanFactions).size !== s.humanFactions.length) out.push('a human faction is listed twice');
   for (const f of s.humanFactions) { if (f === ASWANG) out.push('the Aswang are not a human faction'); else if (!(f in FACTIONS)) out.push(`unknown faction ${f}`); else if (FACTIONS[f]!.side !== 'player') out.push(`${f} is not a human faction`); }
   if (!s.humanFactions.includes(s.playerFaction)) out.push('the player faction must participate');
@@ -52,5 +60,12 @@ export function buildGameSetup(opts: SetupOptions = {}): { ok: true; setup: Game
   setup.aiFactions = setup.humanFactions.filter((f) => f !== setup.playerFaction);
   if (mode === 'campaign' && opts.turnOrder && (opts.turnOrder.indexOf(ASWANG) !== opts.turnOrder.length - 1 || opts.turnOrder.filter((f) => f === ASWANG).length !== 1)) return { ok: false, issues: ['the turn order must end with the Aswang, once'] };
   const issues = validateGameSetup(setup); return issues.length ? { ok: false, issues } : { ok: true, setup };
+}
+/** Conquer Mode setup from the setup screen's choices: the participants are put in registry order (deterministic, independent of the order they were ticked). */
+export function buildConquerSetup(o: { participants: string[]; playerFaction: string | undefined; difficulty: string; mapSize: string }): { ok: true; setup: GameSetup } | { ok: false; issues: string[] } {
+  if (!o.playerFaction) return { ok: false, issues: ['No player faction is selected.'] };
+  const pool = humanFactionPool(), ordered = [...new Set(o.participants)].sort((a, b) => (pool.indexOf(a) < 0 ? 99 : pool.indexOf(a)) - (pool.indexOf(b) < 0 ? 99 : pool.indexOf(b)));
+  if (ordered.length !== o.participants.length) return { ok: false, issues: ['A faction is listed twice.'] };
+  return buildGameSetup({ mode: 'conquer', humanFactions: ordered, playerFaction: o.playerFaction, difficulty: o.difficulty as Difficulty, mapSize: o.mapSize });
 }
 export const defaultGameSetup = (): GameSetup => { const r = buildGameSetup(); if (!r.ok) throw new Error(r.issues.join('; ')); return r.setup; };
