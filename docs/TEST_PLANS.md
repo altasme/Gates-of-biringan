@@ -148,7 +148,7 @@ Menu -> BATTLE. Layout: top HUD (BACK, camera arrows, soldier counter, minimap, 
 ## Siege battles (BV-62)
 - [ ] Main menu BATTLE TYPES lists six battles. FIELD BATTLE vs ASWANG is the old test battle.
 - [ ] SIEGE ATTACK vs ASWANG: the top shows 'OBJECTIVE: DESTROY THE PORTAL', 'PORTAL HEALTH: 3000 / 3000'; a Portal with a purple bar stands at the right base. Walk soldiers there: the health falls; at zero you win even if the Aswang Lord lives; killing the Lord alone does not win.
-- [ ] SIEGE ATTACK vs HUMAN: 'BREACH THE WALLS' and 'WALL HEALTH'; stone Walls in front of the enemy base; breaching them wins; killing the Commander alone does not.
+- [ ] SIEGE ATTACK vs HUMAN: 'DESTROY THE BASE' and 'BASE HEALTH'; the enemy faction's base is the target (no wall, no Gates of Biringan); your soldiers swing and shoot at it and numbers rise from it; zero health wins; killing the Commander alone does not.
 - [ ] SIEGE DEFENSE vs ASWANG: 'SURVIVE' and a TIME REMAINING countdown from 2:00; at zero with defenders alive you win; if every defender dies first you lose; the Lord dying changes nothing.
 - [ ] SIEGE DEFENSE vs HUMAN: 'COMMITTED: 38 DEPLOYED UNDEPLOYED REMAINING' falling as the attackers (a Kingdom of Lusong army of 38) walk out; no more than 38 ever appear; you win when all 38 are dead even if their Commander lives.
 - [ ] Your Commander dying alone never loses the battle; losing every defender does.

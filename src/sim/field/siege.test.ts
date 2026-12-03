@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyFieldCommand, createField, deployRegiment, enemyTroopsOnField, FIELD_STEP, objectiveMet, playerEliminated, stepField, validateBattle } from './FieldSim';
+import { OBJECTIVE_ID, applyFieldCommand, createField, deployRegiment, enemyTroopsOnField, FIELD_STEP, objectiveMet, playerEliminated, stepField, validateBattle } from './FieldSim';
 import { committedAccounting, objectiveLines } from './siege';
 import { committedTroops, snapshotArmy, snapshotToPlayer, snapshotToPool } from './campaignBridge';
 import { sampleAttackingArmy, SIEGE_TEST, testBattle } from './testBattles';
@@ -13,7 +13,7 @@ const FIXED = { start: 10, cap: 10, regenPerSecs: 0 };
 const NO_BROOD = { night: false, waveInterval: 999, waveIntervalJitter: 0, firstWaveAt: 999, baseWaveSize: 1, waveJitter: 0, pool: [] as { unit: string; regiments?: number; soldiers?: number }[] };
 const PLAYER = [{ unit: 'pintado_warrior', available: 1, troops: 3 }, { unit: 'commander', available: 1 }];
 const LORD = { unit: 'aswang_lord', x: 3540 }, CMDR = { unit: 'commander', x: 3540 };
-const attack = (enemy: 'ASWANG' | 'HUMAN', over: Partial<FieldSetup> = {}): FieldSetup => ({ command: FIXED, player: PLAYER, battle: { type: 'SIEGE_ATTACK', enemyFactionType: enemy }, enemy: { ...NO_BROOD, leader: enemy === 'ASWANG' ? LORD : CMDR }, baseObjective: enemy === 'ASWANG' ? { kind: 'portal', hp: 500 } : { kind: 'wall', hp: 500 }, ...over });
+const attack = (enemy: 'ASWANG' | 'HUMAN', over: Partial<FieldSetup> = {}): FieldSetup => ({ command: FIXED, player: PLAYER, battle: { type: 'SIEGE_ATTACK', enemyFactionType: enemy }, enemy: { ...NO_BROOD, leader: enemy === 'ASWANG' ? LORD : CMDR }, baseObjective: enemy === 'ASWANG' ? { kind: 'portal', hp: 500 } : { kind: 'base', hp: 500 }, ...over });
 const defendAswang = (over: Partial<FieldSetup> = {}): FieldSetup => ({ command: FIXED, player: PLAYER, battle: { type: 'SIEGE_DEFENSE', enemyFactionType: 'ASWANG' }, enemy: { ...NO_BROOD, leader: LORD }, defense: { durationSecs: 60 }, ...over });
 const defendHuman = (over: Partial<FieldSetup> = {}): FieldSetup => ({ command: FIXED, player: PLAYER, battle: { type: 'SIEGE_DEFENSE', enemyFactionType: 'HUMAN' }, enemy: { ...NO_BROOD, leader: CMDR, pool: snapshotToPool(sampleAttackingArmy()) }, ...over });
 /** Deploy everything and let the battle become Active (the player holds at the base). */
@@ -43,12 +43,17 @@ describe('Siege Attack against the Aswang: destroy the Portal', () => {
   it('setting the Portal to zero health is victory at once (no destruction delay; unapproved)', () => { const s = start(attack('ASWANG')); s.baseObjective!.hp = 0; settle(s); expect(s.phase).toBe('victory'); });
 });
 
-describe('Siege Attack against a human faction: breach the Walls', () => {
+describe('Siege Attack against a human faction: destroy the base', () => {
   it('killing the Commander while the Walls stand is not victory', () => { const s = start(attack('HUMAN')); kill(s, (o) => o.id === s.leaderId); settle(s); expect(s.leaderDead).toBe(true); expect(s.phase).toBe('active'); });
   it('breaching the Walls is victory, and the Commander may still be alive', () => { const s = start(attack('HUMAN')); s.baseObjective!.hp = 0; settle(s); expect(s.phase).toBe('victory'); expect(s.leaderDead).toBe(false); });
-  it('the Walls take damage from soldiers in reach, and the Wall health shows', () => {
-    const s = start(attack('HUMAN')); applyFieldCommand(s, { type: 'order', order: 'charge' }); for (const u of players(s)) u.x = s.baseObjective!.x - 20;
-    stepField(s); expect(s.baseObjective!.hp).toBeLessThan(500); expect(objectiveLines(s)[0]).toBe('OBJECTIVE: BREACH THE WALLS'); expect(objectiveLines(s)[1]).toMatch(/^WALL HEALTH: \d+ \/ 500$/);
+  it('the base takes damage from soldiers in reach, and the base health shows', () => {
+    const s = start(attack('HUMAN')); kill(s, (o) => o.id === s.leaderId); settle(s); applyFieldCommand(s, { type: 'order', order: 'charge' }); for (const u of players(s)) u.x = s.baseObjective!.x - 20;
+    stepField(s); expect(s.baseObjective!.hp).toBeLessThan(500); expect(objectiveLines(s)[0]).toBe('OBJECTIVE: DESTROY THE BASE'); expect(objectiveLines(s)[1]).toMatch(/^BASE HEALTH: \d+ \/ 500$/);
+  });
+  it('soldiers walk up to the base and strike it (they do not walk past it or stand idle), and every strike is an attack the picture can show', () => {
+    const s = createField(attack('HUMAN', { baseObjective: { kind: 'base', hp: 400 } }), 1, true); deployRegiment(s, 'pintado_warrior'); deployRegiment(s, 'commander'); applyFieldCommand(s, { type: 'order', order: 'charge' });
+    const strikes: string[] = []; let hits = 0; for (let i = 0; i < 4000 && s.phase === 'active'; i++) { stepField(s); for (const e of s.events) { if (e.t === 'attack' && e.to === OBJECTIVE_ID) strikes.push(e.from); if (e.t === 'hit' && e.to === OBJECTIVE_ID) hits++; } s.events = []; }
+    expect(strikes.length).toBeGreaterThan(5); expect(hits).toBe(strikes.length); expect(s.baseObjective!.hp).toBeLessThan(400); for (const u of players(s)) expect(u.x).toBeLessThanOrEqual(s.baseObjective!.x + 5);
   });
   it('the Commander still spawns the available troops', () => {
     const s = createField(attack('HUMAN', { enemy: { ...NO_BROOD, firstWaveAt: 1, baseWaveSize: 4, leader: CMDR, pool: [{ unit: 'tagalog_warrior', soldiers: 4 }] } }), 1); deployRegiment(s, 'pintado_warrior');
@@ -135,8 +140,8 @@ describe('Siege Defense against a human faction: eliminate the committed attacki
 describe('battle configuration, results and the six playable test battles', () => {
   it('rejects battles whose objective data does not fit their type', () => {
     const bad = (s: FieldSetup): string => validateBattle(s).join(' | ');
-    expect(bad(attack('ASWANG', { baseObjective: undefined }))).toMatch(/needs a portal/); expect(bad(attack('HUMAN', { baseObjective: undefined }))).toMatch(/needs a wall/);
-    expect(bad(attack('ASWANG', { baseObjective: { kind: 'wall', hp: 5 } }))).toMatch(/destroys the portal, not the wall/); expect(bad(attack('HUMAN', { baseObjective: { kind: 'portal', hp: 5 } }))).toMatch(/destroys the wall/);
+    expect(bad(attack('ASWANG', { baseObjective: undefined }))).toMatch(/needs a portal/); expect(bad(attack('HUMAN', { baseObjective: undefined }))).toMatch(/needs a base/);
+    expect(bad(attack('ASWANG', { baseObjective: { kind: 'base', hp: 5 } }))).toMatch(/destroys the portal, not the base/); expect(bad(attack('HUMAN', { baseObjective: { kind: 'portal', hp: 5 } }))).toMatch(/destroys the base/);
     expect(bad(attack('ASWANG', { baseObjective: { kind: 'portal', hp: 0 } }))).toMatch(/positive health/);
     expect(bad(defendAswang({ defense: undefined }))).toMatch(/defense timer/); expect(bad(defendAswang({ defense: { durationSecs: 0 } }))).toMatch(/defense timer/);
     expect(bad(attack('ASWANG', { defense: { durationSecs: 9 } }))).toMatch(/only a siege defense/); expect(bad({ ...defendAswang(), baseObjective: { kind: 'portal', hp: 5 } })).toMatch(/only a siege attack/);
@@ -149,7 +154,7 @@ describe('battle configuration, results and the six playable test battles', () =
   it('all six test battles are valid and initialize in the Ready state with an empty field', () => {
     for (const type of ['FIELD_BATTLE', 'SIEGE_ATTACK', 'SIEGE_DEFENSE'] as const) for (const enemy of ['ASWANG', 'HUMAN'] as const) {
       const setup = testBattle(type, enemy); expect(validateBattle(setup)).toEqual([]); const s = createField(setup, 1); expect(s.phase).toBe('ready'); expect(s.battle).toEqual({ type, enemyFactionType: enemy });
-      expect(s.baseObjective?.kind).toBe(type === 'SIEGE_ATTACK' ? (enemy === 'ASWANG' ? 'portal' : 'wall') : undefined); expect(s.defenseTimer).toBe(type === 'SIEGE_DEFENSE' && enemy === 'ASWANG' ? SIEGE_TEST.defenseSecs : undefined);
+      expect(s.baseObjective?.kind).toBe(type === 'SIEGE_ATTACK' ? (enemy === 'ASWANG' ? 'portal' : 'base') : undefined); expect(s.defenseTimer).toBe(type === 'SIEGE_DEFENSE' && enemy === 'ASWANG' ? SIEGE_TEST.defenseSecs : undefined);
     }
   });
   it('a reset gives a fresh, independent battle', () => {
@@ -195,7 +200,7 @@ describe('BV-62 approved rules (the director confirmed the defaults)', () => {
   });
   it('3. the Portal or Walls reaching zero health wins in that very update, with no delay', () => {
     for (const enemy of ['ASWANG', 'HUMAN'] as const) {
-      const s = start(attack(enemy, { baseObjective: { kind: enemy === 'ASWANG' ? 'portal' : 'wall', hp: 20 } })); applyFieldCommand(s, { type: 'order', order: 'charge' }); for (const u of players(s)) u.x = s.baseObjective!.x - 20;
+      const s = start(attack(enemy, { baseObjective: { kind: enemy === 'ASWANG' ? 'portal' : 'base', hp: 20 } })); applyFieldCommand(s, { type: 'order', order: 'charge' }); for (const u of players(s)) u.x = s.baseObjective!.x - 20;
       let won = false; for (let i = 0; i < 600 && s.phase === 'active'; i++) { stepField(s); if (s.baseObjective!.hp === 0) { expect(s.phase).toBe('victory'); won = true; } } expect(won).toBe(true); // the update that zeroed the health is the update that ended the battle
     }
   });

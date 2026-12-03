@@ -11,6 +11,7 @@ import { SaveManager } from '../platform/SaveManager';
 import { advanceTurn } from '../sim/campaign/turns';
 import { activeFaction, isNight, isPlayerTurn, resumeTurns, type TurnEvent } from '../sim/campaign/turnManager';
 import { SETUP_RULES } from '../sim/campaign/gameSetup';
+import { GAME_OVER_TEXT, markGameOverShown } from '../sim/campaign/gameOver';
 import { FACTIONS } from '../sim/battle/defs';
 import { createOverworld, migrateOverworld, worldFor, type OverworldState } from '../sim/campaign/state';
 import { factionStock } from '../sim/campaign/inventory';
@@ -52,6 +53,9 @@ export class WorldScene extends Phaser.Scene {
   private nightOverlay!: Phaser.GameObjects.Rectangle;
   private nightFog!: Phaser.GameObjects.Rectangle;
   private endBtn!: Button;
+  private toast?: Phaser.GameObjects.Text;
+  private overObjs: Phaser.GameObjects.GameObject[] = [];
+  private saving = false;
   private playbackTimer?: Phaser.Time.TimerEvent;
   selected?: { col: number; row: number };
   private terrainView!: WorldRenderer;
@@ -86,7 +90,7 @@ export class WorldScene extends Phaser.Scene {
     st = st ?? createOverworld((this.registry.get('worldSeed') as number | undefined) ?? (Date.now() % 100000));
     this.game_state = st; this.registry.set('overworld', st); this.registry.set('worldSeed', st.seed);
     const pending = isPlayerTurn(st) ? [] : resumeTurns(st); // a save made between turns or during an AI turn is completed once, repeating nothing
-    this.build(); if (pending.length || this.registry.get('newGame')) void this.autosave(); this.registry.set('newGame', false); this.applyNight(isNight(st), true);
+    this.build(); if (pending.length || this.registry.get('newGame')) void this.autosave(); this.registry.set('newGame', false); this.applyNight(isNight(st), true); this.checkGameOver();
   }
 
   private async autosave(): Promise<void> { try { await this.saves.autosave(this.game_state.seed, this.game_state); } catch { /* the next action saves again */ } }
@@ -132,7 +136,8 @@ export class WorldScene extends Phaser.Scene {
     this.nightFog = this.addUi(this.add.rectangle(0, 0, width, height, 0xb8c8ff, 1).setOrigin(0, 0).setDepth(9).setAlpha(0));
     this.banner = this.addUi(this.add.text(width / 2, height / 2 - 40, '', { fontFamily: TITLE_FONT, fontSize: '54px', fontStyle: 'bold', color: '#f2e9d0', stroke: '#0c0a12', strokeThickness: 8, backgroundColor: '#0b0816cc', padding: { x: 28, y: 14 } }).setOrigin(0.5).setDepth(20).setVisible(false));
     const end = this.addUi(new Button(this, width - 110, height - 120, 'END TURN', () => this.endTurn(), { width: 180, fontSize: 24 }).setDepth(12));
-    this.btns = [back, zin, zout, end]; this.endBtn = end; void bar;
+    const save = this.addUi(new Button(this, width - 295, height - 56, 'SAVE', () => { void this.saveGame(); }, { width: 170, fontSize: 24 }).setDepth(12));
+    this.btns = [back, zin, zout, end, save]; this.endBtn = end; void bar;
     this.cursor = this.add.image(0, 0, bake(this, 'world:cursor', HEX_W + 16, 2 * MAP.hexSize + 16, (g) => {
       const pts = Array.from({ length: 6 }, (_, i) => { const a = (Math.PI / 180) * (60 * i - 30); return new Phaser.Math.Vector2(HEX_W / 2 + 8 + MAP.hexSize * Math.cos(a), MAP.hexSize + 8 + MAP.hexSize * Math.sin(a)); });
       g.lineStyle(5, 0xf0d48a, 1).strokePoints(pts, true, true); g.lineStyle(2, 0x140f1c, 0.7).strokePoints(pts.map((p) => new Phaser.Math.Vector2(HEX_W / 2 + 8 + (p.x - HEX_W / 2 - 8) * 0.92, MAP.hexSize + 8 + (p.y - MAP.hexSize - 8) * 0.92)), true, true);
@@ -149,7 +154,7 @@ export class WorldScene extends Phaser.Scene {
     this.terrainView.show(mx - hw - 60, my - hh - 60, mx + hw + 60, my + hh + 60);
     const g = this.game_state, f = g.faction, pop = Object.values(g.settlements).filter((s) => s.faction === f);
     const af = activeFaction(g), mine = af === g.setup.playerFaction, name = FACTIONS[af]?.name ?? af;
-    this.turnInfo.setText(`Round ${g.turn}  |  ${name} (${mine ? 'you' : 'AI'})  |  ${isNight(g) ? 'Night' : 'Day'}`).setColor(af === 'aswang' ? '#c9a0ff' : UI.goldText);
+    this.turnInfo.setText(g.finalResult ? `GAME OVER  |  ${g.finalResult.kind === 'victory' ? 'VICTORY' : 'DEFEAT'}  |  Round ${g.finalResult.round}` : `Round ${g.turn}  |  ${name} (${mine ? 'you' : 'AI'})  |  ${isNight(g) ? 'Night' : 'Day'}`).setColor(g.finalResult ? (g.finalResult.kind === 'victory' ? '#9ee08a' : '#f08a8a') : af === 'aswang' ? '#c9a0ff' : UI.goldText);
     this.endBtn.setEnabled(!this.locked && isPlayerTurn(g));
     this.topBar.setText(`Gold ${factionStock(g, f, 'gold')}  Food ${factionStock(g, f, 'food')}  Lumber ${factionStock(g, f, 'lumber')}  Iron ${factionStock(g, f, 'iron')}  Pop ${pop.reduce((n, s) => n + s.population, 0)}/${pop.reduce((n, s) => n + populationCapacity(s), 0)}`);
   }
@@ -292,9 +297,9 @@ export class WorldScene extends Phaser.Scene {
   /** Play the turn sequence: a banner per other faction's turn (the Aswang turn at night), then the player's turn. Always ends unlocked, even if a timer is lost. */
   private playTurns(events: TurnEvent[]): void {
     const steps = events.filter((e) => e.type === 'turnStart'), g = this.game_state, v = SETUP_RULES.visual;
-    if (this.instantTurns || !steps.length) { this.applyNight(isNight(g), true); this.afterArmyChange(); return; }
+    if (this.instantTurns || !steps.length) { this.applyNight(isNight(g), true); this.afterArmyChange(); this.checkGameOver(); return; }
     this.locked = true; this.endBtn.setEnabled(false);
-    const done = (): void => { this.playbackTimer?.remove(); this.banner.setVisible(false); this.locked = false; this.applyNight(isNight(g), true); this.refreshView(); };
+    const done = (): void => { this.playbackTimer?.remove(); this.banner.setVisible(false); this.locked = false; this.applyNight(isNight(g), true); this.refreshView(); this.checkGameOver(); };
     this.playbackTimer = this.time.delayedCall(steps.length * (v.bannerMs + v.transitionMs) + 1500, done); // failsafe: never stuck locked
     let i = 0;
     const next = (): void => {
@@ -305,6 +310,35 @@ export class WorldScene extends Phaser.Scene {
       this.time.delayedCall(mine ? v.bannerMs * 0.7 : v.bannerMs, () => (mine ? done() : next()));
     };
     next();
+  }
+
+  /** Manual save: writes the current campaign state into this mode's manual slot through the verified, atomic save path. It changes nothing in the game and does not advance the turn. Only while the state is stable (not during AI turns or transitions). */
+  async saveGame(): Promise<boolean> {
+    if (this.locked || this.saving || !this.game_state) { this.say('Wait for the turn to finish before saving.'); return false; }
+    this.saving = true;
+    try { await this.saves.manualSave(0, this.game_state.seed, this.game_state, true); this.say(`Game saved (round ${this.game_state.turn}).`); return true; }
+    catch { this.say('Save failed. Your game is unchanged; try again.'); return false; }
+    finally { this.saving = false; }
+  }
+  private say(text: string): void {
+    const { width, height } = this.scale.gameSize; this.toast?.destroy();
+    this.toast = this.addUi(this.add.text(width / 2, height - 150, text, { fontFamily: UI_FONT, fontSize: '22px', color: UI.text, stroke: '#0c0a12', strokeThickness: 4, backgroundColor: '#0b0816dd', padding: { x: 14, y: 8 } }).setOrigin(0.5).setDepth(30));
+    this.time.delayedCall(2500, () => { this.toast?.destroy(); this.toast = undefined; });
+  }
+
+  /** The game-over screen: once per completed game, with the result kept on the state. Also saves the completed game (autosave and a separate manual slot) so a new game cannot lose it. */
+  checkGameOver(): void {
+    const g = this.game_state; if (!g?.finalResult || !markGameOverShown(g)) return;
+    const { width, height } = this.scale.gameSize, r = g.finalResult, text = GAME_OVER_TEXT[r.reason], win = r.kind === 'victory';
+    this.settlementPanel?.destroy(); this.settlementPanel = undefined; this.armyPanel.hide(); this.selectedArmy = undefined;
+    const add = <T extends Phaser.GameObjects.GameObject>(o: T): T => { this.overObjs.push(o); return this.addUi(o); };
+    add(this.add.rectangle(0, 0, width, height, 0x07050d, 0.9).setOrigin(0, 0).setDepth(60).setInteractive());
+    add(this.add.text(width / 2, height * 0.26, text.title, { fontFamily: TITLE_FONT, fontSize: '88px', fontStyle: 'bold', color: win ? '#f0d48a' : '#e08080', stroke: '#140f1c', strokeThickness: 10 }).setOrigin(0.5).setDepth(61));
+    add(this.add.text(width / 2, height * 0.42, `${text.message}\nRound ${r.round}`, { fontFamily: UI_FONT, fontSize: '26px', color: UI.text, stroke: '#0c0a12', strokeThickness: 4, align: 'center', wordWrap: { width: width - 200 } }).setOrigin(0.5, 0).setDepth(61));
+    add(new Button(this, width / 2 - 200, height * 0.72, 'MAIN MENU', () => this.scene.start('MainMenu'), { width: 360, height: 96, fontSize: 28 }).setDepth(62));
+    add(new Button(this, width / 2 + 200, height * 0.72, 'NEW CONQUER GAME', () => this.scene.start('ConquerSetup'), { width: 360, height: 96, fontSize: 26 }).setDepth(62));
+    void this.autosave(); void this.saves.manualSave(1, g.seed, g, true).catch(() => undefined);
+    this.refreshView();
   }
 
   /** Open the building panel of a settlement. Changes autosave. */

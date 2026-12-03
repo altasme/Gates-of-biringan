@@ -12,6 +12,7 @@ import { initialQuantities, playerAI } from '../sim/field/FieldAI';
 import { applyFieldCommand, canDeploy, createField, DEPLOY_REASON, deployRegiment, FIELD_STEP, frontline, isOver, moraleOf, remaining, resultOf, stepField } from '../sim/field/FieldSim';
 import type { BattleOrder, FieldEvent, FieldState } from '../sim/field/types';
 import { objectiveLines } from '../sim/field/siege';
+import { OBJECTIVE_ID } from '../sim/field/FieldSim';
 import { BattleHUD } from '../ui/battle/BattleHUD';
 import { DebugPanel } from '../ui/battle/DebugPanel';
 import { DeploymentPanel, type DeployButtonState } from '../ui/battle/DeploymentPanel';
@@ -138,25 +139,31 @@ export class FieldScene extends Phaser.Scene {
   private objObjs: Phaser.GameObjects.GameObject[] = [];
   private objBar?: Phaser.GameObjects.Rectangle;
   private objImg?: Phaser.GameObjects.Image;
+  private enemyBaseImg?: Phaser.GameObjects.Image;
 
   /** The siege objective at the enemy base (Portal or Walls) with its health bar; placeholder drawings baked once. Only a Siege Attack has one. */
   private buildObjective(): void {
     for (const o of this.objObjs) o.destroy(); this.objObjs = []; this.objBar = undefined; this.objImg = undefined;
     const o = this.state.baseObjective; if (!o) return;
-    const portal = o.kind === 'portal', w = portal ? 150 : 90, h = portal ? 190 : 150;
-    const key = bake(this, `siege:${o.kind}`, w, h, (g) => {
-      if (portal) { g.fillStyle(0x2a1a3a, 1).fillRoundedRect(8, 30, w - 16, h - 30, 12); g.fillStyle(0x7a2ab0, 0.85).fillEllipse(w / 2, h * 0.58, w - 56, h - 70); g.fillStyle(0xd8a0ff, 0.6).fillEllipse(w / 2, h * 0.58, w - 90, h - 110); g.lineStyle(5, 0xb06ae0, 1).strokeEllipse(w / 2, h * 0.58, w - 56, h - 70); g.fillStyle(0x140f1c, 1).fillTriangle(w / 2 - 14, 34, w / 2 + 14, 34, w / 2, 0); }
-      else { g.fillStyle(0x6a6256, 1).fillRect(4, 24, w - 8, h - 24); g.fillStyle(0x857b6c, 1).fillRect(4, 24, w - 8, 12); for (let x = 4; x < w - 8; x += 22) g.fillStyle(0x6a6256, 1).fillRect(x, 8, 14, 18); g.lineStyle(2, 0x2a2620, 0.8); for (let y = 48; y < h; y += 26) g.lineBetween(4, y, w - 4, y); g.lineStyle(3, 0x2a2620, 1).strokeRect(4, 24, w - 8, h - 24); }
-    });
-    this.objImg = this.add.image(o.x, this.groundY + 20, key).setOrigin(0.5, 1).setDepth(2);
-    const top = this.groundY + 20 - h - 18;
+    const portal = o.kind === 'portal', w = 150, h = 190, top = this.groundY + 20 - (portal ? h : 210) - 18;
+    if (portal) {
+      const key = bake(this, 'siege:portal', w, h, (g) => { g.fillStyle(0x2a1a3a, 1).fillRoundedRect(8, 30, w - 16, h - 30, 12); g.fillStyle(0x7a2ab0, 0.85).fillEllipse(w / 2, h * 0.58, w - 56, h - 70); g.fillStyle(0xd8a0ff, 0.6).fillEllipse(w / 2, h * 0.58, w - 90, h - 110); g.lineStyle(5, 0xb06ae0, 1).strokeEllipse(w / 2, h * 0.58, w - 56, h - 70); g.fillStyle(0x140f1c, 1).fillTriangle(w / 2 - 14, 34, w / 2 + 14, 34, w / 2, 0); });
+      this.objImg = this.add.image(o.x, this.groundY + 20, key).setOrigin(0.5, 1).setDepth(2);
+    } // against a human faction the objective is the enemy BASE itself (its picture is the scenery), shown with a health bar: there is no separate wall
     this.objBar = this.add.rectangle(o.x - 60, top, 120, 10, portal ? 0xc060f0 : 0xe0b060, 1).setOrigin(0, 0.5).setDepth(5);
-    this.objObjs = [this.objImg, this.add.rectangle(o.x - 62, top, 124, 14, 0x0c0a12, 0.85).setOrigin(0, 0.5).setDepth(4), this.objBar, this.add.text(o.x, top - 18, portal ? 'PORTAL' : 'WALLS', { fontSize: '16px', color: '#f0dca8', fontStyle: 'bold', stroke: '#1a1222', strokeThickness: 4 }).setOrigin(0.5).setDepth(5)];
+    this.objObjs = [...(this.objImg ? [this.objImg] : []), this.add.rectangle(o.x - 62, top, 124, 14, 0x0c0a12, 0.85).setOrigin(0, 0.5).setDepth(4), this.objBar, this.add.text(o.x, top - 18, portal ? 'PORTAL' : 'BASE', { fontSize: '16px', color: '#f0dca8', fontStyle: 'bold', stroke: '#1a1222', strokeThickness: 4 }).setOrigin(0.5).setDepth(5)];
+  }
+
+  /** A strike on the Portal or base: it flashes, and a damage number rises from it. */
+  private objectiveHit(dmg: number): void {
+    const o = this.state.baseObjective; if (!o) return;
+    const target = this.objImg ?? this.enemyBaseImg; target?.setTint(0xff9a9a); this.time.delayedCall(80, () => target?.clearTint());
+    if (this.floaters < 14) { this.floaters++; const n = this.add.text(o.x + (Math.random() - 0.5) * 40, this.groundY - 120, String(Math.round(dmg)), { fontFamily: UI_FONT, fontStyle: 'bold', fontSize: '18px', color: '#fff4dc', stroke: '#140f1c', strokeThickness: 4 }).setOrigin(0.5).setDepth(1800); this.tweens.add({ targets: n, y: n.y - 30, alpha: 0, duration: 500, onComplete: () => { n.destroy(); this.floaters--; } }); }
   }
 
   private syncObjective(): void {
-    const o = this.state.baseObjective; if (!o || !this.objBar || !this.objImg) return;
-    this.objBar.setSize(Math.max(0, 120 * (o.hp / o.maxHp)), 10).setDisplaySize(Math.max(0.01, 120 * (o.hp / o.maxHp)), 10); this.objImg.setAlpha(o.hp > 0 ? 1 : 0.35);
+    const o = this.state.baseObjective; if (!o || !this.objBar) return;
+    this.objBar.setSize(Math.max(0, 120 * (o.hp / o.maxHp)), 10).setDisplaySize(Math.max(0.01, 120 * (o.hp / o.maxHp)), 10); (this.objImg ?? this.enemyBaseImg)?.setAlpha(o.hp > 0 ? 1 : 0.4);
   }
 
   private drawScenery(l: BattleLayout): void {
@@ -165,7 +172,7 @@ export class FieldScene extends Phaser.Scene {
     const horizon = this.groundY - GROUND_THICKNESS / 2 - 6, W = F.width;
     const sky = layer(this, 'bf-sky', 0, horizon + 25, 0, 1).setScrollFactor(0).setDepth(-10);
     sky.setDisplaySize(Math.max(l.width, sky.displayWidth), Math.max(horizon + 25, sky.displayHeight));
-    const playerBase = `bf-base-${this.setup.faction}`;
+    const playerBase = `bf-base-${this.setup.faction}`, human = this.state.battle.enemyFactionType === 'HUMAN', enemyKey = `bf-base-${this.setup.enemyFaction ?? 'tagalog'}`; // a human enemy has its own faction's base; the Gates of Biringan belong to the Aswang only
     this.scenery = [
       sky,
       layer(this, 'bf-far', 0, horizon, 0, 1).setScrollFactor(0.15).setDepth(-9),
@@ -173,10 +180,10 @@ export class FieldScene extends Phaser.Scene {
       layer(this, 'bf-ground', 0, horizon - 30, 0, 0).setDepth(0),
       ...this.tiles(horizon),
       layer(this, this.textures.exists(playerBase) ? playerBase : 'bf-base-tagalog', -20, this.groundY + 20, 0, 1).setDepth(1),
-      layer(this, 'bf-base-aswang', W - 240, this.groundY + 20, 0, 1).setDepth(1),
+      human ? (this.enemyBaseImg = layer(this, this.textures.exists(enemyKey) ? enemyKey : 'bf-base-tagalog', W + 20, this.groundY + 20, 1, 1).setFlipX(true).setDepth(1)) : layer(this, 'bf-base-aswang', W - 240, this.groundY + 20, 0, 1).setDepth(1),
       this.add.text(110, horizon - 280, 'YOUR BASE', { fontSize: '18px', color: '#f0dca8', fontStyle: 'bold', stroke: '#1a1222', strokeThickness: 4 }).setOrigin(0.5).setDepth(3),
       this.uiShade(l),
-      this.add.text(W - 120, horizon - 300, 'GATES OF BIRINGAN', { fontSize: '18px', color: '#f0c0ec', fontStyle: 'bold', stroke: '#1a1222', strokeThickness: 4 }).setOrigin(0.5).setDepth(3),
+      this.add.text(W - 120, horizon - 300, human ? 'ENEMY BASE' : 'GATES OF BIRINGAN', { fontSize: '18px', color: '#f0c0ec', fontStyle: 'bold', stroke: '#1a1222', strokeThickness: 4 }).setOrigin(0.5).setDepth(3),
     ];
   }
 
@@ -241,8 +248,9 @@ export class FieldScene extends Phaser.Scene {
   private playEvents(): void {
     for (const e of this.pending) {
       if (e.t === 'attack') {
-        const from = this.rigs.get(e.from), to = this.rigs.get(e.to);
+        const from = this.rigs.get(e.from), to = this.rigs.get(e.to), obj = e.to === OBJECTIVE_ID ? this.state.baseObjective : undefined;
         from?.attack(); sfx.play(e.ranged ? 'arrow' : 'attack');
+        if (obj && e.ranged && from) { const kind = from.projectile; this.time.delayedCall(from.impactMs, () => { if (from.active && kind !== 'tongue') this.arrow(from.x, from.y, obj.x, this.groundY - 40); }); } // a shot at the Portal or base flies there
         // Projectiles leave on the attack clip's release frame, from where the shooter stands then.
         if (e.ranged && from && to) {
           const kind = from.projectile;
@@ -251,6 +259,7 @@ export class FieldScene extends Phaser.Scene {
             if (kind === 'tongue') this.tongue(from.x + from.muzzle.x, from.y + from.muzzle.y, to); else if (kind === 'arrow') this.arrow(from.x, from.y, to.x, to.y); else if (kind === 'javelin') this.arrow(from.x, from.y, to.x, to.y, true); else this.bolt(from.x, from.y, to.x, to.y);
           });
         }
+      } else if (e.t === 'hit' && e.to === OBJECTIVE_ID) { this.objectiveHit(e.dmg); sfx.play('hit');
       } else if (e.t === 'hit') {
         const t = this.rigs.get(e.to); t?.flash(); sfx.play('hit');
         if (t && this.floaters < 14) this.spark(t.x + (t.x < (this.rigs.get(e.from)?.x ?? t.x) ? 8 : -8), t.y - 40);

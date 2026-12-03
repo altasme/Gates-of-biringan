@@ -37,5 +37,6 @@ export function validateVictoryFields(state: OverworldState): string[] {
   for (const f of state.eliminated ?? []) if (!(f in FACTIONS)) out.push(`eliminated: unknown faction ${f}`);
   if (new Set(state.eliminated ?? []).size !== (state.eliminated ?? []).length) out.push('eliminated: duplicate');
   if (state.outcome && !['aswangVictory', 'humanVictory'].includes(state.outcome.status)) out.push('outcome: unknown status');
+  if (state.finalResult && !['victory', 'defeat'].includes(state.finalResult.kind)) out.push('finalResult: unknown kind');
   return [...out, ...validateCorruption(state)];
 }

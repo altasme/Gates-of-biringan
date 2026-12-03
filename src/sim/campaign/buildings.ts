@@ -58,6 +58,12 @@ export const slotsUsed = (s: Settlement): number => s.buildings.filter((b) => b 
 export const freeSlots = (s: Settlement): number => Math.max(0, tierDef(s.tier).buildingSlots - slotsUsed(s));
 export const carriedCount = (s: Settlement): number => s.buildings.filter((b) => b?.carried).length;
 
+/** Every construction project of a settlement as display data: nothing is hidden because of the capacity (capacity only limits how many run at once). */
+export interface ProjectRow { id: number; building: string; label: string; kind: Project['kind']; state: Project['state']; interrupted: boolean; done: number; total: number }
+export function projectRows(s: Settlement): ProjectRow[] {
+  return s.projects.map((p) => { const total = levelDef(buildingDef(p.building), p.toLevel).turns; return { id: p.id, building: p.building, label: `${buildingDef(p.building).name} ${p.kind === 'upgrade' ? `-> L${p.toLevel}` : 'new'}`, kind: p.kind, state: p.state, interrupted: !!p.interrupted, done: Math.max(0, total - p.turnsLeft), total }; });
+}
+
 export const constructionCapacity = (s: Settlement): number => tierDef(s.tier).constructionCapacity;
 /** Projects that occupy a construction slot: active and paused (a paused project keeps its slot and its progress). */
 export const runningProjects = (s: Settlement): Project[] => s.projects.filter((p) => p.state !== 'queued');

@@ -1,21 +1,25 @@
 import Phaser from 'phaser';
 import { getDef } from '../sim/battle/defs';
 import { BUILDINGS, buildingDef, displayName, RESOURCES, tierDef, type Effect, type Resource } from '../sim/campaign/catalog';
-import { canBuild, describeBuilding, canUpgrade, cancelProject, constructionCapacity, demolish, moveProject, pauseProject, populationCapacity, carriedCount, slotsUsed, queueBuild, queueUpgrade, resumeProject, tierRequirements, upgradeTier } from '../sim/campaign/buildings';
+import { canBuild, describeBuilding, canUpgrade, cancelProject, constructionCapacity, demolish, moveProject, pauseProject, populationCapacity, carriedCount, projectRows, slotsUsed, queueBuild, queueUpgrade, resumeProject, tierRequirements, upgradeTier } from '../sim/campaign/buildings';
 import { factionCeiling, factionOverCapacity, factionStock, localCapacity, overCapacity } from '../sim/campaign/inventory';
 import { recruitableUnits } from '../sim/campaign/recruitment';
 import type { OverworldState, Settlement } from '../sim/campaign/state';
 import { devSetPopulation } from '../sim/campaign/dev';
+import { NAME_MAX } from '../sim/campaign/names';
+import { renameProblem, renameSettlement } from '../sim/campaign/state';
+import { promptText, closePrompt } from './textPrompt';
 import { Button } from './Button';
 import { UI, UI_FONT } from './theme';
 
-type Mode = 'main' | 'pick' | 'tier';
+type Mode = 'main' | 'pick' | 'tier' | 'projects';
 const PER_PAGE = 4;
 
 /** Settlement building management (full-screen modal on the interface camera). Every rule lives in src/sim/campaign; this only displays and calls it. */
 export class SettlementPanel {
   private objs: Phaser.GameObjects.GameObject[] = [];
   private mode: Mode = 'main';
+  private projPage = 0;
   private slot = 0;
   private page = 0;
   private msg = '';
@@ -25,7 +29,7 @@ export class SettlementPanel {
   constructor(private scene: Phaser.Scene, private state: OverworldState, private id: string, private reg: (o: Phaser.GameObjects.GameObject) => void, private onChange: () => void, private onClose: () => void, private dev = false) { this.render(); }
 
   private get s(): Settlement { return this.state.settlements[this.id]!; }
-  destroy(): void { for (const o of this.objs) o.destroy(); this.objs = []; this.btns = []; }
+  destroy(): void { for (const o of this.objs) o.destroy(); this.objs = []; this.btns = []; closePrompt(); }
   private add<T extends Phaser.GameObjects.GameObject>(o: T): T { this.objs.push(o); this.reg(o); return o; }
   private text(x: number, y: number, t: string, size = 20, color: string = UI.text, wrap = 0): Phaser.GameObjects.Text {
     return this.add(this.scene.add.text(x, y, t, { fontFamily: UI_FONT, fontSize: `${size}px`, color, stroke: '#0c0a12', strokeThickness: 3, lineSpacing: 3, wordWrap: wrap ? { width: wrap } : undefined }).setDepth(41));
@@ -41,20 +45,23 @@ export class SettlementPanel {
     this.destroy();
     const { width, height } = this.scene.scale.gameSize, s = this.s, tier = tierDef(s.tier);
     this.add(this.scene.add.rectangle(0, 0, width, height, 0x07050d, 1).setOrigin(0, 0).setDepth(40).setInteractive());
-    this.text(24, 14, `${s.name} - ${tier.name}${tier.placeholder ? ' [placeholder values]' : ''}`, 30, UI.goldText);
+    this.text(24, 14, `${s.name} - ${tier.name}`, 30, UI.goldText);
     this.text(24, 54, `Population ${s.population}/${populationCapacity(s)}   Construction ${s.projects.filter((p) => p.state !== 'queued').length}/${constructionCapacity(s)}   Status: ${s.status}   Recruits: ${recruitableUnits(s).map((u) => getDef(u).name).join(', ') || 'none yet'}`, 20, UI.textDim);
     const res = RESOURCES.map((r) => `${r[0]!.toUpperCase()}${r.slice(1)} ${s.inventory[r]}/${localCapacity(s, r)}${overCapacity(s, r) ? ' OVER CAPACITY' : ''}`).join('   ');
     this.text(24, 82, `Settlement: ${res}`, 20);
     this.text(24, 108, `Faction (all stores + Treasury): ${RESOURCES.map((r) => `${r} ${factionStock(this.state, s.faction, r)}/${factionCeiling(this.state, s.faction, r)}${factionOverCapacity(this.state, s.faction, r) ? " OVER" : ""}`).join('   ')}`, 20, UI.textDim);
-    this.button(width - 240, 12, 'CLOSE', () => { this.destroy(); this.onClose(); }, 216, false, 24);
-    this.button(width - 460, 12, this.mode === 'tier' ? 'SLOTS' : 'TIER', () => { this.mode = this.mode === 'tier' ? 'main' : 'tier'; this.msg = ''; this.render(); }, 200, this.mode === 'tier', 24);
+    const bw = 150, bx = (k: number): number => width - 24 - bw - k * (bw + 10); // header buttons from the right: CLOSE, TIER, PROJECTS, RENAME
+    this.button(bx(0), 12, 'CLOSE', () => { this.destroy(); this.onClose(); }, bw, false, 22);
+    this.button(bx(1), 12, this.mode === 'tier' ? 'SLOTS' : 'TIER', () => { this.mode = this.mode === 'tier' ? 'main' : 'tier'; this.msg = ''; this.render(); }, bw, this.mode === 'tier', 22);
+    this.button(bx(2) - 40, 12, `PROJECTS ${s.projects.length}`, () => { this.mode = this.mode === 'projects' ? 'main' : 'projects'; this.projPage = 0; this.msg = ''; this.render(); }, bw + 40, this.mode === 'projects', 20);
+    this.button(bx(3) - 40, 12, 'RENAME', () => this.startRename(), bw, false, 22);
     // Slot strip (touch buttons are at least 96 px, so slots are rows of numbered buttons; the list below names them). Carried buildings (kept after a tier upgrade) have a button too but use no slot.
     const used = slotsUsed(s), capSlots = tier.buildingSlots, carried = carriedCount(s), per = 6, rows = Math.ceil(s.buildings.length / per);
     this.text(24, 140, `Building slots ${used}/${capSlots} used. Buildings: ${s.buildings.filter((b) => b).length} (${carried} carried, no slot) - tap a number`, 20, UI.goldText);
     if (this.slot >= s.buildings.length) this.slot = 0;
     s.buildings.forEach((b, i) => this.button(24 + (i % per) * 104, 168 + Math.floor(i / per) * 100, String(i + 1), () => { this.slot = i; this.mode = 'main'; this.msg = ''; this.confirmDemolish = false; this.render(); }, 96, this.slot === i, 28));
     this.text(24, 168 + rows * 100 + 8, s.buildings.map((b, i) => { const p = s.projects.find((x) => x.slot === i); return `${i + 1}. ${b ? `${buildingDef(b.id).name} L${b.level}${b.carried ? ' (carried)' : ''}  ${stateTag(s, i)}` : p ? `${buildingDef(p.building).name} (under construction)` : 'Empty'}${p ? `  [${p.state} ${p.turnsLeft}t]` : ''}`; }).join('\n'), rows > 1 ? 18 : 20, UI.text, 620);
-    if (this.mode === 'pick') this.renderPick(width); else if (this.mode === 'tier') this.renderTier(width); else this.renderSlot(width);
+    if (this.mode === 'pick') this.renderPick(width); else if (this.mode === 'tier') this.renderTier(width); else if (this.mode === 'projects') this.renderProjects(width); else this.renderSlot(width);
     this.text(24, height - 34, this.msg, 20, '#f0b080', width - 48);
   }
 
@@ -76,17 +83,34 @@ export class SettlementPanel {
       this.text(x, 140, `Empty slot ${i + 1}`, 24, UI.goldText);
       this.button(x, 180, 'BUILD...', () => { this.mode = 'pick'; this.page = 0; this.msg = ''; this.render(); }, 280, true, 26);
     } else this.text(x, 140, `${buildingDef(p.building).name} under construction`, 24, UI.goldText);
-    this.text(x, 452, `Projects${s.projects.length > 2 ? ` (first 2 of ${s.projects.length})` : ''}`, 20, UI.goldText);
-    if (!s.projects.length) this.text(x, 482, 'None', 20, UI.textDim);
-    s.projects.slice(0, 2).forEach((q, k) => {
-      const y = 480 + k * 100 - (k ? 0 : 0);
-      this.text(x, y + 20, `${buildingDef(q.building).name} ${q.kind === 'upgrade' ? `-> L${q.toLevel}` : 'new'}\n${q.state}${q.interrupted ? ' (interrupted)' : ''} ${q.turnsLeft}t`, 19, UI.text, 220);
-      let bx = x + 230;
-      if (q.state === 'active') { this.button(bx, y, 'PAUSE', () => this.act(() => pauseProject(s, q.id)), 130, false, 19); bx += 140; }
-      if (q.state === 'paused') { this.button(bx, y, 'RESUME', () => this.act(() => resumeProject(s, q.id)), 130, false, 19); bx += 140; }
-      if (q.state === 'queued') { this.button(bx, y, 'UP', () => this.act(() => moveProject(s, q.id, -1)), 96, false, 19); this.button(bx + 100, y, 'DN', () => this.act(() => moveProject(s, q.id, 1)), 96, false, 19); bx += 200; }
-      this.button(bx, y, 'CANCEL', () => this.act(() => cancelProject(this.state, this.id, q.id), 'Cancelled (no refund, unapproved placeholder).'), 130, false, 19);
+    this.text(x, 452, `Construction projects: ${s.projects.length} (${s.projects.filter((q) => q.state !== 'queued').length} running of ${constructionCapacity(s)} at a time).${s.projects.length ? ' Open PROJECTS to manage them.' : ''}`, 19, UI.textDim, width - x - 24);
+  }
+
+  /** Every project, four to a page, with its progress and controls. The settlement's construction capacity only limits how many run at once, never how many are listed. */
+  private renderProjects(width: number): void {
+    const s = this.s, rows = projectRows(s), pages = Math.max(1, Math.ceil(rows.length / 4)); if (this.projPage >= pages) this.projPage = pages - 1;
+    this.text(24, 140, `Construction projects: ${rows.length} (${rows.filter((r) => r.state === 'active').length} running of ${constructionCapacity(s)} at a time)${pages > 1 ? `   page ${this.projPage + 1}/${pages}` : ''}`, 20, UI.goldText);
+    if (pages > 1) this.button(width - 24 - 170, 130, `PAGE ${this.projPage + 1}/${pages}`, () => { this.projPage = (this.projPage + 1) % pages; this.render(); }, 170, false, 20);
+    if (!rows.length) this.text(24, 180, 'No projects. Choose an empty slot and BUILD, or upgrade a building.', 20, UI.textDim);
+    rows.slice(this.projPage * 4, this.projPage * 4 + 4).forEach((q, k) => {
+      const y = 176 + k * 100, x = 24;
+      this.text(x, y + 12, `${q.label}\n${q.state}${q.interrupted ? ' (interrupted)' : ''} - ${q.done}/${q.total} turns`, 20, UI.text, 330);
+      this.add(this.scene.add.rectangle(x, y + 78, 300, 8, 0x0c0a12, 1).setOrigin(0, 0.5).setDepth(41)); this.add(this.scene.add.rectangle(x, y + 78, Math.max(1, 300 * (q.done / q.total)), 8, 0xe3c878, 1).setOrigin(0, 0.5).setDepth(42));
+      let bx = 372;
+      if (q.state === 'active') { this.button(bx, y, 'PAUSE', () => this.act(() => pauseProject(s, q.id)), 150, false, 20); bx += 160; }
+      if (q.state === 'paused') { this.button(bx, y, 'RESUME', () => this.act(() => resumeProject(s, q.id)), 150, false, 20); bx += 160; }
+      if (q.state === 'queued') { this.button(bx, y, 'UP', () => this.act(() => moveProject(s, q.id, -1)), 96, false, 20); this.button(bx + 104, y, 'DOWN', () => this.act(() => moveProject(s, q.id, 1)), 110, false, 20); bx += 224; }
+      this.button(bx, y, 'CANCEL', () => this.act(() => cancelProject(this.state, this.id, q.id), 'Cancelled (no refund, unapproved placeholder).'), 150, false, 20);
     });
+  }
+
+  /** Rename this settlement: a text dialog, validated, applied at once. The id never changes, so every reference stays valid. */
+  startRename(): void {
+    promptText({ title: 'Rename settlement', value: this.s.name, max: NAME_MAX, validate: (v) => renameProblem(this.state, this.id, v), onConfirm: (v) => { this.rename(v); } });
+  }
+  rename(name: string): { ok: boolean; reason?: string } {
+    const reason = renameProblem(this.state, this.id, name); if (reason) { this.msg = reason; this.render(); return { ok: false, reason }; }
+    renameSettlement(this.state, this.id, name); this.msg = `Renamed to ${this.s.name}.`; this.onChange(); this.render(); return { ok: true };
   }
 
   private renderPick(width: number): void {

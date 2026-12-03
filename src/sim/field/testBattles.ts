@@ -24,7 +24,7 @@ export function sampleAttackingArmy(faction = TEST_ENEMY_FACTION): ArmySnapshot 
 export function testBattle(type: BattleType, enemy: EnemyFactionType): FieldSetup & { faction: string } {
   const s = structuredClone(FIELD_TEST); s.battle = { type, enemyFactionType: enemy };
   if (enemy === 'HUMAN') { s.enemy = { ...s.enemy, pool: snapshotToPool(sampleAttackingArmy()), leader: { unit: 'commander', x: s.enemy.leader?.x ?? 3540 } }; s.enemyFaction = TEST_ENEMY_FACTION; }
-  if (type === 'SIEGE_ATTACK') s.baseObjective = enemy === 'ASWANG' ? { kind: 'portal', hp: SIEGE_TEST.portalHp } : { kind: 'wall', hp: SIEGE_TEST.wallHp };
+  if (type === 'SIEGE_ATTACK') s.baseObjective = enemy === 'ASWANG' ? { kind: 'portal', hp: SIEGE_TEST.portalHp } : { kind: 'base', hp: SIEGE_TEST.wallHp };
   if (type === 'SIEGE_DEFENSE' && enemy === 'ASWANG') s.defense = { durationSecs: SIEGE_TEST.defenseSecs };
   if (type === 'SIEGE_DEFENSE' && enemy === 'HUMAN') s.campaignBattleId = 'test-siege-defense';
   return s;

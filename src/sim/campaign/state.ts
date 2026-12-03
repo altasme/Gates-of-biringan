@@ -1,8 +1,9 @@
 import { generateWorld, index, type World } from './world';
-import { generateSettlementName, cleanName } from './names';
+import { generateSettlementName, cleanName, NAME_MAX } from './names';
 import { buildGameSetup, defaultGameSetup, mapDims, rulesFor, validateGameSetup, type GameSetup, type SetupOptions } from './gameSetup';
 import { validateVictoryFields } from './victory';
 import type { CorruptionCell, Portal } from './corruption';
+import type { FinalResult } from './gameOver';
 import { startPositions } from './startPositions';
 import { runUntilPlayer, validateTurnState, type TurnState } from './turnManager';
 import { addStartingArmy, armyLayer, validateArmies } from './armies';
@@ -59,6 +60,8 @@ export interface OverworldState {
   eliminated?: string[];
   /** The first decisive Conquer Mode result, when there is one (nothing ends the game on screen yet). */
   outcome?: { status: 'aswangVictory' | 'humanVictory'; round: number };
+  /** The player's final result, recorded once when the game ends (see gameOver.ts); after it nothing can be played. */
+  finalResult?: FinalResult;
   /** The faction turn engine's state (`turn` above is the round number). */
   turnState: TurnState;
 }
@@ -76,11 +79,17 @@ export function addSettlement(state: OverworldState, id: string, faction: string
   s.nameSource = opts.name ? 'designed' : 'generated'; state.settlements[id] = s; return s;
 }
 
-/** Player rename: the name stays with the settlement through ownership changes and saves, and is never regenerated. */
+/** Why a name is not acceptable (undefined = fine): 1 to NAME_MAX characters of plain text, and not another settlement's name. */
+export function renameProblem(state: OverworldState, id: string, name: string): string | undefined {
+  if (!state.settlements[id]) return 'No such settlement.';
+  const n = cleanName(name); if (!n) return `Enter a name of 1 to ${NAME_MAX} characters.`;
+  if (Object.values(state.settlements).some((o) => o.id !== id && o.name === n)) return 'Another settlement already has that name.';
+  return undefined;
+}
+/** Player rename: the name stays with the settlement (same id, same references) through ownership changes and saves, and is never regenerated. */
 export function renameSettlement(state: OverworldState, id: string, name: string): boolean {
-  const s = state.settlements[id], n = cleanName(name); if (!s || !n) return false;
-  if (Object.values(state.settlements).some((o) => o.id !== id && o.name === n)) return false;
-  s.name = n; s.nameSource = 'renamed'; return true;
+  if (renameProblem(state, id, name)) return false;
+  const s = state.settlements[id]!; s.name = cleanName(name)!; s.nameSource = 'renamed'; return true;
 }
 
 /**

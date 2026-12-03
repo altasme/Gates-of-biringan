@@ -21,3 +21,17 @@ describe('Conquer Mode saves (separate slots from Campaign)', () => {
     expect(await new SaveManager(storage).loadNewest()).toBeUndefined(); expect(createOverworld(3).setup.mode).toBe('campaign');
   });
 });
+
+describe('manual save', () => {
+  it('writes the current state to the mode\'s manual slot without changing it, loads back identical, and overwrites without duplicating', async () => {
+    const storage = new MemorySaveStorage(), m = new SaveManager(storage, 'conquer'), s = start(['pintado', 'moro'], 'moro'); const before = JSON.stringify(s);
+    expect(await m.manualSave(0, s.seed, s, true, 10)).toBe('saved'); expect(JSON.stringify(s)).toBe(before); // saving changes nothing in the game and does not advance the turn
+    expect([...storage.data.keys()].sort()).toEqual(['conquer-manual-0']); const env = await m.load<OverworldState>('conquer-manual-0'); expect(JSON.stringify(env!.state)).toBe(before);
+    expect(await m.manualSave(0, s.seed, s, true, 20)).toBe('saved'); expect([...storage.data.keys()]).toEqual(['conquer-manual-0']); expect((await m.loadNewest<OverworldState>())!.envelope.savedAt).toBe(20);
+    expect([...storage.data.keys()].some((k) => k.endsWith('tmp'))).toBe(false); // no temporary record left behind
+  });
+  it('a manual save is separate from Campaign saves and from the autosave slots', async () => {
+    const storage = new MemorySaveStorage(), q = new SaveManager(storage, 'conquer'), c = new SaveManager(storage); await c.autosave(1, createOverworld(1), 5); await q.autosave(7, start(['pintado']), 6); await q.manualSave(0, 7, start(['pintado']), true, 7);
+    expect([...storage.data.keys()].sort()).toEqual(['auto-0', 'conquer-auto-0', 'conquer-manual-0']);
+  });
+});

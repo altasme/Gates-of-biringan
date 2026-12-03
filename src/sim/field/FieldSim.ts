@@ -4,7 +4,7 @@ import { targetRank } from '../battle/matchups';
 import { damageBetween, frenzyMultiplier } from '../battle/rules';
 import { createRng, type Rng } from '../core/rng';
 import { hash01 } from '../core/hash';
-import type { BaseObjectiveConfig, BattleConfig, BattleOrder, FieldSetup, FieldSide, FieldState, MoraleState, Soldier, Withdrawal } from './types';
+import type { BattleConfig, BattleOrder, FieldSetup, FieldSide, FieldState, MoraleState, Soldier, Withdrawal } from './types';
 
 const F = balance.field;
 const B = balance.battle;
@@ -29,8 +29,10 @@ const spawnX = (side: FieldSide, id: string, around: number): number => around +
 
 const poolTotal = (pool: FieldSetup['enemy']['pool']): number => pool.reduce((n, p) => n + (p.soldiers ?? (p.regiments ?? 0) * (hasUnit(p.unit) ? getDef(p.unit).troops : 0)), 0);
 function hasUnit(id: string): boolean { try { getDef(id); return true; } catch { return false; } }
-/** Default positions of the siege objectives on the lane: the Walls stand in front of the enemy base, the Portal inside it. */
-export const objectiveX = (kind: BaseObjectiveConfig['kind']): number => (kind === 'wall' ? F.enemySpawnX - 40 : F.enemySpawnX + 20);
+/** Where the siege objective is on the lane: the enemy base's door (against the Aswang the Portal inside it; against a human faction the base itself, not a separate wall). */
+export const objectiveX = (): number => F.enemySpawnX + 20;
+/** The id the objective has in battle events (attacks and hits aimed at the Portal or base instead of a soldier). */
+export const OBJECTIVE_ID = 'objective';
 
 /**
  * Reject a battle configuration that cannot be run correctly rather than starting it with the wrong objective (spec section 9).
@@ -56,7 +58,7 @@ export function validateBattle(setup: FieldSetup): string[] {
   if (needsLeader && !leader) out.push(`${b.type} against ${b.enemyFactionType} needs an enemy leader`);
   const obj = setup.baseObjective;
   if (b.type === 'SIEGE_ATTACK') {
-    const want = aswang ? 'portal' : 'wall';
+    const want = aswang ? 'portal' : 'base';
     if (!obj) out.push(`a siege attack against ${b.enemyFactionType} needs a ${want} to destroy`);
     else { if (obj.kind !== want) out.push(`a siege attack against ${b.enemyFactionType} destroys the ${want}, not the ${obj.kind}`); if (!Number.isFinite(obj.hp) || obj.hp <= 0) out.push('the siege objective needs positive health'); }
   } else if (obj) out.push(`only a siege attack has a ${obj.kind} objective`);
@@ -78,7 +80,7 @@ export function createField(setup: FieldSetup, seed = 1, recordEvents = false): 
     reserve: [], disabled: setup.player.filter((p) => p.enabled === false).map((p) => p.unit), soldiers: [], spawning: [], deployCount: 0,
     night: setup.enemy.night,
     brood: { pool: setup.enemy.pool.map((p) => ({ unit: p.unit, left: p.soldiers ?? (p.regiments ?? 0) * getDef(p.unit).troops })), waveIndex: 0, nextWaveAt: setup.enemy.firstWaveAt, waveInterval: setup.enemy.waveInterval, waveIntervalJitter: setup.enemy.waveIntervalJitter, baseWaveSize: setup.enemy.baseWaveSize, waveJitter: setup.enemy.waveJitter },
-    committed: poolTotal(setup.enemy.pool), baseObjective: setup.baseObjective ? { kind: setup.baseObjective.kind, hp: setup.baseObjective.hp, maxHp: setup.baseObjective.hp, x: setup.baseObjective.x ?? objectiveX(setup.baseObjective.kind) } : undefined,
+    committed: poolTotal(setup.enemy.pool), baseObjective: setup.baseObjective ? { kind: setup.baseObjective.kind, hp: setup.baseObjective.hp, maxHp: setup.baseObjective.hp, x: setup.baseObjective.x ?? objectiveX() } : undefined,
     defenseTimer: setup.defense?.durationSecs, defenseDuration: setup.defense?.durationSecs,
     seed, rngState: seed >>> 0, frenzy: setup.enemy.night ? B.frenzy.startNight : B.frenzy.start, killed: { player: 0, enemy: 0 }, recordEvents, events: [],
   };
@@ -220,7 +222,7 @@ export const enemyCommittedRemaining = (s: FieldState): number => enemyTroopsOnF
 /**
  * Has the player achieved the battle's objective? (Spec sections 2.1 and 10.) Derived from the battle type and the enemy faction type:
  *  - Field vs Aswang: the Aswang Lord is dead. Field vs human: the Commander is dead AND all enemy troops are eliminated (both).
- *  - Siege Attack: the Portal's (Aswang) or the Walls' (human) health has reached zero. The leader's death does not matter.
+ *  - Siege Attack: the Portal's (Aswang) or the enemy base's (human) health has reached zero. The leader's death does not matter.
  *  - Siege Defense vs Aswang: the timer has run out. Siege Defense vs human: every committed enemy troop is eliminated (the Commander's death alone does not count).
  * A setup with no enemy leader and no siege configuration keeps the original rule: no enemies on the field and none left to send.
  * Whether a defender still survives is the defeat evaluator's business: `evaluate` always asks it first.
@@ -344,9 +346,10 @@ export function stepField(s: FieldState, dt = FIELD_STEP): void {
       continue;
     }
     const near = nearestFoe(player ? enemies : players, u.x, u.y);
-    const obj = player && !near && s.baseObjective && s.baseObjective.hp > 0 ? s.baseObjective : undefined; // with no enemy soldier to fight, a siege army marches on the Portal or Walls
-    const towards = near ? Math.sign(near.foe.x - u.x) : obj ? Math.sign(obj.x - u.x) || 1 : (player ? 1 : -1);
-    const room = near ? near.dx - standOff(u, def.range) : obj ? Math.abs(obj.x - u.x) - standOff(u, def.range) : Infinity;
+    const alive = player && s.baseObjective && s.baseObjective.hp > 0 ? s.baseObjective : undefined;
+    const obj = alive && (!near || Math.abs(alive.x - u.x) < near.dx) ? alive : undefined; // a siege army goes for the Portal or base when it is nearer than any enemy soldier (it never walks past it), and fights soldiers that are nearer
+    const towards = obj ? Math.sign(obj.x - u.x) || 1 : near ? Math.sign(near.foe.x - u.x) : (player ? 1 : -1);
+    const room = obj ? Math.abs(obj.x - u.x) - standOff(u, def.range) : near ? near.dx - standOff(u, def.range) : Infinity;
     if (room > 0) {
       const step = Math.min(speed, room);
       u.x = Math.max(0, Math.min(s.width, u.x + towards * step));
@@ -369,11 +372,12 @@ export function stepField(s: FieldState, dt = FIELD_STEP): void {
     const foes = u.side === 'player' ? enemies : players;
     const inReach = foes.filter((f) => Math.abs(f.x - u.x) <= def.range);
     if (!inReach.length) {
-      // No enemy soldier in reach: a siege army strikes the Portal or Walls if they are in reach (soldiers in reach are always fought first; unapproved priority).
+      // No enemy soldier in reach: a siege army strikes the Portal or base if it is in reach (soldiers in reach are always fought first; unapproved priority).
       const o = s.baseObjective;
       if (u.side === 'player' && o && o.hp > 0 && Math.abs(o.x - u.x) <= def.range) {
-        objectiveDamage += def.dmg * (1 + (rng.next() * 2 - 1) * B.damageVariance) * (shaken ? M.shakenDamage : 1);
+        const dealt = def.dmg * (1 + (rng.next() * 2 - 1) * B.damageVariance) * (shaken ? M.shakenDamage : 1); objectiveDamage += dealt;
         u.cooldown = 1 / (def.atkPerSec * frenzyMultiplier(def, s.frenzy));
+        if (s.recordEvents) { s.events.push({ t: 'attack', from: u.id, to: OBJECTIVE_ID, ranged: hasTag(def, 'ranged') }); hits.push({ from: u.id, to: OBJECTIVE_ID, dmg: dealt }); } // the soldier swings or shoots at it, so the picture shows the attack
       }
       continue;
     }

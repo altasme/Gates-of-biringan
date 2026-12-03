@@ -25,7 +25,7 @@ export function objectiveLines(s: FieldState): string[] {
   switch (s.battle.type) {
     case 'SIEGE_ATTACK': {
       const o = s.baseObjective, hp = o ? `${Math.ceil(o.hp)} / ${o.maxHp}` : '0 / 0';
-      return aswang ? ['OBJECTIVE: DESTROY THE PORTAL', `PORTAL HEALTH: ${hp}`, mine] : ['OBJECTIVE: BREACH THE WALLS', `WALL HEALTH: ${hp}`, mine];
+      return aswang ? ['OBJECTIVE: DESTROY THE PORTAL', `PORTAL HEALTH: ${hp}`, mine] : ['OBJECTIVE: DESTROY THE BASE', `BASE HEALTH: ${hp}`, mine];
     }
     case 'SIEGE_DEFENSE': {
       const mineD = `DEFENDING TROOPS: ${playerTroops(s)}`;

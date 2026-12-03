@@ -3,7 +3,9 @@ import { Button } from '../ui/Button';
 import { TITLE_FONT, UI, UI_FONT } from '../ui/theme';
 import { FACTIONS } from '../sim/battle/defs';
 import { ASWANG, buildConquerSetup, humanFactionPool, SETUP_RULES, supportedMapSizes } from '../sim/campaign/gameSetup';
-import { createOverworld } from '../sim/campaign/state';
+import { createOverworld, migrateOverworld, type OverworldState } from '../sim/campaign/state';
+import { SaveManager } from '../platform/SaveManager';
+import { IndexedDbSaveStorage } from '../platform/IndexedDbSaveStorage';
 
 /**
  * Conquer Mode setup: which human factions take part, which one the player controls (the rest are AI-controlled), difficulty and map size.
@@ -15,6 +17,8 @@ export class ConquerSetupScene extends Phaser.Scene {
   player: string | undefined = this.participants[0];
   difficultyIndex = Math.max(0, SETUP_RULES.difficulties.indexOf(SETUP_RULES.defaults.difficulty));
   btns: Button[] = [];
+  /** The newest saved Conquer game, if any (a finished game cannot be continued; its result is shown instead). */
+  saved?: OverworldState;
   private objs: Phaser.GameObjects.GameObject[] = [];
 
   constructor() { super('ConquerSetup'); }
@@ -23,7 +27,9 @@ export class ConquerSetupScene extends Phaser.Scene {
     this.participants = [humanFactionPool().includes('pintado') ? 'pintado' : humanFactionPool()[0]!]; this.player = this.participants[0]; // a fresh setup every time: no stale choices from an earlier game
     this.difficultyIndex = Math.max(0, SETUP_RULES.difficulties.indexOf(SETUP_RULES.defaults.difficulty));
     this.cameras.main.setBackgroundColor(0x0b0f14);
-    this.render(); this.scale.on('resize', this.render, this); this.events.once('shutdown', () => this.scale.off('resize', this.render, this));
+    this.saved = undefined; this.render();
+    void new SaveManager(new IndexedDbSaveStorage(), 'conquer').loadNewest<unknown>().then((l) => { const m = l ? migrateOverworld(l.envelope.state) : undefined; if (m && this.scene.isActive()) { this.saved = m; this.render(); } }).catch(() => undefined);
+    this.scale.on('resize', this.render, this); this.events.once('shutdown', () => this.scale.off('resize', this.render, this));
   }
 
   get mapSize(): string { return supportedMapSizes()[0]!.id; }
@@ -54,6 +60,9 @@ export class ConquerSetupScene extends Phaser.Scene {
     this.scene.start('World'); return [];
   }
 
+  /** Continue the saved Conquer game (its own save slots; Campaign saves are never touched). */
+  continueGame(): void { this.registry.set('gameMode', 'conquer'); this.registry.set('overworld', undefined); this.registry.set('newGame', false); this.scene.start('World'); }
+
   private render(): void {
     for (const o of this.objs) o.destroy(); this.objs = []; this.btns = [];
     const { width, height } = this.scale.gameSize, r = this.result, pool = humanFactionPool();
@@ -75,6 +84,9 @@ export class ConquerSetupScene extends Phaser.Scene {
     T(x, 484, `Aswang: always included, always last, at night.\nMap: ${supportedMapSizes()[0]!.label} (the only size supported).\nDifficulty will shape how the AI plays; the AI is not built yet, so it has no effect. AI factions only pass their turn.`, 16, UI.textDim, w);
     B(24, height - 106, 'BACK', () => this.scene.start('MainMenu'), 200, false, true, 24);
     B(width - 344, height - 106, 'START GAME', () => { this.start(); }, 320, true, r.ok, 26);
-    if (!r.ok) T(240, height - 84, r.issues.join(' '), 19, '#f0b080', width - 640);
+    const sv = this.saved;
+    if (sv && !sv.finalResult) B(width - 344 - 16 - 340, height - 106, `CONTINUE - ROUND ${sv.turn}`, () => this.continueGame(), 340, false, true, 22);
+    if (sv?.finalResult) T(width - 344 - 16 - 340, height - 98, `Last game: ${sv.finalResult.kind === 'victory' ? 'VICTORY' : 'DEFEAT'} (round ${sv.finalResult.round})`, 19, UI.goldText, 340);
+    if (!r.ok) T(240, height - 98, r.issues.join(' '), 18, '#f0b080', sv ? 300 : width - 640);
   }
 }

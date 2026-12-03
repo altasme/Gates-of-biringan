@@ -1,6 +1,7 @@
 import { refreshMovement } from './armies';
 import { ASWANG, aiConfigFor, rulesFor, type AiConfig } from './gameSetup';
 import { updateEliminations } from './elimination';
+import { concludeGame } from './gameOver';
 import { processFactionEconomy } from './turns';
 import type { OverworldState } from './state';
 
@@ -35,7 +36,7 @@ export const AI_PHASES: Record<string, (state: OverworldState, faction: string, 
 
 export const turnOrder = (state: OverworldState): string[] => state.setup.turnOrder;
 export const activeFaction = (state: OverworldState): string => state.setup.turnOrder[state.turnState.index]!;
-export const isPlayerTurn = (state: OverworldState): boolean => activeFaction(state) === state.setup.playerFaction && state.turnState.phase === 'action';
+export const isPlayerTurn = (state: OverworldState): boolean => !state.finalResult && activeFaction(state) === state.setup.playerFaction && state.turnState.phase === 'action'; // after the game is over nobody can act
 export const isNight = (state: OverworldState): boolean => state.turnState.night;
 const ev = (state: OverworldState, type: TurnEventType, faction: string, message?: string): TurnEvent => ({ type, faction, round: state.turn, night: state.turnState.night, ...(message ? { message } : {}) });
 
@@ -64,7 +65,7 @@ export function runAiAction(state: OverworldState, hooks: TurnHooks = {}, events
 export function endFactionTurn(state: OverworldState, hooks: TurnHooks = {}, events: TurnEvent[] = []): TurnEvent[] {
   const t = state.turnState, f = activeFaction(state); if (t.phase !== 'action') return events; // a turn that has not started cannot end (no skipped or duplicate turns)
   hooks.onFactionTurnEnd?.(state, f); events.push(ev(state, 'turnEnd', f));
-  if (rulesFor(state.setup).elimination) updateEliminations(state); // after the turn's ownership and army changes: eliminations, then Conquer victory
+  if (rulesFor(state.setup).elimination) { updateEliminations(state); concludeGame(state); } // after the turn's ownership and army changes: eliminations, then Conquer victory, then the player's final result (once)
   if (t.index + 1 >= state.setup.turnOrder.length) {
     hooks.onRoundEnd?.(state); events.push(ev(state, 'roundEnd', f));
     state.turn += 1; t.index = 0; hooks.onRoundStart?.(state);

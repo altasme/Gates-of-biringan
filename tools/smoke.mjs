@@ -81,7 +81,7 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     // Battle types: the three siege battles start with the right objective HUD and objects (Portal, Walls, timer, committed army).
     await scene(page, () => window.__game.scene.getScene('MainMenu').battleTypesBtn.emit('pointerup'));
     await page.waitForFunction(() => window.__game.scene.isActive('BattleSelect'), null, { timeout: 10000 });
-    for (const [type, enemy, text] of [['SIEGE_ATTACK', 'ASWANG', 'DESTROY THE PORTAL'], ['SIEGE_ATTACK', 'HUMAN', 'BREACH THE WALLS'], ['SIEGE_DEFENSE', 'ASWANG', 'SURVIVE'], ['SIEGE_DEFENSE', 'HUMAN', 'COMMITTED: 38']]) {
+    for (const [type, enemy, text] of [['SIEGE_ATTACK', 'ASWANG', 'DESTROY THE PORTAL'], ['SIEGE_ATTACK', 'HUMAN', 'DESTROY THE BASE'], ['SIEGE_DEFENSE', 'ASWANG', 'SURVIVE'], ['SIEGE_DEFENSE', 'HUMAN', 'COMMITTED: 38']]) {
       await scene(page, (a) => window.__game.scene.getScene('BattleSelect').start(a[0], a[1]), [type, enemy]);
       await page.waitForFunction(() => window.__game.scene.isActive('Field') && window.__game.scene.getScene('Field').hud, null, { timeout: 15000 });
       await page.waitForTimeout(300);
@@ -103,6 +103,12 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     await page.waitForFunction(() => window.__game.scene.isActive('World') && window.__game.scene.getScene('World').game_state, null, { timeout: 15000 });
     const cw = await scene(page, () => { const w = window.__game.scene.getScene('World'); const g = w.game_state; return { mode: g.setup.mode, player: g.faction, order: g.setup.turnOrder.join(), armies: Object.keys(g.armies).length, info: w.turnInfo.text }; });
     if (cw.mode !== 'conquer' || cw.player !== 'moro' || cw.order !== 'tagalog,moro,aswang' || cw.armies !== 2) fail(`${tag}: conquer game wrong ${JSON.stringify(cw)}`);
+    // Game over: when every faction is gone the Aswang win, the screen appears once, and nothing can be played afterwards; the manual save works.
+    const go = await scene(page, async () => { const w = window.__game.scene.getScene('World'); const g = w.game_state; w.instantTurns = true; const saved = await w.saveGame(); const t0 = g.turn;
+      for (const s of Object.values(g.settlements)) delete g.settlements[s.id]; for (const a of Object.values(g.armies)) delete g.armies[a.id]; w.endTurn();
+      const first = { kind: g.finalResult && g.finalResult.kind, shown: g.finalResult && g.finalResult.shown, over: w.overObjs.length, saved, t0 }; const n = w.overObjs.length; w.checkGameOver(); w.endTurn(); w.tapWorld({ x: 100, y: 100 });
+      return { ...first, again: w.overObjs.length === n, turn: g.turn, ended: g.turn === t0 + 1 || g.turn === t0, info: w.turnInfo.text }; });
+    if (go.kind !== 'defeat' || !go.shown || go.over < 4 || !go.saved || !go.again || !go.info.includes('GAME OVER')) fail(`${tag}: game over wrong ${JSON.stringify(go)}`);
     await scene(page, () => window.__game.scene.start('MainMenu'));
     await page.waitForFunction(() => window.__game.scene.isActive('MainMenu'), null, { timeout: 10000 });
     await scene(page, () => window.__game.scene.getScene('MainMenu').campaignBtn.emit('pointerup'));
@@ -140,6 +146,11 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
       let fb; for (let pg = 0; pg < 4 && !fb; pg++) { p.page = pg; p.render(); fb = p.btns.find((b) => b.list[1].text.startsWith('Farm')); } fb.emit('pointerup'); const queued = v.projects.length; p.destroy(); w.settlementPanel = undefined;
       for (let i = 0; i < 2; i++) w.btns[3].emit('pointerup'); return { queued, built: v.buildings[0]?.id, turn: w.game_state.turn, top: w.topBar.text }; });
     if (sb2.queued !== 1 || sb2.built !== 'farm' || sb2.turn !== 4 || !sb2.top.includes('Gold 20')) fail(`${tag}: settlement build/turn wrong ${JSON.stringify(sb2)}`);
+    // Settlement panel: more than two projects are all listed (paged), rename keeps the id, and a manual save does not advance the turn.
+    const pj = await scene(page, () => { const w = window.__game.scene.getScene('World'); const v = w.game_state.settlements['village-1']; v.tier = 'capitol'; v.buildings = [null, null, null, null, null]; v.projects = ['barracks', 'warehouse', 'granary', 'housing', 'palisade'].map((b, i) => ({ id: i + 1, kind: 'build', building: b, slot: i, toLevel: 1, turnsLeft: 2, paid: {}, state: i < 3 ? 'active' : 'queued' }));
+      w.openSettlement('village-1'); const p = w.settlementPanel; p.mode = 'projects'; p.render(); const labels = () => p.btns.map((b) => b.list[1].text); const page1 = labels().filter((x) => x === 'CANCEL').length; p.projPage = 1; p.render(); const page2 = labels().filter((x) => x === 'CANCEL').length;
+      const id = v.id, turn = w.game_state.turn; const bad = p.rename('   '), ok = p.rename('Zed Keep'); p.destroy(); w.settlementPanel = undefined; return { page1, page2, badOk: bad.ok, ok: ok.ok, same: w.game_state.settlements[id] === v, name: v.name, label: w.settleImgs[0].label.text, turn: w.game_state.turn === turn }; });
+    if (pj.page1 !== 4 || pj.page2 !== 1 || pj.badOk || !pj.ok || !pj.same || pj.name !== 'Zed Keep' || pj.label !== 'Zed Keep' || !pj.turn) fail(`${tag}: projects/rename wrong ${JSON.stringify(pj)}`);
     // (The earlier 12-hex campaign slice stays reachable until the new battle integration replaces it.)
     await scene(page, () => window.__game.scene.start('Campaign'));
     await page.waitForFunction(() => window.__game.scene.isActive('Campaign') && window.__game.scene.getScene('Campaign').state, null, { timeout: 15000 });
