@@ -139,8 +139,8 @@ function readJson(path: string): unknown {
 }
 
 
-export const APPROVED_BUILDINGS = ['barracks', 'archery_range', 'armory', 'training_grounds', 'warrior_academy', 'gold_mine', 'iron_mine', 'lumber_mill', 'marketplace', 'farm', 'granary', 'housing', 'warehouse', 'treasury', 'transport_hub', 'administrative_hall', 'palisade', 'fortifications', 'watchtower', 'garrison'];
-/** Settlement catalog: all 20 approved buildings present; every level approved (with source) or flagged placeholder; mappings carry a source. */
+export const APPROVED_BUILDINGS = ['barracks', 'archery_range', 'armory', 'training_grounds', 'warrior_academy', 'iron_mine', 'marketplace', 'granary', 'housing', 'warehouse', 'treasury', 'transport_hub', 'administrative_hall', 'palisade', 'fortifications', 'watchtower', 'garrison'];
+/** Settlement catalog: all approved settlement buildings (Farm, Lumber Mill and Gold Mine are tile improvements, see validateImprovements) present; every level approved (with source) or flagged placeholder; mappings carry a source. */
 export function validateSettlementData(buildings: unknown, settlements: unknown): Issue[] {
   const out: Issue[] = [];
   const list = (Array.isArray(buildings) ? buildings : (buildings as { buildings?: unknown[] })?.buildings ?? []) as { id: string; levels: { approved?: string; placeholder?: boolean; mapping?: boolean; source?: string }[] }[];
@@ -211,6 +211,8 @@ export function validateAll(dir = root): Issue[] {
   catch (e) { issues.push(`strings/en.json: ${(e as Error).message}`); }
   try { issues.push(...validateSettlementData(readJson(join(dir, 'buildings.json')), readJson(join(dir, 'settlements.json'))).map((i) => `settlements ${i}`)); }
   catch (e) { issues.push(`settlements: ${(e as Error).message}`); }
+  try { issues.push(...validateImprovements(readJson(join(dir, 'improvements.json')), readJson(join(dir, 'territory.json')), Object.keys((readJson(join(dir, 'map.json')) as { terrains: object }).terrains)).map((i) => `improvements ${i}`)); }
+  catch (e) { issues.push(`improvements: ${(e as Error).message}`); }
   try { issues.push(...validateSettlementArt(readJson(join(dir, 'settlementArt.json')), Object.keys((readJson(join(dir, 'units.json')) as { factions: object }).factions)).map((i) => `settlementArt ${i}`)); }
   catch (e) { issues.push(`settlementArt: ${(e as Error).message}`); }
   try { const m = readJson(join(dir, 'map.json')) as { cols: number; rows: number }; issues.push(...validateGameSetupData(readJson(join(dir, 'gameSetup.json')), Object.keys((readJson(join(dir, 'units.json')) as { factions: object }).factions), m).map((i) => `gameSetup ${i}`)); }
@@ -222,4 +224,22 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const issues = validateAll();
   if (issues.length) { console.error(issues.map((i) => `✗ ${i}`).join('\n')); process.exit(1); }
   console.log('✓ data valid');
+}
+
+/** Tile improvements and territory: matching terrain/resource, levels flagged approved or placeholder, one ring count per tier (rings never shrink), no Iron rule invented. */
+export function validateImprovements(imps: unknown, territory: unknown, terrains: string[]): Issue[] {
+  const out: Issue[] = [], list = ((imps as { improvements?: unknown[] })?.improvements ?? []) as { id: string; terrain: string; resource: string; levels: { cost?: unknown; turns?: number; produce?: number; approved?: string; placeholder?: boolean }[] }[];
+  const want: Record<string, [string, string]> = { farm: ['plains', 'food'], lumber_yard: ['forest', 'lumber'], gold_mine: ['mountains', 'gold'] };
+  for (const id of Object.keys(want)) if (!list.some((i) => i.id === id)) out.push(`missing improvement ${id}`);
+  for (const i of list) {
+    const w = want[i.id]; if (!w) { out.push(`unapproved improvement ${i.id}`); continue; }
+    if (i.terrain !== w[0] || i.resource !== w[1]) out.push(`${i.id}: must be ${w[0]} -> ${w[1]}`);
+    if (!terrains.includes(i.terrain)) out.push(`${i.id}: unknown terrain ${i.terrain}`);
+    if (!i.levels?.length) out.push(`${i.id}: needs levels`);
+    (i.levels ?? []).forEach((l, n) => { if (!l.approved && !l.placeholder) out.push(`${i.id} level ${n + 1} is neither approved nor flagged placeholder`); if (!Number.isInteger(l.turns) || (l.produce ?? -1) < 0) out.push(`${i.id} level ${n + 1}: needs turns and produce`); });
+  }
+  const rings = (territory as { ringsByTier?: Record<string, number> })?.ringsByTier ?? {}; let prev = 0;
+  for (const tier of ['smallVillage', 'largeVillage', 'town', 'city', 'capitol']) { const r = rings[tier]; if (!Number.isInteger(r) || r! < 1) { out.push(`territory: tier ${tier} needs integer rings >= 1`); continue; } if (r! < prev) out.push(`territory: rings shrink at ${tier}`); prev = r!; }
+  if (!(territory as { placeholder?: boolean })?.placeholder) out.push('territory rings must stay flagged placeholder until approved');
+  return out;
 }

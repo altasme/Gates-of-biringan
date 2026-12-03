@@ -1,0 +1,116 @@
+{
+ "_note": "Overworld tile improvements (NOT settlement buildings: they use no building slot and no construction capacity). Each improvement is built on a controlled hex whose terrain matches. Costs, turns and yields are the values the former Farm / Lumber Mill / Gold Mine settlement buildings already had (Farm = approved SPEC 5.4 Rice Fields numbers; the others are existing placeholders), carried over unchanged: no new numbers were invented. Iron has no improvement: its terrain rule is undecided. Improvement levels, costs and yields remain subject to the director.",
+ "improvements": [
+  {
+   "id": "gold_mine",
+   "name": "Gold Mine",
+   "terrain": "mountains",
+   "resource": "gold",
+   "minTier": "largeVillage",
+   "formerBuilding": "gold_mine",
+   "description": "Produces Gold each turn from a controlled Mountains hex.",
+   "levels": [
+    {
+     "cost": {
+      "lumber": 40
+     },
+     "turns": 2,
+     "placeholder": true,
+     "produce": 10
+    },
+    {
+     "cost": {
+      "lumber": 80
+     },
+     "turns": 3,
+     "placeholder": true,
+     "produce": 20
+    },
+    {
+     "cost": {
+      "lumber": 160
+     },
+     "turns": 4,
+     "placeholder": true,
+     "produce": 30
+    }
+   ]
+  },
+  {
+   "id": "lumber_yard",
+   "name": "Lumber Yard",
+   "terrain": "forest",
+   "resource": "lumber",
+   "minTier": "smallVillage",
+   "formerBuilding": "lumber_mill",
+   "description": "Produces Lumber each turn from a controlled Forest hex.",
+   "levels": [
+    {
+     "cost": {
+      "gold": 40
+     },
+     "turns": 2,
+     "placeholder": true,
+     "produce": 10
+    },
+    {
+     "cost": {
+      "gold": 80
+     },
+     "turns": 3,
+     "placeholder": true,
+     "produce": 20
+    },
+    {
+     "cost": {
+      "gold": 160
+     },
+     "turns": 4,
+     "placeholder": true,
+     "produce": 30
+    }
+   ]
+  },
+  {
+   "id": "farm",
+   "name": "Farm",
+   "terrain": "plains",
+   "resource": "food",
+   "minTier": "smallVillage",
+   "formerBuilding": "farm",
+   "description": "Produces Food each turn from a controlled Plains hex.",
+   "levels": [
+    {
+     "cost": {
+      "gold": 80
+     },
+     "turns": 2,
+     "approved": "SPEC 5.4 Rice Fields L1: +40 Food, 80 Gold, 2 turns",
+     "mapping": true,
+     "source": "SPEC 5.4",
+     "produce": 40
+    },
+    {
+     "cost": {
+      "gold": 160
+     },
+     "turns": 3,
+     "approved": "SPEC 5.4 Rice Fields L2: +80 Food, 160 Gold, 3 turns",
+     "mapping": true,
+     "source": "SPEC 5.4",
+     "produce": 80
+    },
+    {
+     "cost": {
+      "gold": 320
+     },
+     "turns": 4,
+     "approved": "SPEC 5.4 Rice Fields L3: +120 Food, 320 Gold, 4 turns",
+     "mapping": true,
+     "source": "SPEC 5.4",
+     "produce": 120
+    }
+   ]
+  }
+ ]
+}

@@ -8,6 +8,7 @@ import { validateBattles, type BattleLog, type BattleRequest } from './battles';
 import { startPositions } from './startPositions';
 import { runUntilPlayer, validateTurnState, type TurnState } from './turnManager';
 import { addStartingArmy, armyLayer, validateArmies } from './armies';
+import { ensureTerritory, expandTerritory, migrateToTerritory, validateTerritory, type Improvement } from './territory';
 import { emptyStock, START, tierDef, type Cost, type Stock, type TierId } from './catalog';
 
 /**
@@ -75,6 +76,12 @@ export interface OverworldState {
   lastBattle?: BattleLog;
   /** The player's final result, recorded once when the game ends (see gameOver.ts); after it nothing can be played. */
   finalResult?: FinalResult;
+  /** Territory (BV-69): hex index to the id of the settlement that controls it (first claim wins, never overwritten). Absent in older saves: migrated once. */
+  territory?: Record<number, string>;
+  /** Tile improvements by hex index (Farm / Lumber Yard / Gold Mine): not settlement buildings, no slots or construction capacity. */
+  improvements?: Record<number, Improvement>;
+  /** Notes from the one-time migration of old Farm / Lumber Mill / Gold Mine buildings, kept so nothing is lost silently. */
+  migrationNotes?: string[];
   /** The faction turn engine's state (`turn` above is the round number). */
   turnState: TurnState;
 }
@@ -89,7 +96,7 @@ export function createSettlement(id: string, name: string, faction: string, col:
 export function addSettlement(state: OverworldState, id: string, faction: string, col: number, row: number, opts: { name?: string; tier?: TierId } = {}): Settlement {
   const taken = new Set(Object.values(state.settlements).map((s) => s.name));
   const s = createSettlement(id, opts.name ?? generateSettlementName(state.seed, id, faction, taken), faction, col, row, opts.tier);
-  s.nameSource = opts.name ? 'designed' : 'generated'; state.settlements[id] = s; return s;
+  s.nameSource = opts.name ? 'designed' : 'generated'; state.settlements[id] = s; if (state.territory) expandTerritory(state, s); return s;
 }
 
 /** Why a name is not acceptable (undefined = fine): 1 to NAME_MAX characters of plain text, and not another settlement's name. */
@@ -120,6 +127,7 @@ export function createOverworld(seed = 1, setupOptions?: SetupOptions): Overworl
     const others = setup.humanFactions.filter((f) => f !== player), spots = startPositions(w, [w.playerStart], others.length);
     others.forEach((f, i) => { const home = addSettlement(st, `village-${i + 2}`, f, spots[i]!.col, spots[i]!.row); st.treasuries[f] = emptyStock(); addStartingArmy(st, home); });
   }
+  ensureTerritory(st); st.improvements = {};
   runUntilPlayer(st); return st;
 }
 
@@ -153,7 +161,8 @@ export function migrateOverworld(raw: unknown): OverworldState | undefined {
     if (Array.isArray(c)) r = { ...r, corruption: Object.fromEntries((c as number[]).map((i) => [i, { level: 'corrupted', age: 0 }])) };
     else if (c && typeof c === 'object') r = { ...r, corruption: Object.fromEntries(Object.entries(c as Record<string, unknown>).map(([k, v]) => [k, typeof v === 'string' ? { level: v, age: 0 } : v])) };
   }
-  if (r.v === 4 && isOverworldState(r)) return validateArmies(r).length || validateTurnState(r).length || validateGameSetup(r.setup).length || validateVictoryFields(r).length || validateBattles(r).length ? undefined : r;
+  if (r.v === 4 && isOverworldState(r) && !r.territory && !validateArmies(r).length) migrateToTerritory(r); // BV-69: territory and improvements, once
+  if (r.v === 4 && isOverworldState(r)) return validateArmies(r).length || validateTerritory(r).length || validateTurnState(r).length || validateGameSetup(r.setup).length || validateVictoryFields(r).length || validateBattles(r).length ? undefined : r;
   return undefined;
 }
 
@@ -161,6 +170,7 @@ export function migrateOverworld(raw: unknown): OverworldState | undefined {
 export function worldFor(state: OverworldState): World {
   const dims = mapDims(state.setup.mapSize), w = generateWorld(state.seed, dims.cols, dims.rows);
   for (const s of Object.values(state.settlements)) { const i = index(w, { col: s.col, row: s.row }); w.settlement[i] = s.id; w.owner[i] = s.faction; }
+  for (const [k, im] of Object.entries(state.improvements ?? {})) w.resource[Number(k)] = im.id;
   w.armies = armyLayer(state, w.cols);
   return w;
 }

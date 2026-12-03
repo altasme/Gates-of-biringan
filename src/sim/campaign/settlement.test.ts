@@ -15,7 +15,7 @@ describe('settlement start and persistence', () => {
     expect(v.tier).toBe('smallVillage'); expect(v.population).toBe(20); expect(v.inventory.gold).toBe(100); expect(v.buildings).toHaveLength(1);
   });
   it('survives a JSON round trip', () => {
-    const s = fresh(); queueBuild(s, 'village-1', 'farm', 0);
+    const s = fresh(); queueBuild(s, 'village-1', 'housing', 0);
     const back = JSON.parse(JSON.stringify(s)); expect(isOverworldState(back)).toBe(true); expect(back).toEqual(s);
   });
 });
@@ -23,44 +23,43 @@ describe('settlement start and persistence', () => {
 describe('construction', () => {
   it('spends atomically and rejects when short', () => {
     const s = fresh(), v = s.settlements['village-1']!; v.inventory.gold = 10;
-    const r = queueBuild(s, 'village-1', 'farm', 0);
+    const r = queueBuild(s, 'village-1', 'housing', 0);
     expect(r.ok).toBe(false); expect(v.inventory.gold).toBe(10); expect(v.projects).toHaveLength(0);
   });
-  it('builds a farm over its turns and produces only afterwards', () => {
-    const s = fresh(), v = rich(s); v.inventory.food = 0;
-    expect(queueBuild(s, 'village-1', 'farm', 0).ok).toBe(true);
-    run(s, 1); expect(v.buildings[0]).toBeNull(); run(s, 1); expect(v.buildings[0]?.id).toBe('farm');
-    const before = v.inventory.food; run(s, 1); expect(v.inventory.food).toBeGreaterThan(before);
+  it('builds a building over its turns', () => {
+    const s = fresh(), v = rich(s);
+    expect(queueBuild(s, 'village-1', 'housing', 0).ok).toBe(true);
+    run(s, 1); expect(v.buildings[0]).toBeNull(); run(s, 1); expect(v.buildings[0]?.id).toBe('housing');
   });
   it('rejects a second project in a full slot and respects prerequisites', () => {
     const s = fresh(); rich(s);
     expect(queueBuild(s, 'village-1', 'armory', 0).ok).toBe(false);
     expect(queueBuild(s, 'village-1', 'barracks', 0).ok).toBe(true);
-    expect(queueBuild(s, 'village-1', 'farm', 0).ok).toBe(false);
+    expect(queueBuild(s, 'village-1', 'housing', 0).ok).toBe(false);
   });
   it('queues beyond construction capacity and starts them automatically', () => {
     const s = fresh(), v = rich(s); v.tier = 'town'; while (v.buildings.length < 2) v.buildings.push(null);
-    queueBuild(s, 'village-1', 'farm', 0); queueBuild(s, 'village-1', 'barracks', 1);
+    queueBuild(s, 'village-1', 'housing', 0); queueBuild(s, 'village-1', 'barracks', 1);
     expect(v.projects.map((p) => p.state).filter((x) => x === 'active').length).toBeLessThanOrEqual(2);
   });
   it('pause, resume, cancel', () => {
-    const s = fresh(), v = rich(s); queueBuild(s, 'village-1', 'farm', 0);
+    const s = fresh(), v = rich(s); queueBuild(s, 'village-1', 'housing', 0);
     const id = v.projects[0]!.id;
     expect(pauseProject(v, id).ok).toBe(true); run(s, 3); expect(v.buildings[0]).toBeNull();
     expect(resumeProject(v, id).ok).toBe(true); expect(cancelProject(s, 'village-1', id).ok).toBe(true); expect(v.projects).toHaveLength(0);
   });
   it('a siege pauses construction and keeps progress', () => {
-    const s = fresh(), v = rich(s); queueBuild(s, 'village-1', 'farm', 0);
+    const s = fresh(), v = rich(s); queueBuild(s, 'village-1', 'housing', 0);
     setStatus(v, 'besieged'); run(s, 5); expect(v.buildings[0]).toBeNull(); expect(v.projects[0]!.state).toBe('paused');
     expect(resumeProject(v, v.projects[0]!.id).ok).toBe(false);
     setStatus(v, 'normal'); expect(resumeProject(v, v.projects[0]!.id).ok).toBe(true);
   });
   it('upgrades a building level by level', () => {
-    const s = fresh(), v = rich(s); queueBuild(s, 'village-1', 'farm', 0); run(s, 2);
+    const s = fresh(), v = rich(s); queueBuild(s, 'village-1', 'housing', 0); run(s, 2);
     expect(queueUpgrade(s, 'village-1', 0).ok).toBe(true); run(s, 3); expect(v.buildings[0]?.level).toBe(2);
   });
   it('Aswang settlements cannot use the system', () => {
-    const s = fresh(), v = rich(s); v.faction = 'aswang'; expect(queueBuild(s, 'village-1', 'farm', 0).ok).toBe(false);
+    const s = fresh(), v = rich(s); v.faction = 'aswang'; expect(queueBuild(s, 'village-1', 'housing', 0).ok).toBe(false);
   });
 });
 
@@ -114,11 +113,11 @@ describe('tier progression', () => {
     const s = fresh(); expect(tierRequirements(s, s.settlements['village-1']!).ok).toBe(false); expect(upgradeTier(s, 'village-1').ok).toBe(false);
   });
   it('is deterministic', () => {
-    const a = fresh(), b = fresh(); for (const s of [a, b]) { rich(s); queueBuild(s, 'village-1', 'farm', 0); run(s, 8); }
+    const a = fresh(), b = fresh(); for (const s of [a, b]) { rich(s); queueBuild(s, 'village-1', 'housing', 0); run(s, 8); }
     expect(a).toEqual(b);
   });
   it('capture changes owner and interrupts construction', () => {
-    const s = fresh(), v = rich(s); queueBuild(s, 'village-1', 'farm', 0); captureSettlement(s, 'village-1', 'aswang');
+    const s = fresh(), v = rich(s); queueBuild(s, 'village-1', 'housing', 0); captureSettlement(s, 'village-1', 'aswang');
     expect(v.faction).toBe('aswang'); expect(v.status).toBe('captured'); expect(v.projects[0]!.state).toBe('paused');
   });
 });

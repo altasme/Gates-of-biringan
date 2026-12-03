@@ -180,3 +180,9 @@ Menu -> BATTLE. Layout: top HUD (BACK, camera arrows, soldier counter, minimap, 
 - [ ] Easy, Normal and Hard behave the same for now (difficulty is saved but not used by the AI yet).
 - [ ] Automated: `ai.test.ts`.
 
+## Territory and tile improvements (BV-69)
+- [ ] Tap a hex next to your village: the panel shows its territory owner and ring; a Plains hex offers BUILD FARM, Forest BUILD LUMBER YARD, Mountains BUILD GOLD MINE; a hex you do not control offers nothing.
+- [ ] Building an improvement spends its cost at once, uses no building slot, and END TURN completes it; production starts the turn after.
+- [ ] Upgrade the village to a Large Village (25 population, Farm improvement): the territory outline grows by one ring.
+- [ ] Load an older save: it opens, its Farm/Lumber Mill/Gold Mine buildings appear as improvements.
+- [ ] Automated: `territory.test.ts`.

@@ -1,5 +1,6 @@
 import { buildingDef, LIMITS, CANCEL_REFUND, CAPTURE, DEMOLISH_REFUND, nextTier, tierDef, tierRank, tierUpgradeFor, type BuildingDef, type Cost, type Effect, type Requirement, type Resource, type TierId } from './catalog';
 import { creditRefund, factionStock, spend, syncStorage } from './inventory';
+import { expandTerritory, improvementDef, improvementLevel } from './territory';
 import { HUMAN_FACTIONS, type OverworldState, type Project, type Settlement } from './state';
 
 /** Building rules: slots, prerequisites, construction and upgrade projects, queues, demolition, effects, tier progression. Pure; one implementation shared by every human faction. */
@@ -224,6 +225,7 @@ export function tierRequirements(state: OverworldState, s: Settlement): { next?:
   const items: TierRequirement[] = [{ label: 'Population', met: s.population >= up.population, have: s.population, need: up.population }];
   for (const [r, n] of Object.entries(up.resources)) { const have = factionStock(state, s.faction, r as Resource); items.push({ label: `${r[0]!.toUpperCase()}${r.slice(1)} (faction stock)`, met: have >= (n ?? 0), have, need: n ?? 0 }); }
   for (const b of up.buildings) items.push({ label: `${buildingDef(b.building).name} level ${b.level}`, met: meets(s, b, 0), have: levelOf(s, b.building), need: b.level });
+  for (const im of up.improvements ?? []) { const have = improvementLevel(state, s.id, im.improvement); items.push({ label: `${improvementDef(im.improvement).name} improvement level ${im.level} (on controlled territory)`, met: have >= im.level, have, need: im.level }); }
   return { next, items, ok: items.every((i) => i.met), placeholder: !!up.placeholder };
 }
 /** Upgrade the settlement tier: the resource requirement is spent atomically (settlement stock first), the new slots appear empty. */
@@ -238,5 +240,6 @@ export function upgradeTier(state: OverworldState, settlementId: string): Result
   // BV-55: the prerequisite buildings stay built and keep their effects but stop occupying slots; the new tier's slots are all free for new buildings.
   for (const r of up.buildings) { const i = s.buildings.findIndex((b, k) => b !== null && b.id === r.building && b.level >= r.level && isActive(s, k)); if (i >= 0) s.buildings[i] = { ...s.buildings[i]!, carried: true }; }
   s.tier = t.next; while (s.buildings.length < tierDef(s.tier).buildingSlots + carriedCount(s)) s.buildings.push(null);
+  expandTerritory(state, s); // each tier upgrade unlocks its configured rings; earlier claims and improvements stay
   syncStorage(state); startQueued(s); return OK;
 }

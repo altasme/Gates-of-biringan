@@ -86,13 +86,15 @@
     "gold": 100,
     "lumber": 100
    },
-   "buildings": [
+   "buildings": [],
+   "placeholder": true,
+   "improvements": [
     {
-     "building": "farm",
+     "improvement": "farm",
      "level": 1
     }
    ],
-   "placeholder": true
+   "note": "Formerly required a Farm building (level 1). Farm is now a tile improvement, so the same requirement is kept as a level 1 Farm improvement on a hex this settlement controls (BV-69; flagged for the director)."
   },
   {
    "from": "largeVillage",

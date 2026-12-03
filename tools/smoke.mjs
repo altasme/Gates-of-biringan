@@ -150,14 +150,20 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     const tn2 = await scene(page, () => { const w = window.__game.scene.getScene('World'); return { info: w.turnInfo.text, overlay: w.nightOverlay.alpha, banner: w.banner.visible, night: w.night, end: w.endBtn.alpha }; });
     if (!tn2.info.includes('you') || !tn2.info.includes('Day') || tn2.overlay !== 0 || tn2.banner || tn2.night) fail(`${tag}: after the turn wrong ${JSON.stringify(tn2)}`);
     await scene(page, () => { window.__game.scene.getScene('World').instantTurns = true; });
-    // Settlement buildings: the village opens its panel, a Farm is queued, END TURN builds it, resources show in the top bar.
+    // Settlement buildings: the village opens its panel, a Housing is queued, END TURN builds it, resources show in the top bar.
     const sb = await scene(page, () => { const w = window.__game.scene.getScene('World'); const v = w.game_state.settlements['village-1']; w.openSettlement('village-1'); const p = w.settlementPanel; const had = p.btns.length;
       p.slot = 0; p.mode = 'pick'; p.render(); const picks = p.btns.length; const r = (window.__farm = { gold0: v.inventory.gold }); void r; return { slots: v.buildings.length, had, picks, tier: v.tier, pop: v.population }; });
     if (sb.tier !== 'smallVillage' || sb.slots !== 1 || sb.pop !== 20 || sb.had < 3 || sb.picks < 8) fail(`${tag}: settlement panel wrong ${JSON.stringify(sb)}`);
     const sb2 = await scene(page, () => { const w = window.__game.scene.getScene('World'); const v = w.game_state.settlements['village-1']; const p = w.settlementPanel;
-      let fb; for (let pg = 0; pg < 4 && !fb; pg++) { p.page = pg; p.render(); fb = p.btns.find((b) => b.list[1].text.startsWith('Farm')); } fb.emit('pointerup'); const queued = v.projects.length; p.destroy(); w.settlementPanel = undefined;
+      let fb; for (let pg = 0; pg < 4 && !fb; pg++) { p.page = pg; p.render(); fb = p.btns.find((b) => b.list[1].text.startsWith('Housing')); } fb.emit('pointerup'); const queued = v.projects.length; p.destroy(); w.settlementPanel = undefined;
       for (let i = 0; i < 2; i++) w.btns[3].emit('pointerup'); return { queued, built: v.buildings[0]?.id, turn: w.game_state.turn, top: w.topBar.text }; });
-    if (sb2.queued !== 1 || sb2.built !== 'farm' || sb2.turn !== 4 || !sb2.top.includes('Gold 20')) fail(`${tag}: settlement build/turn wrong ${JSON.stringify(sb2)}`);
+    if (sb2.queued !== 1 || sb2.built !== 'housing' || sb2.turn !== 4 || !sb2.top.includes('Gold 70')) fail(`${tag}: settlement build/turn wrong ${JSON.stringify(sb2)}`);
+    // Territory: the player's controlled plains hex offers a Farm tile improvement (no building slot used); building it spends and records it.
+    const tr = await scene(page, () => { const w = window.__game.scene.getScene('World'), st = w.game_state, v = st.settlements['village-1']; v.inventory.gold = 500; const cols = w.world.cols;
+      const hex = Object.keys(st.territory).map(Number).find((i) => w.world.terrain[i] === 'plains' && !st.improvements[i] && i !== v.row * cols + v.col); if (hex === undefined) return { none: true };
+      w.select({ col: hex % cols, row: Math.floor(hex / cols) }); const label = w.territoryBtn?.list[1].text ?? ''; const slots = v.buildings.length, projects = v.projects.length; w.territoryBtn?.emit('pointerup');
+      return { label, built: st.improvements[hex]?.id, level: st.improvements[hex]?.level, slotsSame: v.buildings.length === slots, projSame: v.projects.length === projects, edges: w.terrImgs.length, after: w.territoryBtn?.list[1].text ?? '' }; });
+    if (!tr.none && (!tr.label.startsWith('BUILD FARM') || tr.built !== 'farm' || tr.level !== 0 || !tr.slotsSame || !tr.projSame || tr.edges < 6)) fail(`${tr.none ? 'none' : tag}: territory/improvement wrong ${JSON.stringify(tr)}`);
     // Settlement panel: more than two projects are all listed (paged), rename keeps the id, and a manual save does not advance the turn.
     const pj = await scene(page, () => { const w = window.__game.scene.getScene('World'); const v = w.game_state.settlements['village-1']; v.tier = 'capitol'; v.buildings = [null, null, null, null, null]; v.projects = ['barracks', 'warehouse', 'granary', 'housing', 'palisade'].map((b, i) => ({ id: i + 1, kind: 'build', building: b, slot: i, toLevel: 1, turnsLeft: 2, paid: {}, state: i < 3 ? 'active' : 'queued' }));
       w.openSettlement('village-1'); const p = w.settlementPanel; p.mode = 'projects'; p.render(); const labels = () => p.btns.map((b) => b.list[1].text); const page1 = labels().filter((x) => x === 'CANCEL').length; p.projPage = 1; p.render(); const page2 = labels().filter((x) => x === 'CANCEL').length;

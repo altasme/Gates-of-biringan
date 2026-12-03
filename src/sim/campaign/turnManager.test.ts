@@ -1,7 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { placeImprovementNear, terrainOfHex } from './territory';
+import { hexDistance, hexesWithin } from './world';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { buildGameSetup, validateGameSetup, type GameSetup } from './gameSetup';
+import { buildGameSetup, mapDims, validateGameSetup, type GameSetup } from './gameSetup';
 import { AI_PHASES, activeFaction, beginFactionTurn, endFactionTurn, endPlayerTurn, isNight, isPlayerTurn, resumeTurns, runUntilPlayer, validateTurnState } from './turnManager';
 import { processFactionEconomy, advanceTurn } from './turns';
 import { createArmy, mergeArmies, moveArmy, reachable } from './armies';
@@ -114,10 +116,19 @@ describe('army integration', () => {
   });
 });
 
+/** A hex with Plains in its first ring (so a Farm can be built) that is not near the given settlements. */
+function plainsSpot(s: OverworldState, avoid: { col: number; row: number }[] = []): { col: number; row: number } {
+  const g = mapDims(s.setup.mapSize);
+  for (let row = 3; row < g.rows - 3; row++) for (let col = 3; col < g.cols - 3; col++) {
+    const here = { col, row }; if (terrainOfHex(s, row * g.cols + col) !== 'plains' || [...Object.values(s.settlements), ...avoid].some((o) => hexDistance(o, here) < 5)) continue;
+    if (hexesWithin(g, here, 1).some((h) => terrainOfHex(s, h.row * g.cols + h.col) === 'plains')) return here;
+  }
+  throw new Error('no plains spot');
+}
 describe('settlement integration', () => {
   const twoSettlements = (): { s: OverworldState; mine: string; theirs: string } => {
-    const s = game(['pintado', 'tagalog']), mine = 'village-1', other = addSettlement(s, 'village-2', 'tagalog', 12, 12);
-    for (const v of [s.settlements[mine]!, other]) { v.inventory = { gold: 2000, lumber: 500, iron: 0, food: 0 }; v.buildings[0] = { id: 'farm', level: 1 }; }
+    const s = game(['pintado', 'tagalog']), mine = 'village-1', other = addSettlement(s, 'village-2', 'tagalog', plainsSpot(s).col, plainsSpot(s).row);
+    for (const v of [s.settlements[mine]!, other]) { v.inventory = { gold: 2000, lumber: 500, iron: 0, food: 0 }; expect(placeImprovementNear(s, v, 'farm', 1)).toBeDefined(); }
     return { s, mine, theirs: other.id };
   };
   it('each faction\'s settlements are processed once per round, at their own turn', () => {
@@ -130,16 +141,16 @@ describe('settlement integration', () => {
     const before = s.settlements[theirs]!.inventory.food; processFactionEconomy(s, 'pintado'); expect(s.settlements[theirs]!.inventory.food).toBe(before); void mine;
   });
   it('construction progresses once per round and only on the owner\'s turn; settlements of factions outside the game are skipped', () => {
-    const { s, mine } = twoSettlements(); const v = s.settlements[mine]!; v.buildings[0] = null; expect(queueBuild(s, mine, 'farm', 0).ok).toBe(true); const left = v.projects[0]!.turnsLeft;
+    const { s, mine } = twoSettlements(); const v = s.settlements[mine]!; expect(queueBuild(s, mine, 'housing', 0).ok).toBe(true); const left = v.projects[0]!.turnsLeft;
     endPlayerTurn(s); expect(v.projects[0]?.turnsLeft ?? 0).toBe(left - 1);
-    const moro = addSettlement(s, 'village-3', 'moro', 20, 20); moro.inventory.gold = 500; moro.buildings[0] = { id: 'farm', level: 1 }; endPlayerTurn(s); expect(moro.inventory.food).toBe(50);
+    const spot = plainsSpot(s), moro = addSettlement(s, 'village-3', 'moro', spot.col, spot.row); moro.inventory.gold = 500; expect(placeImprovementNear(s, moro, 'farm', 1)).toBeDefined(); endPlayerTurn(s); expect(moro.inventory.food).toBe(50);
   });
   it('advanceTurn is the same as ending the player turn', () => { const a = game(['pintado', 'tagalog']), b = game(['pintado', 'tagalog']); advanceTurn(a); endPlayerTurn(b); expect(a).toEqual(b); });
 });
 
 describe('save and migration', () => {
   it('a mid-round save keeps the round, faction and queue, and never repeats economy', () => {
-    const s = game(['pintado', 'tagalog', 'moro']); s.settlements['village-1']!.buildings[0] = { id: 'farm', level: 1 }; endFactionTurn(s); beginFactionTurn(s); // tagalog is up
+    const s = game(['pintado', 'tagalog', 'moro']); expect(placeImprovementNear(s, s.settlements['village-1']!, 'farm', 1)).toBeDefined(); endFactionTurn(s); beginFactionTurn(s); // tagalog is up
     const loaded = migrateOverworld(JSON.parse(JSON.stringify(s)))!; expect(loaded).toEqual(s); expect(activeFaction(loaded)).toBe('tagalog'); expect(loaded.turn).toBe(1);
     const food = loaded.settlements['village-1']!.inventory.food; resumeTurns(loaded); expect(loaded.settlements['village-1']!.inventory.food).toBe(food + 40); // pintado's round-2 start, once
   });

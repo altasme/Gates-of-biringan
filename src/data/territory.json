@@ -1,0 +1,11 @@
+{
+ "_note": "Settlement territory: fixed concentric hex rings around the founding hex, unlocked per tier. One ring per tier is a configurable PLACEHOLDER, not a final balance decision.",
+ "placeholder": true,
+ "ringsByTier": {
+  "smallVillage": 1,
+  "largeVillage": 2,
+  "town": 3,
+  "city": 4,
+  "capitol": 5
+ }
+}

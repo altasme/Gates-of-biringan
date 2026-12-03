@@ -18,7 +18,7 @@ export interface Requirement { building: string; level: number }
 export interface LevelDef { cost: Cost; turns: number; effects: Effect[]; requires: Requirement[]; placeholder?: boolean; approved?: string; mapping?: boolean; source?: string }
 export interface BuildingDef { id: string; name: string; names: Record<string, string>; category: Category; minTier: TierId; description: string; levels: LevelDef[] }
 export interface TierDef { id: TierId; name: string; /** Building slots: room for NEW (non-carried) buildings. Not a cap on total retained buildings. */ buildingSlots: number; /** Simultaneous construction projects. */ constructionCapacity: number; baseStorage: Stock; basePopulationCapacity: number; placeholder?: boolean; approvedSlots?: string }
-export interface TierUpgrade { from: TierId; to: TierId; population: number; resources: Cost & Partial<Stock>; buildings: Requirement[]; placeholder?: boolean }
+export interface TierUpgrade { from: TierId; to: TierId; population: number; resources: Cost & Partial<Stock>; buildings: Requirement[]; /** Tile improvements this settlement's territory must hold (BV-69). */ improvements?: { improvement: string; level: number }[]; placeholder?: boolean }
 
 export const BUILDINGS = buildingsJson.buildings as unknown as BuildingDef[];
 /** Building limits (existing ones only): they count every building of the scope, carried or not, plus buildings under construction. */

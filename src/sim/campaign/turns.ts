@@ -7,6 +7,7 @@ import { ASWANG, rulesFor } from './gameSetup';
 import { spreadCorruption } from './corruption';
 import { generateHorde } from './horde';
 import { populationCapacity } from './buildings';
+import { ensureTerritory, improvementProduction, progressImprovements } from './territory';
 import { processRecruitment } from './recruitment';
 import populationJson from '../../data/settlements.json';
 
@@ -25,14 +26,17 @@ export function growPopulation(s: { population: number } & Parameters<typeof pop
  */
 export function processFactionEconomy(state: OverworldState, faction: string): void {
   if (state.turnState.economyRound[faction] === state.turn) return;
+  ensureTerritory(state);
   for (const s of settlementsOf(state, faction)) {
     if (!managed(s)) continue;
-    const prod = productionOf(s);
+    const prod = { ...productionOf(s) };
+    for (const [r, n] of Object.entries(improvementProduction(state, s.id))) prod[r as Resource] = (prod[r as Resource] ?? 0) + n; // tile improvements on the territory this settlement controls now
     for (const r of RESOURCES) credit(state, s, r as Resource, prod[r] ?? 0);
     progressConstruction(state, s);
     processRecruitment(state, s); // squads in training advance once per owner turn
     if (rulesFor(state.setup).populationGrowth) growPopulation(s); // once per owner turn: this function runs once per faction per round
   }
+  progressImprovements(state, faction); // improvement construction: no building slot or construction capacity used
   if (faction === ASWANG && rulesFor(state.setup).corruption) { generateHorde(state); spreadCorruption(state); } // the Aswang turn: the horde grows, then corruption spreads; // corruption spreads once per Aswang turn, never on a human turn
   state.turnState.economyRound[faction] = state.turn;
 }
