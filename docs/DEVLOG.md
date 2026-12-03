@@ -499,3 +499,6 @@ Data: `buildings.json` (faction names/descriptions, 13 faction buildings, branch
 
 ## Campaign usability audit and army fixes (BV-90)
 `armies.ts` (`armyMarkerLabel`), `WorldScene.ts` (marker label, settlement-panel change callback redraws armies), `armyIntegrity.test.ts`, `docs/CAMPAIGN_UX_AUDIT.md`.
+
+## Art handoff updated for the full art revamp (BV-91)
+`docs/ART_HANDOFF.md`: new top section (scope, contracts, open decisions, suggested order), earlier sections relabelled as the previous generation. Docs only.

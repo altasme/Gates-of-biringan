@@ -1,8 +1,34 @@
 # Art and campaign-map handoff
 
-Read this first in a new art-focused session. Updated after Session 32 (see `docs/DEVLOG.md`): the director has decided to **redesign the campaign map** (next section). The director approves every step; do not skip ahead.
+Read this first in a new art-focused session. **Updated after BV-90 (Campaign usability audit, army marker fix).** The director has decided to **revamp ALL of the art** (next section). Everything below the revamp section describes the CURRENT generation of art: it is the baseline to replace, not a set of approved final assets, and its "approved" labels (silhouettes, palette, faction language) stop binding once the director approves the replacement for that area. The director approves every step; do not skip ahead.
 
-## Where things stand
+## FULL ART REVAMP (director's decision, latest)
+**Scope: all of it** - the 25 units and 5 commanders (silhouettes, colour, detail, animation), the battlefield and bases, the title/menu and UI look, the campaign overworld (terrain hexes, fog, territory, markers), settlements per tier, tile improvements and deposit markers, building icons and the faction-exclusive buildings, army markers and any new campaign UI art (encounter, post-siege, notification screens planned in `docs/CAMPAIGN_UX_AUDIT.md`).
+**Not decided yet (ask the director; do not assume):** the new art direction and reference material, the pipeline (hand-authored SVG/procedural like today, raster painting, AI-assisted, or a commissioned set), the order of areas, whether the old silhouettes/palette/faction language are kept as a base or dropped, the target resolution/readability limits, the budget for texture memory on the phone, and the review gate per area. The previous hard rules (human factions look human, no tails or horns, no copying other games, no faction outline) are the director's earlier rulings: ask whether they still hold for the revamp before relying on them.
+**What must keep working while art changes (technical contracts, not art style):**
+| Contract | Where | Why |
+|---|---|---|
+| Unit ids, class/faction naming and `src/data/*.json` are not art; do not change them with the art | `src/data/units.json`, rosters | gameplay, saves and tests depend on them |
+| Unit art loads from atlases keyed by unit id (`idle 4, walk 8, attack 6, hit 2, death 6` frames, commanders as `commander_<faction>`), with a LOW-quality set | `src/render/unitArt.ts`, `unitArt.json`, `unitArt.low.json`, `public/art/units*/` ; tests `src/render/unitArt.test.ts`, `src/sim/battle/silhouettes.test.ts` | a new set must keep the same ids/frame names or the loader and tests change together |
+| Battlefield layers (`sky`, `far`, `mid`, `ground`) and one base per faction | `public/art/battlefield/`, `src/render/battlefield.ts` | battle scene composition |
+| Settlement art per tier (Small Village, Large Village, Town, City, Capitol), per faction style, day/night windows | `src/render/SettlementArt.ts`, `settlementVisual.ts` (+ test) | overworld markers; `SETTLE_SIZE` 88 |
+| Improvement map art: every `asset` in `improvements.json` must be listed in `KNOWN_ASSETS` | `src/render/ImprovementArt.ts`, `improvementAssets.ts` (+ test); ids: rice_paddies, island_gardens, irrigated_fields, rice_terraces, root_gardens, lumber_yard, gold_mine, iron_diggings | a test fails if an asset has no art |
+| Building icons are CATEGORY placeholders (`asset` in `buildings.json`: infrastructure, defense, military, ...); 13 faction-exclusive buildings use placeholder category art | `src/data/buildings.json`, `SettlementPanel.ts` | the director asked for placeholder category art until the revamp |
+| Terrain hexes, fog, territory, corruption, reach overlays are baked textures | `src/render/WorldRenderer.ts`, `src/scenes/WorldScene.ts` | draw static shapes baked (`src/ui/bake.ts`), never redrawn Graphics every frame (phone lag) |
+| Army marker: big number = soldiers, small `Ns` = squads (BV-90, `armyMarkerLabel`) | `WorldScene.drawArmies`, `armies.ts` | a squad of eight must never read as one soldier |
+| Iron deposit markers (open / locked / known; none if unexplored or built over) | `src/sim/campaign/deposits.ts` `depositMarker`, `WorldScene.ts` | respects fog |
+| Safe-area layout for phones; 1280x720 and 1640x720 smoke resolutions | `index.html`, `tools/smoke.mjs` | CI gate |
+| Art tooling | `tools/art/*.mjs`, `npm run art:*` (commands in "Files and commands" below) | regenerate after any figure change |
+
+**Suggested order (proposal, the director decides):** 1. write the new art bible and approve a reference sheet; 2. one faction end to end as a pilot (silhouette -> colour -> animation -> in battle) and approve it; 3. remaining units; 4. battlefield and UI; 5. campaign map (terrain, settlements per tier, improvements, deposits, building icons, army markers); 6. new campaign screens; 7. phone test and performance. Keep the working method below: change one area, regenerate, look at it at the real size, show before and after, wait for approval, report honest limits.
+**Housekeeping when the revamp starts:** move the current art to `docs/art/previous*/` (the folder convention already used) so before/after sheets stay possible; update `docs/ART_BIBLE.md` and this file; note each approval as a BV entry in `docs/DECISIONS.md`.
+
+**Recent game changes that touch art or its context (so the revamp matches the game):** Campaign Mode economy (BV-84) and settlement/building redesign with shared catalog plus 13 faction buildings and upgrade branches (BV-85); Iron Diggings improvement on deposits, built-in Small Village structure per faction (barangay_hall, warrior_lodge, river_market, clan_assembly_hall) with no building slot (BV-86); Iron Mine retired, deposit map markers (BV-87); AI Gold reserve and pending-effect rule (BV-88/89, AI only); army marker shows soldiers and squads and new armies redraw at once (BV-90). Planned, awaiting approval: encounter screen, post-siege Annex/Occupy screen, notification feed (`docs/CAMPAIGN_UX_AUDIT.md`); Raid/Ravage are design-only. Test link: https://altasme.github.io/Gates-of-biringan/.
+
+## Previous generation: where things stood before the revamp decision
+(Everything from here to the end describes the CURRENT art and the earlier rulings; it is the baseline the revamp replaces.)
+
+### Where things stand
 | Step (master pipeline) | Status |
 |---|---|
 | 1. Silhouette approval | **Approved** by the director (25 units + 5 faction commanders). Do not change approved shapes without a specific technical reason. |
@@ -12,7 +38,7 @@ Read this first in a new art-focused session. Updated after Session 32 (see `doc
 | 5. Battlefield | **First pass, awaiting approval** (BV-29): dusk backdrop, earth path, kuta and Gates of Biringan (`docs/art/battlefield.png`). UI art pass and title screen in the same decision. |
 | 6 to 8. Mobile test on a real phone, performance, final approval | Not started; needs the director's device. |
 
-## NEW: campaign map redesign (director's decision, after the first slice)
+## Earlier campaign map redesign (after the first slice; now folded into the full revamp)
 **Update:** the director has issued the full brief (`docs/directives/CAMPAIGN_OVERWORLD_TASK.md`: a Civilization-style world with squads, settlements, economy, turns, fog) and the **map art is done in this art chat**. The rules, data model and placeholder renderer are planned in `docs/CAMPAIGN_REDESIGN_PLAN.md` (awaiting the director's review); its section 6 is the texture-pack interface this chat draws to. Nothing of the new overworld is built yet.
 The first playable campaign map (Phase 3, BV for Session 31) was built with **placeholder design**. The director is redesigning it; this chat owns the redesign (layout, look, rules the director chooses). Do not treat anything below as final, and do not start Phase 4 (economy) or the siege battles: both come later, in the director's order (Phase 3 first, then the siege battles).
 
@@ -39,7 +65,7 @@ The first playable campaign map (Phase 3, BV for Session 31) was built with **pl
 4. Battlefield-scale reference (`docs/art/silhouette-battlefield-scale.png`).
 On a conflict the latest explicit director decision wins for gameplay and roster; otherwise the master's visual identity holds. Never silently discard or reinterpret approved material. The latest director brief for this work is `docs/directives/SILHOUETTE_REFINEMENT_AND_FACTION_IDENTITY.md`.
 
-## Hard rules from the director
+## Hard rules from the director (earlier rulings; confirm each still holds for the revamp)
 - Original designs only; nothing copied from Stick War art or other games' characters.
 - Human factions (Tagalog, Pintado, Moro, Cordillera) must look human: **no tails, no horn-like ornaments**. Weapons must read as weapons.
 - Silhouette-first and readable at about 75 px for a standard soldier; Heavy larger; Tikbalang taller; Kapre giant; Manananggal in the upper lane; nothing thinner than about 3 px at battle scale (`npm run art:readability`).
