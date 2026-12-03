@@ -173,3 +173,10 @@ Menu -> BATTLE. Layout: top HUD (BACK, camera arrows, soldier counter, minimap, 
 - [ ] TO ARMY puts it into an army on the settlement's hex (disabled with no army or a full army); NEW ARMY forms an army from it; nothing is lost if there is no room.
 - [ ] Automated: `recruitment.test.ts` and the smoke recruitment step.
 
+## Campaign AI (BV-68)
+- [ ] CONQUER with three or four factions: END TURN. The AI factions' armies walk toward the nearest enemy settlement or army (they move up to their allowance each round, 4, 3 or 2 hexes), and you see their banners in turn.
+- [ ] When an AI army reaches your army or village it attacks: the result is resolved automatically and your squads show the survivors; the loser retreats one hex if it can.
+- [ ] CAMPAIGN mode: no AI armies move.
+- [ ] Easy, Normal and Hard behave the same for now (difficulty is saved but not used by the AI yet).
+- [ ] Automated: `ai.test.ts`.
+

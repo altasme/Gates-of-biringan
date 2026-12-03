@@ -461,3 +461,8 @@ The director's stricter brief (`SETTLEMENT_BUILDINGS_TASK_v2.md`) answered most 
 **Changed behaviour:** round 1 is pre-processed for every human faction at creation (nobody gets free production or growth), so an AI faction's first production is its round-2 turn; one older turn test was updated for that.
 **Remaining:** AI behaviour, the Aswang starting configuration, recruitment, battle write-back to campaign armies (BV-62 rule 4), corruption numbers, game-over flow.
 
+## Session — Seven briefs: BV-63 values, Conquer fixes, battles, recruitment, horde, AI
+**Built:** BV-63 approved values (siege 3000/2500/300, Portal-based corruption with per-hex Blight clock, AI starts 10 hexes apart); Conquer fixes (rename button, every project listed and paged, manual save, game-over screen, CONTINUE for a saved Conquer game); the director's battle corrections (base objective not a wall, no Gates of Biringan against humans, visible strikes); battle integration with campaign army write-back (`battles.ts`); human recruitment (`recruitment.ts`); the Aswang horde architecture (`horde.ts`, numbers undecided); the first campaign AI (`ai.ts`). Test count 496.
+**Not built from the briefs:** the settlement territory and tile improvements brief (Farm, Lumber Yard, Gold Mine on map hexes, ring territory, first-claim ownership): it restructures the building catalog and needs its own pass.
+**Remaining:** territory and improvements, AI strategy beyond approach and attack, interactive defence during AI turns, settlement capture and occupation, the Aswang starting configuration and horde numbers, difficulty effects.
+

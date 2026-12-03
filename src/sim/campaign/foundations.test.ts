@@ -47,7 +47,7 @@ describe('population growth (Conquer Mode)', () => {
     const t = conquer(['pintado']); for (let i = 0; i < 3; i++) endPlayerTurn(t); expect(homeOf(t, 'pintado').population).toBe(26); void devSetPopulation;
   });
   it('Campaign Mode is unchanged: no growth unless its configuration enables it', () => {
-    expect(SETUP_RULES.modeRules.campaign).toEqual({ populationGrowth: false, corruption: false, elimination: false, aiStarts: false });
+    expect(SETUP_RULES.modeRules.campaign).toEqual({ populationGrowth: false, corruption: false, elimination: false, aiStarts: false, ai: false });
     const c = campaign(); for (let i = 0; i < 5; i++) endPlayerTurn(c); expect(homeOf(c, 'pintado').population).toBe(20);
   });
 });

@@ -63,7 +63,7 @@ describe('turn progression', () => {
   });
   afterEach(() => { delete AI_PHASES.tagalog; });
   it('an AI faction without behaviour no-ops, and a failing AI phase is recorded without blocking the queue', () => {
-    const s = game(['pintado', 'tagalog']); expect(endPlayerTurn(s).find((e) => e.faction === 'tagalog' && e.type === 'aiAction')!.message).toMatch(/no AI yet/);
+    const s = game(['pintado', 'tagalog']); expect(endPlayerTurn(s).find((e) => e.faction === 'tagalog' && e.type === 'aiAction')!.message).toMatch(/no AI/);
     AI_PHASES.tagalog = () => { throw new Error('boom'); };
     const ev = endPlayerTurn(s); expect(ev.find((e) => e.type === 'aiFailed')!.message).toBe('boom'); expect(activeFaction(s)).toBe('pintado'); expect(s.turn).toBe(3);
   });

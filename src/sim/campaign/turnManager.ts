@@ -2,6 +2,7 @@ import { refreshMovement } from './armies';
 import { ASWANG, aiConfigFor, rulesFor, type AiConfig } from './gameSetup';
 import { updateEliminations } from './elimination';
 import { concludeGame } from './gameOver';
+import { campaignAi, campaignAiActive } from './ai';
 import { processFactionEconomy } from './turns';
 import type { OverworldState } from './state';
 
@@ -21,6 +22,8 @@ export interface TurnState {
   night: boolean;
   /** The round in which each faction's economy was last processed (a faction is processed once per round). */
   economyRound: Record<string, number>;
+  /** The round in which each AI faction last took its action phase (it acts once per round, even after a reload). */
+  aiRound?: Record<string, number>;
 }
 
 export type TurnEventType = 'roundStart' | 'turnStart' | 'aiAction' | 'aiFailed' | 'turnEnd' | 'roundEnd';
@@ -56,8 +59,9 @@ export function beginFactionTurn(state: OverworldState, hooks: TurnHooks = {}, e
 /** The active faction's action phase for an AI faction: its registered behaviour, or a no-op. A failure is recorded and never blocks the engine. */
 export function runAiAction(state: OverworldState, hooks: TurnHooks = {}, events: TurnEvent[] = []): TurnEvent[] {
   const f = activeFaction(state);
-  try { const ai = AI_PHASES[f]; if (ai) ai(state, f, aiConfigFor(state.setup, f)); /* the selected difficulty reaches an AI only through this config */ hooks.onFactionActionPhase?.(state, f); events.push(ev(state, 'aiAction', f, ai ? undefined : `no AI yet: no action (difficulty ${state.setup.difficulty}, pending)`)); }
-  catch (e) { events.push(ev(state, 'aiFailed', f, e instanceof Error ? e.message : String(e))); }
+  if (state.turnState.aiRound?.[f] === state.turn) { events.push(ev(state, 'aiAction', f, 'already acted this round')); return events; } // never twice in one turn
+  try { const ai = AI_PHASES[f] ?? (campaignAiActive(state) ? campaignAi : undefined); if (ai) ai(state, f, aiConfigFor(state.setup, f)); /* the selected difficulty reaches an AI only through this config */ hooks.onFactionActionPhase?.(state, f); (state.turnState.aiRound ??= {})[f] = state.turn; events.push(ev(state, 'aiAction', f, ai ? undefined : `no AI for this mode: no action`)); }
+  catch (e) { (state.turnState.aiRound ??= {})[f] = state.turn; events.push(ev(state, 'aiFailed', f, e instanceof Error ? e.message : String(e))); }
   return events;
 }
 
