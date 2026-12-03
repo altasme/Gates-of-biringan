@@ -14,7 +14,6 @@ import { BEHAVIOUR } from './ai';
 
 beforeEach(() => { setFogEnabled(true); setAiEnabled(true); }); afterEach(() => { setFogEnabled(false); setAiEnabled(false); SETUP_RULES.modeRules.campaign.fog = true; });
 const make = (mode: 'conquer' | 'campaign'): OverworldState => mode === 'conquer' ? createOverworld(7, { mode, humanFactions: ['pintado', 'tagalog'], playerFaction: 'pintado' }) : createOverworld(7);
-const units = (f: string, n: number) => Array.from({ length: n }, () => ({ unitId: rosterOf(f).find((u) => u.classId === 'infantry')!.id }));
 
 describe('decision update 1: fog of war in both modes', () => {
   it('1-2. both Conquer and Campaign start with fog of war enabled, from the same mode configuration', () => {
