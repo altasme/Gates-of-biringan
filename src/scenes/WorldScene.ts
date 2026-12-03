@@ -17,7 +17,7 @@ import { createOverworld, migrateOverworld, worldFor, type OverworldState } from
 import { factionStock } from '../sim/campaign/inventory';
 import { settlementTexture } from '../render/SettlementArt';
 import { detailFor, labelsVisible, markerScale } from '../render/settlementVisual';
-import { populationCapacity } from '../sim/campaign/buildings';
+import { playerMayManage, populationCapacity } from '../sim/campaign/buildings';
 import { applyBattleResult, attackTargets, battleSetupFor, startBattle } from '../sim/campaign/battles';
 import { armiesAt, armiesList, moveArmy, reachable } from '../sim/campaign/armies';
 import { ArmyPanel } from '../ui/ArmyPanel';
@@ -420,9 +420,11 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /** Open the building panel of a settlement. Changes autosave. */
-  openSettlement(id: string): void {
+  openSettlement(id: string): boolean {
+    const may = playerMayManage(this.game_state, id); if (!may.ok) { this.say(may.reasons.join(' ')); return false; } // another faction's settlement is never managed by the player
     this.settlementPanel?.destroy();
     this.settlementPanel = new SettlementPanel(this, this.game_state, id, (o) => { this.uiObjects.push(o); this.cameras.main.ignore(o); }, () => { this.drawSettlements(); this.refreshView(); void this.autosave(); }, () => { this.settlementPanel = undefined; this.refreshView(); }, new URLSearchParams(location.search).has('dev'));
+    return true;
   }
 
   /** Settlement art: one baked image per settlement (tier, faction, detail and day/night pick the texture) and a name label. Rebuilt when a settlement changes; only retextured/rescaled when the zoom crosses a threshold. */

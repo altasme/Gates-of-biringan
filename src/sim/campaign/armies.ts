@@ -163,3 +163,23 @@ export function armyLayer(state: OverworldState, cols: number): Record<number, s
   for (const a of armiesList(state)) (out[a.row * cols + a.col] ??= []).push(a.id);
   return out;
 }
+
+/** Army composition for display: squads grouped by unit type (first appearance order). Squad ids and identities stay in the army; nothing is merged. */
+export interface UnitGroup { unitId: string; name: string; classLabel: string; squads: number; soldiers: number; maxSoldiers: number }
+export function compositionOf(a: Army): UnitGroup[] {
+  const out: UnitGroup[] = [];
+  for (const q of a.squads) {
+    const d = getDef(q.unitId); let g = out.find((x) => x.unitId === q.unitId);
+    if (!g) { g = { unitId: q.unitId, name: d.name, classLabel: d.classLabel, squads: 0, soldiers: 0, maxSoldiers: 0 }; out.push(g); }
+    g.squads++; g.soldiers += q.soldiers; g.maxSoldiers += d.troops;
+  }
+  return out;
+}
+
+/** The Army Panel's text: name, location and movement, the composition grouped by unit type (no squad ids), then the summary. */
+export function armyCardLines(a: Army, inspectOnly = false): string[] {
+  const lines = [`${FACTIONS[a.faction]?.name ?? a.faction} - Army ${a.id.replace('army-', '')}`, `Hex (${a.col}, ${a.row})    Movement ${a.remainingMovement}/${a.movementAllowance}${inspectOnly ? '    (not yours: inspect only)' : ''}`, '', 'Army composition'];
+  for (const g of compositionOf(a)) lines.push(`  ${g.name} (${g.classLabel}):  ${g.squads} ${g.squads === 1 ? 'squad' : 'squads'},  ${g.soldiers} / ${g.maxSoldiers} soldiers`);
+  lines.push('', `Army summary: ${a.squads.length} / ${MAX_SQUADS} squads    ${totalSoldiers(a)} soldiers`);
+  return lines;
+}

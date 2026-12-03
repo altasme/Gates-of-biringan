@@ -57,8 +57,9 @@ export function recruitOptions(s: Settlement): RecruitOption[] {
 export const garrisonOf = (s: Settlement): Squad[] => s.garrison ?? [];
 export const jobsOf = (s: Settlement): RecruitJob[] => s.recruiting ?? [];
 
-export function canRecruit(state: OverworldState, settlementId: string, cls: UnitClass, soldiers: number): Result {
+export function canRecruit(state: OverworldState, settlementId: string, cls: UnitClass, soldiers: number, by?: string): Result {
   const s = state.settlements[settlementId]; if (!s) return fail('No such settlement.');
+  if (by !== undefined && s.faction !== by) return fail('This settlement belongs to another faction.');
   if (!managed(s)) return fail('This settlement cannot recruit.');
   if (state.occupations?.[s.id]) return fail('This settlement is being occupied: recruitment is suspended.');
   const opt = recruitOptions(s).find((o) => o.cls === cls); if (!opt || !opt.available) return fail(opt?.reason ?? 'Unknown unit class.');
@@ -68,8 +69,8 @@ export function canRecruit(state: OverworldState, settlementId: string, cls: Uni
 }
 
 /** Start a recruitment: the cost is spent atomically from the faction's stock first (nothing is taken if it cannot be paid). */
-export function queueRecruit(state: OverworldState, settlementId: string, cls: UnitClass, soldiers: number): Result {
-  const can = canRecruit(state, settlementId, cls, soldiers); if (!can.ok) return can;
+export function queueRecruit(state: OverworldState, settlementId: string, cls: UnitClass, soldiers: number, by?: string): Result {
+  const can = canRecruit(state, settlementId, cls, soldiers, by); if (!can.ok) return can;
   const s = state.settlements[settlementId]!, cost = recruitCost(cls, soldiers), paid = spend(state, s.id, cost);
   if (!paid.ok) return fail(`Not enough ${paid.short.join(', ')}.`);
   const list = (s.recruiting ??= []), id = (s.nextRecruitId ??= 1); s.nextRecruitId = id + 1;
@@ -89,8 +90,9 @@ export function processRecruitment(state: OverworldState, s: Settlement): void {
 
 const settlementHex = (s: Settlement) => ({ col: s.col, row: s.row });
 /** Put a waiting squad into a friendly army standing on the settlement's hex. Refused (the squad stays) if the army is full, elsewhere, or of another faction. */
-export function assignSquad(state: OverworldState, settlementId: string, squadId: string, armyId: string): Result {
+export function assignSquad(state: OverworldState, settlementId: string, squadId: string, armyId: string, by?: string): Result {
   const s = state.settlements[settlementId], a = state.armies[armyId]; if (!s || !a) return fail('No such settlement or army.');
+  if (by !== undefined && (s.faction !== by || a.faction !== by)) return fail('This settlement belongs to another faction.');
   const i = garrisonOf(s).findIndex((q) => q.id === squadId); if (i < 0) return fail('That squad is not waiting here.');
   const sq = s.garrison![i]!, r: string[] = [];
   if (a.faction !== s.faction || getDef(sq.unitId).faction !== a.faction) r.push('The army and the squad must belong to the same faction as the settlement.');
@@ -100,8 +102,9 @@ export function assignSquad(state: OverworldState, settlementId: string, squadId
   s.garrison!.splice(i, 1); a.squads.push(sq); rebalanceMovement(a); return OK;
 }
 /** Form a new army from waiting squads (1 to 10); never more than 10, and the squads must be this settlement's own. */
-export function formArmy(state: OverworldState, settlementId: string, squadIds: string[]): Result & { armyId?: string } {
+export function formArmy(state: OverworldState, settlementId: string, squadIds: string[], by?: string): Result & { armyId?: string } {
   const s = state.settlements[settlementId]; if (!s) return fail('No such settlement.');
+  if (by !== undefined && s.faction !== by) return fail('This settlement belongs to another faction.');
   if (squadIds.length < 1) return fail('Choose at least one squad.'); if (squadIds.length > MAX_SQUADS) return fail(`An army has at most ${MAX_SQUADS} squads.`);
   if (new Set(squadIds).size !== squadIds.length) return fail('A squad was listed twice.');
   const chosen = squadIds.map((id) => garrisonOf(s).find((q) => q.id === id)); if (chosen.some((q) => !q)) return fail('A chosen squad is not waiting here.');

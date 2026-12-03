@@ -99,7 +99,12 @@ export function startQueued(s: Settlement): void {
 }
 
 /** Can this building be constructed in this slot? Every reason it cannot is listed. */
-export function canBuild(state: OverworldState, s: Settlement, buildingId: string, slot: number): Result {
+/** Player-issued actions pass the acting faction (`by`): a settlement can only be managed by its own faction. The AI passes its own faction. Omitted = an internal call (tests, tools). */
+export const NOT_YOURS = 'This settlement belongs to another faction.';
+/** Whether the PLAYER (state.faction) may open the management interface of a settlement (the UI asks this before opening it). */
+export const playerMayManage = (state: OverworldState, settlementId: string): Result => { const s = state.settlements[settlementId]; return !s ? { ok: false, reasons: ['No such settlement.'] } : s.faction === state.faction ? { ok: true, reasons: [] } : { ok: false, reasons: [NOT_YOURS] }; };
+export function canBuild(state: OverworldState, s: Settlement, buildingId: string, slot: number, by?: string): Result {
+  if (by !== undefined && s.faction !== by) return fail(NOT_YOURS);
   if (!managed(s)) return fail('The Aswang do not use the settlement building system.');
   const def = buildingDef(buildingId), reasons: string[] = [];
   if (slot < 0 || slot >= s.buildings.length) return fail('That is not a building slot of this settlement.');
@@ -112,7 +117,8 @@ export function canBuild(state: OverworldState, s: Settlement, buildingId: strin
   return reasons.length ? { ok: false, reasons } : OK;
 }
 
-export function canUpgrade(s: Settlement, slot: number): Result {
+export function canUpgrade(s: Settlement, slot: number, by?: string): Result {
+  if (by !== undefined && s.faction !== by) return fail(NOT_YOURS);
   if (!managed(s)) return fail('The Aswang do not use the settlement building system.');
   const b = s.buildings[slot];
   if (!b) return fail('There is no building in that slot.');
@@ -132,21 +138,22 @@ function startProject(state: OverworldState, s: Settlement, kind: Project['kind'
   return OK;
 }
 
-export function queueBuild(state: OverworldState, settlementId: string, buildingId: string, slot: number): Result {
+export function queueBuild(state: OverworldState, settlementId: string, buildingId: string, slot: number, by?: string): Result {
   const s = state.settlements[settlementId]; if (!s) return fail('No such settlement.');
-  const can = canBuild(state, s, buildingId, slot); if (!can.ok) return can;
+  const can = canBuild(state, s, buildingId, slot, by); if (!can.ok) return can;
   return startProject(state, s, 'build', buildingId, slot, 1);
 }
 
-export function queueUpgrade(state: OverworldState, settlementId: string, slot: number): Result {
+export function queueUpgrade(state: OverworldState, settlementId: string, slot: number, by?: string): Result {
   const s = state.settlements[settlementId]; if (!s) return fail('No such settlement.');
-  const can = canUpgrade(s, slot); if (!can.ok) return can;
+  const can = canUpgrade(s, slot, by); if (!can.ok) return can;
   const b = s.buildings[slot]!; return startProject(state, s, 'upgrade', b.id, slot, b.level + 1);
 }
 
 /** Demolition is always allowed, even when other buildings depend on this one: dependants stay and become inactive. */
-export function demolish(state: OverworldState, settlementId: string, slot: number): Result {
-  const s = state.settlements[settlementId]; if (!s || !s.buildings[slot]) return fail('There is no building in that slot.');
+export function demolish(state: OverworldState, settlementId: string, slot: number, by?: string): Result {
+  const s = state.settlements[settlementId]; if (s && by !== undefined && s.faction !== by) return fail(NOT_YOURS);
+  if (!s || !s.buildings[slot]) return fail('There is no building in that slot.');
   const p = projectAt(s, slot); if (p) cancelProject(state, settlementId, p.id);
   const b = s.buildings[slot]!;
   refund(state, s, levelsPaid(b), DEMOLISH_REFUND);
@@ -161,27 +168,31 @@ function trimSlots(s: Settlement): void {
 const levelsPaid = (b: { id: string; level: number }): Cost => { const t: Record<string, number> = {}; for (let l = 1; l <= b.level; l++) for (const [k, v] of Object.entries(buildingDef(b.id).levels[l - 1]!.cost)) t[k] = (t[k] ?? 0) + (v ?? 0); return t; };
 function refund(state: OverworldState, s: Settlement, cost: Cost, fraction: number): void { creditRefund(state, s, cost, fraction); }
 
-export function cancelProject(state: OverworldState, settlementId: string, projectId: number): Result {
+export function cancelProject(state: OverworldState, settlementId: string, projectId: number, by?: string): Result {
   const s = state.settlements[settlementId]; const p = s?.projects.find((x) => x.id === projectId);
+  if (s && by !== undefined && s.faction !== by) return fail(NOT_YOURS);
   if (!s || !p) return fail('No such project.');
   s.projects = s.projects.filter((x) => x.id !== projectId);
   refund(state, s, p.paid, CANCEL_REFUND);
   startQueued(s);
   return OK;
 }
-export function pauseProject(s: Settlement, projectId: number): Result {
+export function pauseProject(s: Settlement, projectId: number, by?: string): Result {
+  if (by !== undefined && s.faction !== by) return fail(NOT_YOURS);
   const p = s.projects.find((x) => x.id === projectId);
   if (!p || p.state !== 'active') return fail('Only an active project can be paused.');
   p.state = 'paused'; return OK;
 }
-export function resumeProject(s: Settlement, projectId: number): Result {
+export function resumeProject(s: Settlement, projectId: number, by?: string): Result {
+  if (by !== undefined && s.faction !== by) return fail(NOT_YOURS);
   const p = s.projects.find((x) => x.id === projectId);
   if (!p || p.state !== 'paused') return fail('That project is not paused.');
   if (s.status !== 'normal') return fail(s.status === 'besieged' ? 'The settlement is under siege.' : 'The settlement has been captured.');
   p.state = 'active'; delete p.interrupted; return OK;
 }
 /** Move a queued project up (-1) or down (+1) among the queued projects. */
-export function moveProject(s: Settlement, projectId: number, delta: -1 | 1): Result {
+export function moveProject(s: Settlement, projectId: number, delta: -1 | 1, by?: string): Result {
+  if (by !== undefined && s.faction !== by) return fail(NOT_YOURS);
   const queued = s.projects.filter((p) => p.state === 'queued'); const i = queued.findIndex((p) => p.id === projectId);
   const j = i + delta; if (i < 0 || j < 0 || j >= queued.length) return fail('It cannot move that way.');
   const a = s.projects.indexOf(queued[i]!), b = s.projects.indexOf(queued[j]!);
@@ -229,8 +240,9 @@ export function tierRequirements(state: OverworldState, s: Settlement): { next?:
   return { next, items, ok: items.every((i) => i.met), placeholder: !!up.placeholder };
 }
 /** Upgrade the settlement tier: the resource requirement is spent atomically (settlement stock first), the new slots appear empty. */
-export function upgradeTier(state: OverworldState, settlementId: string): Result {
+export function upgradeTier(state: OverworldState, settlementId: string, by?: string): Result {
   const s = state.settlements[settlementId]; if (!s) return fail('No such settlement.');
+  if (by !== undefined && s.faction !== by) return fail(NOT_YOURS);
   if (!managed(s)) return fail('The Aswang do not use the settlement building system.');
   const t = tierRequirements(state, s); if (!t.next) return fail('Already at the highest tier.');
   const unmet = t.items.filter((i) => !i.met); if (unmet.length) return fail(...unmet.map((i) => `${i.label}: ${i.have} of ${i.need}.`));

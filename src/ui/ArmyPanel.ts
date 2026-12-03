@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
-import { armiesAt, canMerge, canTransfer, friendsHere, MAX_SQUADS, mergeArmies, totalSoldiers, transferSquad, type Result } from '../sim/campaign/armies';
-import { FACTIONS, getDef } from '../sim/battle/defs';
+import { armiesAt, armyCardLines, canMerge, canTransfer, friendsHere, MAX_SQUADS, mergeArmies, totalSoldiers, transferSquad, type Result } from '../sim/campaign/armies';
+import { getDef } from '../sim/battle/defs';
 import type { Army, OverworldState } from '../sim/campaign/state';
 import { Button } from './Button';
 import { UI, UI_FONT } from './theme';
@@ -29,12 +29,10 @@ export class ArmyPanel {
   show(armyId: string | undefined): void {
     this.clear(); const a = armyId ? this.state.armies[armyId] : undefined; if (!a) { this.hide(); return; }
     const { height } = this.scene.scale.gameSize;
-    const squads = a.squads.map((q) => { const d = getDef(q.unitId); return `${d.name} (${d.classLabel})  ${q.soldiers}/${d.troops}   ${q.id}`; });
-    const head = [`${FACTIONS[a.faction]?.name ?? a.faction} - ${armyName(a)}`, `Hex (${a.col}, ${a.row})    Squads ${a.squads.length}/${MAX_SQUADS}    Soldiers ${totalSoldiers(a)}`, `Movement ${a.remainingMovement}/${a.movementAllowance}${this.hooks.isPlayer(a) ? '' : '   (not yours: inspect only)'}`];
     const mine = this.hooks.isPlayer(a), friends = friendsHere(this.state, a), notes: string[] = [];
     if (mine && !friends.length) notes.push('Merge and Transfer need another friendly army on this hex.');
     const m = this.hooks.message(); if (m) notes.push(m);
-    this.track(this.objs, this.scene.add.text(16, 64, [...head, '', ...squads, ...(notes.length ? ['', ...notes] : [])].join('\n'), { fontFamily: UI_FONT, fontSize: '19px', color: UI.text, stroke: '#0c0a12', strokeThickness: 3, lineSpacing: 4, backgroundColor: '#0b0816dd', padding: { x: 12, y: 8 }, wordWrap: { width: 600 } }).setDepth(11));
+    this.track(this.objs, this.scene.add.text(16, 64, [...armyCardLines(a, !this.hooks.isPlayer(a)), ...(notes.length ? ['', ...notes] : [])].join('\n'), { fontFamily: UI_FONT, fontSize: '19px', color: UI.text, stroke: '#0c0a12', strokeThickness: 3, lineSpacing: 4, backgroundColor: '#0b0816dd', padding: { x: 12, y: 8 }, wordWrap: { width: 600 } }).setDepth(11));
     let x = 16; const y = height - 110;
     const add = (label: string, fn: () => void, w: number, on = true, hi = false): void => { const b = this.track(this.objs, new Button(this.scene, x + w / 2, y + 48, label, fn, { width: w, height: 96, fontSize: 22 }).setDepth(12).setHighlighted(hi).setEnabled(on)); this.btns.push(b); x += w + 12; };
     if (mine) {

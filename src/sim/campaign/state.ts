@@ -111,15 +111,16 @@ export function addSettlement(state: OverworldState, id: string, faction: string
 }
 
 /** Why a name is not acceptable (undefined = fine): 1 to NAME_MAX characters of plain text, and not another settlement's name. */
-export function renameProblem(state: OverworldState, id: string, name: string): string | undefined {
+export function renameProblem(state: OverworldState, id: string, name: string, by?: string): string | undefined {
   if (!state.settlements[id]) return 'No such settlement.';
+  if (by !== undefined && state.settlements[id]!.faction !== by) return 'This settlement belongs to another faction.';
   const n = cleanName(name); if (!n) return `Enter a name of 1 to ${NAME_MAX} characters.`;
   if (Object.values(state.settlements).some((o) => o.id !== id && o.name === n)) return 'Another settlement already has that name.';
   return undefined;
 }
 /** Player rename: the name stays with the settlement (same id, same references) through ownership changes and saves, and is never regenerated. */
-export function renameSettlement(state: OverworldState, id: string, name: string): boolean {
-  if (renameProblem(state, id, name)) return false;
+export function renameSettlement(state: OverworldState, id: string, name: string, by?: string): boolean {
+  if (renameProblem(state, id, name, by)) return false;
   const s = state.settlements[id]!; s.name = cleanName(name)!; s.nameSource = 'renamed'; return true;
 }
 

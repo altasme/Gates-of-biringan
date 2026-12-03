@@ -49,6 +49,11 @@ export class SettlementPanel {
   render(): void {
     this.destroy();
     const { width, height } = this.scene.scale.gameSize, s = this.s, tier = tierDef(s.tier);
+    if (s.faction !== this.state.faction) { // read-only: another faction's settlement offers no management at all (the simulation refuses these actions too)
+      this.add(this.scene.add.rectangle(0, 0, width, height, 0x07050d, 1).setOrigin(0, 0).setDepth(40).setInteractive());
+      this.text(24, 14, `${s.name} - ${tier.name}`, 26, UI.goldText); this.text(24, 60, 'This settlement belongs to another faction. You cannot manage it.', 22);
+      this.button(width - 24 - 134, 12, 'CLOSE', () => { this.destroy(); this.onClose(); }, 134, false, 20); return;
+    }
     this.add(this.scene.add.rectangle(0, 0, width, height, 0x07050d, 1).setOrigin(0, 0).setDepth(40).setInteractive());
     this.text(24, 14, `${s.name} - ${tier.name}`, 26, UI.goldText);
     this.text(24, 54, `Population ${s.population}/${populationCapacity(s)}  Construction ${s.projects.filter((p) => p.state !== 'queued').length}/${constructionCapacity(s)}  ${s.status}`, 17);
@@ -84,8 +89,8 @@ export class SettlementPanel {
       this.text(x, 176, lines.join('\n'), 19, r.operational ? UI.text : '#f0b080', width - x - 24);
       if (!p) {
         const up = canUpgrade(s, i), next = def.levels[b.level];
-        this.button(x, 330, next ? `UPGRADE ${costLabel(next.cost)} ${next.turns}t` : 'MAX LEVEL', () => this.act(() => queueUpgrade(this.state, this.id, i), 'Upgrade started.'), 300, up.ok, 22);
-        this.button(x + 316, 330, this.confirmDemolish ? 'CONFIRM' : 'DEMOLISH', () => { if (this.confirmDemolish) this.act(() => demolish(this.state, this.id, i), 'Demolished.'); else { this.confirmDemolish = true; this.msg = 'Demolishing refunds nothing (unapproved placeholder). Tap again to confirm.'; this.render(); } }, 200, this.confirmDemolish, 22);
+        this.button(x, 330, next ? `UPGRADE ${costLabel(next.cost)} ${next.turns}t` : 'MAX LEVEL', () => this.act(() => queueUpgrade(this.state, this.id, i, this.state.faction), 'Upgrade started.'), 300, up.ok, 22);
+        this.button(x + 316, 330, this.confirmDemolish ? 'CONFIRM' : 'DEMOLISH', () => { if (this.confirmDemolish) this.act(() => demolish(this.state, this.id, i, this.state.faction), 'Demolished.'); else { this.confirmDemolish = true; this.msg = 'Demolishing refunds nothing (unapproved placeholder). Tap again to confirm.'; this.render(); } }, 200, this.confirmDemolish, 22);
       }
     } else if (!p) {
       this.text(x, 140, `Empty slot ${i + 1}`, 24, UI.goldText);
@@ -105,10 +110,10 @@ export class SettlementPanel {
       this.text(x, y + 12, `${q.label}\n${q.state}${q.interrupted ? ' (interrupted)' : ''} - ${q.done}/${q.total} turns`, 20, UI.text, 330);
       this.add(this.scene.add.rectangle(x, y + 78, 300, 8, 0x0c0a12, 1).setOrigin(0, 0.5).setDepth(41)); this.add(this.scene.add.rectangle(x, y + 78, Math.max(1, 300 * (q.done / q.total)), 8, 0xe3c878, 1).setOrigin(0, 0.5).setDepth(42));
       let bx = 372;
-      if (q.state === 'active') { this.button(bx, y, 'PAUSE', () => this.act(() => pauseProject(s, q.id)), 150, false, 20); bx += 160; }
-      if (q.state === 'paused') { this.button(bx, y, 'RESUME', () => this.act(() => resumeProject(s, q.id)), 150, false, 20); bx += 160; }
-      if (q.state === 'queued') { this.button(bx, y, 'UP', () => this.act(() => moveProject(s, q.id, -1)), 96, false, 20); this.button(bx + 104, y, 'DOWN', () => this.act(() => moveProject(s, q.id, 1)), 110, false, 20); bx += 224; }
-      this.button(bx, y, 'CANCEL', () => this.act(() => cancelProject(this.state, this.id, q.id), 'Cancelled (no refund, unapproved placeholder).'), 150, false, 20);
+      if (q.state === 'active') { this.button(bx, y, 'PAUSE', () => this.act(() => pauseProject(s, q.id, this.state.faction)), 150, false, 20); bx += 160; }
+      if (q.state === 'paused') { this.button(bx, y, 'RESUME', () => this.act(() => resumeProject(s, q.id, this.state.faction)), 150, false, 20); bx += 160; }
+      if (q.state === 'queued') { this.button(bx, y, 'UP', () => this.act(() => moveProject(s, q.id, -1, this.state.faction)), 96, false, 20); this.button(bx + 104, y, 'DOWN', () => this.act(() => moveProject(s, q.id, 1, this.state.faction)), 110, false, 20); bx += 224; }
+      this.button(bx, y, 'CANCEL', () => this.act(() => cancelProject(this.state, this.id, q.id, this.state.faction), 'Cancelled (no refund, unapproved placeholder).'), 150, false, 20);
     });
   }
 
@@ -125,7 +130,7 @@ export class SettlementPanel {
       this.button(x, 176, '-', () => { this.recQty = Math.max(1, this.recQty - 1); this.render(); }, 96, false, 30);
       this.text(x + 112, 208, String(this.recQty), 28, UI.goldText);
       this.button(x + 170, 176, '+', () => { this.recQty = Math.min(sel.maxSoldiers, this.recQty + 1); this.render(); }, 96, false, 30);
-      this.button(x + 282, 176, 'RECRUIT', () => this.act(() => queueRecruit(this.state, this.id, sel.cls as never, this.recQty), 'Recruitment started.'), Math.min(260, width - x - 306), true, 22);
+      this.button(x + 282, 176, 'RECRUIT', () => this.act(() => queueRecruit(this.state, this.id, sel.cls as never, this.recQty, this.state.faction), 'Recruitment started.'), Math.min(260, width - x - 306), true, 22);
     }
     const jobs = jobsOf(s); this.text(x, 290, jobs.length ? `In training:\n${jobs.map((j) => `${getDef(j.unitId).name} x${j.soldiers} - ${j.state === 'active' ? `${j.turnsLeft} turns left` : 'waiting'}`).join('\n')}` : 'Nothing in training.', 18, UI.textDim, width - x - 24);
     const squads = garrisonOf(s), per = 2, pages = Math.max(1, Math.ceil(squads.length / per)), friends = armiesAt(this.state, s).filter((a) => a.faction === s.faction && a.squads.length < 10);
@@ -133,19 +138,19 @@ export class SettlementPanel {
     if (pages > 1) this.button(width - 24 - 140, 380, 'PAGE', () => { this.garPage = (this.garPage + 1) % pages; this.render(); }, 140, false, 18);
     squads.slice(this.garPage * per, this.garPage * per + per).forEach((q, k) => {
       const y = 426 + k * 100; this.text(x, y + 14, `${getDef(q.unitId).name} x${q.soldiers}`, 19, UI.text, 190);
-      const eligible = friends[0]; this.button(x + 200, y, eligible ? `TO ${armyName(eligible).toUpperCase()}` : 'NO ARMY', () => this.act(() => assignSquad(this.state, this.id, q.id, eligible!.id), 'Squad assigned.'), 150, !!eligible, 17).setEnabled(!!eligible);
-      this.button(x + 360, y, 'NEW ARMY', () => this.act(() => formArmy(this.state, this.id, [q.id]), 'New army formed.'), 150, false, 17);
+      const eligible = friends[0]; this.button(x + 200, y, eligible ? `TO ${armyName(eligible).toUpperCase()}` : 'NO ARMY', () => this.act(() => assignSquad(this.state, this.id, q.id, eligible!.id, this.state.faction), 'Squad assigned.'), 150, !!eligible, 17).setEnabled(!!eligible);
+      this.button(x + 360, y, 'NEW ARMY', () => this.act(() => formArmy(this.state, this.id, [q.id], this.state.faction), 'New army formed.'), 150, false, 17);
     });
     const no = opts.filter((o) => !o.available); if (no.length) this.text(24, 676 - 30, no.map((o) => `${o.name}: ${o.requires}`).join('  |  '), 15, UI.textDim, 640);
   }
 
   /** Rename this settlement: a text dialog, validated, applied at once. The id never changes, so every reference stays valid. */
   startRename(): void {
-    promptText({ title: 'Rename settlement', value: this.s.name, max: NAME_MAX, validate: (v) => renameProblem(this.state, this.id, v), onConfirm: (v) => { this.rename(v); } });
+    promptText({ title: 'Rename settlement', value: this.s.name, max: NAME_MAX, validate: (v) => renameProblem(this.state, this.id, v, this.state.faction), onConfirm: (v) => { this.rename(v); } });
   }
   rename(name: string): { ok: boolean; reason?: string } {
-    const reason = renameProblem(this.state, this.id, name); if (reason) { this.msg = reason; this.render(); return { ok: false, reason }; }
-    renameSettlement(this.state, this.id, name); this.msg = `Renamed to ${this.s.name}.`; this.onChange(); this.render(); return { ok: true };
+    const reason = renameProblem(this.state, this.id, name, this.state.faction); if (reason) { this.msg = reason; this.render(); return { ok: false, reason }; }
+    renameSettlement(this.state, this.id, name, this.state.faction); this.msg = `Renamed to ${this.s.name}.`; this.onChange(); this.render(); return { ok: true };
   }
 
   private renderPick(width: number): void {
@@ -153,7 +158,7 @@ export class SettlementPanel {
     this.text(x, 138, `Build in slot ${this.slot + 1}  (page ${this.page + 1}/${pages})`, 20, UI.goldText);
     list.slice(this.page * PER_PAGE, this.page * PER_PAGE + PER_PAGE).forEach((d, k) => {
       const l1 = d.levels[0]!, can = canBuild(this.state, s, d.id, this.slot), y = 168 + k * 100;
-      this.button(x, y, `${d.name}  ${costLabel(l1.cost)}  ${l1.turns}t${l1.mapping ? ' [map]' : l1.placeholder ? ' [ph]' : ''}`, () => { if (can.ok) this.act(() => queueBuild(this.state, this.id, d.id, this.slot), `${d.name} started.`); else { this.msg = `${d.name}: ${can.reasons.join(' ')}`; this.render(); } }, width - x - 24, can.ok, 19);
+      this.button(x, y, `${d.name}  ${costLabel(l1.cost)}  ${l1.turns}t${l1.mapping ? ' [map]' : l1.placeholder ? ' [ph]' : ''}`, () => { if (can.ok) this.act(() => queueBuild(this.state, this.id, d.id, this.slot, this.state.faction), `${d.name} started.`); else { this.msg = `${d.name}: ${can.reasons.join(' ')}`; this.render(); } }, width - x - 24, can.ok, 19);
     });
     this.button(x, 168 + PER_PAGE * 100, 'PREV', () => { this.page = (this.page + pages - 1) % pages; this.render(); }, 140, false, 20);
     this.button(x + 160, 168 + PER_PAGE * 100, 'NEXT', () => { this.page = (this.page + 1) % pages; this.render(); }, 140, false, 20);
@@ -168,7 +173,7 @@ export class SettlementPanel {
     if (!t.items[0]!.met) this.text(x, 180 + t.items.length * 28 + 70, 'Population growth is not implemented yet, so this cannot be met in normal play (unresolved design blocker).', 18, '#f0b080', width - x - 24);
     this.text(x, 180 + t.items.length * 28 + 10, `New tier: ${tierDef(t.next).buildingSlots} building slots (${tierDef(t.next).placeholder ? 'placeholder' : 'approved'}). Resources are spent when the upgrade starts.`, 18, UI.textDim, width - x - 24);
     if (this.dev) this.button(x + 320, 500, `DEV: POP ${t.items[0]!.need}`, () => { devSetPopulation(this.state, this.id, t.items[0]!.need); this.msg = 'DEV ONLY: population set directly (growth is not implemented).'; this.onChange(); this.render(); }, 300, false, 20);
-    this.button(x, 500, 'UPGRADE TIER', () => this.act(() => upgradeTier(this.state, this.id), 'Settlement upgraded.'), 300, t.ok, 24);
+    this.button(x, 500, 'UPGRADE TIER', () => this.act(() => upgradeTier(this.state, this.id, this.state.faction), 'Settlement upgraded.'), 300, t.ok, 24);
   }
 }
 const costLabel = (c: Partial<Record<Resource, number>>): string => RESOURCES.map((r) => (c[r] ? `${r[0]!.toUpperCase()}${c[r]}` : '')).filter(Boolean).join(' ') || 'free';

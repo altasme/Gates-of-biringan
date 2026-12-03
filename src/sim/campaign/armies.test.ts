@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { armiesAt, armyLayer, canMerge, canTransfer, createArmy, mergeArmies, moveArmy, movementAllowanceFor, pathTo, reachable, refreshMovement, totalSoldiers, transferSquad, validateArmies, MAX_SQUADS, maxSoldiers } from './armies';
+import { armiesAt, armyCardLines, armyLayer, compositionOf, canMerge, canTransfer, createArmy, mergeArmies, moveArmy, movementAllowanceFor, pathTo, reachable, refreshMovement, totalSoldiers, transferSquad, validateArmies, MAX_SQUADS, maxSoldiers } from './armies';
 import { rosterOf } from '../battle/defs';
 import { hexDistance, MAP, neighboursOf, terrainAt, generateWorld } from './world';
 import { advanceTurn } from './turns';
@@ -251,5 +251,29 @@ describe('BV-52 (approved): faction turns and day/night are future work; army ac
     const rest = () => JSON.stringify({ ...s, armies: undefined, nextArmyId: 0, nextSquadId: 0 }), before = rest();
     transferSquad(s, c.id, b.id, c.squads[0]!.id); mergeArmies(s, a.id, b.id); moveArmy(s, a.id, [...reachable(s, a).values()][0]!.hex); refreshMovement(s, 'pintado'); refreshMovement(s, 'aswang');
     expect(rest()).toBe(before);
+  });
+});
+
+describe('Army Panel composition grouping', () => {
+  const mk = (sq: [string, number][]) => { const s = createOverworld(1); const a = createArmy(s, 'pintado', { col: 5, row: 5 }, sq.map(([unitId, soldiers]) => ({ unitId, soldiers }))); return { s, a }; };
+  const inf = () => rosterOf('pintado').find((u) => u.classId === 'infantry')!, arch = () => rosterOf('pintado').find((u) => u.classId === 'archer')!;
+  it('one squad of one unit type: one entry, no squad ids', () => {
+    const { a } = mk([[inf().id, 8]]); const g = compositionOf(a); expect(g).toHaveLength(1); expect(g[0]).toMatchObject({ squads: 1, soldiers: 8, maxSoldiers: inf().troops });
+    const text = armyCardLines(a).join('\n'); expect(text).toContain('1 squad,'); expect(text).not.toContain(a.squads[0]!.id);
+  });
+  it('several squads of one type are grouped into one entry with summed soldiers', () => {
+    const { a } = mk([[inf().id, 8], [inf().id, 8], [inf().id, 8]]); expect(compositionOf(a)).toHaveLength(1); expect(compositionOf(a)[0]).toMatchObject({ squads: 3, soldiers: 24, maxSoldiers: 3 * inf().troops });
+    expect(armyCardLines(a).filter((l) => l.includes(inf().name))).toHaveLength(1); expect(armyCardLines(a).join('\n')).toContain('Army summary: 3 / 10 squads    24 soldiers');
+  });
+  it('mixed unit types give one entry each; identities stay separate in the army', () => {
+    const { a } = mk([[inf().id, 8], [arch().id, 4], [inf().id, 6]]); const g = compositionOf(a); expect(g.map((x) => [x.unitId, x.squads, x.soldiers])).toEqual([[inf().id, 2, 14], [arch().id, 1, 4]]);
+    expect(a.squads).toHaveLength(3); expect(new Set(a.squads.map((q) => q.id)).size).toBe(3); // squads are not merged
+  });
+  it('a full 10-squad army shows 10 / 10 and keeps every squad id', () => {
+    const { a } = mk(Array.from({ length: 10 }, () => [inf().id, 8] as [string, number])); expect(compositionOf(a)[0]).toMatchObject({ squads: 10, soldiers: 80 }); expect(armyCardLines(a).join('\n')).toContain('10 / 10 squads'); expect(new Set(a.squads.map((q) => q.id)).size).toBe(10);
+  });
+  it('Transfer still moves the chosen individual squad', () => {
+    const s = createOverworld(1), a = createArmy(s, 'pintado', { col: 5, row: 5 }, [{ unitId: inf().id, soldiers: 8 }, { unitId: inf().id, soldiers: 5 }]), b = createArmy(s, 'pintado', { col: 5, row: 5 }, [{ unitId: inf().id, soldiers: 2 }]);
+    const pick = a.squads[1]!; expect(transferSquad(s, a.id, b.id, pick.id).ok).toBe(true); expect(b.squads.map((q) => q.id)).toContain(pick.id); expect(b.squads.find((q) => q.id === pick.id)!.soldiers).toBe(5); expect(a.squads).toHaveLength(1);
   });
 });
