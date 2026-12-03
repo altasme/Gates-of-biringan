@@ -8,6 +8,7 @@ import { validateBattles, type BattleLog, type BattleRequest } from './battles';
 import { startPositions } from './startPositions';
 import { runUntilPlayer, validateTurnState, type TurnState } from './turnManager';
 import { addStartingArmy, armyLayer, validateArmies } from './armies';
+import { applyAswangStart } from './aswangStart';
 import { validateOccupations, type Occupation } from './occupation';
 import { ensureTerritory, expandTerritory, migrateToTerritory, validateTerritory, type Improvement } from './territory';
 import { emptyStock, START, tierDef, type Cost, type Stock, type TierId } from './catalog';
@@ -131,6 +132,7 @@ export function createOverworld(seed = 1, setupOptions?: SetupOptions): Overworl
     others.forEach((f, i) => { const home = addSettlement(st, `village-${i + 2}`, f, spots[i]!.col, spots[i]!.row); st.treasuries[f] = emptyStock(); addStartingArmy(st, home); });
   }
   ensureTerritory(st); st.improvements = {};
+  if (rulesFor(setup).aiStarts) applyAswangStart(st); // Conquer only; does nothing while the Aswang start is undecided
   runUntilPlayer(st); return st;
 }
 

@@ -1,10 +1,11 @@
 {
- "_note": "The Aswang's own asymmetric starting configuration. EVERY VALUE IS UNDECIDED (null): the number of Portals, starting corruption sources, starting territory, starting army size, unit quantities and resources have no approved values and must not be invented. The Aswang get none of the human starting content (village, army, resources). Fill these in when decided.",
+ "_note": "The Aswang's own asymmetric starting configuration. EVERY VALUE IS UNDECIDED (null): the number of Portals, starting corruption sources, starting territory, starting army size, unit quantities and resources have no approved values and must not be invented. The Aswang get none of the human starting content (village, army, resources). Fill these in when decided. SHAPE (used only when status is 'configured'): portals {count?, locations?[{col,row}], minDistance?}; army [{at:'portal'|{col,row}, squads:[{unit, soldiers}]}] (one army per entry, Aswang units only, at most 10 squads); corruptionSources {hexes:[{col,row}]} (starting Corrupted hexes); lordLocation {col,row} (recorded only: there is no Aswang Lord entity on the campaign map yet); territory is not supported (the Aswang own no territory rule). Portal health uses the approved siege value (3000).",
  "status": "undecided",
  "portals": null,
  "corruptionSources": null,
  "territory": null,
  "army": null,
  "unitQuantities": null,
- "resources": null
+ "resources": null,
+ "lordLocation": null
 }

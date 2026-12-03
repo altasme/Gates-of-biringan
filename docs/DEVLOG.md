@@ -468,3 +468,6 @@ The director's stricter brief (`SETTLEMENT_BUILDINGS_TASK_v2.md`) answered most 
 
 ## Settlement territory and tile improvements (BV-69)
 Built `territory.ts` (rings, first-claim ownership, improvements, production, migration, validation), data files `territory.json` and `improvements.json`, economy hooks (improvement production on the owner's turn, improvement construction beside building construction), tier requirement for a Farm improvement, world overlay (faction-coloured boundary edges) and a build/upgrade button for a selected controlled hex. Existing tests that used Farm as a generic building now use Housing; 21 new tests in `territory.test.ts`. Open: ring counts, improvement numbers, Iron, the Large Village prerequisite wording.
+
+## Conquer roadmap milestones (this pass)
+Territory and improvements (BV-69), player-controlled defensive battles (BV-70), settlement capture and three-turn occupation (BV-71), AI recruitment/defence/retreat with difficulty as decision quality (BV-72), Aswang starting-configuration system left undecided (BV-73). Recruitment, horde engine, corruption and elimination were already built (BV-63 to BV-68) and are integrated with these. Open: every placeholder flagged in those rows, the occupation interruption rule, Aswang start values, horde numbers, ring counts, improvement numbers.
