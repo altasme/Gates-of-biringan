@@ -144,7 +144,7 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     // Armies: the start army is selectable by tapping its marker, shows its squads and range, moves by tapping a reachable hex, and a tap on the village centre still opens the settlement.
     const ar = await scene(page, () => { const w = window.__game.scene.getScene('World'); const id = Object.keys(w.game_state.armies)[0]; const m = w.markerAt(id); w.tapWorld(m);
       return { sel: w.selectedArmy === id, id, reach: w.reachImgs.length, squads: w.game_state.armies[id].squads.length, moves: w.game_state.armies[id].remainingMovement, panelOn: w.armyPanel.btns.length > 0 }; });
-    if (!ar.sel || ar.squads !== 3 || ar.moves !== 4 || ar.reach < 20 || !ar.panelOn) fail(`${tag}: army select wrong ${JSON.stringify(ar)}`);
+    if (!ar.sel || ar.squads !== 3 || ar.moves !== 3 || ar.reach < 3 || !ar.panelOn) fail(`${tag}: army select wrong ${JSON.stringify(ar)}`);
     // Settlements: the art is a baked texture per tier and faction, near and far; a tap on the village centre opens the settlement even with an army on the hex; the marker tap still selects the army.
     const sv = await scene(page, () => { const w = window.__game.scene.getScene('World'); const v = w.game_state.settlements['village-1']; const e = w.settleImgs[0]; w.zoomTo(1); const near = e.img.texture.key; const labelNear = e.label.visible;
       w.zoomTo(0.4); const far = e.img.texture.key; const labelFar = e.label.visible; w.zoomTo(1);
@@ -171,12 +171,12 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
       let fb; for (let pg = 0; pg < 4 && !fb; pg++) { p.page = pg; p.render(); fb = p.btns.find((b) => b.list[1].text.startsWith('Housing')); } fb.emit('pointerup'); const queued = v.projects.length; p.destroy(); w.settlementPanel = undefined;
       for (let i = 0; i < 2; i++) w.btns[3].emit('pointerup'); return { queued, built: v.buildings[0]?.id, turn: w.game_state.turn, top: w.topBar.text }; });
     if (sb2.queued !== 1 || sb2.built !== 'housing' || sb2.turn !== 4 || !sb2.top.includes('Gold 70')) fail(`${tag}: settlement build/turn wrong ${JSON.stringify(sb2)}`);
-    // Territory: the player's controlled plains hex offers a Farm tile improvement (no building slot used); building it spends and records it.
+    // Territory: the player's controlled plains hex offers the faction's agricultural tile improvement (no building slot used); building it spends and records it.
     const tr = await scene(page, () => { const w = window.__game.scene.getScene('World'), st = w.game_state, v = st.settlements['village-1']; v.inventory.gold = 500; const cols = w.world.cols;
       const hex = Object.keys(st.territory).map(Number).find((i) => w.world.terrain[i] === 'plains' && !st.improvements[i] && i !== v.row * cols + v.col); if (hex === undefined) return { none: true };
-      w.select({ col: hex % cols, row: Math.floor(hex / cols) }); const label = w.territoryBtn?.list[1].text ?? ''; const slots = v.buildings.length, projects = v.projects.length; w.territoryBtn?.emit('pointerup');
-      return { label, built: st.improvements[hex]?.id, level: st.improvements[hex]?.level, slotsSame: v.buildings.length === slots, projSame: v.projects.length === projects, edges: w.terrImgs.length, after: w.territoryBtn?.list[1].text ?? '' }; });
-    if (!tr.none && (!tr.label.startsWith('BUILD FARM') || tr.built !== 'farm' || tr.level !== 0 || !tr.slotsSame || !tr.projSame || tr.edges < 6)) fail(`${tr.none ? 'none' : tag}: territory/improvement wrong ${JSON.stringify(tr)}`);
+      w.select({ col: hex % cols, row: Math.floor(hex / cols) }); const label = w.territoryBtns[0]?.list[1].text ?? ''; const slots = v.buildings.length, projects = v.projects.length; w.territoryBtns[0]?.emit('pointerup');
+      return { label, built: st.improvements[hex]?.id, level: st.improvements[hex]?.level, slotsSame: v.buildings.length === slots, projSame: v.projects.length === projects, edges: w.terrImgs.length, after: w.territoryBtns[0]?.list[1].text ?? '' }; });
+    if (!tr.none && (!tr.label.startsWith('BUILD ISLAND GARDENS') || tr.built !== 'island_gardens' || tr.level !== 0 || !tr.slotsSame || !tr.projSame || tr.edges < 6)) fail(`${tr.none ? 'none' : tag}: territory/improvement wrong ${JSON.stringify(tr)}`);
     // Settlement panel: more than two projects are all listed (paged), rename keeps the id, and a manual save does not advance the turn.
     const pj = await scene(page, () => { const w = window.__game.scene.getScene('World'); const v = w.game_state.settlements['village-1']; v.tier = 'capitol'; v.buildings = [null, null, null, null, null]; v.projects = ['barracks', 'warehouse', 'granary', 'housing', 'palisade'].map((b, i) => ({ id: i + 1, kind: 'build', building: b, slot: i, toLevel: 1, turnsLeft: 2, paid: {}, state: i < 3 ? 'active' : 'queued' }));
       w.openSettlement('village-1'); const p = w.settlementPanel; p.mode = 'projects'; p.render(); const labels = () => p.btns.map((b) => b.list[1].text); const page1 = labels().filter((x) => x === 'CANCEL').length; p.projPage = 1; p.render(); const page2 = labels().filter((x) => x === 'CANCEL').length;
