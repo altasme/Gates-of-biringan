@@ -90,11 +90,11 @@
    "placeholder": true,
    "improvements": [
     {
-     "improvement": "farm",
+     "improvement": "agricultural",
      "level": 1
     }
    ],
-   "note": "Formerly required a Farm building (level 1). Farm is now a tile improvement, so the same requirement is kept as a level 1 Farm improvement on a hex this settlement controls (BV-69; flagged for the director)."
+   "note": "Large Village needs the faction's agricultural improvement (Rice Paddies / Island Gardens / Irrigated Fields / Rice Terraces) at level 1 or more: completed, active (not on a Corrupted or Blighted hex), anywhere in the settlement's territory (BV-77; replaces the generic Farm requirement)."
   },
   {
    "from": "largeVillage",

@@ -228,18 +228,26 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   console.log('✓ data valid');
 }
 
-/** Tile improvements and territory: matching terrain/resource, levels flagged approved or placeholder, one ring count per tier (rings never shrink), no Iron rule invented. */
+/** Tile improvements and territory: matching terrain/resource, levels flagged approved or placeholder, one ring count per tier (rings never shrink), no Iron rule invented. Agriculture is faction-specific (BV-77): exactly one prerequisite-eligible agricultural improvement per human faction, none for the Aswang. */
 export function validateImprovements(imps: unknown, territory: unknown, terrains: string[]): Issue[] {
-  const out: Issue[] = [], list = ((imps as { improvements?: unknown[] })?.improvements ?? []) as { id: string; terrain: string; resource: string; levels: { cost?: unknown; turns?: number; produce?: number; approved?: string; placeholder?: boolean }[] }[];
-  const want: Record<string, [string, string]> = { farm: ['plains', 'food'], lumber_yard: ['forest', 'lumber'], gold_mine: ['mountains', 'gold'] };
+  type Imp = { id: string; faction?: string; terrains?: string[]; extraEligible?: string; asset?: string; agricultural?: boolean; prerequisiteEligible?: boolean; resource: string; levels: { cost?: unknown; turns?: number; produce?: number; approved?: string; placeholder?: boolean }[] };
+  const out: Issue[] = [], list = ((imps as { improvements?: unknown[] })?.improvements ?? []) as Imp[];
+  const want: Record<string, [string, string, string]> = { rice_paddies: ['tagalog', 'food', 'plains'], island_gardens: ['pintado', 'food', 'plains'], irrigated_fields: ['moro', 'food', 'plains'], rice_terraces: ['cordillera', 'food', 'hills'], lumber_yard: ['*', 'lumber', 'forest'], gold_mine: ['*', 'gold', 'mountains'] };
   for (const id of Object.keys(want)) if (!list.some((i) => i.id === id)) out.push(`missing improvement ${id}`);
+  const seen = new Set<string>();
   for (const i of list) {
+    if (seen.has(i.id)) out.push(`duplicate improvement ${i.id}`); seen.add(i.id);
     const w = want[i.id]; if (!w) { out.push(`unapproved improvement ${i.id}`); continue; }
-    if (i.terrain !== w[0] || i.resource !== w[1]) out.push(`${i.id}: must be ${w[0]} -> ${w[1]}`);
-    if (!terrains.includes(i.terrain)) out.push(`${i.id}: unknown terrain ${i.terrain}`);
+    if (i.faction !== w[0] || i.resource !== w[1]) out.push(`${i.id}: must be faction ${w[0]} -> ${w[1]}`);
+    if (!i.terrains?.length || !i.terrains.includes(w[2]) || i.terrains.some((t) => !terrains.includes(t))) out.push(`${i.id}: needs valid eligible terrain including ${w[2]}`);
+    if (i.terrains?.includes('river')) out.push(`${i.id}: a river hex is never buildable`);
+    if (!i.asset) out.push(`${i.id}: needs a visual asset reference`);
+    if (i.agricultural && !i.prerequisiteEligible) out.push(`${i.id}: an agricultural improvement must be prerequisite-eligible`);
     if (!i.levels?.length) out.push(`${i.id}: needs levels`);
     (i.levels ?? []).forEach((l, n) => { if (!l.approved && !l.placeholder) out.push(`${i.id} level ${n + 1} is neither approved nor flagged placeholder`); if (!Number.isInteger(l.turns) || (l.produce ?? -1) < 0) out.push(`${i.id} level ${n + 1}: needs turns and produce`); });
   }
+  const agri = list.filter((i) => i.agricultural); const factions = agri.map((i) => i.faction).sort().join();
+  if (factions !== 'cordillera,moro,pintado,tagalog') out.push(`agriculture must be one improvement per human faction (found ${factions}); the Aswang have none`);
   const rings = (territory as { ringsByTier?: Record<string, number> })?.ringsByTier ?? {}; let prev = 0;
   for (const tier of ['smallVillage', 'largeVillage', 'town', 'city', 'capitol']) { const r = rings[tier]; if (!Number.isInteger(r) || r! < 1) { out.push(`territory: tier ${tier} needs integer rings >= 1`); continue; } if (r! < prev) out.push(`territory: rings shrink at ${tier}`); prev = r!; }
   const APPROVED_RINGS: Record<string, number> = { smallVillage: 1, largeVillage: 2, town: 3, city: 4, capitol: 5 };

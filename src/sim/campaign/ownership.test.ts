@@ -34,7 +34,7 @@ describe('settlement ownership enforcement', () => {
     expect(formArmy(s, v.id, ['g1'], 'tagalog').ok).toBe(true); // its owner can
   });
   it('the player cannot build, upgrade or place improvements on another faction\'s territory', () => {
-    const s = game(), v = foe(s); rich(v); const hex = territoryOf(s, v.id).find((h) => canBuildImprovement(s, h, 'lumber_yard').ok || canBuildImprovement(s, h, 'farm').ok || canBuildImprovement(s, h, 'gold_mine').ok);
+    const s = game(), v = foe(s); rich(v); const hex = territoryOf(s, v.id).find((h) => canBuildImprovement(s, h, 'lumber_yard').ok || canBuildImprovement(s, h, 'island_gardens').ok || canBuildImprovement(s, h, 'gold_mine').ok);
     for (const h of territoryOf(s, v.id)) for (const id of ['farm', 'lumber_yard', 'gold_mine']) expect(buildImprovement(s, h, id, 'pintado').ok).toBe(false);
     if (hex !== undefined) { expect(buildImprovement(s, hex, terrainOfHex(s, hex) === 'forest' ? 'lumber_yard' : 'farm', 'pintado').ok).toBe(false); }
     s.improvements = { [territoryOf(s, v.id)[0]!]: { id: 'farm', level: 1 } }; expect(upgradeImprovement(s, territoryOf(s, v.id)[0]!, 'pintado').ok).toBe(false);

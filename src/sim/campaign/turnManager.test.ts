@@ -128,7 +128,7 @@ function plainsSpot(s: OverworldState, avoid: { col: number; row: number }[] = [
 describe('settlement integration', () => {
   const twoSettlements = (): { s: OverworldState; mine: string; theirs: string } => {
     const s = game(['pintado', 'tagalog']), mine = 'village-1', other = addSettlement(s, 'village-2', 'tagalog', plainsSpot(s).col, plainsSpot(s).row);
-    for (const v of [s.settlements[mine]!, other]) { v.inventory = { gold: 2000, lumber: 500, iron: 0, food: 0 }; expect(placeImprovementNear(s, v, 'farm', 1)).toBeDefined(); }
+    for (const v of [s.settlements[mine]!, other]) { v.inventory = { gold: 2000, lumber: 500, iron: 0, food: 0 }; expect(placeImprovementNear(s, v, 'island_gardens', 1)).toBeDefined(); }
     return { s, mine, theirs: other.id };
   };
   it('each faction\'s settlements are processed once per round, at their own turn', () => {
@@ -143,14 +143,14 @@ describe('settlement integration', () => {
   it('construction progresses once per round and only on the owner\'s turn; settlements of factions outside the game are skipped', () => {
     const { s, mine } = twoSettlements(); const v = s.settlements[mine]!; expect(queueBuild(s, mine, 'housing', 0).ok).toBe(true); const left = v.projects[0]!.turnsLeft;
     endPlayerTurn(s); expect(v.projects[0]?.turnsLeft ?? 0).toBe(left - 1);
-    const spot = plainsSpot(s), moro = addSettlement(s, 'village-3', 'moro', spot.col, spot.row); moro.inventory.gold = 500; expect(placeImprovementNear(s, moro, 'farm', 1)).toBeDefined(); endPlayerTurn(s); expect(moro.inventory.food).toBe(50);
+    const spot = plainsSpot(s), moro = addSettlement(s, 'village-3', 'moro', spot.col, spot.row); moro.inventory.gold = 500; expect(placeImprovementNear(s, moro, 'island_gardens', 1)).toBeDefined(); endPlayerTurn(s); expect(moro.inventory.food).toBe(50);
   });
   it('advanceTurn is the same as ending the player turn', () => { const a = game(['pintado', 'tagalog']), b = game(['pintado', 'tagalog']); advanceTurn(a); endPlayerTurn(b); expect(a).toEqual(b); });
 });
 
 describe('save and migration', () => {
   it('a mid-round save keeps the round, faction and queue, and never repeats economy', () => {
-    const s = game(['pintado', 'tagalog', 'moro']); expect(placeImprovementNear(s, s.settlements['village-1']!, 'farm', 1)).toBeDefined(); endFactionTurn(s); beginFactionTurn(s); // tagalog is up
+    const s = game(['pintado', 'tagalog', 'moro']); expect(placeImprovementNear(s, s.settlements['village-1']!, 'island_gardens', 1)).toBeDefined(); endFactionTurn(s); beginFactionTurn(s); // tagalog is up
     const loaded = migrateOverworld(JSON.parse(JSON.stringify(s)))!; expect(loaded).toEqual(s); expect(activeFaction(loaded)).toBe('tagalog'); expect(loaded.turn).toBe(1);
     const food = loaded.settlements['village-1']!.inventory.food; resumeTurns(loaded); expect(loaded.settlements['village-1']!.inventory.food).toBe(food + 40); // pintado's round-2 start, once
   });

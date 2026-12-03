@@ -1,10 +1,204 @@
 {
- "_note": "Overworld tile improvements (NOT settlement buildings: they use no building slot and no construction capacity). Each improvement is built on a controlled hex whose terrain matches. Costs, turns and yields are the values the former Farm / Lumber Mill / Gold Mine settlement buildings already had (Farm = approved SPEC 5.4 Rice Fields numbers; the others are existing placeholders), carried over unchanged: no new numbers were invented. Iron has no improvement: its terrain rule is undecided. Improvement levels, costs and yields remain subject to the director.",
+ "_note": "Overworld tile improvements (NOT settlement buildings: they use no building slot and no construction capacity). Each improvement is built on a controlled hex whose terrain matches. Costs, turns and yields are the values the former Farm / Lumber Mill / Gold Mine settlement buildings already had (Farm = approved SPEC 5.4 Rice Fields numbers; the others are existing placeholders), carried over unchanged: no new numbers were invented. Iron has no improvement: its terrain rule is undecided. Improvement levels, costs and yields remain subject to the director. Farm was replaced by faction-specific agricultural improvements (BV-77): each carries the former Farm numbers unchanged (flagged for the director). `faction` is a faction id or '*' for every human faction; `terrains` lists eligible terrain; `extraEligible: adjacentRiver` also allows non-river land next to a river; `agricultural` and `prerequisiteEligible` mark the improvement that satisfies the Large Village agricultural prerequisite; `asset` names the map art. Aswang have no human agriculture.",
  "improvements": [
+  {
+   "id": "rice_paddies",
+   "name": "Lowland Rice Paddies",
+   "terrain": "plains",
+   "resource": "food",
+   "minTier": "smallVillage",
+   "description": "Kingdom of Lusong agriculture: Food each turn from a controlled Plains hex.",
+   "levels": [
+    {
+     "cost": {
+      "gold": 80
+     },
+     "turns": 2,
+     "approved": "SPEC 5.4 Rice Fields L1: +40 Food, 80 Gold, 2 turns (numbers carried over unchanged for every faction; faction-specific values are the director's to set)",
+     "mapping": true,
+     "source": "SPEC 5.4",
+     "produce": 40
+    },
+    {
+     "cost": {
+      "gold": 160
+     },
+     "turns": 3,
+     "approved": "SPEC 5.4 Rice Fields L2: +80 Food, 160 Gold, 3 turns (numbers carried over unchanged for every faction; faction-specific values are the director's to set)",
+     "mapping": true,
+     "source": "SPEC 5.4",
+     "produce": 80
+    },
+    {
+     "cost": {
+      "gold": 320
+     },
+     "turns": 4,
+     "approved": "SPEC 5.4 Rice Fields L3: +120 Food, 320 Gold, 4 turns (numbers carried over unchanged for every faction; faction-specific values are the director's to set)",
+     "mapping": true,
+     "source": "SPEC 5.4",
+     "produce": 120
+    }
+   ],
+   "faction": "tagalog",
+   "terrains": [
+    "plains"
+   ],
+   "asset": "improvement:rice_paddies",
+   "agricultural": true,
+   "prerequisiteEligible": true,
+   "replaces": "farm"
+  },
+  {
+   "id": "island_gardens",
+   "name": "Island Gardens",
+   "terrain": "plains",
+   "resource": "food",
+   "minTier": "smallVillage",
+   "description": "Pintado agriculture: Food each turn from a controlled Plains or coastal land hex.",
+   "levels": [
+    {
+     "cost": {
+      "gold": 80
+     },
+     "turns": 2,
+     "approved": "SPEC 5.4 Rice Fields L1: +40 Food, 80 Gold, 2 turns (numbers carried over unchanged for every faction; faction-specific values are the director's to set)",
+     "mapping": true,
+     "source": "SPEC 5.4",
+     "produce": 40
+    },
+    {
+     "cost": {
+      "gold": 160
+     },
+     "turns": 3,
+     "approved": "SPEC 5.4 Rice Fields L2: +80 Food, 160 Gold, 3 turns (numbers carried over unchanged for every faction; faction-specific values are the director's to set)",
+     "mapping": true,
+     "source": "SPEC 5.4",
+     "produce": 80
+    },
+    {
+     "cost": {
+      "gold": 320
+     },
+     "turns": 4,
+     "approved": "SPEC 5.4 Rice Fields L3: +120 Food, 320 Gold, 4 turns (numbers carried over unchanged for every faction; faction-specific values are the director's to set)",
+     "mapping": true,
+     "source": "SPEC 5.4",
+     "produce": 120
+    }
+   ],
+   "faction": "pintado",
+   "terrains": [
+    "plains",
+    "coast"
+   ],
+   "asset": "improvement:island_gardens",
+   "agricultural": true,
+   "prerequisiteEligible": true,
+   "replaces": "farm"
+  },
+  {
+   "id": "irrigated_fields",
+   "name": "Irrigated Fields",
+   "terrain": "plains",
+   "resource": "food",
+   "minTier": "smallVillage",
+   "description": "Sultanates agriculture: Food each turn from a controlled Plains hex, or from land next to a river (the river hex itself is never buildable).",
+   "levels": [
+    {
+     "cost": {
+      "gold": 80
+     },
+     "turns": 2,
+     "approved": "SPEC 5.4 Rice Fields L1: +40 Food, 80 Gold, 2 turns (numbers carried over unchanged for every faction; faction-specific values are the director's to set)",
+     "mapping": true,
+     "source": "SPEC 5.4",
+     "produce": 40
+    },
+    {
+     "cost": {
+      "gold": 160
+     },
+     "turns": 3,
+     "approved": "SPEC 5.4 Rice Fields L2: +80 Food, 160 Gold, 3 turns (numbers carried over unchanged for every faction; faction-specific values are the director's to set)",
+     "mapping": true,
+     "source": "SPEC 5.4",
+     "produce": 80
+    },
+    {
+     "cost": {
+      "gold": 320
+     },
+     "turns": 4,
+     "approved": "SPEC 5.4 Rice Fields L3: +120 Food, 320 Gold, 4 turns (numbers carried over unchanged for every faction; faction-specific values are the director's to set)",
+     "mapping": true,
+     "source": "SPEC 5.4",
+     "produce": 120
+    }
+   ],
+   "faction": "moro",
+   "terrains": [
+    "plains"
+   ],
+   "asset": "improvement:irrigated_fields",
+   "agricultural": true,
+   "prerequisiteEligible": true,
+   "replaces": "farm",
+   "extraEligible": "adjacentRiver"
+  },
+  {
+   "id": "rice_terraces",
+   "name": "Rice Terraces",
+   "terrain": "plains",
+   "resource": "food",
+   "minTier": "smallVillage",
+   "description": "Highland Clans agriculture: Food each turn from a controlled Hills or Mountains hex (no Plains needed).",
+   "levels": [
+    {
+     "cost": {
+      "gold": 80
+     },
+     "turns": 2,
+     "approved": "SPEC 5.4 Rice Fields L1: +40 Food, 80 Gold, 2 turns (numbers carried over unchanged for every faction; faction-specific values are the director's to set)",
+     "mapping": true,
+     "source": "SPEC 5.4",
+     "produce": 40
+    },
+    {
+     "cost": {
+      "gold": 160
+     },
+     "turns": 3,
+     "approved": "SPEC 5.4 Rice Fields L2: +80 Food, 160 Gold, 3 turns (numbers carried over unchanged for every faction; faction-specific values are the director's to set)",
+     "mapping": true,
+     "source": "SPEC 5.4",
+     "produce": 80
+    },
+    {
+     "cost": {
+      "gold": 320
+     },
+     "turns": 4,
+     "approved": "SPEC 5.4 Rice Fields L3: +120 Food, 320 Gold, 4 turns (numbers carried over unchanged for every faction; faction-specific values are the director's to set)",
+     "mapping": true,
+     "source": "SPEC 5.4",
+     "produce": 120
+    }
+   ],
+   "faction": "cordillera",
+   "terrains": [
+    "hills",
+    "mountains"
+   ],
+   "asset": "improvement:rice_terraces",
+   "agricultural": true,
+   "prerequisiteEligible": true,
+   "replaces": "farm"
+  },
   {
    "id": "gold_mine",
    "name": "Gold Mine",
-   "terrain": "mountains",
    "resource": "gold",
    "minTier": "largeVillage",
    "formerBuilding": "gold_mine",
@@ -34,12 +228,16 @@
      "placeholder": true,
      "produce": 30
     }
-   ]
+   ],
+   "terrains": [
+    "mountains"
+   ],
+   "asset": "improvement:gold_mine",
+   "faction": "*"
   },
   {
    "id": "lumber_yard",
    "name": "Lumber Yard",
-   "terrain": "forest",
    "resource": "lumber",
    "minTier": "smallVillage",
    "formerBuilding": "lumber_mill",
@@ -69,48 +267,12 @@
      "placeholder": true,
      "produce": 30
     }
-   ]
-  },
-  {
-   "id": "farm",
-   "name": "Farm",
-   "terrain": "plains",
-   "resource": "food",
-   "minTier": "smallVillage",
-   "formerBuilding": "farm",
-   "description": "Produces Food each turn from a controlled Plains hex.",
-   "levels": [
-    {
-     "cost": {
-      "gold": 80
-     },
-     "turns": 2,
-     "approved": "SPEC 5.4 Rice Fields L1: +40 Food, 80 Gold, 2 turns",
-     "mapping": true,
-     "source": "SPEC 5.4",
-     "produce": 40
-    },
-    {
-     "cost": {
-      "gold": 160
-     },
-     "turns": 3,
-     "approved": "SPEC 5.4 Rice Fields L2: +80 Food, 160 Gold, 3 turns",
-     "mapping": true,
-     "source": "SPEC 5.4",
-     "produce": 80
-    },
-    {
-     "cost": {
-      "gold": 320
-     },
-     "turns": 4,
-     "approved": "SPEC 5.4 Rice Fields L3: +120 Food, 320 Gold, 4 turns",
-     "mapping": true,
-     "source": "SPEC 5.4",
-     "produce": 120
-    }
-   ]
+   ],
+   "terrains": [
+    "forest"
+   ],
+   "asset": "improvement:lumber_yard",
+   "faction": "*"
   }
  ]
 }

@@ -12,7 +12,7 @@ import { applyAswangStart } from './aswangStart';
 import { sanitizeFog, updateExploration } from './fog';
 import type { Objective } from './strategy';
 import { validateOccupations, type Occupation } from './occupation';
-import { ensureTerritory, expandTerritory, migrateToTerritory, validateTerritory, type Improvement, type UnplacedImprovement } from './territory';
+import { ensureTerritory, expandTerritory, migrateGenericFarms, migrateToTerritory, validateTerritory, type Improvement, type UnplacedImprovement } from './territory';
 import { emptyStock, START, tierDef, type Cost, type Stock, type TierId } from './catalog';
 
 /**
@@ -180,8 +180,8 @@ export function migrateOverworld(raw: unknown): OverworldState | undefined {
     if (Array.isArray(c)) r = { ...r, corruption: Object.fromEntries((c as number[]).map((i) => [i, { level: 'corrupted', age: 0 }])) };
     else if (c && typeof c === 'object') r = { ...r, corruption: Object.fromEntries(Object.entries(c as Record<string, unknown>).map(([k, v]) => [k, typeof v === 'string' ? { level: v, age: 0 } : v])) };
   }
-  if (r.v === 4 && isOverworldState(r)) { sanitizeFog(r); if (!r.explored) updateExploration(r); } // older saves: only what is visible now is explored, never the whole map
   if (r.v === 4 && isOverworldState(r) && !r.territory && !validateArmies(r).length) migrateToTerritory(r); // BV-69: territory and improvements, once
+  if (r.v === 4 && isOverworldState(r) && !validateArmies(r).length) { migrateGenericFarms(r); sanitizeFog(r); if (!r.explored) { ensureTerritory(r); updateExploration(r); } } // generic Farms become faction agriculture; older saves: only what is visible now is explored, never the whole map
   if (r.v === 4 && isOverworldState(r)) return validateArmies(r).length || validateTerritory(r).length || validateOccupations(r).length || validateTurnState(r).length || validateGameSetup(r.setup).length || validateVictoryFields(r).length || validateBattles(r).length ? undefined : r;
   return undefined;
 }

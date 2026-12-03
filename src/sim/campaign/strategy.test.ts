@@ -112,9 +112,9 @@ describe('settlement development through the normal rules', () => {
   };
   it('builds the Farm improvement the tier needs, then upgrades the tier by the existing requirements and costs', () => {
     const { s, v, fill } = ready('normal'); aiDevelop(s, 'tagalog');
-    expect(improvementsOf(s, v.id).map((x) => x.improvement.id)).toContain('farm'); expect(v.tier).toBe('smallVillage'); // the Farm is still under construction: no upgrade yet
+    expect(improvementsOf(s, v.id).map((x) => x.improvement.id)).toContain('rice_paddies'); expect(v.tier).toBe('smallVillage'); // the Farm is still under construction: no upgrade yet
     for (let i = 0; i < 8 && v.tier === 'smallVillage'; i++) { progressImprovements(s, 'tagalog'); fill(); aiDevelop(s, 'tagalog'); }
-    expect(v.tier).toBe('largeVillage'); expect(improvementsOf(s, v.id).some((x) => x.improvement.id === 'farm' && x.improvement.level >= 1)).toBe(true);
+    expect(v.tier).toBe('largeVillage'); expect(improvementsOf(s, v.id).some((x) => x.improvement.id === 'rice_paddies' && x.improvement.level >= 1)).toBe(true);
   });
   it('Easy never develops; AI development spends only what the rules allow (no negative balances)', () => {
     const e = ready('easy'); expect(campaignAi(e.s, 'tagalog').developed).toBe(0); expect(improvementsOf(e.s, 'village-9')).toHaveLength(0);

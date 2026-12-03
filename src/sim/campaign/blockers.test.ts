@@ -11,7 +11,7 @@ import { createOverworld, createSettlement, treasuryOf, migrateOverworld, type O
 
 const fresh = (): OverworldState => createOverworld(1);
 const village = (s: OverworldState): Settlement => s.settlements['village-1']!;
-const farm = (s: OverworldState, v: Settlement, level = 1): void => { expect(placeImprovementNear(s, v, 'farm', level)).toBeDefined(); }; // the Large Village prerequisite is now a Farm tile improvement
+const farm = (s: OverworldState, v: Settlement, level = 1): void => { expect(placeImprovementNear(s, v, 'island_gardens', level)).toBeDefined(); }; // the Large Village prerequisite is now a Farm tile improvement
 const rich = (v: Settlement) => { v.inventory = { gold: 9000, lumber: 9000, iron: 9000, food: 0 }; };
 
 const townWithCarried = (): { s: OverworldState; v: Settlement } => { const s = fresh(), v = village(s); v.tier = 'largeVillage'; v.buildings = [{ id: 'warehouse', level: 1 }, { id: 'barracks', level: 1 }]; v.population = 50; rich(v); expect(upgradeTier(s, v.id).reasons).toEqual([]); return { s, v }; };

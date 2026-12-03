@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { placeImprovementNear } from './territory';
+import { agriculturalFor, placeImprovementNear } from './territory';
 import { freeSlots, describeBuilding, isActive, queueBuild, tierRequirements, upgradeTier } from './buildings';
 import { BUILDINGS, buildingDef, tierDef, TIER_IDS, TIER_UPGRADES } from './catalog';
 import { devSetPopulation } from './dev';
@@ -14,7 +14,7 @@ const village = (s: OverworldState): Settlement => s.settlements['village-1']!;
 const set = (v: Settlement, slot: number, id: string, level = 1) => { while (v.buildings.length <= slot) v.buildings.push(null); v.buildings[slot] = { id, level }; };
 
 describe('tier-upgrade validation is faction-wide for resources, local for population and buildings', () => {
-  const ready = (s: OverworldState) => { const v = village(s); devSetPopulation(s, v.id, 25); expect(placeImprovementNear(s, v, 'farm', 1)).toBeDefined(); v.inventory = { gold: 0, lumber: 0, iron: 0, food: 0 }; return v; };
+  const ready = (s: OverworldState) => { const v = village(s); devSetPopulation(s, v.id, 25); expect(placeImprovementNear(s, v, 'island_gardens', 1)).toBeDefined(); v.inventory = { gold: 0, lumber: 0, iron: 0, food: 0 }; return v; };
   it('counts resources across several settlements', () => {
     const s = fresh(), v = ready(s);
     const b = createSettlement('village-2', 'B', 'pintado', 1, 1); b.inventory = { gold: 60, lumber: 100, iron: 0, food: 0 }; s.settlements[b.id] = b;
@@ -34,7 +34,7 @@ describe('tier-upgrade validation is faction-wide for resources, local for popul
     v.inventory.gold = 100; v.inventory.lumber = 100;
     const other = createSettlement('village-2', 'B', 'pintado', 1, 1); other.population = 500; s.settlements[other.id] = other; // another settlement's Farm does not count for this one
     v.population = 20; for (const k of Object.keys(s.improvements ?? {})) delete s.improvements![Number(k)]; const r = tierRequirements(s, v);
-    expect(r.ok).toBe(false); expect(r.items.filter((i) => !i.met).map((i) => i.label.split(' ')[0]).sort()).toEqual(['Farm', 'Population']);
+    expect(r.ok).toBe(false); expect(r.items.filter((i) => !i.met).map((i) => i.label.split(' ')[0]).sort()).toEqual(['Island', 'Population']);
   });
   it('deducts exactly once, at initiation', () => {
     const s = fresh(), v = ready(s); v.inventory.gold = 150; v.inventory.lumber = 150;
@@ -55,7 +55,7 @@ describe('every tier transition (population set with the DEV mechanism)', () => 
     for (let i = 0; i < TIER_UPGRADES.length; i++) {
       const up = TIER_UPGRADES[i]!; expect(v.tier).toBe(up.from); const had = v.buildings.filter((b) => b).map((b) => b!.id);
       for (const r of up.buildings) { const have = v.buildings.findIndex((b) => b?.id === r.building); if (have >= 0) set(v, have, r.building, Math.max(r.level, v.buildings[have]!.level)); else { const slot = v.buildings.findIndex((b) => b === null); expect(slot).toBeGreaterThanOrEqual(0); expect(freeSlots(v)).toBeGreaterThan(0); set(v, slot, r.building, r.level); } }
-      for (const im of up.improvements ?? []) expect(placeImprovementNear(s, v, im.improvement, im.level)).toBeDefined(); // tile improvements the tier needs
+      for (const im of up.improvements ?? []) expect(placeImprovementNear(s, v, im.improvement === 'agricultural' ? agriculturalFor(v.faction)!.id : im.improvement, im.level)).toBeDefined(); // tile improvements the tier needs
       v.inventory = { gold: 5000, lumber: 5000, iron: 5000, food: 0 };
       expect(upgradeTier(s, v.id).ok).toBe(false);
       expect(devSetPopulation(s, v.id, up.population)).toBe(true);

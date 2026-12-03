@@ -63,7 +63,7 @@ describe('settlement capture and occupation', () => {
   });
   it('transfer moves territory, improvements, buildings and unlocks; the old owner\'s recruitment stops; production is the new owner\'s from its next turn only', () => {
     const s = game(), v = village(s); v.inventory = { gold: 500, lumber: 500, iron: 0, food: 500 }; v.buildings[0] = { id: 'barracks', level: 1 };
-    const hex = placeImprovementNear(s, v, 'farm', 1)!; expect(queueRecruit(s, v.id, 'infantry', 5).ok).toBe(true); v.garrison = [{ id: 'g1', unitId: inf('pintado'), soldiers: 5 }];
+    const hex = placeImprovementNear(s, v, 'island_gardens', 1)!; expect(queueRecruit(s, v.id, 'infantry', 5).ok).toBe(true); v.garrison = [{ id: 'g1', unitId: inf('pintado'), soldiers: 5 }];
     const food = Object.values(s.settlements).filter((x) => x.faction === 'tagalog').reduce((n, x) => n + x.inventory.food, 0), stock = v.inventory.food;
     transferSettlement(s, v.id, 'tagalog'); expect(v.faction).toBe('tagalog'); expect(territoryOwner(s, hex)?.faction).toBe('tagalog'); expect(s.improvements![hex]!.level).toBe(1); expect(v.buildings[0]).toEqual({ id: 'barracks', level: 1 });
     expect(v.recruiting).toBeUndefined(); expect(v.garrison).toBeUndefined(); expect(v.status).toBe('normal');

@@ -38,7 +38,7 @@ describe('population growth (Conquer Mode)', () => {
     for (let i = 0; i < 5; i++) endPlayerTurn(s); expect(out.population).toBe(20); expect(homeOf(s, 'pintado').inventory.food).toBe(food); expect(homeOf(s, 'pintado').population).toBeGreaterThan(20);
   });
   it('real growth gates tier progression with no development tool: population must reach the threshold', () => {
-    const s = conquer(['pintado']), v = homeOf(s, 'pintado'); v.inventory = { gold: 500, lumber: 500, iron: 0, food: 0 }; expect(placeImprovementNear(s, v, 'farm', 1)).toBeDefined();
+    const s = conquer(['pintado']), v = homeOf(s, 'pintado'); v.inventory = { gold: 500, lumber: 500, iron: 0, food: 0 }; expect(placeImprovementNear(s, v, 'island_gardens', 1)).toBeDefined();
     expect(upgradeTier(s, v.id).reasons.join()).toMatch(/Population: 20 of 25/); endPlayerTurn(s); expect(v.population).toBe(22); expect(upgradeTier(s, v.id).ok).toBe(false);
     endPlayerTurn(s); endPlayerTurn(s); expect(v.population).toBe(26); v.inventory = { gold: 500, lumber: 500, iron: 0, food: 0 }; expect(tierRequirements(s, v).ok).toBe(true);
     expect(upgradeTier(s, v.id).ok).toBe(true); expect(v.tier).toBe('largeVillage'); expect(v.population).toBe(26); // not reset by the upgrade

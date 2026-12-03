@@ -5,7 +5,7 @@ import { hexDistance } from './world';
 import { tierUpgradeFor } from './catalog';
 import { mapDims } from './gameSetup';
 import { canBuild, canUpgrade, managed, levelOf, queueBuild, queueUpgrade, tierRequirements, upgradeTier } from './buildings';
-import { IMPROVEMENTS, buildImprovement, canBuildImprovement, canUpgradeImprovement, improvementsOf, territoryOf, upgradeImprovement } from './territory';
+import { IMPROVEMENTS, availableTo, improvementRequirement, buildImprovement, canBuildImprovement, canUpgradeImprovement, improvementsOf, territoryOf, upgradeImprovement } from './territory';
 import type { Knowledge } from './fog';
 import type { Army, OverworldState, Settlement } from './state';
 
@@ -111,11 +111,11 @@ function eligibleHexes(state: OverworldState, s: Settlement, kind: string): numb
 const hexColsOf = (state: OverworldState): number => mapDims(state.setup.mapSize).cols;
 function tryImprovementRequirement(state: OverworldState, s: Settlement, reqs: { improvement: string; level: number }[]): boolean {
   for (const r of reqs) {
-    const have = improvementsOf(state, s.id).filter((x) => x.improvement.id === r.improvement);
-    if (have.some((x) => x.improvement.level >= r.level)) continue;
+    const need = improvementRequirement(state, s, r); if (need.met || !need.id) continue;
+    const have = improvementsOf(state, s.id).filter((x) => x.improvement.id === need.id);
     const growing = have.find((x) => x.improvement.build); if (growing) return false; // already on its way: wait
     const up = have.find((x) => canUpgradeImprovement(state, x.hex, s.faction).ok); if (up) return upgradeImprovement(state, up.hex, s.faction).ok;
-    const h = eligibleHexes(state, s, r.improvement)[0]; if (h !== undefined) return buildImprovement(state, h, r.improvement, s.faction).ok;
+    const h = eligibleHexes(state, s, need.id)[0]; if (h !== undefined) return buildImprovement(state, h, need.id, s.faction).ok;
   }
   return false;
 }
@@ -129,7 +129,7 @@ function tryBuildingRequirement(state: OverworldState, s: Settlement, reqs: { bu
   return false;
 }
 function tryProductionImprovement(state: OverworldState, s: Settlement): boolean {
-  for (const d of IMPROVEMENTS) {
+  for (const d of IMPROVEMENTS.filter((x) => availableTo(x, s.faction))) {
     const have = improvementsOf(state, s.id).filter((x) => x.improvement.id === d.id);
     const up = have.find((x) => canUpgradeImprovement(state, x.hex, s.faction).ok); if (up && upgradeImprovement(state, up.hex, s.faction).ok) return true;
     if (!have.length) { const h = eligibleHexes(state, s, d.id)[0]; if (h !== undefined && buildImprovement(state, h, d.id, s.faction).ok) return true; }

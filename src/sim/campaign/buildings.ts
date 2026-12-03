@@ -1,7 +1,7 @@
 import { buildingDef, LIMITS, CANCEL_REFUND, CAPTURE, DEMOLISH_REFUND, nextTier, tierDef, tierRank, tierUpgradeFor, type BuildingDef, type Cost, type Effect, type Requirement, type Resource, type TierId } from './catalog';
 import { creditRefund, factionStock, spend, syncStorage } from './inventory';
 import { updateExploration } from './fog';
-import { expandTerritory, improvementDef, improvementLevel } from './territory';
+import { expandTerritory, improvementRequirement } from './territory';
 import { HUMAN_FACTIONS, type OverworldState, type Project, type Settlement } from './state';
 
 /** Building rules: slots, prerequisites, construction and upgrade projects, queues, demolition, effects, tier progression. Pure; one implementation shared by every human faction. */
@@ -237,7 +237,7 @@ export function tierRequirements(state: OverworldState, s: Settlement): { next?:
   const items: TierRequirement[] = [{ label: 'Population', met: s.population >= up.population, have: s.population, need: up.population }];
   for (const [r, n] of Object.entries(up.resources)) { const have = factionStock(state, s.faction, r as Resource); items.push({ label: `${r[0]!.toUpperCase()}${r.slice(1)} (faction stock)`, met: have >= (n ?? 0), have, need: n ?? 0 }); }
   for (const b of up.buildings) items.push({ label: `${buildingDef(b.building).name} level ${b.level}`, met: meets(s, b, 0), have: levelOf(s, b.building), need: b.level });
-  for (const im of up.improvements ?? []) { const have = improvementLevel(state, s.id, im.improvement); items.push({ label: `${improvementDef(im.improvement).name} improvement level ${im.level} (on controlled territory)`, met: have >= im.level, have, need: im.level }); }
+  for (const im of up.improvements ?? []) { const r = improvementRequirement(state, s, im); items.push({ label: `${r.name} improvement level ${im.level} (active, completed, anywhere in this settlement's territory)`, met: r.met, have: r.have, need: im.level }); }
   return { next, items, ok: items.every((i) => i.met), placeholder: !!up.placeholder };
 }
 /** Upgrade the settlement tier: the resource requirement is spent atomically (settlement stock first), the new slots appear empty. */
