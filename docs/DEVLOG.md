@@ -487,3 +487,6 @@ Data: `buildings.json` (faction names/descriptions, 13 faction buildings, branch
 
 ## Iron accessibility and built-in Small Village structure (BV-86)
 `deposits.ts`, `improvements.json` (iron_diggings, ironDeposits), `territory.ts` (deposit rule), `strategy.ts` (iron priority and deposit-hex avoidance), `state.ts` (builtIn, ensureBuiltInStructures, deposits), `buildings.ts` (built-in rules), `settlements.json` (builtInStructures), `tools/ai-sim.ts` (recruitment and AI-versus-AI runs), `ironBuiltIn.test.ts`.
+
+## Follow-up: retired Iron Mine, deposit markers, Gold investigation (BV-87)
+`buildings.json` (iron_mine retired), `buildings.ts` (retired rule), `SettlementPanel.ts` (hidden from the picker), `deposits.ts` (`depositMarker`), `WorldScene.ts` (markers + hex panel text), `tools/gold-investigation.ts`, `tools/ai-sim.ts` (labelled configs), `followup.test.ts`, `docs/GOLD_INVESTIGATION.md`.

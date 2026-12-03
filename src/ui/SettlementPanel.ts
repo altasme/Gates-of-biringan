@@ -161,7 +161,7 @@ export class SettlementPanel {
   }
 
   private renderPick(width: number): void {
-    const s = this.s, x = 680, list = BUILDINGS.filter((d) => !d.id.startsWith('_') && supportsBuilding(d.id, s.faction)), pages = Math.ceil(list.length / PER_PAGE);
+    const s = this.s, x = 680, list = BUILDINGS.filter((d) => !d.id.startsWith('_') && supportsBuilding(d.id, s.faction) && !d.retired), pages = Math.ceil(list.length / PER_PAGE);
     this.text(x, 138, `Build in slot ${this.slot + 1}  (page ${this.page + 1}/${pages})`, 20, UI.goldText);
     list.slice(this.page * PER_PAGE, this.page * PER_PAGE + PER_PAGE).forEach((d, k) => {
       const l1 = d.levels[0]!, can = canBuild(this.state, s, d.id, this.slot), y = 168 + k * 100;

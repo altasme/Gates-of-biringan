@@ -438,7 +438,7 @@
    "names": {},
    "category": "economy",
    "minTier": "largeVillage",
-   "description": "Produces Iron each campaign turn.",
+   "description": "Produces Iron each campaign turn. RETIRED (BV-87): superseded by the deposit-based Iron Diggings improvement; no new ones can be built, existing ones keep working.",
    "levels": [
     {
      "cost": {
@@ -491,7 +491,8 @@
      "requires": [],
      "placeholder": true
     }
-   ]
+   ],
+   "retired": true
   },
   {
    "id": "marketplace",

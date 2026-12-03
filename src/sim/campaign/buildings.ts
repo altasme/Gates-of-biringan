@@ -109,6 +109,7 @@ export function canBuild(state: OverworldState, s: Settlement, buildingId: strin
   if (by !== undefined && s.faction !== by) return fail(NOT_YOURS);
   if (!managed(s)) return fail('The Aswang do not use the settlement building system.');
   const def = buildingDef(buildingId), reasons: string[] = [];
+  if (def.retired) reasons.push(`${def.name} is retired and can no longer be built (existing ones keep working).`);
   if (!supportsBuilding(buildingId, s.faction)) reasons.push(`${def.name} belongs to another faction.`);
   if (builtInFor(s.faction) === buildingId && (s.buildings.some((b) => b?.id === buildingId) || s.projects.some((p) => p.building === buildingId))) reasons.push(`${displayName(buildingId, s.faction)} is built into every ${s.faction === 'aswang' ? '' : 'settlement of this faction'} and cannot be built again.`);
   if (slot < 0 || slot >= s.buildings.length) return fail('That is not a building slot of this settlement.');

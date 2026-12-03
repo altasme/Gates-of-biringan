@@ -18,6 +18,7 @@ import { squadCount } from '../src/sim/campaign/aiSpending';
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=') as [string, string]));
 const seeds = (args.seeds ?? '1,2,3').split(',').map(Number), turns = Number(args.turns ?? 100), scenario = args.scenario ?? 'recruit';
 const FACTIONS = ['pintado', 'tagalog', 'moro', 'cordillera'];
+console.log(`CONFIG: scenario=${scenario}, Aswang ${(args.aswang ?? 'off') === 'off' ? 'OFF (human-economy benchmark; the only valid basis for judging human progression)' : 'ON (approved defaults; STRESS TEST, not a basis for judging human progression)'}`);
 setFogEnabled(false); setAiEnabled(true);
 // --aswang=off (default): no Aswang start army and no horde, so the run isolates the human factions' economy/recruitment; --aswang=on: the approved defaults (they erase every human faction by turn ~35, see the report).
 if ((args.aswang ?? 'off') === 'off') { setAswangStart({ status: 'undecided' }); setHordeConfig({ generationIntervalTurns: null }); }

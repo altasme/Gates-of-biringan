@@ -21,6 +21,7 @@ export interface BranchDef { id: string; name: string; category: string; faction
 export interface BuildingDef {
   id: string; name: string; names: Record<string, string>; category: Category; minTier: TierId; description: string; levels: LevelDef[];
   /** Faction-exclusive building (absent = shared). A shared id may still carry faction `names`/`descriptions` (a faction replacement of the same function). */
+  /** BV-87: no longer available for NEW construction; existing buildings keep working and may still be upgraded. */ retired?: boolean;
   faction?: string; descriptions?: Record<string, string>; levelNames?: string[]; asset?: string; aiPriority?: number;
   /** The level that is reached by choosing a branch (default 2), and the branches on offer (filtered by faction). */
   branchLevel?: number; branches?: BranchDef[];

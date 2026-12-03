@@ -2,6 +2,8 @@ import { hexesWithin, hexDistance, type TerrainId } from './world';
 import { terrainOfHex } from './territory';
 import { mapDims } from './gameSetup';
 import improvementsJson from '../../data/improvements.json';
+import { canBuildImprovement } from './territory';
+import type { FogState } from './fog';
 import type { OverworldState } from './state';
 
 const HUMAN_FACTIONS = ['tagalog', 'pintado', 'moro', 'cordillera'];
@@ -27,4 +29,19 @@ export function ensureDeposits(state: OverworldState): void {
       if (pick !== undefined) { state.deposits[pick] = 'iron'; break; }
     }
   }
+}
+
+/**
+ * What the map shows for a deposit hex to a viewer (BV-86, fog respected, never a leak):
+ *  - unexplored: nothing; covered by an improvement: nothing (that improvement is what is shown);
+ *  - explored but out of sight: 'known' (a remembered deposit; its current use is not known);
+ *  - in sight: 'open' when the viewer's faction could develop it (owned hex, Large Village, not corrupted; only a Gold/Lumber shortage may remain), else 'locked' with the reasons.
+ */
+export interface DepositMarker { kind: string; state: 'open' | 'locked' | 'known'; reasons: string[] }
+export function depositMarker(state: OverworldState, hex: number, viewer: string, fog: FogState): DepositMarker | undefined {
+  const kind = state.deposits?.[hex]; if (!kind || fog === 'unexplored') return undefined;
+  if (fog === 'explored') return { kind, state: 'known', reasons: ['Last known: not in view now.'] };
+  if (state.improvements?.[hex]) return undefined;
+  const r = canBuildImprovement(state, hex, 'iron_diggings', viewer), hard = r.reasons.filter((x) => !x.startsWith('Not enough'));
+  return { kind, state: hard.length ? 'locked' : 'open', reasons: r.reasons };
 }

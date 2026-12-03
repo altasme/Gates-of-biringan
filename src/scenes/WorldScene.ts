@@ -22,6 +22,7 @@ import { applyBattleResult, attackTargets, battleSetupFor, startBattle } from '.
 import { armiesAt, armiesList, moveArmy, reachable } from '../sim/campaign/armies';
 import { ArmyPanel } from '../ui/ArmyPanel';
 import { ART_H, improvementTexture } from '../render/ImprovementArt';
+import { depositMarker } from '../sim/campaign/deposits';
 import { fogActive, fogAt, visibleSet, type FogState } from '../sim/campaign/fog';
 import { IMPROVEMENTS, availableTo, eligibleTerrain, buildImprovement, canBuildImprovement, canPlaceUnplaced, canUpgradeImprovement, ensureTerritory, improvementActive, improvementDef, placeUnplaced, unplacedOf, ringOf, territoryOwner, upgradeImprovement } from '../sim/campaign/territory';
 import { rosterOf } from '../sim/battle/defs';
@@ -303,11 +304,13 @@ export class WorldScene extends Phaser.Scene {
 
   /** The selected hex's territory text and its single build / upgrade button (only on the player's own territory, on the player's turn). */
   private territoryInfo(i: number): string {
-    const st = this.game_state, owner = territoryOwner(st, i); if (!owner) return 'Territory: none';
+    const st = this.game_state, owner = territoryOwner(st, i);
+    const dm = depositMarker(st, i, st.faction, this.fogOf({ col: i % this.world.cols, row: Math.floor(i / this.world.cols) })), dep = dm ? `\nIron deposit: ${dm.state === 'open' ? 'can be developed (Iron Diggings)' : dm.state === 'known' ? 'remembered, not in view' : `not available to you yet - ${dm.reasons.join(' ')}`}` : '';
+    if (!owner) return `Territory: none${dep}`;
     const here = Object.values(st.settlements).find((s) => s.col + s.row * this.world.cols === i), occ = here ? st.occupations?.[here.id] : undefined;
     const occupied = occ ? `   OCCUPIED by ${FACTIONS[occ.faction]?.name ?? occ.faction}: ${occ.turns} of 3 turns` : '';
     const im = st.improvements?.[i], ring = ringOf(st, i);
-    return `Territory: ${owner.name} (${FACTIONS[owner.faction]?.name ?? owner.faction}), ring ${ring}${occupied}   Improvement: ${im ? `${improvementDef(im.id).name} L${im.level}${im.build ? ` (building to L${im.build.toLevel}, ${im.build.turnsLeft} turns left)` : ''}${improvementActive(st, i) ? '' : ` - INACTIVE (${st.corruption?.[i]?.level ?? 'corrupted'} hex, produces nothing)`}` : 'none'}`;
+    return `Territory: ${owner.name} (${FACTIONS[owner.faction]?.name ?? owner.faction}), ring ${ring}${occupied}   Improvement: ${im ? `${improvementDef(im.id).name} L${im.level}${im.build ? ` (building to L${im.build.toLevel}, ${im.build.turnsLeft} turns left)` : ''}${improvementActive(st, i) ? '' : ` - INACTIVE (${st.corruption?.[i]?.level ?? 'corrupted'} hex, produces nothing)`}` : 'none'}` + dep;
   }
   /** Recovery of legacy improvements a save migration could not place: one PLACE button per matching unplaced record that can go on the selected hex. */
   private refreshRecoverButtons(i: number): string {
@@ -349,6 +352,12 @@ export class WorldScene extends Phaser.Scene {
       const i = Number(k), h = { col: i % cols, row: Math.floor(i / cols) }; if (!this.visibleHex(h)) continue;
       const def = improvementDef(imp.id), p = hexToPixel(h, MAP.hexSize), key = improvementTexture(this, def.asset, imp.level, { building: !!imp.build, inactive: !improvementActive(st, i) && imp.level > 0 });
       const img = this.add.image(p.x, p.y + MAP.hexSize * 0.1 - ART_H * 0.05, key).setDepth(3.5); this.ui.ignore(img); this.worldObjects.push(img); this.improvImgs.push(img);
+    }
+    // Iron deposit markers (BV-86): only explored hexes; open = you could develop it, locked = a requirement is unmet, known = remembered while out of sight. Drawn with the improvements, under the fog.
+    for (const k of Object.keys(st.deposits ?? {})) {
+      const i = Number(k), h = { col: i % cols, row: Math.floor(i / cols) }, m = depositMarker(st, i, st.faction, this.fogOf(h)); if (!m) continue;
+      const tex = bake(this, `deposit:${m.state}`, 30, 26, (g) => { const c = m.state === 'open' ? 0xe08a40 : m.state === 'locked' ? 0x8a8a92 : 0x6a6a74; g.fillStyle(0x16121c, 0.75).fillRoundedRect(1, 1, 28, 24, 6); g.lineStyle(2, c, 1).strokeRoundedRect(1, 1, 28, 24, 6); g.fillStyle(c, 1).fillTriangle(7, 20, 12, 9, 17, 20).fillTriangle(14, 20, 20, 6, 25, 20); if (m.state === 'open') g.fillStyle(0xfff0c0, 1).fillCircle(20, 9, 2); });
+      const p = hexToPixel(h, MAP.hexSize), img = this.add.image(p.x + MAP.hexSize * 0.45, p.y - MAP.hexSize * 0.45, tex).setDepth(3.4).setAlpha(m.state === 'open' ? 1 : 0.8); this.ui.ignore(img); this.worldObjects.push(img); this.improvImgs.push(img);
     }
   }
 
