@@ -474,3 +474,7 @@ Territory and improvements (BV-69), player-controlled defensive battles (BV-70),
 
 ## Design decisions, corruption effects, safe migration, AI strategy (BV-74 to BV-76)
 Applied the approved rings, occupation side effects (suspended production/recruitment/recruitment progress), Aswang start and horde defaults (`horde.ts` interval schedule with saved `hordeLastRound`, `aswangStart.ts` adjacent starting corruption); corruption makes improvements inactive; `migrateToTerritory` now keeps unplaceable legacy improvements as unplaced records with a placement UI; added `strategy.ts` (roles, saved objectives, no-duplicate planning, development) behind difficulty switches. Test setup neutralizes the Aswang start and horde for older tests (`src/test/setup.ts`).
+
+## Ownership, movement, fog of war, faction agriculture, AI spending (BV-77 to BV-79)
+Settlement management is limited to the player's faction in the UI and the simulation; the Army Panel groups squads by unit. Army movement uses the size-based allowance, one action per turn, mountain cost and impassable water (heap Dijkstra). Fog of war (`fog.ts`) with a per-hex overlay and no information leaks; AI limited to what it can see or has explored. The generic Farm became four faction agricultural improvements with map art; the Large Village prerequisite is faction-aware and ignores inactive improvements; AI spending follows five configurable priorities with a recruitment reserve (`aiSpending.ts`).
+

@@ -264,6 +264,14 @@ export function validateAiBehaviour(data: unknown): Issue[] {
     if (typeof x.attackMinStrengthRatio !== 'number' || x.attackMinStrengthRatio < prev) out.push(`aiBehaviour ${k}: attackMinStrengthRatio must be a number not below the easier difficulty`); prev = x.attackMinStrengthRatio ?? prev;
     if (typeof x.defendSettlements !== 'boolean' || typeof x.retreatWhenOutmatched !== 'boolean' || !Number.isInteger(x.recruitPerSettlementPerTurn)) out.push(`aiBehaviour ${k}: incomplete`);
     if (typeof x.planning !== 'boolean' || typeof x.reinforceAllies !== 'boolean' || typeof x.developSettlements !== 'boolean' || !['nearest', 'weakest'].includes(x.targetSelection ?? '')) out.push(`aiBehaviour ${k}: strategy switches incomplete`); }
+  type Sp = { urgentRadius?: number; reserveRadius?: number; assessStrength?: boolean; allocateAcrossSettlements?: boolean; reserveForRecruitment?: boolean };
+  const spend = (d as unknown as { spending?: { priorities?: string[]; minimumSquadsPerSettlement?: number; urgentMaxSquadsPerSettlement?: number; additionalTargetSquadsPerSettlement?: number } })?.spending;
+  const PRI = ['urgentDefence', 'minimumRecruitment', 'essentialDevelopment', 'additionalRecruitment', 'lowerDevelopment'];
+  if (!spend?.priorities || [...spend.priorities].sort().join() !== [...PRI].sort().join()) out.push('aiBehaviour: spending.priorities must list each of the five priorities exactly once');
+  for (const k of ['minimumSquadsPerSettlement', 'urgentMaxSquadsPerSettlement', 'additionalTargetSquadsPerSettlement'] as const) if (!Number.isInteger(spend?.[k]) || (spend?.[k] ?? -1) < 0) out.push(`aiBehaviour: spending.${k} must be a non-negative integer`);
+  const sp = (k: string): Sp | undefined => (d?.difficulty?.[k] as unknown as { spending?: Sp } | undefined)?.spending; let pr: Sp | undefined;
+  for (const k of ['easy', 'normal', 'hard']) { const x = sp(k); if (!x || !Number.isInteger(x.urgentRadius) || !Number.isInteger(x.reserveRadius) || x.reserveRadius! < x.urgentRadius! || typeof x.assessStrength !== 'boolean' || typeof x.allocateAcrossSettlements !== 'boolean' || typeof x.reserveForRecruitment !== 'boolean') { out.push(`aiBehaviour ${k}: spending profile incomplete`); continue; }
+    if (pr && (x.urgentRadius! < pr.urgentRadius! || x.reserveRadius! < pr.reserveRadius! || (pr.assessStrength && !x.assessStrength) || (pr.allocateAcrossSettlements && !x.allocateAcrossSettlements) || (pr.reserveForRecruitment && !x.reserveForRecruitment))) out.push(`aiBehaviour ${k}: spending quality must not be below the easier difficulty`); pr = x; }
   for (const k of ['weakArmyFraction', 'attackMargin'] as const) if (typeof d?.[k] !== 'number' || d[k]! <= 0) out.push(`aiBehaviour: ${k} must be a positive number`);
   return out;
 }

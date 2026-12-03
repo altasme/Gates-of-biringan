@@ -195,3 +195,15 @@ Menu -> BATTLE. Layout: top HUD (BACK, camera arrows, soldier counter, minimap, 
 - [ ] Load an older save whose Farm cannot be placed: the hex panel of that settlement lists the unplaced improvement and offers PLACE on an eligible hex.
 - [ ] Hard AI plays differently from Easy (develops, plans, falls back with weak armies).
 - [ ] Automated: `territory.test.ts`, `occupation.test.ts`, `horde.test.ts`, `aswangStart.test.ts`, `strategy.test.ts`.
+
+## Ownership, movement, fog, agriculture, AI spending (manual checks)
+- [ ] Tap an enemy settlement you can see: the message says it belongs to another faction and no management panel opens.
+- [ ] The Army Panel shows one line per unit type (count and soldiers), no squad ids; Transfer still lists individual squads.
+- [ ] A 4-squad army moves up to 3 hexes once per turn; a 9-squad army 1 hex; mountains cost 2 (not for Aswang or Highland Clans); rivers cannot be crossed.
+- [ ] New game: only your territory and your armies' ring are bright; the rest is black. Move an army: the hexes it saw stay dark-veiled (explored), enemy armies there disappear from view.
+- [ ] Tap an unexplored hex: the panel only says Unexplored. Save, reload: explored areas are kept; capture a village: its territory becomes visible, the old owner's view of it ends.
+- [ ] Build each faction's agricultural improvement on its allowed terrain; the picture appears on the hex, changes with level, shows a scaffold while building and a purple cross when the hex is Corrupted.
+- [ ] Large Village needs the faction's agricultural improvement (any ring); a Corrupted one does not count.
+- [ ] Hard AI answers a nearby army with recruitment before development; Easy does not.
+- [ ] Automated: `fog.test.ts`, `movement.test.ts`, `ownership.test.ts`, `agriculture.test.ts`, `aiSpending.test.ts`, `armies.test.ts`.
+

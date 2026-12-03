@@ -3,7 +3,8 @@ import balance from '../src/data/balance.json';
 import fieldTest from '../src/data/fieldTest.json';
 import matchups from '../src/data/matchups.json';
 import units from '../src/data/units.json';
-import { validateAll, validateBalance, validateFieldTest, validateMatchups, validateStrings, validateUnits } from './validate-data';
+import aiBehaviour from '../src/data/aiBehaviour.json';
+import { validateAiBehaviour, validateAll, validateBalance, validateFieldTest, validateMatchups, validateStrings, validateUnits } from './validate-data';
 
 describe('validate-data', () => {
   it('accepts the shipped data', () => { expect(validateAll()).toEqual([]); });
@@ -36,4 +37,11 @@ describe('validate-data', () => {
     const msgs = validateMatchups(bad).join('|');
     expect(msgs).toMatch(/infantry is strong against heavy/); expect(msgs).toMatch(/invalid target archer/); expect(msgs).toMatch(/multipliers.strong/);
   });
+});
+
+describe('validate-data: AI spending priorities', () => {
+  const base = () => JSON.parse(JSON.stringify(aiBehaviour));
+  it('accepts the shipped configuration', () => { expect(validateAiBehaviour(aiBehaviour)).toEqual([]); });
+  it('rejects a priority list that drops or repeats a priority', () => { const d = base(); d.spending.priorities = ['urgentDefence', 'urgentDefence', 'essentialDevelopment', 'additionalRecruitment', 'lowerDevelopment']; expect(validateAiBehaviour(d).join()).toMatch(/exactly once/); });
+  it('rejects a harder difficulty with lower spending quality', () => { const d = base(); d.difficulty.hard.spending.reserveForRecruitment = false; expect(validateAiBehaviour(d).join()).toMatch(/must not be below the easier difficulty/); });
 });

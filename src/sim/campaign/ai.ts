@@ -9,7 +9,8 @@ import { getDef } from '../battle/defs';
 import behaviourJson from '../../data/aiBehaviour.json';
 import { defendersAt } from './battles';
 import { knowledgeFor, type Knowledge } from './fog';
-import { aiDevelop, objectiveHex, planObjectives, sameHex, strengthOf } from './strategy';
+import { aiSpend, type SpendingProfile } from './aiSpending';
+import { objectiveHex, planObjectives, sameHex, strengthOf } from './strategy';
 import type { Army, OverworldState } from './state';
 export { strengthOf };
 
@@ -88,7 +89,7 @@ export function stepToward(state: OverworldState, army: Army, target: Offset): O
 }
 
 /** Decision-quality settings per difficulty (aiBehaviour.json, all unapproved placeholders): never bonuses to combat or economy. */
-export interface Behaviour { attackMinStrengthRatio: number; defendSettlements: boolean; retreatWhenOutmatched: boolean; recruitPerSettlementPerTurn: number; planning: boolean; reinforceAllies: boolean; developSettlements: boolean; targetSelection: 'nearest' | 'weakest' }
+export interface Behaviour { attackMinStrengthRatio: number; defendSettlements: boolean; retreatWhenOutmatched: boolean; recruitPerSettlementPerTurn: number; planning: boolean; reinforceAllies: boolean; developSettlements: boolean; targetSelection: 'nearest' | 'weakest'; /** Spending-priority quality (Doc 4). */ spending: SpendingProfile }
 export const BEHAVIOUR = behaviourJson as unknown as { threatRadius: number; outmatchedRatio: number; weakArmyFraction: number; attackMargin: number; difficulty: Record<string, Behaviour> };
 export const behaviourFor = (config: AiConfig): Behaviour => BEHAVIOUR.difficulty[config.difficulty] ?? BEHAVIOUR.difficulty.normal!;
 const enemyArmiesNear = (state: OverworldState, faction: string, h: Offset, radius: number, sees: (h: Offset) => boolean = () => true): Army[] => armiesList(state).filter((e) => e.faction !== faction && hexDistance(e, h) <= radius && sees(e));
@@ -123,8 +124,10 @@ export function aiRecruit(ctx: AiContext): { queued: number; assigned: number; f
  */
 export function campaignAi(state: OverworldState, faction: string): { attacks: number; moves: number; idle: number; recruited: number; defended: number; retreated: number; declined: number; developed: number } {
   const ctx = aiContext(state, faction), result = { attacks: 0, moves: 0, idle: 0, recruited: 0, defended: 0, retreated: 0, declined: 0, developed: 0 }, b = behaviourFor(ctx.config);
-  if (faction !== ASWANG && b.developSettlements) result.developed = aiDevelop(state, faction); // tier upgrades and improvements through the normal rules, before recruitment spends the rest
-  result.recruited = aiRecruit(ctx).queued;
+  if (faction !== ASWANG) { // spending in priority order, re-evaluated every turn (aiSpending.ts); the Aswang do not recruit or develop
+    const sp = aiSpend(state, { faction, know: ctx.know, profile: b.spending, attackMargin: BEHAVIOUR.attackMargin, recruitPerSettlementPerTurn: b.recruitPerSettlementPerTurn, develop: b.developSettlements });
+    result.developed = sp.essential + sp.lower; result.recruited = sp.urgent + sp.minimum + sp.additional;
+  }
   const plan = faction !== ASWANG && b.planning ? planObjectives(state, faction, { threatRadius: BEHAVIOUR.threatRadius, weakArmyFraction: BEHAVIOUR.weakArmyFraction, attackMargin: BEHAVIOUR.attackMargin, reinforceAllies: b.reinforceAllies, retreatWeak: b.retreatWhenOutmatched, know: ctx.know, targetSelection: b.targetSelection }) : undefined;
   const ids = armiesList(state).filter((a) => a.faction === faction).map((a) => a.id);
   for (const id of ids) {

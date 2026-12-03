@@ -2,10 +2,11 @@ import { armiesAt, armiesList } from './armies';
 import { getDef } from '../battle/defs';
 import { hexKey, type Offset } from './hex';
 import { hexDistance } from './world';
-import { tierUpgradeFor } from './catalog';
+import { buildingDef, tierUpgradeFor, type Cost } from './catalog';
+import { factionStock } from './inventory';
 import { mapDims } from './gameSetup';
 import { canBuild, canUpgrade, managed, levelOf, queueBuild, queueUpgrade, tierRequirements, upgradeTier } from './buildings';
-import { IMPROVEMENTS, availableTo, improvementRequirement, buildImprovement, canBuildImprovement, canUpgradeImprovement, improvementsOf, territoryOf, upgradeImprovement } from './territory';
+import { IMPROVEMENTS, availableTo, improvementDef, improvementRequirement, buildImprovement, canBuildImprovement, canUpgradeImprovement, improvementsOf, territoryOf, upgradeImprovement } from './territory';
 import type { Knowledge } from './fog';
 import type { Army, OverworldState, Settlement } from './state';
 
@@ -84,23 +85,34 @@ export function objectiveHex(state: OverworldState, o: Objective): Offset | unde
 }
 export const sameHex = (a: Offset, b: Offset): boolean => hexKey(a) === hexKey(b);
 
+/** What development may spend: `reserve` is held back for recruitment (Doc 4), per resource. Defaults to nothing held back. */
+export interface DevelopOptions { stage?: 'all' | 'essential' | 'lower'; reserve?: Cost }
+/** Can the faction pay `cost` and still keep `reserve`? (Per resource: stock - cost >= reserve.) */
+export function affordable(state: OverworldState, faction: string, cost: Cost, reserve: Cost = {}): boolean {
+  for (const r of ['gold', 'lumber', 'iron', 'food'] as const) { if ((cost[r] ?? 0) > 0 && factionStock(state, faction, r) - (cost[r] ?? 0) < (reserve[r] ?? 0)) return false; }
+  return true;
+}
 /**
  * Settlement development through the existing rules only: upgrade the tier when every requirement is met; else work on the first unmet requirement
  * that can be acted on (a tier-prerequisite improvement or building); else build or upgrade a production improvement. At most ONE action per settlement per turn.
- * Returns how many actions were taken. Settlements under occupation do nothing.
+ * `stage` splits it for the spending priorities: 'essential' = tier upgrade and tier prerequisites, 'lower' = production improvements. Anything that would eat into
+ * `reserve` (the recruitment reserve) waits. Returns how many actions were taken. Settlements under occupation do nothing.
  */
-export function aiDevelop(state: OverworldState, faction: string): number {
-  let actions = 0;
+export function aiDevelop(state: OverworldState, faction: string, opts: DevelopOptions = {}): number {
+  const stage = opts.stage ?? 'all', reserve = opts.reserve ?? {}; let actions = 0;
+  const ok = (cost: Cost): boolean => affordable(state, faction, cost, reserve);
   for (const s of Object.values(state.settlements).filter((x) => x.faction === faction && managed(x)).sort(byId)) {
     if (state.occupations?.[s.id]) continue;
     const t = tierRequirements(state, s); if (!t.next) continue;
-    if (t.ok && upgradeTier(state, s.id).ok) { actions++; continue; }
     const up = tierUpgradeFor(s.tier);
-    if (up && !t.ok) {
-      if (tryImprovementRequirement(state, s, up.improvements ?? [])) { actions++; continue; }
-      if (tryBuildingRequirement(state, s, up.buildings)) { actions++; continue; }
+    if (stage !== 'lower') {
+      if (t.ok && up && ok(up.resources) && upgradeTier(state, s.id).ok) { actions++; continue; }
+      if (up && !t.ok) {
+        if (tryImprovementRequirement(state, s, up.improvements ?? [], ok)) { actions++; continue; }
+        if (tryBuildingRequirement(state, s, up.buildings, ok)) { actions++; continue; }
+      }
     }
-    if (tryProductionImprovement(state, s)) actions++;
+    if (stage !== 'essential' && tryProductionImprovement(state, s, ok)) actions++;
   }
   return actions;
 }
@@ -109,30 +121,30 @@ function eligibleHexes(state: OverworldState, s: Settlement, kind: string): numb
   return territoryOf(state, s.id).filter((h) => canBuildImprovement(state, h, kind, s.faction).ok).sort((a, b) => hexDistance(s, pos(a)) - hexDistance(s, pos(b)) || a - b);
 }
 const hexColsOf = (state: OverworldState): number => mapDims(state.setup.mapSize).cols;
-function tryImprovementRequirement(state: OverworldState, s: Settlement, reqs: { improvement: string; level: number }[]): boolean {
+function tryImprovementRequirement(state: OverworldState, s: Settlement, reqs: { improvement: string; level: number }[], ok: (c: Cost) => boolean): boolean {
   for (const r of reqs) {
     const need = improvementRequirement(state, s, r); if (need.met || !need.id) continue;
     const have = improvementsOf(state, s.id).filter((x) => x.improvement.id === need.id);
     const growing = have.find((x) => x.improvement.build); if (growing) return false; // already on its way: wait
-    const up = have.find((x) => canUpgradeImprovement(state, x.hex, s.faction).ok); if (up) return upgradeImprovement(state, up.hex, s.faction).ok;
-    const h = eligibleHexes(state, s, need.id)[0]; if (h !== undefined) return buildImprovement(state, h, need.id, s.faction).ok;
+    const up = have.find((x) => canUpgradeImprovement(state, x.hex, s.faction).ok); if (up) return ok(improvementDef(need.id).levels[up.improvement.level]!.cost) && upgradeImprovement(state, up.hex, s.faction).ok;
+    const h = eligibleHexes(state, s, need.id)[0]; if (h !== undefined) return ok(improvementDef(need.id).levels[0]!.cost) && buildImprovement(state, h, need.id, s.faction).ok;
   }
   return false;
 }
-function tryBuildingRequirement(state: OverworldState, s: Settlement, reqs: { building: string; level: number }[]): boolean {
+function tryBuildingRequirement(state: OverworldState, s: Settlement, reqs: { building: string; level: number }[], ok: (c: Cost) => boolean): boolean {
   for (const r of reqs) {
     if (levelOf(s, r.building) >= r.level || s.projects.some((p) => p.building === r.building)) continue;
     const slot = s.buildings.findIndex((b) => b && b.id === r.building && b.level < r.level);
-    if (slot >= 0) { if (canUpgrade(s, slot).ok) return queueUpgrade(state, s.id, slot).ok; continue; }
-    for (let i = 0; i < s.buildings.length; i++) if (s.buildings[i] === null && canBuild(state, s, r.building, i).ok) return queueBuild(state, s.id, r.building, i).ok;
+    if (slot >= 0) { if (canUpgrade(s, slot).ok) return ok(buildingDef(r.building).levels[s.buildings[slot]!.level]!.cost) && queueUpgrade(state, s.id, slot).ok; continue; }
+    for (let i = 0; i < s.buildings.length; i++) if (s.buildings[i] === null && canBuild(state, s, r.building, i).ok) return ok(buildingDef(r.building).levels[0]!.cost) && queueBuild(state, s.id, r.building, i).ok;
   }
   return false;
 }
-function tryProductionImprovement(state: OverworldState, s: Settlement): boolean {
+function tryProductionImprovement(state: OverworldState, s: Settlement, ok: (c: Cost) => boolean): boolean {
   for (const d of IMPROVEMENTS.filter((x) => availableTo(x, s.faction))) {
     const have = improvementsOf(state, s.id).filter((x) => x.improvement.id === d.id);
-    const up = have.find((x) => canUpgradeImprovement(state, x.hex, s.faction).ok); if (up && upgradeImprovement(state, up.hex, s.faction).ok) return true;
-    if (!have.length) { const h = eligibleHexes(state, s, d.id)[0]; if (h !== undefined && buildImprovement(state, h, d.id, s.faction).ok) return true; }
+    const up = have.find((x) => canUpgradeImprovement(state, x.hex, s.faction).ok); if (up && ok(d.levels[up.improvement.level]!.cost) && upgradeImprovement(state, up.hex, s.faction).ok) return true;
+    if (!have.length) { const h = eligibleHexes(state, s, d.id)[0]; if (h !== undefined && ok(d.levels[0]!.cost) && buildImprovement(state, h, d.id, s.faction).ok) return true; }
   }
   return false;
 }
