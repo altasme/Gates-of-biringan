@@ -25,7 +25,7 @@ const indexOf = (state: OverworldState, h: Offset): number => h.row * dims(state
 /** The hexes a faction currently sees (hex indices). */
 export function visibleSet(state: OverworldState, faction: string): Set<number> {
   const out = new Set<number>(), d = dims(state);
-  for (const s of Object.values(state.settlements)) if (s.faction === faction) { out.add(indexOf(state, s)); }
+  for (const s of Object.values(state.settlements)) if (s.faction === faction) for (const n of hexesWithin(d, s, armiesJson.vision.settlementRings)) out.add(indexOf(state, n)); // at least 2 rings around every settlement
   for (const [k, sid] of Object.entries(state.territory ?? {})) if (state.settlements[sid]?.faction === faction) out.add(Number(k));
   const ter = terrainGrid(state);
   const v = armiesJson.vision;

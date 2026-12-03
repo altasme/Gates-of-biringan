@@ -78,3 +78,13 @@ describe('high ground and unexplored movement', () => {
     setFogEnabled(false); expect(moveCost(s, 'pintado', m)).toBe(2);
   });
 });
+
+describe('settlement vision', () => {
+  it('a settlement sees at least 2 rings around itself even before its territory grows, and its territory when larger', () => {
+    const s = game(), h = home(s, 'pintado'), vis = visibleSet(s, 'pintado');
+    for (const n of hexesWithin(mapDims(s.setup.mapSize), h, 2)) expect(vis.has(idx(s, n))).toBe(true);
+    for (const a of Object.values(s.armies)) delete s.armies[a.id]; s.territory = {}; // no territory at all: the 2 rings remain
+    for (const n of hexesWithin(mapDims(s.setup.mapSize), h, 2)) expect(visibleSet(s, 'pintado').has(idx(s, n))).toBe(true);
+    expect(fogAt(s, 'pintado', farHex(s, 'pintado'))).toBe('unexplored');
+  });
+});
