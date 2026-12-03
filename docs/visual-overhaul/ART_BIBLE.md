@@ -5,7 +5,7 @@ Status: **Phase 1 draft, for approval with the seven prototypes** (BV-93). It su
 ---
 
 ## 1. The look in one paragraph
-A **hand-painted miniature world** at dusk, seen from above at a slight angle: the Philippine archipelago as a tabletop diorama. Soft, painterly rendering with **crisp, readable silhouettes**; natural, slightly muted landscape colours; saturated colour kept for faction cloth, banners, gold trim and Aswang corruption. Light is warm and low from the upper left, shadows are cool. It should feel like premium 2D strategy art (Civilization, Total War, Crusader Kings in *quality*), but its own: Philippine precolonial cultures and folklore, not European medieval fantasy, and no copied designs.
+A **hand-painted miniature world** at dusk, seen from above at a slight angle: the Philippine archipelago as a tabletop diorama. Soft, painterly rendering with **crisp, readable silhouettes**; rich, warm natural colour as in the approved world key (`art-source/concept_style_world.png`), with the strongest saturation kept for faction cloth, banners, gold trim and Aswang corruption. Light is warm and low from the upper left, shadows are cool. It should feel like premium 2D strategy art (Civilization, Total War, Crusader Kings in *quality*), but its own: Philippine precolonial cultures and folklore, not European medieval fantasy, and no copied designs.
 
 **Words to use in every brief:** hand-painted 2D game art, painterly, soft brush texture, clean readable silhouette, warm low key light from the upper left, cool shadows, muted natural palette, premium strategy game.
 **Words to avoid:** photorealistic, 3D render, pixel art, cartoon, anime, cel-shaded, vector flat icon, chibi, glossy, neon (except the Aswang glow), text, logo, watermark, border, frame (unless it is a UI frame).
@@ -71,7 +71,7 @@ No generic European castles, stone keeps or domes as defaults.
 ## 8. How each asset type is made with ImageGen
 ImageGen does not keep a style between separate generations by itself. Two rules make it work:
 
-1. **Style anchors.** The first two approved images (the style keys) are attached to every later prompt, with the line "Match the painting style, light and colour of the attached reference exactly."
+1. **Style anchors.** The two style keys (`art-source/concept_style_world.png`, `art-source/concept_style_miniatures.png`; review in `docs/visual-overhaul/reviews/batch-01-style-keys.md`) are attached to every later prompt, with the line "Match the painting style, light and colour of the attached reference exactly."
 2. **One asset per image, isolated.** One object per image, centred, with about 12 % empty margin on every side, never cropped, no ground, no shadow, no text, on a **transparent background**. If transparency fails, a **plain flat white** background (the intake tool removes a flat background and reports it).
 
 | Type | Canvas | Background | What the intake tool does |

@@ -8,20 +8,30 @@
   },
   "assets": [
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "concept_style_world",
       "category": "concept",
       "kind": "concept",
       "brief": "batch-01-style-keys.md",
-      "prototype": 1
+      "prototype": 1,
+      "source": {
+        "file": "art-source/concept_style_world.png",
+        "sha256": "8d3eb7dd487e649b5a82785c84c82c33c1f77cddae69625a8fc835e1dd81ad63",
+        "intake": "2026-12-03"
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "concept_style_miniatures",
       "category": "concept",
       "kind": "concept",
       "brief": "batch-01-style-keys.md",
-      "prototype": 3
+      "prototype": 3,
+      "source": {
+        "file": "art-source/concept_style_miniatures.png",
+        "sha256": "47c7dcb09904b7ae67c2e584a95e00605ab5631f09b0d227d64c8940f3afd5e9",
+        "intake": "2026-12-03"
+      }
     },
     {
       "status": "missing",
