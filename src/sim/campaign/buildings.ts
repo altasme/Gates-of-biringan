@@ -1,4 +1,4 @@
-import { buildingDef, LIMITS, CANCEL_REFUND, CAPTURE, DEMOLISH_REFUND, nextTier, tierDef, tierRank, tierUpgradeFor, type BuildingDef, type Cost, type Effect, type Requirement, type Resource, type TierId } from './catalog';
+import { branchesFor, branchLevelOf, buildingDef, supportsBuilding, LIMITS, CANCEL_REFUND, CAPTURE, DEMOLISH_REFUND, nextTier, tierDef, tierRank, tierUpgradeFor, type BuildingDef, type Cost, type Effect, type Requirement, type Resource, type TierId } from './catalog';
 import { creditRefund, factionStock, spend, syncStorage } from './inventory';
 import { updateExploration } from './fog';
 import { expandTerritory, improvementRequirement } from './territory';
@@ -14,6 +14,7 @@ export const managed = (s: Settlement): boolean => HUMAN_FACTIONS.includes(s.fac
 /** A building is ACTIVE when every requirement of its current level is met by another active building (checked fresh, never stored). */
 export function isActive(s: Settlement, slot: number, depth = 0): boolean {
   const b = s.buildings[slot]; if (!b || depth > 8) return false;
+  if (!supportsBuilding(b.id, s.faction)) return false; // captured faction-exclusive building: kept and visible, its effects are off (BV-85)
   return buildingDef(b.id).levels[b.level - 1]!.requires.every((r) => meets(s, r, depth + 1));
 }
 function meets(s: Settlement, r: Requirement, depth: number): boolean {
@@ -40,7 +41,7 @@ export interface BuildingReport { operational: boolean; inEffect: Effect[]; idle
 export function describeBuilding(s: Settlement, slot: number): BuildingReport | undefined {
   const b = s.buildings[slot]; if (!b) return undefined;
   const lv = buildingDef(b.id).levels[b.level - 1]!, operational = isActive(s, slot);
-  return { operational, inEffect: operational ? lv.effects.filter((e) => e.status === 'active') : [], idle: operational ? [] : lv.effects.filter((e) => e.status === 'active'), pending: lv.effects.filter((e) => e.status === 'pending'), missing: missing(s, lv.requires) };
+  return { operational, inEffect: operational ? lv.effects.filter((e) => e.status === 'active') : [], idle: operational ? [] : lv.effects.filter((e) => e.status === 'active'), pending: [...lv.effects.filter((e) => e.status === 'pending'), ...((branchesFor(b.id, s.faction).find((x) => x.id === b.branch)?.effects ?? []).filter((e) => e.status === 'pending'))], missing: missing(s, lv.requires) };
 }
 
 export const populationCapacity = (s: Settlement): number => tierDef(s.tier).basePopulationCapacity + activeEffects(s).filter((x) => x.effect.type === 'populationCapacity').reduce((n, x) => n + (x.effect.amount ?? 0), 0);
@@ -108,6 +109,7 @@ export function canBuild(state: OverworldState, s: Settlement, buildingId: strin
   if (by !== undefined && s.faction !== by) return fail(NOT_YOURS);
   if (!managed(s)) return fail('The Aswang do not use the settlement building system.');
   const def = buildingDef(buildingId), reasons: string[] = [];
+  if (!supportsBuilding(buildingId, s.faction)) reasons.push(`${def.name} belongs to another faction.`);
   if (slot < 0 || slot >= s.buildings.length) return fail('That is not a building slot of this settlement.');
   if (s.buildings[slot]) reasons.push('That slot already holds a building.');
   if (projectAt(s, slot)) reasons.push('That slot already has a project.');
@@ -118,7 +120,14 @@ export function canBuild(state: OverworldState, s: Settlement, buildingId: strin
   return reasons.length ? { ok: false, reasons } : OK;
 }
 
-export function canUpgrade(s: Settlement, slot: number, by?: string): Result {
+/** The branch decision for the next upgrade of this slot: none needed, a choice is required (options), or already fixed. */
+export function branchNeed(s: Settlement, slot: number): { required: boolean; options: string[]; chosen?: string } {
+  const b = s.buildings[slot]; if (!b) return { required: false, options: [] };
+  const opts = branchesFor(b.id, s.faction).map((x) => x.id); if (!opts.length) return { required: false, options: [] };
+  if (b.branch) return { required: false, options: [], chosen: b.branch };
+  return { required: b.level + 1 >= branchLevelOf(b.id), options: b.level + 1 >= branchLevelOf(b.id) ? opts : [] };
+}
+export function canUpgrade(s: Settlement, slot: number, by?: string, branch?: string): Result {
   if (by !== undefined && s.faction !== by) return fail(NOT_YOURS);
   if (!managed(s)) return fail('The Aswang do not use the settlement building system.');
   const b = s.buildings[slot];
@@ -126,15 +135,19 @@ export function canUpgrade(s: Settlement, slot: number, by?: string): Result {
   const def = buildingDef(b.id);
   if (b.level >= def.levels.length) return fail('Already at the maximum level.');
   if (projectAt(s, slot)) return fail('That building already has a project.');
+  if (!supportsBuilding(b.id, s.faction)) return fail(`${def.name} belongs to another faction and cannot be upgraded.`);
   const reasons = missing(s, levelDef(def, b.level + 1).requires).map((r) => `Needs ${buildingDef(r.building).name} level ${r.level}.`);
+  const need = branchNeed(s, slot);
+  if (need.required && (branch === undefined || !need.options.includes(branch))) reasons.push(`Choose one specialization: ${need.options.join(' or ')} (it cannot be changed later).`);
+  if (!need.required && branch !== undefined) reasons.push(need.chosen ? `This building already has the ${need.chosen} specialization and branches cannot be switched.` : 'This upgrade has no specialization to choose.');
   return reasons.length ? { ok: false, reasons } : OK;
 }
 
-function startProject(state: OverworldState, s: Settlement, kind: Project['kind'], building: string, slot: number, toLevel: number): Result {
+function startProject(state: OverworldState, s: Settlement, kind: Project['kind'], building: string, slot: number, toLevel: number, branch?: string): Result {
   const cost = levelDef(buildingDef(building), toLevel).cost;
   const paid = spend(state, s.id, cost);
   if (!paid.ok) return fail(`Not enough ${paid.short.join(', ')}.`);
-  s.projects.push({ id: s.nextProjectId++, kind, building, slot, toLevel, turnsLeft: levelDef(buildingDef(building), toLevel).turns, paid: { ...cost }, state: 'queued' });
+  s.projects.push({ id: s.nextProjectId++, kind, building, slot, toLevel, turnsLeft: levelDef(buildingDef(building), toLevel).turns, paid: { ...cost }, state: 'queued', ...(branch ? { branch } : {}) });
   startQueued(s);
   return OK;
 }
@@ -145,10 +158,10 @@ export function queueBuild(state: OverworldState, settlementId: string, building
   return startProject(state, s, 'build', buildingId, slot, 1);
 }
 
-export function queueUpgrade(state: OverworldState, settlementId: string, slot: number, by?: string): Result {
+export function queueUpgrade(state: OverworldState, settlementId: string, slot: number, by?: string, branch?: string): Result {
   const s = state.settlements[settlementId]; if (!s) return fail('No such settlement.');
-  const can = canUpgrade(s, slot, by); if (!can.ok) return can;
-  const b = s.buildings[slot]!; return startProject(state, s, 'upgrade', b.id, slot, b.level + 1);
+  const can = canUpgrade(s, slot, by, branch); if (!can.ok) return can;
+  const b = s.buildings[slot]!; return startProject(state, s, 'upgrade', b.id, slot, b.level + 1, branch);
 }
 
 /** Demolition is always allowed, even when other buildings depend on this one: dependants stay and become inactive. */
@@ -221,7 +234,7 @@ export function progressConstruction(state: OverworldState, s: Settlement): void
       if (p.state !== 'active') continue;
       p.turnsLeft -= 1;
       if (p.turnsLeft <= 0) {
-        s.buildings[p.slot] = { id: p.building, level: p.toLevel };
+        const prev = s.buildings[p.slot]; s.buildings[p.slot] = { id: p.building, level: p.toLevel, ...(p.branch ?? prev?.branch ? { branch: (p.branch ?? prev?.branch)! } : {}) };
         s.projects = s.projects.filter((x) => x.id !== p.id);
       }
     }

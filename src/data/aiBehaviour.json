@@ -5,10 +5,124 @@
  "outmatchedRatio": 0.5,
  "weakArmyFraction": 0.4,
  "attackMargin": 1,
- "spending": { "priorities": ["urgentDefence", "minimumRecruitment", "essentialDevelopment", "additionalRecruitment", "lowerDevelopment"], "minimumSquadsPerSettlement": 1, "urgentMaxSquadsPerSettlement": 2, "additionalTargetSquadsPerSettlement": 3 },
+ "spending": {
+  "priorities": [
+   "urgentDefence",
+   "minimumRecruitment",
+   "essentialDevelopment",
+   "additionalRecruitment",
+   "lowerDevelopment"
+  ],
+  "minimumSquadsPerSettlement": 1,
+  "urgentMaxSquadsPerSettlement": 2,
+  "additionalTargetSquadsPerSettlement": 3
+ },
  "difficulty": {
-  "easy": { "attackMinStrengthRatio": 0, "defendSettlements": false, "retreatWhenOutmatched": false, "recruitPerSettlementPerTurn": 1, "planning": false, "reinforceAllies": false, "developSettlements": false, "targetSelection": "nearest", "spending": { "urgentRadius": 1, "reserveRadius": 1, "assessStrength": false, "allocateAcrossSettlements": false, "reserveForRecruitment": false } },
-  "normal": { "attackMinStrengthRatio": 0.5, "defendSettlements": true, "retreatWhenOutmatched": false, "recruitPerSettlementPerTurn": 1, "planning": true, "reinforceAllies": false, "developSettlements": true, "targetSelection": "nearest", "spending": { "urgentRadius": 3, "reserveRadius": 3, "assessStrength": true, "allocateAcrossSettlements": false, "reserveForRecruitment": true } },
-  "hard": { "attackMinStrengthRatio": 1, "defendSettlements": true, "retreatWhenOutmatched": true, "recruitPerSettlementPerTurn": 1, "planning": true, "reinforceAllies": true, "developSettlements": true, "targetSelection": "weakest", "spending": { "urgentRadius": 3, "reserveRadius": 5, "assessStrength": true, "allocateAcrossSettlements": true, "reserveForRecruitment": true } }
+  "easy": {
+   "attackMinStrengthRatio": 0,
+   "defendSettlements": false,
+   "retreatWhenOutmatched": false,
+   "recruitPerSettlementPerTurn": 1,
+   "planning": false,
+   "reinforceAllies": false,
+   "developSettlements": false,
+   "targetSelection": "nearest",
+   "spending": {
+    "urgentRadius": 1,
+    "reserveRadius": 1,
+    "assessStrength": false,
+    "allocateAcrossSettlements": false,
+    "reserveForRecruitment": false
+   }
+  },
+  "normal": {
+   "attackMinStrengthRatio": 0.5,
+   "defendSettlements": true,
+   "retreatWhenOutmatched": false,
+   "recruitPerSettlementPerTurn": 1,
+   "planning": true,
+   "reinforceAllies": false,
+   "developSettlements": true,
+   "targetSelection": "nearest",
+   "spending": {
+    "urgentRadius": 3,
+    "reserveRadius": 3,
+    "assessStrength": true,
+    "allocateAcrossSettlements": false,
+    "reserveForRecruitment": true
+   }
+  },
+  "hard": {
+   "attackMinStrengthRatio": 1,
+   "defendSettlements": true,
+   "retreatWhenOutmatched": true,
+   "recruitPerSettlementPerTurn": 1,
+   "planning": true,
+   "reinforceAllies": true,
+   "developSettlements": true,
+   "targetSelection": "weakest",
+   "spending": {
+    "urgentRadius": 3,
+    "reserveRadius": 5,
+    "assessStrength": true,
+    "allocateAcrossSettlements": true,
+    "reserveForRecruitment": true
+   }
+  }
+ },
+ "buildingPreferences": {
+  "_note": "UNAPPROVED placeholder (BV-85). Per faction: faction buildings in the order the AI develops them once the tier path is covered, and branch categories in the order it prefers. Spec identities: Lusong defensive/administrative, Pintado military/offensive, Sultanates storage/economy/logistics, Highland agriculture/mountain defense/terrain military. Same rules as the player; no bonuses.",
+  "placeholder": true,
+  "buildings": {
+   "tagalog": [
+    "royal_guardhouse",
+    "barangay_hall",
+    "royal_military_council",
+    "royal_mint",
+    "royal_palace"
+   ],
+   "pintado": [
+    "warrior_lodge",
+    "war_tattoo_hall",
+    "war_council",
+    "great_war_hall"
+   ],
+   "moro": [
+    "river_market",
+    "sultanate_court"
+   ],
+   "cordillera": [
+    "clan_assembly_hall",
+    "mountain_forge"
+   ]
+  },
+  "branches": {
+   "tagalog": [
+    "defensive",
+    "administration",
+    "economic",
+    "storage",
+    "training"
+   ],
+   "pintado": [
+    "offensive",
+    "training",
+    "defensive",
+    "logistics"
+   ],
+   "moro": [
+    "storage",
+    "economic",
+    "logistics",
+    "administration"
+   ],
+   "cordillera": [
+    "defensive",
+    "scouting",
+    "training",
+    "offensive",
+    "economic"
+   ]
+  }
  }
 }

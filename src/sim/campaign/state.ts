@@ -26,11 +26,13 @@ export interface Project {
   id: number; kind: ProjectKind; building: string; slot: number; toLevel: number; turnsLeft: number; paid: Cost; state: ProjectState;
   /** True when a siege or capture paused it; it never restarts by itself. */
   interrupted?: boolean;
+  /** Upgrade projects that reach the branch level carry the chosen branch; it is written to the building on completion. */
+  branch?: string;
 }
 /** `carried`: a tier-upgrade prerequisite that stays built and keeps its effects after the upgrade but no longer occupies one of the tier's building slots (BV-55). */
 /** A squad being trained at a settlement: the unit class, how many soldiers (1 up to the roster maximum), the turns left and what was paid. */
 export interface RecruitJob { id: number; cls: string; unitId: string; soldiers: number; turnsLeft: number; paid: Cost; state: 'active' | 'queued' }
-export interface BuildingState { id: string; level: number; carried?: boolean }
+export interface BuildingState { id: string; level: number; carried?: boolean; /** Chosen upgrade branch (BV-85): set once, never switched. */ branch?: string }
 export type SettlementStatus = 'normal' | 'besieged' | 'captured';
 
 export interface Settlement {

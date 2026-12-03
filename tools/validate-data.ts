@@ -145,8 +145,15 @@ export function validateSettlementData(buildings: unknown, settlements: unknown)
   const out: Issue[] = [];
   const list = (Array.isArray(buildings) ? buildings : (buildings as { buildings?: unknown[] })?.buildings ?? []) as { id: string; levels: { approved?: string; placeholder?: boolean; mapping?: boolean; source?: string }[] }[];
   const ids = list.map((b) => b.id);
+  const fx = (list as unknown as { id: string; faction?: string }[]).filter((b) => b.faction !== undefined), sharedIds = ids.filter((id) => !fx.some((b) => b.id === id));
   for (const id of APPROVED_BUILDINGS) if (!ids.includes(id)) out.push(`missing approved building ${id}`);
-  for (const id of ids) if (!APPROVED_BUILDINGS.includes(id)) out.push(`unapproved building ${id}`);
+  for (const id of sharedIds) if (!APPROVED_BUILDINGS.includes(id)) out.push(`unapproved building ${id}`);
+  for (const b of list as unknown as { id: string; faction?: string; names?: Record<string, string>; minTier?: string; branchLevel?: number; branches?: { id: string; factions: string[]; effects: { status: string }[] }[]; levels: { effects: { status: string }[]; placeholder?: boolean }[] }[]) {
+    const HUMANS = ['tagalog', 'pintado', 'moro', 'cordillera'];
+    if (b.faction !== undefined) { if (!HUMANS.includes(b.faction)) out.push(`${b.id} belongs to unknown faction ${b.faction}`); b.levels.forEach((l, i) => { if (l.effects.some((e) => e.status !== 'pending')) out.push(`${b.id} level ${i + 1}: a new faction building may only have PENDING effects`); if (!l.placeholder) out.push(`${b.id} level ${i + 1}: new values must be flagged placeholder`); }); }
+    for (const f of Object.keys(b.names ?? {})) if (!HUMANS.includes(f)) out.push(`${b.id} has a name for unknown faction ${f}`);
+    if (b.branches) { if (b.branches.length < 2) out.push(`${b.id} needs at least two branches (they are mutually exclusive)`); if (new Set(b.branches.map((x) => x.id)).size !== b.branches.length) out.push(`${b.id} has duplicate branch ids`); if ((b.branchLevel ?? 2) < 1 || (b.branchLevel ?? 2) > b.levels.length) out.push(`${b.id} branchLevel is out of range`); for (const x of b.branches) { if (x.effects.some((e) => e.status !== 'pending')) out.push(`${b.id} branch ${x.id}: branch effects must be PENDING until a mechanic exists`); for (const f of x.factions) if (!HUMANS.includes(f)) out.push(`${b.id} branch ${x.id} names unknown faction ${f}`); } }
+  }
   if (new Set(ids).size !== ids.length) out.push('duplicate building id');
   const lim = ((buildings as { limits?: Record<string, unknown> }).limits ?? {}) as Record<string, unknown>; for (const k of Object.keys(lim)) if (!k.startsWith('_') && !ids.includes(k)) out.push(`limit for unknown building ${k}`);
   for (const b of list) b.levels.forEach((l, i) => {
@@ -238,7 +245,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 export function validateImprovements(imps: unknown, territory: unknown, terrains: string[]): Issue[] {
   type Imp = { id: string; faction?: string; terrains?: string[]; extraEligible?: string; asset?: string; agricultural?: boolean; prerequisiteEligible?: boolean; resource: string; levels: { cost?: unknown; turns?: number; produce?: number; approved?: string; placeholder?: boolean }[] };
   const out: Issue[] = [], list = ((imps as { improvements?: unknown[] })?.improvements ?? []) as Imp[];
-  const want: Record<string, [string, string, string]> = { rice_paddies: ['tagalog', 'food', 'plains'], island_gardens: ['pintado', 'food', 'plains'], irrigated_fields: ['moro', 'food', 'plains'], rice_terraces: ['cordillera', 'food', 'hills'], lumber_yard: ['*', 'lumber', 'forest'], gold_mine: ['*', 'gold', 'mountains'] };
+  const want: Record<string, [string, string, string]> = { rice_paddies: ['tagalog', 'food', 'plains'], island_gardens: ['pintado', 'food', 'plains'], irrigated_fields: ['moro', 'food', 'plains'], rice_terraces: ['cordillera', 'food', 'hills'], root_gardens: ['cordillera', 'food', 'plains'], lumber_yard: ['*', 'lumber', 'forest'], gold_mine: ['*', 'gold', 'mountains'] };
   for (const id of Object.keys(want)) if (!list.some((i) => i.id === id)) out.push(`missing improvement ${id}`);
   const seen = new Set<string>();
   for (const i of list) {
@@ -253,7 +260,7 @@ export function validateImprovements(imps: unknown, territory: unknown, terrains
     (i.levels ?? []).forEach((l, n) => { if (!l.approved && !l.placeholder) out.push(`${i.id} level ${n + 1} is neither approved nor flagged placeholder`); if (!Number.isInteger(l.turns) || (l.produce ?? -1) < 0) out.push(`${i.id} level ${n + 1}: needs turns and produce`); });
   }
   const agri = list.filter((i) => i.agricultural); const factions = agri.map((i) => i.faction).sort().join();
-  if (factions !== 'cordillera,moro,pintado,tagalog') out.push(`agriculture must be one improvement per human faction (found ${factions}); the Aswang have none`);
+  if ([...new Set(agri.map((i) => i.faction))].sort().join() !== 'cordillera,moro,pintado,tagalog' || agri.length !== 5 || agri.filter((i) => i.faction === 'cordillera').length !== 2) out.push(`agriculture must be one improvement per human faction, two for the Highland Clans (Rice Terraces and Root Gardens); found ${factions}; the Aswang have none`);
   const rings = (territory as { ringsByTier?: Record<string, number> })?.ringsByTier ?? {}; let prev = 0;
   for (const tier of ['smallVillage', 'largeVillage', 'town', 'city', 'capitol']) { const r = rings[tier]; if (!Number.isInteger(r) || r! < 1) { out.push(`territory: tier ${tier} needs integer rings >= 1`); continue; } if (r! < prev) out.push(`territory: rings shrink at ${tier}`); prev = r!; }
   const APPROVED_RINGS: Record<string, number> = { smallVillage: 1, largeVillage: 2, town: 3, city: 4, capitol: 5 };

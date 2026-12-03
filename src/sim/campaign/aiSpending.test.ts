@@ -22,7 +22,7 @@ const input = (s: OverworldState, d: D, over: Partial<SpendInput> = {}, profile?
 const ready = (d: D) => {
   const s = game(d); let spot: { col: number; row: number } | undefined; clear(s, 'tagalog');
   for (let row = 4; row < MAP.rows - 4 && !spot; row++) for (let col = 4; col < MAP.cols - 4 && !spot; col++) { const h = { col, row }; if (terrainOfHex(s, row * MAP.cols + col) === 'plains' && Object.values(s.settlements).every((x) => hexDistance(x, h) > 8) && neighboursOf(grid, h).some((n) => terrainOfHex(s, n.row * MAP.cols + n.col) === 'plains')) spot = h; }
-  const v = addSettlement(s, 'village-9', 'tagalog', spot!.col, spot!.row); v.population = 60; for (const o of Object.values(s.settlements).filter((x) => x.faction === 'tagalog' && x.id !== v.id)) { o.population = 0; }
+  const v = addSettlement(s, 'village-9', 'tagalog', spot!.col, spot!.row); v.population = 60; v.buildings = [{ id: 'housing', level: 1 }]; /* slot taken: these scenarios are about improvements and recruitment, not faction buildings (BV-85) */ for (const o of Object.values(s.settlements).filter((x) => x.faction === 'tagalog' && x.id !== v.id)) { o.population = 0; }
   const others = Object.values(s.settlements).filter((x) => x.faction === 'tagalog' && x.id !== v.id); for (const o of others) delete s.settlements[o.id]; // one Tagalog settlement: the scenario is about it alone
   for (const [k, id] of Object.entries(s.territory ?? {})) if (!s.settlements[id]) delete s.territory![Number(k)];
   return { s, v };

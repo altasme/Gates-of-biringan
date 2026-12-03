@@ -40,9 +40,9 @@ describe('decision update 1: fog of war in both modes', () => {
 
 describe('decision update 2: identical approved agricultural balance', () => {
   it('6-7. all four faction agricultural improvements share the approved Farm costs, durations and Food, and keep their own terrain', () => {
-    const agri = IMPROVEMENTS.filter((d) => d.agricultural); expect(agri.map((d) => d.faction).sort()).toEqual(['cordillera', 'moro', 'pintado', 'tagalog']);
+    const agri = IMPROVEMENTS.filter((d) => d.agricultural); expect(agri.map((d) => d.faction).sort()).toEqual(['cordillera', 'cordillera', 'moro', 'pintado', 'tagalog']); // Root Gardens (BV-85) is the Highland alternative
     for (const d of agri) { expect(d.resource).toBe('food'); expect(d.levels.map((l) => [l.cost.gold, l.turns, l.produce])).toEqual([[80, 2, 40], [160, 3, 80], [320, 4, 120]]); }
-    expect(agri.find((d) => d.faction === 'cordillera')!.terrains).toEqual(['hills', 'mountains']); expect(agri.find((d) => d.faction === 'pintado')!.terrains).toEqual(['plains', 'coast']);
+    expect(agri.find((d) => d.id === 'rice_terraces')!.terrains).toEqual(['hills', 'mountains']); expect(agri.find((d) => d.faction === 'pintado')!.terrains).toEqual(['plains', 'coast']);
     expect(IMPROVEMENTS.filter((d) => d.faction === 'aswang')).toEqual([]);
   });
 });

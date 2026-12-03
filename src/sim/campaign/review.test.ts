@@ -125,7 +125,7 @@ describe('refunds use the centralized crediting rules', () => {
 
 describe('the 20 catalog entries and the five recruitment unlocks', () => {
   it('has exactly the 17 approved settlement buildings (Farm, Lumber Mill and Gold Mine are tile improvements), three levels each', () => {
-    expect(BUILDINGS.map((b) => b.id).sort()).toEqual([...APPROVED_BUILDINGS].sort()); expect(BUILDINGS).toHaveLength(17);
+    expect(BUILDINGS.filter((b) => b.faction === undefined).map((b) => b.id).sort()).toEqual([...APPROVED_BUILDINGS].sort()); expect(BUILDINGS.filter((b) => b.faction === undefined)).toHaveLength(17); expect(BUILDINGS.filter((b) => b.faction !== undefined)).toHaveLength(13); // 13 genuinely new faction buildings (BV-85)
     for (const b of BUILDINGS) { expect(b.levels).toHaveLength(3); expect(buildingDef(b.id).name.length).toBeGreaterThan(0); }
   });
   it('each building can be placed and described', () => {

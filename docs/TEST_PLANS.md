@@ -210,3 +210,6 @@ Menu -> BATTLE. Layout: top HUD (BACK, camera arrows, soldier counter, minimap, 
 
 ## Economy Progression Fix (BV-84)
 Automated: `economyFix.test.ts` (income per tier and faction, no duplicate processing, overflow, atomic spend, agriculture unchanged, Campaign growth capped by Housing and disable-able, deadlock detector). Measurement: `npx tsx tools/progression-report.ts --player=dev|ai --seeds=1,2,3,4,5`.
+
+## Settlement & Building Redesign (BV-85)
+Automated: `redesign.test.ts` (tier placements frozen, faction catalogs, branch rules/persistence/exclusivity/pending effects, capture, Root Gardens, AI branch choice and legality). Measurement: `npx tsx tools/progression-report.ts --player=dev` (prints buildings and branches built).

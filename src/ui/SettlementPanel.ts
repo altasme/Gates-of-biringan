@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { getDef } from '../sim/battle/defs';
-import { BUILDINGS, buildingDef, displayName, RESOURCES, tierDef, type Effect, type Resource } from '../sim/campaign/catalog';
-import { canBuild, describeBuilding, canUpgrade, cancelProject, constructionCapacity, demolish, moveProject, pauseProject, populationCapacity, carriedCount, projectRows, slotsUsed, queueBuild, queueUpgrade, resumeProject, tierRequirements, upgradeTier } from '../sim/campaign/buildings';
+import { BUILDINGS, branchesFor, buildingDef, displayDescription, displayName, levelName, supportsBuilding, RESOURCES, tierDef, type Effect, type Resource } from '../sim/campaign/catalog';
+import { branchNeed, canBuild, describeBuilding, canUpgrade, cancelProject, constructionCapacity, demolish, moveProject, pauseProject, populationCapacity, carriedCount, projectRows, slotsUsed, queueBuild, queueUpgrade, resumeProject, tierRequirements, upgradeTier } from '../sim/campaign/buildings';
 import { factionCeiling, factionOverCapacity, factionStock, localCapacity, overCapacity } from '../sim/campaign/inventory';
 import type { OverworldState, Settlement } from '../sim/campaign/state';
 import { devSetPopulation } from '../sim/campaign/dev';
@@ -82,14 +82,21 @@ export class SettlementPanel {
     const s = this.s, i = this.slot, b = s.buildings[i], x = 680, p = s.projects.find((q) => q.slot === i);
     if (b) {
       const def = buildingDef(b.id), lv = def.levels[b.level - 1]!, flag = lv.mapping ? ' [mapping from SPEC 5.4]' : lv.placeholder ? ' [placeholder]' : '';
-      this.text(x, 140, `${displayName(b.id, s.faction)} level ${b.level}${flag}`, 24, UI.goldText);
+      const chosen = branchesFor(b.id, s.faction).find((q) => q.id === b.branch);
+      this.text(x, 140, `${levelName(b.id, b.level, s.faction)} (${displayName(b.id, s.faction)}) level ${b.level}${flag}${chosen ? ` - ${chosen.name}` : ''}`, 22, UI.goldText);
+      if (!supportsBuilding(b.id, s.faction)) this.text(x, 300, 'CAPTURED - another faction\'s building: kept at its level, its effects are OFF. Demolish it to free the slot.', 18, '#f0b080', width - x - 24);
       const r = describeBuilding(s, i)!;
       const head = r.operational ? (r.inEffect.length && r.pending.length ? 'ACTIVE - some effects work now, others are PENDING' : r.pending.length ? 'ACTIVE - but its effect is PENDING (not implemented yet)' : 'ACTIVE - effect in use') : `INACTIVE - NOT OPERATING. Missing: ${r.missing.map((m) => `${buildingDef(m.building).name} L${m.level}`).join(', ')}`;
       const lines = [head, ...r.inEffect.map((e) => `IN EFFECT: ${effectText(e)}`), ...r.idle.map((e) => `NOT APPLIED (inactive): ${effectText(e)}`), ...r.pending.map((e) => `PENDING${r.operational ? '' : ' and inactive'}: ${effectText(e)}`)];
+      lines.unshift(displayDescription(b.id, s.faction));
       this.text(x, 176, lines.join('\n'), 19, r.operational ? UI.text : '#f0b080', width - x - 24);
       if (!p) {
-        const up = canUpgrade(s, i), next = def.levels[b.level];
-        this.button(x, 330, next ? `UPGRADE ${costLabel(next.cost)} ${next.turns}t` : 'MAX LEVEL', () => this.act(() => queueUpgrade(this.state, this.id, i, this.state.faction), 'Upgrade started.'), 300, up.ok, 22);
+        const next = def.levels[b.level], need = branchNeed(s, i);
+        if (need.required && next) {
+          this.text(x, 280, 'Choose ONE specialization (permanent, exclusive; effects are PENDING until their system exists):', 17, UI.textDim, width - x - 24);
+          branchesFor(b.id, s.faction).filter((q) => need.options.includes(q.id)).forEach((q, k) => { const up = canUpgrade(s, i, this.state.faction, q.id); this.button(x + k * 316, 330, `${q.name} ${costLabel(next.cost)} ${next.turns}t`, () => this.act(() => queueUpgrade(this.state, this.id, i, this.state.faction, q.id), 'Upgrade started.'), 300, up.ok, 17); });
+        } else { const up = canUpgrade(s, i, this.state.faction);
+        this.button(x, 330, next ? `UPGRADE ${costLabel(next.cost)} ${next.turns}t` : 'MAX LEVEL', () => this.act(() => queueUpgrade(this.state, this.id, i, this.state.faction), 'Upgrade started.'), 300, up.ok, 22); }
         this.button(x + 316, 330, this.confirmDemolish ? 'CONFIRM' : 'DEMOLISH', () => { if (this.confirmDemolish) this.act(() => demolish(this.state, this.id, i, this.state.faction), 'Demolished.'); else { this.confirmDemolish = true; this.msg = 'Demolishing refunds nothing (unapproved placeholder). Tap again to confirm.'; this.render(); } }, 200, this.confirmDemolish, 22);
       }
     } else if (!p) {
@@ -154,11 +161,11 @@ export class SettlementPanel {
   }
 
   private renderPick(width: number): void {
-    const s = this.s, x = 680, list = BUILDINGS.filter((d) => !d.id.startsWith('_')), pages = Math.ceil(list.length / PER_PAGE);
+    const s = this.s, x = 680, list = BUILDINGS.filter((d) => !d.id.startsWith('_') && supportsBuilding(d.id, s.faction)), pages = Math.ceil(list.length / PER_PAGE);
     this.text(x, 138, `Build in slot ${this.slot + 1}  (page ${this.page + 1}/${pages})`, 20, UI.goldText);
     list.slice(this.page * PER_PAGE, this.page * PER_PAGE + PER_PAGE).forEach((d, k) => {
       const l1 = d.levels[0]!, can = canBuild(this.state, s, d.id, this.slot), y = 168 + k * 100;
-      this.button(x, y, `${d.name}  ${costLabel(l1.cost)}  ${l1.turns}t${l1.mapping ? ' [map]' : l1.placeholder ? ' [ph]' : ''}`, () => { if (can.ok) this.act(() => queueBuild(this.state, this.id, d.id, this.slot, this.state.faction), `${d.name} started.`); else { this.msg = `${d.name}: ${can.reasons.join(' ')}`; this.render(); } }, width - x - 24, can.ok, 19);
+      this.button(x, y, `${displayName(d.id, s.faction)}  ${costLabel(l1.cost)}  ${l1.turns}t${l1.mapping ? ' [map]' : l1.placeholder ? ' [ph]' : ''}`, () => { if (can.ok) this.act(() => queueBuild(this.state, this.id, d.id, this.slot, this.state.faction), `${d.name} started.`); else { this.msg = `${d.name}: ${can.reasons.join(' ')}`; this.render(); } }, width - x - 24, can.ok, 19);
     });
     this.button(x, 168 + PER_PAGE * 100, 'PREV', () => { this.page = (this.page + pages - 1) % pages; this.render(); }, 140, false, 20);
     this.button(x + 160, 168 + PER_PAGE * 100, 'NEXT', () => { this.page = (this.page + 1) % pages; this.render(); }, 140, false, 20);

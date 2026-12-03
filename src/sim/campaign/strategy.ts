@@ -2,10 +2,11 @@ import { armiesAt, armiesList } from './armies';
 import { getDef } from '../battle/defs';
 import { hexKey, type Offset } from './hex';
 import { hexDistance } from './world';
-import { buildingDef, tierUpgradeFor, type Cost } from './catalog';
+import { branchesFor, buildingDef, nextTier, tierUpgradeFor, type Cost, type TierId } from './catalog';
+import behaviourJson from '../../data/aiBehaviour.json';
 import { factionStock } from './inventory';
 import { mapDims } from './gameSetup';
-import { canBuild, canUpgrade, managed, levelOf, queueBuild, queueUpgrade, tierRequirements, upgradeTier } from './buildings';
+import { branchNeed, canBuild, canUpgrade, constructionCapacity, freeSlots, managed, levelOf, queueBuild, queueUpgrade, tierRequirements, upgradeTier } from './buildings';
 import { IMPROVEMENTS, availableTo, improvementDef, improvementRequirement, buildImprovement, canBuildImprovement, canUpgradeImprovement, improvementsOf, territoryOf, upgradeImprovement } from './territory';
 import type { Knowledge } from './fog';
 import type { Army, OverworldState, Settlement } from './state';
@@ -112,7 +113,7 @@ export function aiDevelop(state: OverworldState, faction: string, opts: DevelopO
         if (tryBuildingRequirement(state, s, up.buildings, ok)) { actions++; continue; }
       }
     }
-    if (stage !== 'essential' && tryProductionImprovement(state, s, ok)) actions++;
+    if (stage !== 'essential' && (tryProductionImprovement(state, s, ok) || tryFactionBuilding(state, s, ok))) actions++;
   }
   return actions;
 }
@@ -135,8 +136,38 @@ function tryBuildingRequirement(state: OverworldState, s: Settlement, reqs: { bu
   for (const r of reqs) {
     if (levelOf(s, r.building) >= r.level || s.projects.some((p) => p.building === r.building)) continue;
     const slot = s.buildings.findIndex((b) => b && b.id === r.building && b.level < r.level);
-    if (slot >= 0) { if (canUpgrade(s, slot).ok) return ok(buildingDef(r.building).levels[s.buildings[slot]!.level]!.cost) && queueUpgrade(state, s.id, slot).ok; continue; }
+    if (slot >= 0) { { const br = aiBranch(s, slot); if (canUpgrade(s, slot, undefined, br).ok) return ok(buildingDef(r.building).levels[s.buildings[slot]!.level]!.cost) && queueUpgrade(state, s.id, slot, undefined, br).ok; } continue; }
     for (let i = 0; i < s.buildings.length; i++) if (s.buildings[i] === null && canBuild(state, s, r.building, i).ok) return ok(buildingDef(r.building).levels[0]!.cost) && queueBuild(state, s.id, r.building, i).ok;
+  }
+  return false;
+}
+const PREFS = (behaviourJson as unknown as { buildingPreferences: { buildings: Record<string, string[]>; branches: Record<string, string[]> } }).buildingPreferences;
+/** The AI's branch choice for the next upgrade of a slot (undefined when none is needed): the first option whose category the faction prefers (BV-85). */
+export function aiBranch(s: Settlement, slot: number): string | undefined {
+  const need = branchNeed(s, slot); if (!need.required) return undefined;
+  const b = s.buildings[slot]!, prefs = PREFS.branches[s.faction] ?? [], opts = branchesFor(b.id, s.faction).filter((x) => need.options.includes(x.id));
+  const rank = (cat: string): number => { const i = prefs.indexOf(cat); return i < 0 ? prefs.length : i; };
+  return [...opts].sort((x, y) => rank(x.category) - rank(y.category))[0]?.id;
+}
+/** Slots the tier path still needs: for every remaining tier upgrade, the distinct prerequisite buildings not yet built (they are carried after each upgrade, so the worst single upgrade counts). Faction development must leave this many slots free. */
+function slotsNeededForTier(state: OverworldState, s: Settlement): number {
+  let need = 0, tier: TierId | undefined = s.tier;
+  while (tier) { const up = tierUpgradeFor(tier); if (!up) break; need = Math.max(need, up.buildings.filter((r) => !s.buildings.some((b) => b && b.id === r.building)).length); tier = nextTier(tier); }
+  void state; return need;
+}
+/** Faction development: after the tier path is covered and a slot and construction capacity are spare, upgrade or build the faction's preferred buildings, through the same rules as the player. */
+function tryFactionBuilding(state: OverworldState, s: Settlement, ok: (c: Cost) => boolean): boolean {
+  if (s.projects.length >= constructionCapacity(s)) return false;
+  const order = PREFS.buildings[s.faction] ?? [];
+  for (const id of order) {
+    const slot = s.buildings.findIndex((b) => b && b.id === id);
+    if (slot >= 0) { const br = aiBranch(s, slot); if (canUpgrade(s, slot, undefined, br).ok && ok(buildingDef(id).levels[s.buildings[slot]!.level]!.cost) && queueUpgrade(state, s.id, slot, undefined, br).ok) return true; continue; }
+  }
+  if (freeSlots(s) <= slotsNeededForTier(state, s)) return false;
+  for (const id of order) {
+    if (s.buildings.some((b) => b && b.id === id) || s.projects.some((p) => p.building === id)) continue;
+    const i = s.buildings.findIndex((b, n) => b === null && !s.projects.some((p) => p.slot === n));
+    if (i >= 0 && canBuild(state, s, id, i).ok && ok(buildingDef(id).levels[0]!.cost) && queueBuild(state, s.id, id, i).ok) return true;
   }
   return false;
 }

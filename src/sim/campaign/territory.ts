@@ -26,6 +26,8 @@ export interface ImprovementDef {
 export const IMPROVEMENTS = improvementsJson.improvements as unknown as ImprovementDef[];
 /** The agricultural improvement of a faction (undefined for the Aswang, who have no human agriculture). */
 export const agriculturalFor = (faction: string): ImprovementDef | undefined => IMPROVEMENTS.find((d) => d.agricultural && d.prerequisiteEligible && d.faction === faction);
+/** Every prerequisite-eligible agricultural improvement of a faction (the Highland Clans have two: Rice Terraces and Root Gardens, BV-85). The first is the primary one (legacy Farm migration). */
+export const agriculturalOptions = (faction: string): ImprovementDef[] => IMPROVEMENTS.filter((d) => d.agricultural && d.prerequisiteEligible && d.faction === faction);
 /** Is this improvement available to the faction at all? */
 export const availableTo = (def: ImprovementDef, faction: string): boolean => (def.faction === '*' ? HUMAN_FACTIONS.includes(faction) : def.faction === faction);
 export const improvementDef = (id: string): ImprovementDef => { const d = IMPROVEMENTS.find((i) => i.id === id); if (!d) throw new Error(`unknown improvement ${id}`); return d; };
@@ -164,8 +166,17 @@ export const improvementLevel = (state: OverworldState, settlementId: string, id
 };
 /** One tier improvement requirement for a settlement. `agricultural` means that settlement faction's own agricultural improvement (Rice Paddies, Island Gardens, Irrigated Fields or Rice Terraces). */
 export function improvementRequirement(state: OverworldState, s: Settlement, req: { improvement: string; level: number }): { id?: string; name: string; have: number; met: boolean } {
-  const def = req.improvement === 'agricultural' ? agriculturalFor(s.faction) : IMPROVEMENTS.find((d) => d.id === req.improvement);
-  if (!def || !availableTo(def, s.faction) || (req.improvement === 'agricultural' && !def.prerequisiteEligible)) return { name: req.improvement === 'agricultural' ? 'Agricultural improvement (none for this faction)' : req.improvement, have: 0, met: false };
+  if (req.improvement === 'agricultural') {
+    const opts = agriculturalOptions(s.faction).filter((d) => availableTo(d, s.faction));
+    if (!opts.length) return { name: 'Agricultural improvement (none for this faction)', have: 0, met: false };
+    const lv = opts.map((d) => ({ d, have: improvementLevel(state, s.id, d.id) })); const best = lv.reduce((a, b) => (b.have > a.have ? b : a));
+    // nothing built yet: point at the first option that actually has a buildable hex in the territory (so a Hills-less Highland start uses Root Gardens)
+    const pick = best.have > 0 ? best : lv.find((x) => territoryOf(state, s.id).some((h) => canBuildImprovement(state, h, x.d.id, s.faction).ok)) ?? best;
+    const name = opts.length > 1 ? opts.map((d) => d.name).join(' or ') : pick.d.name;
+    return { id: pick.d.id, name, have: best.have, met: best.have >= req.level };
+  }
+  const def = IMPROVEMENTS.find((d) => d.id === req.improvement);
+  if (!def || !availableTo(def, s.faction)) return { name: req.improvement, have: 0, met: false };
   const have = improvementLevel(state, s.id, def.id); return { id: def.id, name: def.name, have, met: have >= req.level };
 }
 

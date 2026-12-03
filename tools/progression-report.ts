@@ -36,7 +36,7 @@ for (const f of FACTIONS) {
     }
     for (const t of TIERS) if (first[t] !== undefined) agg[f]![t]!.push(first[t]!);
     const small = settlementsOf(s, f).some((v) => v.tier === 'smallVillage') && first.largeVillage === undefined; if (small) stuckSmall++; deadlocks += dl.size;
-    lines.push(`${f} seed ${seed}: tiers ${TIERS.map((t) => `${t[0]!.toUpperCase()}${first[t] ?? '-'}`).join(' ')} | stock g/l/i/f ${CHECK.map((c) => `t${c} ${bal[c] ?? 'n/a'}`).join(' ')} | gold-at-ceiling turns ${ceilHits} | final ${settlementsOf(s, f).map((v) => v.tier).join(',')}${small ? ' STUCK-SMALL' : ''}${dl.size ? ` DEADLOCK ${[...dl].join(',')}` : ''}${upgradeBlockers(s, f).length ? ` | blockers ${upgradeBlockers(s, f).map((b) => b.unmet.join('; ')).join(' || ')}` : ''}`);
+    lines.push(`${f} seed ${seed}: tiers ${TIERS.map((t) => `${t[0]!.toUpperCase()}${first[t] ?? '-'}`).join(' ')} | stock g/l/i/f ${CHECK.map((c) => `t${c} ${bal[c] ?? 'n/a'}`).join(' ')} | built ${settlementsOf(s, f).flatMap((v) => v.buildings.filter(Boolean).map((b) => `${b!.id}${b!.level}${b!.branch ? `(${b!.branch})` : ''}`)).join(',') || '-'} | gold-at-ceiling turns ${ceilHits} | final ${settlementsOf(s, f).map((v) => v.tier).join(',')}${small ? ' STUCK-SMALL' : ''}${dl.size ? ` DEADLOCK ${[...dl].join(',')}` : ''}${upgradeBlockers(s, f).length ? ` | blockers ${upgradeBlockers(s, f).map((b) => b.unmet.join('; ')).join(' || ')}` : ''}`);
   }
 }
 console.log(`mode=${mode} player=${player} turns=${turns} seeds=${seeds.join(',')}\n` + lines.join('\n'));

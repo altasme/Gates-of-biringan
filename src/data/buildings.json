@@ -246,7 +246,9 @@
   {
    "id": "training_grounds",
    "name": "Training Grounds",
-   "names": {},
+   "names": {
+    "cordillera": "Ancestral Training Hall"
+   },
    "category": "training",
    "minTier": "largeVillage",
    "description": "Basic squad training. Basic squad upgrades are pending until an upgrade system exists.",
@@ -298,6 +300,44 @@
      ],
      "requires": [],
      "placeholder": true
+    }
+   ],
+   "descriptions": {
+    "cordillera": "Highland replacement for Training Grounds: same function."
+   },
+   "branchLevel": 2,
+   "branches": [
+    {
+     "id": "guardian",
+     "name": "Guardian specialization",
+     "category": "training",
+     "factions": [
+      "cordillera"
+     ],
+     "description": "Guardian specialization",
+     "effects": [
+      {
+       "type": "branch",
+       "status": "pending",
+       "note": "Guardian specialization (PENDING: no supporting mechanic yet)"
+      }
+     ]
+    },
+    {
+     "id": "champion",
+     "name": "Highland Champion specialization",
+     "category": "training",
+     "factions": [
+      "cordillera"
+     ],
+     "description": "Highland Champion specialization",
+     "effects": [
+      {
+       "type": "branch",
+       "status": "pending",
+       "note": "Highland Champion specialization (PENDING: no supporting mechanic yet)"
+      }
+     ]
     }
    ]
   },
@@ -456,7 +496,10 @@
   {
    "id": "marketplace",
    "name": "Marketplace",
-   "names": {},
+   "names": {
+    "pintado": "Coastal Trading Post",
+    "moro": "Trading House"
+   },
    "category": "economy",
    "minTier": "town",
    "description": "Improves resource trading and transfers. The trading system does not exist yet, so the effect is pending. Costs from SPEC 5.4; its old Gold bonus is kept as a pending trade effect.",
@@ -527,6 +570,45 @@
      "approved": "SPEC 5.4 Marketplace cost 400 Gold, 4 turns",
      "mapping": true,
      "source": "SPEC 5.4"
+    }
+   ],
+   "descriptions": {
+    "pintado": "Pintado replacement for the Marketplace: same reserved trade function.",
+    "moro": "Sultanate replacement for the Marketplace: same reserved trade function."
+   },
+   "branchLevel": 2,
+   "branches": [
+    {
+     "id": "merchant",
+     "name": "Merchant specialization",
+     "category": "economic",
+     "factions": [
+      "moro"
+     ],
+     "description": "Merchant specialization",
+     "effects": [
+      {
+       "type": "branch",
+       "status": "pending",
+       "note": "Merchant specialization (PENDING: no supporting mechanic yet)"
+      }
+     ]
+    },
+    {
+     "id": "logistics",
+     "name": "Logistics specialization",
+     "category": "logistics",
+     "factions": [
+      "moro"
+     ],
+     "description": "Logistics specialization",
+     "effects": [
+      {
+       "type": "branch",
+       "status": "pending",
+       "note": "Logistics specialization (PENDING: no supporting mechanic yet)"
+      }
+     ]
     }
    ]
   },
@@ -658,7 +740,9 @@
   {
    "id": "warehouse",
    "name": "Warehouse",
-   "names": {},
+   "names": {
+    "moro": "Supply Depot"
+   },
    "category": "infrastructure",
    "minTier": "smallVillage",
    "description": "Increases local Gold, Lumber and Iron storage capacity.",
@@ -726,12 +810,52 @@
      "requires": [],
      "placeholder": true
     }
+   ],
+   "descriptions": {
+    "moro": "Sultanate replacement for the Warehouse: same storage effects."
+   },
+   "branchLevel": 2,
+   "branches": [
+    {
+     "id": "storage",
+     "name": "Storage",
+     "category": "storage",
+     "factions": [
+      "moro"
+     ],
+     "description": "Storage specialization",
+     "effects": [
+      {
+       "type": "branch",
+       "status": "pending",
+       "note": "Storage specialization (PENDING: no supporting mechanic yet)"
+      }
+     ]
+    },
+    {
+     "id": "logistics",
+     "name": "Logistics",
+     "category": "logistics",
+     "factions": [
+      "moro"
+     ],
+     "description": "Future logistics specialization",
+     "effects": [
+      {
+       "type": "branch",
+       "status": "pending",
+       "note": "Future logistics specialization (PENDING: no supporting mechanic yet)"
+      }
+     ]
+    }
    ]
   },
   {
    "id": "treasury",
    "name": "Treasury",
-   "names": {},
+   "names": {
+    "moro": "Royal Treasury"
+   },
    "category": "infrastructure",
    "minTier": "capitol",
    "description": "Capitol only, one per faction. ADDITIONAL shared faction-wide storage on top of every settlement's own storage, configured per resource (each level's capacities are placeholders; the old single value is applied to each resource unchanged). Holds real resources and is spent last.",
@@ -817,7 +941,10 @@
      ],
      "placeholder": true
     }
-   ]
+   ],
+   "descriptions": {
+    "moro": "Sultanate replacement for the Treasury: identical Treasury rules, one per faction, no second reserve."
+   }
   },
   {
    "id": "transport_hub",
@@ -877,7 +1004,9 @@
   {
    "id": "administrative_hall",
    "name": "Administrative Hall",
-   "names": {},
+   "names": {
+    "cordillera": "Highland Council"
+   },
    "category": "infrastructure",
    "minTier": "town",
    "description": "Population administration and settlement development. Pending: no such system exists yet.",
@@ -927,7 +1056,10 @@
      "requires": [],
      "placeholder": true
     }
-   ]
+   ],
+   "descriptions": {
+    "cordillera": "Highland replacement for the Administrative Hall: same function."
+   }
   },
   {
    "id": "palisade",
@@ -987,7 +1119,9 @@
   {
    "id": "fortifications",
    "name": "Fortifications",
-   "names": {},
+   "names": {
+    "cordillera": "Clan Bastion"
+   },
    "category": "defense",
    "minTier": "largeVillage",
    "description": "Stronger settlement defense: raises base HP in siege defense (SPEC 5.4 Fortifications numbers).",
@@ -1061,12 +1195,17 @@
      "mapping": true,
      "source": "SPEC 5.4"
     }
-   ]
+   ],
+   "descriptions": {
+    "cordillera": "Highland replacement for shared Fortifications: same defense effects and dependencies, Highland identity."
+   }
   },
   {
    "id": "watchtower",
    "name": "Watchtower",
-   "names": {},
+   "names": {
+    "cordillera": "Mountain Watchtower"
+   },
    "category": "defense",
    "minTier": "smallVillage",
    "description": "Early warning of approaching armies. Pending: fog of war and vision are not decided.",
@@ -1113,12 +1252,52 @@
      "requires": [],
      "placeholder": true
     }
+   ],
+   "descriptions": {
+    "cordillera": "Highland replacement for the shared Watchtower: same (reserved) function."
+   },
+   "branchLevel": 2,
+   "branches": [
+    {
+     "id": "scouting",
+     "name": "Scouting and early warning",
+     "category": "scouting",
+     "factions": [
+      "cordillera"
+     ],
+     "description": "Scouting and early warning",
+     "effects": [
+      {
+       "type": "branch",
+       "status": "pending",
+       "note": "Scouting and early warning (PENDING: no supporting mechanic yet)"
+      }
+     ]
+    },
+    {
+     "id": "defensive",
+     "name": "Defensive specialization",
+     "category": "defensive",
+     "factions": [
+      "cordillera"
+     ],
+     "description": "Defensive specialization",
+     "effects": [
+      {
+       "type": "branch",
+       "status": "pending",
+       "note": "Defensive specialization (PENDING: no supporting mechanic yet)"
+      }
+     ]
+    }
    ]
   },
   {
    "id": "garrison",
    "name": "Garrison",
-   "names": {},
+   "names": {
+    "tagalog": "Royal Garrison"
+   },
    "category": "defense",
    "minTier": "largeVillage",
    "description": "Stationed-unit support and settlement security. Pending: no garrison system exists yet.",
@@ -1168,6 +1347,1027 @@
      "requires": [],
      "placeholder": true
     }
+   ],
+   "descriptions": {
+    "tagalog": "Lusong replacement for the shared Garrison: same function and effects, Lusong identity."
+   }
+  },
+  {
+   "id": "barangay_hall",
+   "name": "Barangay Hall",
+   "names": {
+    "tagalog": "Barangay Hall"
+   },
+   "faction": "tagalog",
+   "category": "infrastructure",
+   "minTier": "smallVillage",
+   "description": "Local settlement administration.",
+   "asset": "infrastructure",
+   "aiPriority": 1,
+   "levels": [
+    {
+     "cost": {
+      "lumber": 60
+     },
+     "turns": 2,
+     "effects": [
+      {
+       "type": "administration",
+       "status": "pending",
+       "note": "Local settlement administration. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from palisade; unapproved, needs balance review"
+    },
+    {
+     "cost": {
+      "lumber": 120
+     },
+     "turns": 3,
+     "effects": [
+      {
+       "type": "administration",
+       "status": "pending",
+       "note": "Local settlement administration. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from palisade; unapproved, needs balance review"
+    },
+    {
+     "cost": {
+      "lumber": 240
+     },
+     "turns": 4,
+     "effects": [
+      {
+       "type": "administration",
+       "status": "pending",
+       "note": "Local settlement administration. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from palisade; unapproved, needs balance review"
+    }
+   ],
+   "levelNames": [
+    "Barangay Hall",
+    "Datu's Council",
+    "Provincial Administration"
+   ],
+   "branchLevel": 2,
+   "branches": [
+    {
+     "id": "local_admin",
+     "name": "Local administration",
+     "category": "administration",
+     "factions": [
+      "tagalog"
+     ],
+     "description": "Local administration",
+     "effects": [
+      {
+       "type": "branch",
+       "status": "pending",
+       "note": "Local administration (PENDING: no supporting mechanic yet)"
+      }
+     ]
+    },
+    {
+     "id": "royal_admin",
+     "name": "Royal administration",
+     "category": "administration",
+     "factions": [
+      "tagalog"
+     ],
+     "description": "Royal administration",
+     "effects": [
+      {
+       "type": "branch",
+       "status": "pending",
+       "note": "Royal administration (PENDING: no supporting mechanic yet)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "royal_guardhouse",
+   "name": "Royal Guardhouse",
+   "names": {
+    "tagalog": "Royal Guardhouse"
+   },
+   "faction": "tagalog",
+   "category": "defense",
+   "minTier": "largeVillage",
+   "description": "Defensive military specialization.",
+   "asset": "defense",
+   "aiPriority": 1,
+   "levels": [
+    {
+     "cost": {
+      "gold": 60,
+      "lumber": 30
+     },
+     "turns": 2,
+     "effects": [
+      {
+       "type": "garrison",
+       "status": "pending",
+       "note": "Defensive military specialization. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from archery_range; unapproved, needs balance review"
+    },
+    {
+     "cost": {
+      "gold": 120,
+      "lumber": 60
+     },
+     "turns": 3,
+     "effects": [
+      {
+       "type": "garrison",
+       "status": "pending",
+       "note": "Defensive military specialization. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from archery_range; unapproved, needs balance review"
+    },
+    {
+     "cost": {
+      "gold": 240,
+      "lumber": 120
+     },
+     "turns": 4,
+     "effects": [
+      {
+       "type": "garrison",
+       "status": "pending",
+       "note": "Defensive military specialization. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from archery_range; unapproved, needs balance review"
+    }
+   ],
+   "levelNames": [
+    "Royal Guardhouse",
+    "Royal Guard Barracks",
+    "Royal Guard Headquarters"
+   ],
+   "branchLevel": 2,
+   "branches": [
+    {
+     "id": "defensive_support",
+     "name": "Defensive support",
+     "category": "defensive",
+     "factions": [
+      "tagalog"
+     ],
+     "description": "Defensive support",
+     "effects": [
+      {
+       "type": "branch",
+       "status": "pending",
+       "note": "Defensive support (PENDING: no supporting mechanic yet)"
+      }
+     ]
+    },
+    {
+     "id": "command_support",
+     "name": "Command support",
+     "category": "offensive",
+     "factions": [
+      "tagalog"
+     ],
+     "description": "Command support",
+     "effects": [
+      {
+       "type": "branch",
+       "status": "pending",
+       "note": "Command support (PENDING: no supporting mechanic yet)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "royal_military_council",
+   "name": "Royal Military Council",
+   "names": {
+    "tagalog": "Royal Military Council"
+   },
+   "faction": "tagalog",
+   "category": "military",
+   "minTier": "town",
+   "description": "Military organization and command specialization.",
+   "asset": "military",
+   "aiPriority": 1,
+   "levels": [
+    {
+     "cost": {
+      "gold": 120,
+      "lumber": 60,
+      "iron": 20
+     },
+     "turns": 3,
+     "effects": [
+      {
+       "type": "command",
+       "status": "pending",
+       "note": "Military organization and command specialization. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from warrior_academy; unapproved, needs balance review"
+    },
+    {
+     "cost": {
+      "gold": 240,
+      "lumber": 120,
+      "iron": 40
+     },
+     "turns": 4,
+     "effects": [
+      {
+       "type": "command",
+       "status": "pending",
+       "note": "Military organization and command specialization. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from warrior_academy; unapproved, needs balance review"
+    },
+    {
+     "cost": {
+      "gold": 480,
+      "lumber": 240,
+      "iron": 80
+     },
+     "turns": 5,
+     "effects": [
+      {
+       "type": "command",
+       "status": "pending",
+       "note": "Military organization and command specialization. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from warrior_academy; unapproved, needs balance review"
+    }
+   ]
+  },
+  {
+   "id": "royal_mint",
+   "name": "Royal Mint",
+   "names": {
+    "tagalog": "Royal Mint"
+   },
+   "faction": "tagalog",
+   "category": "economy",
+   "minTier": "city",
+   "description": "Future economic specialization.",
+   "asset": "economy",
+   "aiPriority": 1,
+   "levels": [
+    {
+     "cost": {
+      "gold": 150,
+      "lumber": 100
+     },
+     "turns": 3,
+     "effects": [
+      {
+       "type": "tradeBonus",
+       "status": "pending",
+       "note": "Future economic specialization. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from administrative_hall; unapproved, needs balance review"
+    },
+    {
+     "cost": {
+      "gold": 300,
+      "lumber": 200
+     },
+     "turns": 4,
+     "effects": [
+      {
+       "type": "tradeBonus",
+       "status": "pending",
+       "note": "Future economic specialization. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from administrative_hall; unapproved, needs balance review"
+    },
+    {
+     "cost": {
+      "gold": 600,
+      "lumber": 400
+     },
+     "turns": 5,
+     "effects": [
+      {
+       "type": "tradeBonus",
+       "status": "pending",
+       "note": "Future economic specialization. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from administrative_hall; unapproved, needs balance review"
+    }
+   ]
+  },
+  {
+   "id": "royal_palace",
+   "name": "Royal Palace",
+   "names": {
+    "tagalog": "Royal Palace"
+   },
+   "faction": "tagalog",
+   "category": "infrastructure",
+   "minTier": "capitol",
+   "description": "Advanced administrative institution.",
+   "asset": "infrastructure",
+   "aiPriority": 1,
+   "levels": [
+    {
+     "cost": {
+      "gold": 300,
+      "lumber": 200,
+      "iron": 100
+     },
+     "turns": 5,
+     "effects": [
+      {
+       "type": "administration",
+       "status": "pending",
+       "note": "Advanced administrative institution. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from treasury; unapproved, needs balance review"
+    },
+    {
+     "cost": {
+      "gold": 600,
+      "lumber": 400,
+      "iron": 200
+     },
+     "turns": 6,
+     "effects": [
+      {
+       "type": "administration",
+       "status": "pending",
+       "note": "Advanced administrative institution. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from treasury; unapproved, needs balance review"
+    },
+    {
+     "cost": {
+      "gold": 1200,
+      "lumber": 800,
+      "iron": 400
+     },
+     "turns": 7,
+     "effects": [
+      {
+       "type": "administration",
+       "status": "pending",
+       "note": "Advanced administrative institution. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from treasury; unapproved, needs balance review"
+    }
+   ]
+  },
+  {
+   "id": "warrior_lodge",
+   "name": "Warrior Lodge",
+   "names": {
+    "pintado": "Warrior Lodge"
+   },
+   "faction": "pintado",
+   "category": "military",
+   "minTier": "smallVillage",
+   "description": "Warrior-oriented military institution.",
+   "asset": "military",
+   "aiPriority": 1,
+   "levels": [
+    {
+     "cost": {
+      "lumber": 60
+     },
+     "turns": 2,
+     "effects": [
+      {
+       "type": "command",
+       "status": "pending",
+       "note": "Warrior-oriented military institution. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from palisade; unapproved, needs balance review"
+    },
+    {
+     "cost": {
+      "lumber": 120
+     },
+     "turns": 3,
+     "effects": [
+      {
+       "type": "command",
+       "status": "pending",
+       "note": "Warrior-oriented military institution. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from palisade; unapproved, needs balance review"
+    },
+    {
+     "cost": {
+      "lumber": 240
+     },
+     "turns": 4,
+     "effects": [
+      {
+       "type": "command",
+       "status": "pending",
+       "note": "Warrior-oriented military institution. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from palisade; unapproved, needs balance review"
+    }
+   ],
+   "levelNames": [
+    "Warrior Lodge",
+    "Warrior Hall",
+    "Great Warrior Hall"
+   ]
+  },
+  {
+   "id": "war_tattoo_hall",
+   "name": "War Tattoo Hall",
+   "names": {
+    "pintado": "War Tattoo Hall"
+   },
+   "faction": "pintado",
+   "category": "military",
+   "minTier": "largeVillage",
+   "description": "Faction military specialization.",
+   "asset": "military",
+   "aiPriority": 1,
+   "levels": [
+    {
+     "cost": {
+      "gold": 60,
+      "lumber": 30
+     },
+     "turns": 2,
+     "effects": [
+      {
+       "type": "command",
+       "status": "pending",
+       "note": "Faction military specialization. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from archery_range; unapproved, needs balance review"
+    },
+    {
+     "cost": {
+      "gold": 120,
+      "lumber": 60
+     },
+     "turns": 3,
+     "effects": [
+      {
+       "type": "command",
+       "status": "pending",
+       "note": "Faction military specialization. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from archery_range; unapproved, needs balance review"
+    },
+    {
+     "cost": {
+      "gold": 240,
+      "lumber": 120
+     },
+     "turns": 4,
+     "effects": [
+      {
+       "type": "command",
+       "status": "pending",
+       "note": "Faction military specialization. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from archery_range; unapproved, needs balance review"
+    }
+   ],
+   "branchLevel": 2,
+   "branches": [
+    {
+     "id": "offensive_warriors",
+     "name": "Offensive warrior development",
+     "category": "offensive",
+     "factions": [
+      "pintado"
+     ],
+     "description": "Offensive warrior development",
+     "effects": [
+      {
+       "type": "branch",
+       "status": "pending",
+       "note": "Offensive warrior development (PENDING: no supporting mechanic yet)"
+      }
+     ]
+    },
+    {
+     "id": "resilience",
+     "name": "Resilience and morale development",
+     "category": "defensive",
+     "factions": [
+      "pintado"
+     ],
+     "description": "Resilience and morale development",
+     "effects": [
+      {
+       "type": "branch",
+       "status": "pending",
+       "note": "Resilience and morale development (PENDING: no supporting mechanic yet)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "war_council",
+   "name": "War Council",
+   "names": {
+    "pintado": "War Council"
+   },
+   "faction": "pintado",
+   "category": "military",
+   "minTier": "town",
+   "description": "Military organization and offensive coordination.",
+   "asset": "military",
+   "aiPriority": 1,
+   "levels": [
+    {
+     "cost": {
+      "gold": 120,
+      "lumber": 60,
+      "iron": 20
+     },
+     "turns": 3,
+     "effects": [
+      {
+       "type": "command",
+       "status": "pending",
+       "note": "Military organization and offensive coordination. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from warrior_academy; unapproved, needs balance review"
+    },
+    {
+     "cost": {
+      "gold": 240,
+      "lumber": 120,
+      "iron": 40
+     },
+     "turns": 4,
+     "effects": [
+      {
+       "type": "command",
+       "status": "pending",
+       "note": "Military organization and offensive coordination. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from warrior_academy; unapproved, needs balance review"
+    },
+    {
+     "cost": {
+      "gold": 480,
+      "lumber": 240,
+      "iron": 80
+     },
+     "turns": 5,
+     "effects": [
+      {
+       "type": "command",
+       "status": "pending",
+       "note": "Military organization and offensive coordination. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from warrior_academy; unapproved, needs balance review"
+    }
+   ]
+  },
+  {
+   "id": "great_war_hall",
+   "name": "Great War Hall",
+   "names": {
+    "pintado": "Great War Hall"
+   },
+   "faction": "pintado",
+   "category": "military",
+   "minTier": "city",
+   "description": "Advanced military institution.",
+   "asset": "military",
+   "aiPriority": 1,
+   "levels": [
+    {
+     "cost": {
+      "gold": 150,
+      "lumber": 100
+     },
+     "turns": 3,
+     "effects": [
+      {
+       "type": "command",
+       "status": "pending",
+       "note": "Advanced military institution. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from administrative_hall; unapproved, needs balance review"
+    },
+    {
+     "cost": {
+      "gold": 300,
+      "lumber": 200
+     },
+     "turns": 4,
+     "effects": [
+      {
+       "type": "command",
+       "status": "pending",
+       "note": "Advanced military institution. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from administrative_hall; unapproved, needs balance review"
+    },
+    {
+     "cost": {
+      "gold": 600,
+      "lumber": 400
+     },
+     "turns": 5,
+     "effects": [
+      {
+       "type": "command",
+       "status": "pending",
+       "note": "Advanced military institution. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from administrative_hall; unapproved, needs balance review"
+    }
+   ]
+  },
+  {
+   "id": "river_market",
+   "name": "River Market",
+   "names": {
+    "moro": "River Market"
+   },
+   "faction": "moro",
+   "category": "economy",
+   "minTier": "smallVillage",
+   "description": "Local economic institution; future trade functionality.",
+   "asset": "economy",
+   "aiPriority": 1,
+   "levels": [
+    {
+     "cost": {
+      "lumber": 60
+     },
+     "turns": 2,
+     "effects": [
+      {
+       "type": "tradeBonus",
+       "status": "pending",
+       "note": "Local economic institution; future trade functionality. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from palisade; unapproved, needs balance review"
+    },
+    {
+     "cost": {
+      "lumber": 120
+     },
+     "turns": 3,
+     "effects": [
+      {
+       "type": "tradeBonus",
+       "status": "pending",
+       "note": "Local economic institution; future trade functionality. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from palisade; unapproved, needs balance review"
+    },
+    {
+     "cost": {
+      "lumber": 240
+     },
+     "turns": 4,
+     "effects": [
+      {
+       "type": "tradeBonus",
+       "status": "pending",
+       "note": "Local economic institution; future trade functionality. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from palisade; unapproved, needs balance review"
+    }
+   ]
+  },
+  {
+   "id": "sultanate_court",
+   "name": "Sultanate Court",
+   "names": {
+    "moro": "Sultanate Court"
+   },
+   "faction": "moro",
+   "category": "infrastructure",
+   "minTier": "city",
+   "description": "Advanced administration.",
+   "asset": "infrastructure",
+   "aiPriority": 1,
+   "levels": [
+    {
+     "cost": {
+      "gold": 150,
+      "lumber": 100
+     },
+     "turns": 3,
+     "effects": [
+      {
+       "type": "administration",
+       "status": "pending",
+       "note": "Advanced administration. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from administrative_hall; unapproved, needs balance review"
+    },
+    {
+     "cost": {
+      "gold": 300,
+      "lumber": 200
+     },
+     "turns": 4,
+     "effects": [
+      {
+       "type": "administration",
+       "status": "pending",
+       "note": "Advanced administration. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from administrative_hall; unapproved, needs balance review"
+    },
+    {
+     "cost": {
+      "gold": 600,
+      "lumber": 400
+     },
+     "turns": 5,
+     "effects": [
+      {
+       "type": "administration",
+       "status": "pending",
+       "note": "Advanced administration. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from administrative_hall; unapproved, needs balance review"
+    }
+   ]
+  },
+  {
+   "id": "clan_assembly_hall",
+   "name": "Clan Assembly Hall",
+   "names": {
+    "cordillera": "Clan Assembly Hall"
+   },
+   "faction": "cordillera",
+   "category": "infrastructure",
+   "minTier": "smallVillage",
+   "description": "Local clan administration.",
+   "asset": "infrastructure",
+   "aiPriority": 1,
+   "levels": [
+    {
+     "cost": {
+      "lumber": 60
+     },
+     "turns": 2,
+     "effects": [
+      {
+       "type": "administration",
+       "status": "pending",
+       "note": "Local clan administration. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from palisade; unapproved, needs balance review"
+    },
+    {
+     "cost": {
+      "lumber": 120
+     },
+     "turns": 3,
+     "effects": [
+      {
+       "type": "administration",
+       "status": "pending",
+       "note": "Local clan administration. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from palisade; unapproved, needs balance review"
+    },
+    {
+     "cost": {
+      "lumber": 240
+     },
+     "turns": 4,
+     "effects": [
+      {
+       "type": "administration",
+       "status": "pending",
+       "note": "Local clan administration. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from palisade; unapproved, needs balance review"
+    }
+   ],
+   "levelNames": [
+    "Clan Assembly Hall",
+    "Council of Elders",
+    "Highland Council"
+   ]
+  },
+  {
+   "id": "mountain_forge",
+   "name": "Mountain Forge",
+   "names": {
+    "cordillera": "Mountain Forge"
+   },
+   "faction": "cordillera",
+   "category": "military",
+   "minTier": "town",
+   "description": "Equipment and industrial specialization.",
+   "asset": "military",
+   "aiPriority": 1,
+   "levels": [
+    {
+     "cost": {
+      "gold": 120,
+      "lumber": 60,
+      "iron": 20
+     },
+     "turns": 3,
+     "effects": [
+      {
+       "type": "equipment",
+       "status": "pending",
+       "note": "Equipment and industrial specialization. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from warrior_academy; unapproved, needs balance review"
+    },
+    {
+     "cost": {
+      "gold": 240,
+      "lumber": 120,
+      "iron": 40
+     },
+     "turns": 4,
+     "effects": [
+      {
+       "type": "equipment",
+       "status": "pending",
+       "note": "Equipment and industrial specialization. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from warrior_academy; unapproved, needs balance review"
+    },
+    {
+     "cost": {
+      "gold": 480,
+      "lumber": 240,
+      "iron": 80
+     },
+     "turns": 5,
+     "effects": [
+      {
+       "type": "equipment",
+       "status": "pending",
+       "note": "Equipment and industrial specialization. (PENDING: no supporting mechanic yet)"
+      }
+     ],
+     "requires": [],
+     "placeholder": true,
+     "source": "PLACEHOLDER cost and duration copied from warrior_academy; unapproved, needs balance review"
+    }
+   ],
+   "branchLevel": 2,
+   "branches": [
+    {
+     "id": "equipment",
+     "name": "Equipment specialization",
+     "category": "offensive",
+     "factions": [
+      "cordillera"
+     ],
+     "description": "Equipment specialization",
+     "effects": [
+      {
+       "type": "branch",
+       "status": "pending",
+       "note": "Equipment specialization (PENDING: no supporting mechanic yet)"
+      }
+     ]
+    },
+    {
+     "id": "industrial",
+     "name": "Industrial specialization",
+     "category": "economic",
+     "factions": [
+      "cordillera"
+     ],
+     "description": "Industrial specialization",
+     "effects": [
+      {
+       "type": "branch",
+       "status": "pending",
+       "note": "Industrial specialization (PENDING: no supporting mechanic yet)"
+      }
+     ]
+    }
    ]
   }
  ],
@@ -1176,5 +2376,18 @@
   "treasury": {
    "perFaction": 1
   }
- }
+ },
+ "assets": {
+  "_note": "Placeholder building art by category (BV-85). Per-building overrides win; unique faction art can be added later without touching gameplay.",
+  "byCategory": {
+   "military": "building_military",
+   "training": "building_training",
+   "economy": "building_economy",
+   "agriculture": "building_agriculture",
+   "infrastructure": "building_infrastructure",
+   "defense": "building_defense"
+  },
+  "overrides": {}
+ },
+ "_branchNote": "Branches: a building with `branches` chooses ONE for its faction when upgraded to `branchLevel`; the choice is stored on the building, cannot be switched, and every branch effect is PENDING (unimplemented systems must not change gameplay)."
 }

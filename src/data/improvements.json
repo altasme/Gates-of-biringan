@@ -197,6 +197,52 @@
    "replaces": "farm"
   },
   {
+   "id": "root_gardens",
+   "name": "Highland Root Gardens",
+   "terrain": "plains",
+   "resource": "food",
+   "minTier": "smallVillage",
+   "description": "Highland Clans alternative agriculture (BV-85): Food each turn from a controlled Plains, Forest or Hills hex, so a start without Hills or Mountains is never blocked. Costs, durations and Food output are copied from the other agricultural improvements as UNAPPROVED placeholders needing balance review.",
+   "levels": [
+    {
+     "cost": {
+      "gold": 80
+     },
+     "turns": 2,
+     "source": "PLACEHOLDER copied from the existing agricultural values (80/160/320 Gold, 2/3/4 turns, +40/+80/+120 Food); not a newly approved balance decision",
+     "produce": 40,
+     "placeholder": true
+    },
+    {
+     "cost": {
+      "gold": 160
+     },
+     "turns": 3,
+     "source": "PLACEHOLDER copied from the existing agricultural values (80/160/320 Gold, 2/3/4 turns, +40/+80/+120 Food); not a newly approved balance decision",
+     "produce": 80,
+     "placeholder": true
+    },
+    {
+     "cost": {
+      "gold": 320
+     },
+     "turns": 4,
+     "source": "PLACEHOLDER copied from the existing agricultural values (80/160/320 Gold, 2/3/4 turns, +40/+80/+120 Food); not a newly approved balance decision",
+     "produce": 120,
+     "placeholder": true
+    }
+   ],
+   "faction": "cordillera",
+   "terrains": [
+    "plains",
+    "forest",
+    "hills"
+   ],
+   "asset": "improvement:root_gardens",
+   "agricultural": true,
+   "prerequisiteEligible": true
+  },
+  {
    "id": "gold_mine",
    "name": "Gold Mine",
    "resource": "gold",

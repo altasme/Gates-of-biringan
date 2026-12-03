@@ -26,10 +26,10 @@ const firstWith = (f: string, want: (s: OverworldState, v: Settlement, hex: numb
 const agri = (f: string) => agriculturalFor(f)!;
 
 describe('faction-specific agriculture: configuration', () => {
-  it('each human faction has exactly one agricultural improvement, the Aswang have none, and every one has an asset reference', () => {
+  it('each human faction has a primary agricultural improvement (the Highland Clans have a second, Root Gardens), the Aswang have none, and every one has an asset reference', () => {
     expect(agri('tagalog').name).toBe('Lowland Rice Paddies'); expect(agri('pintado').name).toBe('Island Gardens'); expect(agri('moro').name).toBe('Irrigated Fields'); expect(agri('cordillera').name).toBe('Rice Terraces');
     expect(agriculturalFor('aswang')).toBeUndefined(); for (const f of FACTIONS) { expect(agri(f).asset).toMatch(/^improvement:/); expect(agri(f).faction).toBe(f); expect(agri(f).resource).toBe('food'); }
-    expect(IMPROVEMENTS.filter((d) => d.agricultural)).toHaveLength(4);
+    expect(IMPROVEMENTS.filter((d) => d.agricultural)).toHaveLength(5); // + Highland Root Gardens (BV-85), an alternative for the Highland Clans only
   });
   it('the shipped data validates, and bad configurations are rejected', () => {
     expect(validateImprovements(improvementsJson, territoryJson, [...TERRAIN_IDS])).toEqual([]);

@@ -481,3 +481,6 @@ Settlement management is limited to the player's faction in the UI and the simul
 
 ## Economy Progression Fix (BV-84)
 Passive income (`settlements.json` `passiveIncome`), Campaign population growth on by default, `src/sim/campaign/progression.ts` (`upgradeBlockers`, `DeadlockDetector`), `tools/progression-report.ts` (multi-seed 100-turn measurement), `economyFix.test.ts`, `passiveIncome` data validation. Findings: see the final report in the task hand-off (Town reached ~turn 65, City blocked by Iron; Cordillera can be permanently stuck at Small Village when no Hills/Mountains lie in its 1-ring territory).
+
+## Settlement & Building Redesign (BV-85)
+Data: `buildings.json` (faction names/descriptions, 13 faction buildings, branches, assets), `improvements.json` (root_gardens), `aiBehaviour.json` (buildingPreferences). Code: `catalog.ts` (supportsBuilding, branchesFor, levelName, buildingAsset), `buildings.ts` (branch rules, foreign-building inactivity), `territory.ts` (agriculturalOptions), `strategy.ts` (aiBranch, tryFactionBuilding), `SettlementPanel.ts` (names, branch picker, captured notice), art for root gardens. Tests: `redesign.test.ts` (28). Highland blocker fixed: all five seeds reach Large Village (turn 21-29).
