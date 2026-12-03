@@ -1,4 +1,4 @@
-import { branchesFor, branchLevelOf, buildingDef, supportsBuilding, LIMITS, CANCEL_REFUND, CAPTURE, DEMOLISH_REFUND, nextTier, tierDef, tierRank, tierUpgradeFor, type BuildingDef, type Cost, type Effect, type Requirement, type Resource, type TierId } from './catalog';
+import { builtInFor, displayName, branchesFor, branchLevelOf, buildingDef, supportsBuilding, LIMITS, CANCEL_REFUND, CAPTURE, DEMOLISH_REFUND, nextTier, tierDef, tierRank, tierUpgradeFor, type BuildingDef, type Cost, type Effect, type Requirement, type Resource, type TierId } from './catalog';
 import { creditRefund, factionStock, spend, syncStorage } from './inventory';
 import { updateExploration } from './fog';
 import { expandTerritory, improvementRequirement } from './territory';
@@ -57,9 +57,9 @@ export const productionOf = (s: Settlement): Partial<Record<Resource, number>> =
 };
 
 /** Slots in use: built buildings that are not carried, plus new buildings under construction. Carried buildings do not count (BV-55). */
-export const slotsUsed = (s: Settlement): number => s.buildings.filter((b) => b !== null && !b.carried).length + s.projects.filter((p) => p.kind === 'build').length;
+export const slotsUsed = (s: Settlement): number => s.buildings.filter((b) => b !== null && !b.carried && !b.builtIn).length + s.projects.filter((p) => p.kind === 'build').length;
 export const freeSlots = (s: Settlement): number => Math.max(0, tierDef(s.tier).buildingSlots - slotsUsed(s));
-export const carriedCount = (s: Settlement): number => s.buildings.filter((b) => b?.carried).length;
+export const carriedCount = (s: Settlement): number => s.buildings.filter((b) => b?.carried || b?.builtIn).length; // built-in structures (BV-86) hold an entry but no slot, like carried buildings
 
 /** Every construction project of a settlement as display data: nothing is hidden because of the capacity (capacity only limits how many run at once). */
 export interface ProjectRow { id: number; building: string; label: string; kind: Project['kind']; state: Project['state']; interrupted: boolean; done: number; total: number }
@@ -86,7 +86,7 @@ export function limitReasons(state: OverworldState, s: Settlement, id: string): 
 export function validateSettlements(state: OverworldState): string[] {
   const out: string[] = [];
   for (const s of Object.values(state.settlements)) {
-    const fresh = s.buildings.filter((b) => b !== null && !b.carried).length;
+    const fresh = s.buildings.filter((b) => b !== null && !b.carried && !b.builtIn).length;
     if (fresh > tierDef(s.tier).buildingSlots) out.push(`${s.id}: ${fresh} non-carried buildings exceed ${tierDef(s.tier).buildingSlots} building slots`);
     for (const id of Object.keys(LIMITS)) { if (id.startsWith('_')) continue; const l = LIMITS[id]!; if (l.perSettlement !== undefined && countBuilt(state, s.faction, id, s.id) > l.perSettlement) out.push(`${s.id}: too many ${id}`); }
   }
@@ -110,6 +110,7 @@ export function canBuild(state: OverworldState, s: Settlement, buildingId: strin
   if (!managed(s)) return fail('The Aswang do not use the settlement building system.');
   const def = buildingDef(buildingId), reasons: string[] = [];
   if (!supportsBuilding(buildingId, s.faction)) reasons.push(`${def.name} belongs to another faction.`);
+  if (builtInFor(s.faction) === buildingId && (s.buildings.some((b) => b?.id === buildingId) || s.projects.some((p) => p.building === buildingId))) reasons.push(`${displayName(buildingId, s.faction)} is built into every ${s.faction === 'aswang' ? '' : 'settlement of this faction'} and cannot be built again.`);
   if (slot < 0 || slot >= s.buildings.length) return fail('That is not a building slot of this settlement.');
   if (s.buildings[slot]) reasons.push('That slot already holds a building.');
   if (projectAt(s, slot)) reasons.push('That slot already has a project.');
@@ -169,6 +170,7 @@ export function demolish(state: OverworldState, settlementId: string, slot: numb
   const s = state.settlements[settlementId]; if (s && by !== undefined && s.faction !== by) return fail(NOT_YOURS);
   if (!s || !s.buildings[slot]) return fail('There is no building in that slot.');
   const p = projectAt(s, slot); if (p) cancelProject(state, settlementId, p.id);
+  if (s.buildings[slot]!.builtIn && supportsBuilding(s.buildings[slot]!.id, s.faction)) return fail('The built-in structure of a settlement cannot be demolished.');
   const b = s.buildings[slot]!;
   refund(state, s, levelsPaid(b), DEMOLISH_REFUND);
   s.buildings[slot] = null; trimSlots(s); syncStorage(state);
@@ -234,7 +236,7 @@ export function progressConstruction(state: OverworldState, s: Settlement): void
       if (p.state !== 'active') continue;
       p.turnsLeft -= 1;
       if (p.turnsLeft <= 0) {
-        const prev = s.buildings[p.slot]; s.buildings[p.slot] = { id: p.building, level: p.toLevel, ...(p.branch ?? prev?.branch ? { branch: (p.branch ?? prev?.branch)! } : {}) };
+        const prev = s.buildings[p.slot]; s.buildings[p.slot] = { id: p.building, level: p.toLevel, ...(p.branch ?? prev?.branch ? { branch: (p.branch ?? prev?.branch)! } : {}), ...(prev?.builtIn || (p.kind === 'build' && builtInFor(s.faction) === p.building) ? { builtIn: true } : {}) };
         s.projects = s.projects.filter((x) => x.id !== p.id);
       }
     }

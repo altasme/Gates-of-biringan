@@ -204,5 +204,12 @@
    "capitol": 30
   },
   "lumber": 5
+ },
+ "builtInStructures": {
+  "_note": "BV-86: the faction identity building of a Small Village is built into every human settlement when it is founded. It occupies no building slot and no construction capacity, keeps its faction identity and (pending) effects, cannot be built again, and is not demolishable by its own faction. Housing stays an ordinary construction project.",
+  "tagalog": "barangay_hall",
+  "pintado": "warrior_lodge",
+  "moro": "river_market",
+  "cordillera": "clan_assembly_hall"
  }
 }

@@ -213,3 +213,6 @@ Automated: `economyFix.test.ts` (income per tier and faction, no duplicate proce
 
 ## Settlement & Building Redesign (BV-85)
 Automated: `redesign.test.ts` (tier placements frozen, faction catalogs, branch rules/persistence/exclusivity/pending effects, capture, Root Gardens, AI branch choice and legality). Measurement: `npx tsx tools/progression-report.ts --player=dev` (prints buildings and branches built).
+
+## Iron and built-in structure (BV-86)
+Automated: `ironBuiltIn.test.ts`. Measurement: `npx tsx tools/progression-report.ts --player=dev` (dev-only; prints deposits, accessible, mines, Iron produced) and `npx tsx tools/ai-sim.ts --scenario=recruit|aivai [--aswang=on]` (separate recruitment/AI-versus-AI results).

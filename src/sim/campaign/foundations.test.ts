@@ -116,7 +116,7 @@ describe('world corruption', () => {
   it('corruption never changes ownership or destroys a settlement, and is independent of elimination and victory', () => {
     const s = conquer(['pintado']), v = homeOf(s, 'pintado'); setCorruption(s, hexOf(v), 'blighted'); addPortal(s, v.col + 1, v.row);
     for (let i = 0; i < 6; i++) endPlayerTurn(s);
-    expect(s.settlements[v.id]).toBe(v); expect(v.faction).toBe('pintado'); expect(v.buildings).toHaveLength(1); expect(isEliminated(s, 'pintado')).toBe(false); expect(evaluateConquerVictory(s).status).toBe('ongoing');
+    expect(s.settlements[v.id]).toBe(v); expect(v.faction).toBe('pintado'); expect(v.buildings.filter((b) => !b?.builtIn)).toHaveLength(1); expect(isEliminated(s, 'pintado')).toBe(false); expect(evaluateConquerVictory(s).status).toBe('ongoing');
   });
   it('nothing spreads without a Portal (none exist at the start: their number is undecided)', () => { const none = conquer(['pintado']); expect(none.portals).toBeUndefined(); for (let i = 0; i < 3; i++) endPlayerTurn(none); expect(corruptedCount(none)).toBe(0); });
   it('corruption progress and Portals are saved and restored, and older forms migrate', () => {

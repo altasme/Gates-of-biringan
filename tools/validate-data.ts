@@ -245,7 +245,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 export function validateImprovements(imps: unknown, territory: unknown, terrains: string[]): Issue[] {
   type Imp = { id: string; faction?: string; terrains?: string[]; extraEligible?: string; asset?: string; agricultural?: boolean; prerequisiteEligible?: boolean; resource: string; levels: { cost?: unknown; turns?: number; produce?: number; approved?: string; placeholder?: boolean }[] };
   const out: Issue[] = [], list = ((imps as { improvements?: unknown[] })?.improvements ?? []) as Imp[];
-  const want: Record<string, [string, string, string]> = { rice_paddies: ['tagalog', 'food', 'plains'], island_gardens: ['pintado', 'food', 'plains'], irrigated_fields: ['moro', 'food', 'plains'], rice_terraces: ['cordillera', 'food', 'hills'], root_gardens: ['cordillera', 'food', 'plains'], lumber_yard: ['*', 'lumber', 'forest'], gold_mine: ['*', 'gold', 'mountains'] };
+  const want: Record<string, [string, string, string]> = { rice_paddies: ['tagalog', 'food', 'plains'], island_gardens: ['pintado', 'food', 'plains'], irrigated_fields: ['moro', 'food', 'plains'], rice_terraces: ['cordillera', 'food', 'hills'], root_gardens: ['cordillera', 'food', 'plains'], iron_diggings: ['*', 'iron', 'hills'], lumber_yard: ['*', 'lumber', 'forest'], gold_mine: ['*', 'gold', 'mountains'] };
   for (const id of Object.keys(want)) if (!list.some((i) => i.id === id)) out.push(`missing improvement ${id}`);
   const seen = new Set<string>();
   for (const i of list) {

@@ -125,7 +125,7 @@ describe('catalog: buildings versus improvements', () => {
     expect(unlocks('barracks', 1)).toEqual(['infantry']); expect(unlocks('archery_range', 1)).toEqual(['archer']); expect(unlocks('armory', 1)).toContain('spearman');
     expect(unlocks('armory', 2)).toContain('heavy'); expect(unlocks('warrior_academy', 1)).toContain('support');
   });
-  it('there is no Iron improvement (its terrain rule is undecided)', () => { expect([...new Set(IMPROVEMENTS.map((i) => i.resource))].sort()).toEqual(['food', 'gold', 'lumber']); });
+  it('Iron has exactly one improvement, and it needs an Iron deposit (BV-86), not a terrain', () => { expect(IMPROVEMENTS.filter((i) => i.resource === 'iron').map((i) => [i.id, i.deposit])).toEqual([['iron_diggings', 'iron']]); expect([...new Set(IMPROVEMENTS.map((i) => i.resource))].sort()).toEqual(['food', 'gold', 'iron', 'lumber']); });
 });
 
 describe('save and load', () => {

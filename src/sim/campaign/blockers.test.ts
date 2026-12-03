@@ -37,7 +37,7 @@ describe('population: growth is deferred, requirements stay', () => {
 describe('building slots 1 / 2 / 3 / 4 / 5', () => {
   it('the five tiers have the approved slot counts, configured in one place', () => {
     expect(TIERS.map((t) => [t.id, t.buildingSlots])).toEqual([['smallVillage', 1], ['largeVillage', 2], ['town', 3], ['city', 4], ['capitol', 5]]);
-    for (const t of TIERS) expect(createSettlement('x', 'x', 'pintado', 0, 0, t.id).buildings).toHaveLength(t.buildingSlots);
+    for (const t of TIERS) expect(createSettlement('x', 'x', 'pintado', 0, 0, t.id).buildings.filter((b) => !b?.builtIn)).toHaveLength(t.buildingSlots); // the built-in structure (BV-86) holds no slot
   });
   it('prerequisite buildings are carried, so each tier\'s new prerequisites always fit in that tier\'s free slots', () => {
     const carried = new Set<string>();
@@ -45,12 +45,12 @@ describe('building slots 1 / 2 / 3 / 4 / 5', () => {
   });
   it('REAL progression with no demolition: the Farm improvement keeps producing, the Large Village\'s two slots hold Warehouse and Barracks, and both are carried into the Town', () => {
     const s = fresh(), v = village(s); rich(v); v.inventory.food = 0; farm(s, v); v.population = 25;
-    expect(upgradeTier(s, v.id).ok).toBe(true); expect(v.tier).toBe('largeVillage'); expect(slotsUsed(v)).toBe(0); expect(freeSlots(v)).toBe(2); expect(v.buildings).toEqual([null, null]); // the Farm uses no building slot
+    expect(upgradeTier(s, v.id).ok).toBe(true); expect(v.tier).toBe('largeVillage'); expect(slotsUsed(v)).toBe(0); expect(freeSlots(v)).toBe(2); expect(v.buildings.filter((b) => !b?.builtIn)).toEqual([null, null]); // the Farm uses no building slot
     const food = v.inventory.food; advanceTurn(s); expect(v.inventory.food).toBeGreaterThan(food); // the Farm still works
     const free = () => v.buildings.map((b, i) => (b === null && !v.projects.some((q) => q.slot === i) ? i : -1)).filter((i) => i >= 0);
     expect(queueBuild(s, v.id, 'warehouse', free()[0]!).ok).toBe(true); expect(queueBuild(s, v.id, 'barracks', free()[0]!).ok).toBe(true);
     expect(canBuild(s, v, 'granary', free()[0] ?? 0).reasons.join()).toMatch(/No free building slot|already has a project|already holds/); // exactly two slots
-    for (let i = 0; i < 8; i++) advanceTurn(s); expect(v.buildings.filter((b) => b && !b.carried).map((b) => b!.id).sort()).toEqual(['barracks', 'warehouse']);
+    for (let i = 0; i < 8; i++) advanceTurn(s); expect(v.buildings.filter((b) => b && !b.carried && !b.builtIn).map((b) => b!.id).sort()).toEqual(['barracks', 'warehouse']);
     v.population = 50; rich(v); expect(upgradeTier(s, v.id).ok).toBe(true); expect(v.tier).toBe('town'); expect(freeSlots(v)).toBe(3);
     expect(v.buildings.filter((b) => b?.carried).map((b) => b!.id).sort()).toEqual(['barracks', 'warehouse']);
   });
@@ -62,13 +62,13 @@ describe('building slots 1 / 2 / 3 / 4 / 5', () => {
     farm(s, v); tier(25); place('warehouse'); place('barracks'); const kept1 = before(); tier(50); expect(before()).toEqual(kept1);
     place('granary'); up('granary', 1); up('barracks', 1); const kept2 = before(); tier(100); expect(before()).toEqual(kept2);
     place('administrative_hall'); up('warehouse', 2); tier(200); expect(v.tier).toBe('capitol'); expect(freeSlots(v)).toBe(5 - 0 - 0);
-    expect(v.buildings.filter((b) => b).length).toBe(4); // warehouse, barracks, granary, administrative hall: nothing demolished (the Farm is a tile improvement)
+    expect(v.buildings.filter((b) => b && !b.builtIn).length).toBe(4); // warehouse, barracks, granary, administrative hall: nothing demolished (the Farm is a tile improvement)
   });
   it('building upgrades use no extra slot; a tier change removes nothing', () => {
     const s = fresh(), v = village(s); rich(v); v.buildings[0] = { id: 'housing', level: 1 }; expect(queueUpgrade(s, v.id, 0).ok).toBe(true);
-    expect(v.projects[0]!.slot).toBe(0); expect(v.buildings).toHaveLength(1); expect(canBuild(s, v, 'housing', 0).ok).toBe(false);
+    expect(v.projects[0]!.slot).toBe(0); expect(v.buildings.filter((b) => !b?.builtIn)).toHaveLength(1); expect(canBuild(s, v, 'housing', 0).ok).toBe(false);
     for (let i = 0; i < 4; i++) advanceTurn(s); expect(v.buildings[0]).toEqual({ id: 'housing', level: 2 });
-    v.population = 25; rich(v); farm(s, v); expect(upgradeTier(s, v.id).ok).toBe(true); expect(v.buildings).toEqual([{ id: 'housing', level: 2 }, null]);
+    v.population = 25; rich(v); farm(s, v); expect(upgradeTier(s, v.id).ok).toBe(true); expect(v.buildings.filter((b) => !b?.builtIn)).toEqual([{ id: 'housing', level: 2 }, null]);
   });
   it('a carried building can be demolished like any other, and then leaves no stray slot', () => {
     const { s, v } = townWithCarried(); expect(demolish(s, v.id, 0).ok).toBe(true); expect(v.buildings.filter((b) => b).length).toBe(1); expect(freeSlots(v)).toBe(3); expect(v.buildings.length).toBeLessThanOrEqual(4);
@@ -122,7 +122,7 @@ describe('Treasury is additional shared storage, configured per resource', () =>
 describe('regression: demolish and cancel still refund nothing and keep slots valid', () => {
   it('cancel and demolish (refund 0 placeholders)', () => {
     const s = fresh(), v = village(s); rich(v); queueBuild(s, v.id, 'housing', 0); const gold = v.inventory.gold; cancelProject(s, v.id, v.projects[0]!.id); expect(v.inventory.gold).toBe(gold);
-    v.buildings[0] = { id: 'housing', level: 1 }; expect(demolish(s, v.id, 0).ok).toBe(true); expect(v.buildings).toEqual([null]); expect(v.inventory.gold).toBe(gold);
+    v.buildings[0] = { id: 'housing', level: 1 }; expect(demolish(s, v.id, 0).ok).toBe(true); expect(v.buildings.filter((b) => !b?.builtIn)).toEqual([null]); expect(v.inventory.gold).toBe(gold);
   });
 });
 

@@ -12,7 +12,7 @@ const run = (s: OverworldState, n: number) => { for (let i = 0; i < n; i++) adva
 describe('settlement start and persistence', () => {
   it('starts with the approved village', () => {
     const s = fresh(), v = s.settlements['village-1']!;
-    expect(v.tier).toBe('smallVillage'); expect(v.population).toBe(20); expect(v.inventory.gold).toBe(100); expect(v.buildings).toHaveLength(1);
+    expect(v.tier).toBe('smallVillage'); expect(v.population).toBe(20); expect(v.inventory.gold).toBe(100); expect(v.buildings.filter((b) => !b?.builtIn)).toHaveLength(1);
   });
   it('survives a JSON round trip', () => {
     const s = fresh(); queueBuild(s, 'village-1', 'housing', 0);
@@ -65,7 +65,7 @@ describe('construction', () => {
 
 describe('prerequisites and effects', () => {
   it('a dependent building goes inactive when its prerequisite is demolished, and nothing is lost', () => {
-    const s = fresh(), v = rich(s); v.tier = 'town'; v.buildings.push(null);
+    const s = fresh(), v = rich(s); v.tier = 'town'; v.buildings.splice(1, 0, null);
     queueBuild(s, 'village-1', 'barracks', 0); run(s, 6);
     queueBuild(s, 'village-1', 'armory', 1); run(s, 6);
     expect(isActive(v, 1)).toBe(true); expect(unlockedClasses(v)).toContain('spearman');

@@ -48,6 +48,8 @@ export const tierUpgradeFor = (id: TierId): TierUpgrade | undefined => TIER_UPGR
 export const displayName = (id: string, faction: string): string => { const b = buildingDef(id); return b.names[faction] ?? b.name; };
 /** The name of a building at a level (faction buildings may rename their levels, e.g. Barangay Hall -> Datu's Council). */
 export const levelName = (id: string, level: number, faction: string): string => buildingDef(id).levelNames?.[level - 1] ?? displayName(id, faction);
+/** The faction's built-in Small Village structure id (BV-86), if any. */
+export const builtInFor = (faction: string): string | undefined => (settlementsJson as unknown as { builtInStructures: Record<string, string> }).builtInStructures[faction];
 export const displayDescription = (id: string, faction: string): string => { const b = buildingDef(id); return b.descriptions?.[faction] ?? b.description; };
 /** Whether a faction may own/build this building type (faction-exclusive buildings only for their faction). */
 export const supportsBuilding = (id: string, faction: string): boolean => { const f = buildingDef(id).faction; return f === undefined || f === '*' || f === faction; };

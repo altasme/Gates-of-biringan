@@ -12,6 +12,9 @@ import { endPlayerTurn, isPlayerTurn } from '../src/sim/campaign/turnManager';
 import { factionCeiling, factionStock } from '../src/sim/campaign/inventory';
 import { DeadlockDetector, upgradeBlockers } from '../src/sim/campaign/progression';
 import { RESOURCES } from '../src/sim/campaign/catalog';
+import { depositHexes } from '../src/sim/campaign/deposits';
+import { improvementProduction, territoryOwner } from '../src/sim/campaign/territory';
+import { productionOf } from '../src/sim/campaign/buildings';
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=') as [string, string]));
 const seeds = (args.seeds ?? '1,2,3,4,5').split(',').map(Number), turns = Number(args.turns ?? 100), player = args.player ?? 'ai', mode = (args.mode ?? 'campaign') as 'campaign' | 'conquer';
@@ -24,10 +27,10 @@ for (const f of FACTIONS) {
   for (const seed of seeds) {
     const other = f === 'pintado' ? 'tagalog' : 'pintado';
     const s = createOverworld(seed, mode === 'campaign' ? { mode, playerFaction: f, humanFactions: [f] } : { mode, humanFactions: [f, other], playerFaction: f });
-    const first: Record<string, number> = {}, bal: Record<number, string> = {}, det = new DeadlockDetector(30), dl = new Set<string>(); let ceilHits = 0;
+    const first: Record<string, number> = {}, bal: Record<number, string> = {}, det = new DeadlockDetector(30), dl = new Set<string>(); let ceilHits = 0, ironMade = 0;
     for (let t = 1; t <= turns && isPlayerTurn(s); t++) {
       if (player === 'ai') campaignAi(s, f); else aiDevelop(s, f);
-      const mine = settlementsOf(s, f);
+      const mine = settlementsOf(s, f); for (const v of mine) ironMade += (improvementProduction(s, v.id).iron ?? 0) + (productionOf(v).iron ?? 0);
       for (const v of mine) first[v.tier] ??= t;
       if (CHECK.includes(t)) bal[t] = RESOURCES.map((r) => `${r[0]}${factionStock(s, f, r)}`).join('/');
       samples++; if (factionStock(s, f, 'gold') >= factionCeiling(s, f, 'gold')) { atCeiling++; ceilHits++; }
@@ -36,7 +39,7 @@ for (const f of FACTIONS) {
     }
     for (const t of TIERS) if (first[t] !== undefined) agg[f]![t]!.push(first[t]!);
     const small = settlementsOf(s, f).some((v) => v.tier === 'smallVillage') && first.largeVillage === undefined; if (small) stuckSmall++; deadlocks += dl.size;
-    lines.push(`${f} seed ${seed}: tiers ${TIERS.map((t) => `${t[0]!.toUpperCase()}${first[t] ?? '-'}`).join(' ')} | stock g/l/i/f ${CHECK.map((c) => `t${c} ${bal[c] ?? 'n/a'}`).join(' ')} | built ${settlementsOf(s, f).flatMap((v) => v.buildings.filter(Boolean).map((b) => `${b!.id}${b!.level}${b!.branch ? `(${b!.branch})` : ''}`)).join(',') || '-'} | gold-at-ceiling turns ${ceilHits} | final ${settlementsOf(s, f).map((v) => v.tier).join(',')}${small ? ' STUCK-SMALL' : ''}${dl.size ? ` DEADLOCK ${[...dl].join(',')}` : ''}${upgradeBlockers(s, f).length ? ` | blockers ${upgradeBlockers(s, f).map((b) => b.unmet.join('; ')).join(' || ')}` : ''}`);
+    lines.push(`${f} seed ${seed}: tiers ${TIERS.map((t, k) => `${['L', 'T', 'City', 'Cap'][k]}${first[t] ?? '-'}`).join(' ')} | stock g/l/i/f ${CHECK.map((c) => `t${c} ${bal[c] ?? 'n/a'}`).join(' ')} | iron: deposits ${depositHexes(s).length} accessible ${depositHexes(s).filter((h) => territoryOwner(s, h)?.faction === f).length} mines ${Object.values(s.improvements ?? {}).filter((i) => i.id === 'iron_diggings').length} produced ${ironMade} | built ${settlementsOf(s, f).flatMap((v) => v.buildings.filter(Boolean).map((b) => `${b!.id}${b!.level}${b!.branch ? `(${b!.branch})` : ''}`)).join(',') || '-'} | gold-at-ceiling turns ${ceilHits} | final ${settlementsOf(s, f).map((v) => v.tier).join(',')}${small ? ' STUCK-SMALL' : ''}${dl.size ? ` DEADLOCK ${[...dl].join(',')}` : ''}${upgradeBlockers(s, f).length ? ` | blockers ${upgradeBlockers(s, f).map((b) => b.unmet.join('; ')).join(' || ')}` : ''}`);
   }
 }
 console.log(`mode=${mode} player=${player} turns=${turns} seeds=${seeds.join(',')}\n` + lines.join('\n'));

@@ -165,7 +165,7 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     await scene(page, () => { window.__game.scene.getScene('World').instantTurns = true; });
     // Settlement buildings: the village opens its panel, a Housing is queued, END TURN builds it, resources show in the top bar.
     const sb = await scene(page, () => { const w = window.__game.scene.getScene('World'); const v = w.game_state.settlements['village-1']; w.openSettlement('village-1'); const p = w.settlementPanel; const had = p.btns.length;
-      p.slot = 0; p.mode = 'pick'; p.render(); const picks = p.btns.length; const r = (window.__farm = { gold0: v.inventory.gold }); void r; return { slots: v.buildings.length, had, picks, tier: v.tier, pop: v.population }; });
+      p.slot = 0; p.mode = 'pick'; p.render(); const picks = p.btns.length; const r = (window.__farm = { gold0: v.inventory.gold }); void r; return { slots: v.buildings.filter((b) => !b || !b.builtIn).length, had, picks, tier: v.tier, pop: v.population }; });
     if (sb.tier !== 'smallVillage' || sb.slots !== 1 || sb.pop !== 22 || sb.had < 3 || sb.picks < 8) fail(`${tag}: settlement panel wrong ${JSON.stringify(sb)}`);
     const sb2 = await scene(page, () => { const w = window.__game.scene.getScene('World'); const v = w.game_state.settlements['village-1']; const p = w.settlementPanel;
       let fb; for (let pg = 0; pg < 4 && !fb; pg++) { p.page = pg; p.render(); fb = p.btns.find((b) => b.list[1].text.startsWith('Housing')); } fb.emit('pointerup'); const queued = v.projects.length; p.destroy(); w.settlementPanel = undefined;

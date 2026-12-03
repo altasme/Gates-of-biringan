@@ -319,6 +319,70 @@
    ],
    "asset": "improvement:lumber_yard",
    "faction": "*"
+  },
+  {
+   "id": "iron_diggings",
+   "name": "Iron Diggings",
+   "resource": "iron",
+   "minTier": "largeVillage",
+   "description": "Extracts Iron each turn from a controlled hex that holds an Iron deposit (BV-86). Deposits are generated on the map; every start is guaranteed one within its Large Village territory.",
+   "levels": [
+    {
+     "cost": {
+      "gold": 40,
+      "lumber": 40
+     },
+     "turns": 2,
+     "placeholder": true,
+     "produce": 5,
+     "source": "PLACEHOLDER: cost, duration and output copied from the existing Iron Mine building (BV-86); unapproved, needs balance review"
+    },
+    {
+     "cost": {
+      "gold": 80,
+      "lumber": 80
+     },
+     "turns": 3,
+     "placeholder": true,
+     "produce": 10,
+     "source": "PLACEHOLDER: cost, duration and output copied from the existing Iron Mine building (BV-86); unapproved, needs balance review"
+    },
+    {
+     "cost": {
+      "gold": 160,
+      "lumber": 160
+     },
+     "turns": 4,
+     "placeholder": true,
+     "produce": 15,
+     "source": "PLACEHOLDER: cost, duration and output copied from the existing Iron Mine building (BV-86); unapproved, needs balance review"
+    }
+   ],
+   "terrains": [
+    "hills",
+    "mountains",
+    "forest",
+    "plains"
+   ],
+   "asset": "improvement:iron_diggings",
+   "faction": "*",
+   "deposit": "iron"
   }
- ]
+ ],
+ "ironDeposits": {
+  "_note": "BV-86 (UNAPPROVED placeholders, configurable). Natural deposits appear on the listed terrains with the given chance per hex (seeded, deterministic). Guarantee: every human settlement has at least one deposit within `guaranteeRadius` hexes (the Large Village territory radius), placed on the first available terrain of `guaranteeTerrain` (nearest, then lowest hex) when none exists, so no start is cut off from Iron and Mountains are not the only source.",
+  "placeholder": true,
+  "naturalTerrains": [
+   "hills",
+   "mountains"
+  ],
+  "chance": 0.08,
+  "guaranteeRadius": 2,
+  "guaranteeTerrain": [
+   "hills",
+   "mountains",
+   "forest",
+   "plains"
+  ]
+ }
 }

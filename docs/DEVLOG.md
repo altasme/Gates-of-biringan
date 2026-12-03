@@ -484,3 +484,6 @@ Passive income (`settlements.json` `passiveIncome`), Campaign population growth 
 
 ## Settlement & Building Redesign (BV-85)
 Data: `buildings.json` (faction names/descriptions, 13 faction buildings, branches, assets), `improvements.json` (root_gardens), `aiBehaviour.json` (buildingPreferences). Code: `catalog.ts` (supportsBuilding, branchesFor, levelName, buildingAsset), `buildings.ts` (branch rules, foreign-building inactivity), `territory.ts` (agriculturalOptions), `strategy.ts` (aiBranch, tryFactionBuilding), `SettlementPanel.ts` (names, branch picker, captured notice), art for root gardens. Tests: `redesign.test.ts` (28). Highland blocker fixed: all five seeds reach Large Village (turn 21-29).
+
+## Iron accessibility and built-in Small Village structure (BV-86)
+`deposits.ts`, `improvements.json` (iron_diggings, ironDeposits), `territory.ts` (deposit rule), `strategy.ts` (iron priority and deposit-hex avoidance), `state.ts` (builtIn, ensureBuiltInStructures, deposits), `buildings.ts` (built-in rules), `settlements.json` (builtInStructures), `tools/ai-sim.ts` (recruitment and AI-versus-AI runs), `ironBuiltIn.test.ts`.

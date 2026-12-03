@@ -119,7 +119,10 @@ export function aiDevelop(state: OverworldState, faction: string, opts: DevelopO
 }
 function eligibleHexes(state: OverworldState, s: Settlement, kind: string): number[] {
   const cols = hexColsOf(state), pos = (h: number): Offset => ({ col: h % cols, row: Math.floor(h / cols) });
-  return territoryOf(state, s.id).filter((h) => canBuildImprovement(state, h, kind, s.faction).ok).sort((a, b) => hexDistance(s, pos(a)) - hexDistance(s, pos(b)) || a - b);
+  const all = territoryOf(state, s.id).filter((h) => canBuildImprovement(state, h, kind, s.faction).ok), isDeposit = !!improvementDef(kind).deposit;
+  // AI choice (not a rule): leave deposit hexes for deposit improvements unless nothing else is eligible, so a farm never covers the Iron deposit (BV-86)
+  const free = isDeposit ? all : all.filter((h) => !state.deposits?.[h]);
+  return (free.length ? free : all).sort((a, b) => hexDistance(s, pos(a)) - hexDistance(s, pos(b)) || a - b);
 }
 const hexColsOf = (state: OverworldState): number => mapDims(state.setup.mapSize).cols;
 function tryImprovementRequirement(state: OverworldState, s: Settlement, reqs: { improvement: string; level: number }[], ok: (c: Cost) => boolean): boolean {
@@ -171,8 +174,10 @@ function tryFactionBuilding(state: OverworldState, s: Settlement, ok: (c: Cost) 
   }
   return false;
 }
+/** Iron is developed when the settlement's NEXT tier upgrade needs more Iron than the faction holds (nothing earlier needs it), through the normal improvement rules. */
+function ironNeeded(state: OverworldState, s: Settlement): boolean { const need = tierUpgradeFor(s.tier)?.resources.iron ?? 0; return need > factionStock(state, s.faction, 'iron'); }
 function tryProductionImprovement(state: OverworldState, s: Settlement, ok: (c: Cost) => boolean): boolean {
-  for (const d of IMPROVEMENTS.filter((x) => availableTo(x, s.faction))) {
+  for (const d of IMPROVEMENTS.filter((x) => availableTo(x, s.faction) && (!x.deposit || ironNeeded(state, s)))) {
     const have = improvementsOf(state, s.id).filter((x) => x.improvement.id === d.id);
     const up = have.find((x) => canUpgradeImprovement(state, x.hex, s.faction).ok); if (up && ok(d.levels[up.improvement.level]!.cost) && upgradeImprovement(state, up.hex, s.faction).ok) return true;
     if (!have.length) { const h = eligibleHexes(state, s, d.id)[0]; if (h !== undefined && ok(d.levels[0]!.cost) && buildImprovement(state, h, d.id, s.faction).ok) return true; }

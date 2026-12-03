@@ -21,7 +21,7 @@ export const ringsFor = (tier: TierId): number => RINGS_BY_TIER[tier];
 export interface ImprovementLevel { cost: Cost; turns: number; produce: number; placeholder?: boolean; approved?: string }
 export interface ImprovementDef {
   id: string; name: string; /** Faction id, or '*' for every human faction. */ faction: string; /** Eligible terrain. */ terrains: TerrainId[]; /** `adjacentRiver`: non-river land next to a river is also eligible. */ extraEligible?: 'adjacentRiver';
-  resource: Resource; minTier: TierId; description: string; /** Map art reference. */ asset: string; /** The faction's human agriculture (replaces the generic Farm). */ agricultural?: boolean; /** May satisfy the tier agricultural prerequisite. */ prerequisiteEligible?: boolean; levels: ImprovementLevel[];
+  resource: Resource; minTier: TierId; description: string; /** Map art reference. */ asset: string; /** BV-86: extracts a map deposit; buildable only on a hex that holds one. */ deposit?: string; /** The faction's human agriculture (replaces the generic Farm). */ agricultural?: boolean; /** May satisfy the tier agricultural prerequisite. */ prerequisiteEligible?: boolean; levels: ImprovementLevel[];
 }
 export const IMPROVEMENTS = improvementsJson.improvements as unknown as ImprovementDef[];
 /** The agricultural improvement of a faction (undefined for the Aswang, who have no human agriculture). */
@@ -86,11 +86,13 @@ function terrains(state: OverworldState): TerrainId[] {
 export const terrainOfHex = (state: OverworldState, hex: number): TerrainId => terrains(state)[hex]!;
 /** Terrain eligibility: a river hex is never buildable; otherwise the listed terrain, or (Irrigated Fields) land next to a river. */
 export function eligibleTerrain(state: OverworldState, def: ImprovementDef, hex: number): boolean {
-  const t = terrains(state)[hex]; if (t === undefined || t === 'river') return false; if (def.terrains.includes(t)) return true;
+  const t = terrains(state)[hex]; if (t === undefined || t === 'river') return false;
+  if (def.deposit) return state.deposits?.[hex] === def.deposit; // a deposit improvement needs its deposit, whatever the terrain
+  if (def.terrains.includes(t)) return true;
   if (def.extraEligible !== 'adjacentRiver') return false;
   const g = grid(state); return hexesWithin(g, { col: hex % g.cols, row: Math.floor(hex / g.cols) }, 1).some((n) => terrains(state)[n.row * g.cols + n.col] === 'river');
 }
-const needsText = (def: ImprovementDef): string => `${def.name} needs ${def.terrains.join(' or ')}${def.extraEligible === 'adjacentRiver' ? ' or land next to a river' : ''}`;
+const needsText = (def: ImprovementDef): string => def.deposit ? `${def.name} needs an ${def.deposit} deposit` : `${def.name} needs ${def.terrains.join(' or ')}${def.extraEligible === 'adjacentRiver' ? ' or land next to a river' : ''}`;
 
 const managedFaction = (f: string): boolean => HUMAN_FACTIONS.includes(f);
 

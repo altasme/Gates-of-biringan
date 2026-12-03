@@ -47,7 +47,7 @@ describe('faction-exclusive buildings', () => {
     expect(levelName('barangay_hall', 2, 'tagalog')).toBe("Datu's Council");
   });
   it('building slots and construction capacity still bind (no bypass)', () => {
-    const s = mk('pintado'), v = home(s, 'pintado'); rich(v); expect(queueBuild(s, v.id, 'warrior_lodge', 0, 'pintado').ok).toBe(true); expect(canBuild(s, v, 'housing', 1, 'pintado').ok).toBe(false);
+    const s = mk('pintado'), v = home(s, 'pintado'); rich(v); expect(queueBuild(s, v.id, 'housing', 0, 'pintado').ok).toBe(true); expect(canBuild(s, v, 'palisade', 1, 'pintado').ok).toBe(false);
   });
 });
 

@@ -10,10 +10,11 @@ import { runUntilPlayer, validateTurnState, type TurnState } from './turnManager
 import { addStartingArmy, armyLayer, validateArmies } from './armies';
 import { applyAswangStart } from './aswangStart';
 import { sanitizeFog, updateExploration } from './fog';
+import { ensureDeposits } from './deposits';
 import type { Objective } from './strategy';
 import { validateOccupations, type Occupation } from './occupation';
 import { ensureTerritory, expandTerritory, migrateGenericFarms, migrateToTerritory, validateTerritory, type Improvement, type UnplacedImprovement } from './territory';
-import { emptyStock, START, tierDef, type Cost, type Stock, type TierId } from './catalog';
+import { builtInFor, emptyStock, START, tierDef, type Cost, type Stock, type TierId } from './catalog';
 
 /**
  * The overworld campaign state: the ONE state object of the new campaign (the 12-hex prototype's state is obsolete). Terrain is regenerated
@@ -32,7 +33,7 @@ export interface Project {
 /** `carried`: a tier-upgrade prerequisite that stays built and keeps its effects after the upgrade but no longer occupies one of the tier's building slots (BV-55). */
 /** A squad being trained at a settlement: the unit class, how many soldiers (1 up to the roster maximum), the turns left and what was paid. */
 export interface RecruitJob { id: number; cls: string; unitId: string; soldiers: number; turnsLeft: number; paid: Cost; state: 'active' | 'queued' }
-export interface BuildingState { id: string; level: number; carried?: boolean; /** Chosen upgrade branch (BV-85): set once, never switched. */ branch?: string }
+export interface BuildingState { id: string; level: number; carried?: boolean; /** BV-86: the faction's built-in Small Village structure: no slot, no construction capacity, no duplicate. */ builtIn?: boolean; /** Chosen upgrade branch (BV-85): set once, never switched. */ branch?: string }
 export type SettlementStatus = 'normal' | 'besieged' | 'captured';
 
 export interface Settlement {
@@ -86,6 +87,8 @@ export interface OverworldState {
   territory?: Record<number, string>;
   /** Tile improvements by hex index (Farm / Lumber Yard / Gold Mine): not settlement buildings, no slots or construction capacity. */
   improvements?: Record<number, Improvement>;
+  /** Resource deposits by hex (BV-86). Generated once from the seed and kept. */
+  deposits?: Record<number, string>;
   /** Fog of war: hex indices each faction has explored (visible is derived each time, never saved). Optional: absent means nothing explored yet. */
   explored?: Record<string, number[]>;
   /** What the player last saw of other factions' settlements, by hex index (fog of war memory). */
@@ -107,7 +110,20 @@ export interface OverworldState {
 export const HUMAN_FACTIONS = ['tagalog', 'pintado', 'moro', 'cordillera'];
 
 export function createSettlement(id: string, name: string, faction: string, col: number, row: number, tier: TierId = 'smallVillage'): Settlement {
-  return { id, name, faction, col, row, tier, population: START.population, inventory: { ...START.inventory }, buildings: Array.from({ length: tierDef(tier).buildingSlots }, () => null), projects: [], nextProjectId: 1, status: 'normal' };
+  const buildings: (BuildingState | null)[] = Array.from({ length: tierDef(tier).buildingSlots }, () => null), bi = builtInFor(faction); if (bi) buildings.push({ id: bi, level: 1, builtIn: true }); // BV-86
+  return { id, name, faction, col, row, tier, population: START.population, inventory: { ...START.inventory }, buildings, projects: [], nextProjectId: 1, status: 'normal' };
+}
+/**
+ * BV-86 migration (idempotent): every human settlement has its faction's built-in structure exactly once. An existing building of that id (e.g. one the AI built)
+ * becomes the built-in one, keeping its level and branch; a construction project for it is left to finish (it is flagged on completion); otherwise it is added at level 1.
+ */
+export function ensureBuiltInStructures(state: OverworldState): void {
+  for (const s of Object.values(state.settlements)) {
+    const id = builtInFor(s.faction); if (!id || s.buildings.some((b) => b?.builtIn && b.id === id) || s.projects.some((p) => p.kind === 'build' && p.building === id)) continue;
+    const i = s.buildings.findIndex((b) => b !== null && b.id === id);
+    if (i >= 0) { s.buildings[i] = { ...s.buildings[i]!, builtIn: true }; if (!s.buildings[i]!.carried) while (s.buildings.length < tierDef(s.tier).buildingSlots + s.buildings.filter((b) => b && (b.carried || b.builtIn)).length) s.buildings.push(null); }
+    else s.buildings.push({ id, level: 1, builtIn: true });
+  }
 }
 
 /** Add a settlement. With no name it gets a generated placeholder name (stored, unique); a given name is a designed one and is kept as is. */
@@ -146,7 +162,7 @@ export function createOverworld(seed = 1, setupOptions?: SetupOptions): Overworl
     const others = setup.humanFactions.filter((f) => f !== player), spots = startPositions(w, [w.playerStart], others.length);
     others.forEach((f, i) => { const home = addSettlement(st, `village-${i + 2}`, f, spots[i]!.col, spots[i]!.row); st.treasuries[f] = emptyStock(); addStartingArmy(st, home); });
   }
-  ensureTerritory(st); st.improvements = {};
+  ensureTerritory(st); st.improvements = {}; ensureDeposits(st);
   if (rulesFor(setup).aiStarts) applyAswangStart(st); // Conquer only; does nothing while the Aswang start is undecided
   updateExploration(st); // fog of war: what each faction sees at the start
   runUntilPlayer(st); return st;
@@ -183,7 +199,7 @@ export function migrateOverworld(raw: unknown): OverworldState | undefined {
     else if (c && typeof c === 'object') r = { ...r, corruption: Object.fromEntries(Object.entries(c as Record<string, unknown>).map(([k, v]) => [k, typeof v === 'string' ? { level: v, age: 0 } : v])) };
   }
   if (r.v === 4 && isOverworldState(r) && !r.territory && !validateArmies(r).length) migrateToTerritory(r); // BV-69: territory and improvements, once
-  if (r.v === 4 && isOverworldState(r) && !validateArmies(r).length) { migrateGenericFarms(r); sanitizeFog(r); if (!r.explored) { ensureTerritory(r); updateExploration(r); } } // generic Farms become faction agriculture; older saves: only what is visible now is explored, never the whole map
+  if (r.v === 4 && isOverworldState(r) && !validateArmies(r).length) { migrateGenericFarms(r); ensureBuiltInStructures(r); ensureDeposits(r); sanitizeFog(r); if (!r.explored) { ensureTerritory(r); updateExploration(r); } } // generic Farms become faction agriculture; older saves: only what is visible now is explored, never the whole map
   if (r.v === 4 && isOverworldState(r)) return validateArmies(r).length || validateTerritory(r).length || validateOccupations(r).length || validateTurnState(r).length || validateGameSetup(r.setup).length || validateVictoryFields(r).length || validateBattles(r).length ? undefined : r;
   return undefined;
 }
