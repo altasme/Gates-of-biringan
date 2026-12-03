@@ -82,3 +82,22 @@ describe('settlement capture and occupation', () => {
     expect(updateEliminations(s)).toEqual([]); transferSettlement(s, v.id, 'tagalog'); expect(updateEliminations(s)).toEqual(['pintado']); expect(s.eliminated).toContain('pintado');
   });
 });
+
+describe('occupation side effects (approved)', () => {
+  it('while occupied, the settlement produces nothing, cannot queue recruitment and its recruitment does not progress', () => {
+    const s = game(), v = village(s); v.inventory = { gold: 500, lumber: 500, iron: 0, food: 500 };
+    const q = queueRecruit(s, v.id, 'infantry', 1); expect(q.ok).toBe(true);
+    const left = v.recruiting![0]!.turnsLeft; const stock = { ...v.inventory };
+    s.occupations = { [v.id]: { faction: 'tagalog', turns: 0, since: s.turn } };
+    delete s.turnState.economyRound.pintado; processFactionEconomy(s, 'pintado');
+    expect(v.inventory).toEqual(stock); expect(v.recruiting![0]!.turnsLeft).toBe(left);
+    expect(queueRecruit(s, v.id, 'infantry', 1).ok).toBe(false);
+    delete s.occupations[v.id]; delete s.turnState.economyRound.pintado; processFactionEconomy(s, 'pintado');
+    expect(v.recruiting?.[0]?.turnsLeft ?? 0).toBeLessThan(left); // resumes once the occupation is gone
+  });
+  it('on transfer queues are cancelled without a refund and the new owner gets the production', () => {
+    const s = game(), v = village(s); v.inventory = { gold: 500, lumber: 500, iron: 0, food: 500 };
+    queueRecruit(s, v.id, 'infantry', 1); const gold = v.inventory.gold;
+    transferSettlement(s, v.id, 'tagalog'); expect(v.recruiting).toBeUndefined(); expect(v.inventory.gold).toBe(gold); expect(v.faction).toBe('tagalog');
+  });
+});

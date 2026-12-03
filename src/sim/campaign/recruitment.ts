@@ -60,6 +60,7 @@ export const jobsOf = (s: Settlement): RecruitJob[] => s.recruiting ?? [];
 export function canRecruit(state: OverworldState, settlementId: string, cls: UnitClass, soldiers: number): Result {
   const s = state.settlements[settlementId]; if (!s) return fail('No such settlement.');
   if (!managed(s)) return fail('This settlement cannot recruit.');
+  if (state.occupations?.[s.id]) return fail('This settlement is being occupied: recruitment is suspended.');
   const opt = recruitOptions(s).find((o) => o.cls === cls); if (!opt || !opt.available) return fail(opt?.reason ?? 'Unknown unit class.');
   if (!Number.isInteger(soldiers) || soldiers < 1 || soldiers > opt.maxSoldiers) return fail(`A squad has 1 to ${opt.maxSoldiers} soldiers.`);
   if (jobsOf(s).length >= RECRUIT.queueLimit) return fail(`The recruitment queue is full (${RECRUIT.queueLimit}).`);

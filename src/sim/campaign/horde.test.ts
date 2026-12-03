@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { HORDE_SOURCES, aswangEliminated, aswangSoldiers, generateHorde, generationSources, hordeConfigured, hordeUnits, resetHordeConfig, setHordeConfig, squadsPerGeneration } from './horde';
+import { HORDE, HORDE_SOURCES, intervalFor, aswangEliminated, aswangSoldiers, generateHorde, generationSources, hordeConfigured, hordeUnits, resetHordeConfig, setHordeConfig } from './horde';
 import { addPortal, spreadCorruption } from './corruption';
 import { createOverworld, migrateOverworld, type OverworldState } from './state';
 import { endPlayerTurn } from './turnManager';
@@ -18,8 +18,25 @@ const aswangArmies = (s: OverworldState) => armiesList(s).filter((a) => a.factio
 const squadCount = (s: OverworldState) => aswangArmies(s).reduce((n, a) => n + a.squads.length, 0);
 afterEach(() => { resetHordeConfig(); HORDE_SOURCES.length = 0; });
 
-describe('horde generation (parameters are undecided, so nothing generates until they are set)', () => {
-  it('with the data file\'s undecided (null) values nothing is generated and nothing is invented', () => {
+describe('horde generation (approved defaults, all configurable)', () => {
+  it('the data file carries the approved defaults and the schedule: rounds 1-5 every 3, 6-10 every 2, 11+ every turn', () => {
+    resetHordeConfig(); expect(hordeConfigured()).toBe(true);
+    expect(HORDE).toMatchObject({ generationIntervalTurns: 3, squadsPerPortal: 1, composition: ['corrupted_soul'], escalation: { everyRounds: 5, intervalReduction: 1, minimumInterval: 1 } });
+    expect([1, 5, 6, 10, 11, 40].map(intervalFor)).toEqual([3, 3, 2, 2, 1, 1]);
+  });
+  it('with the defaults one Portal generates one Corrupted Soul squad on rounds 3, 6, 8, 10, 11, 12 (interval reduces with progress)', () => {
+    resetHordeConfig(); const s = game(); addPortal(s, 14, 14); const gen: number[] = []; let last = 0;
+    for (let r = 1; r <= 12; r++) { endPlayerTurn(s); const n = squadCount(s); if (n > last) gen.push(r); last = n; }
+    expect(gen).toEqual([3, 6, 8, 10, 11, 12]); expect(aswangArmies(s).every((a) => a.squads.every((q) => q.unitId === 'corrupted_soul' && q.soldiers === 10))).toBe(true);
+  });
+  it('each active Portal generates independently and a destroyed one stops (defaults)', () => {
+    resetHordeConfig(); const s = game(); addPortal(s, 14, 14); const b = addPortal(s, 20, 20); for (let i = 0; i < 3; i++) endPlayerTurn(s); expect(squadCount(s)).toBe(2);
+    b.active = false; for (let i = 0; i < 3; i++) endPlayerTurn(s); expect(squadCount(s)).toBe(3);
+  });
+  it('a Corrupted hex generates no army, and the horde makes nothing without a Portal', () => {
+    resetHordeConfig(); const s = game(); s.corruption = { 5: { level: 'corrupted', age: 0 } }; for (let i = 0; i < 6; i++) endPlayerTurn(s); expect(aswangArmies(s)).toHaveLength(0);
+  });
+  it('unconfigured (null interval) nothing is generated and nothing is invented', () => {
     expect(hordeConfigured()).toBe(false); const s = game(); addPortal(s, 14, 14); for (let i = 0; i < 4; i++) endPlayerTurn(s); expect(aswangArmies(s)).toHaveLength(0); expect(s.aswangEverPresent).toBe(true);
   });
   it('active Portals generate real Aswang armies on their hex, with the roster\'s own units at full size and unique ids', () => {
@@ -31,15 +48,16 @@ describe('horde generation (parameters are undecided, so nothing generates until
     setHordeConfig({ generationIntervalTurns: 1, squadsPerPortal: 1 }); const s = game(); addPortal(s, 14, 14); const b = addPortal(s, 20, 20); endPlayerTurn(s); expect(squadCount(s)).toBe(2);
     b.active = false; endPlayerTurn(s); expect(squadCount(s)).toBe(3); expect(aswangArmies(s).some((a) => a.col === 20 && a.row === 20 && a.squads.length > 1)).toBe(false);
   });
-  it('the generation interval is respected, and escalation with campaign progress raises the amount', () => {
-    setHordeConfig({ generationIntervalTurns: 2, squadsPerPortal: 1, escalation: { squadsPerStep: 1, stepEveryRounds: 2 } }); expect([1, 2, 3, 4, 5].map(squadsPerGeneration)).toEqual([1, 1, 2, 2, 3]);
-    const s = game(); addPortal(s, 14, 14); endPlayerTurn(s); expect(squadCount(s)).toBe(1); /* round 1 */ endPlayerTurn(s); expect(squadCount(s)).toBe(1); /* round 2: not due */ endPlayerTurn(s); expect(squadCount(s)).toBe(3); // round 3: due, 1 + floor(2/2) = 2 squads
+  it('the interval is respected and escalation shortens it (configurable)', () => {
+    setHordeConfig({ generationIntervalTurns: 2, squadsPerPortal: 1, escalation: { everyRounds: 2, intervalReduction: 1, minimumInterval: 1 } }); expect([1, 2, 3, 4].map(intervalFor)).toEqual([2, 2, 1, 1]);
+    const s = game(); addPortal(s, 14, 14); endPlayerTurn(s); expect(squadCount(s)).toBe(0); /* round 1: not due */ endPlayerTurn(s); expect(squadCount(s)).toBe(1); /* round 2: due */ endPlayerTurn(s); expect(squadCount(s)).toBe(2); // round 3: interval is now 1
   });
   it('a large horde becomes several armies, none above 10 squads, and the capacity cap stops generation', () => {
     setHordeConfig({ generationIntervalTurns: 1, squadsPerPortal: 25 }); const s = game(); addPortal(s, 14, 14); endPlayerTurn(s); const arm = aswangArmies(s); expect(arm.length).toBe(3); for (const a of arm) expect(a.squads.length).toBeLessThanOrEqual(MAX_SQUADS); expect(squadCount(s)).toBe(25);
     resetHordeConfig(); setHordeConfig({ generationIntervalTurns: 1, squadsPerPortal: 25, maxSoldiers: 40 }); const t = game(); addPortal(t, 14, 14); endPlayerTurn(t); expect(aswangSoldiers(t)).toBeGreaterThanOrEqual(40); expect(aswangSoldiers(t)).toBeLessThan(40 + 11);
   });
-  it('the composition is the Aswang roster round-robin by default (without the Lord), or the configured one', () => {
+  it('the composition is the Aswang roster round-robin when unset (without the Lord), or the configured one', () => {
+    setHordeConfig({ composition: null });
     expect(hordeUnits().every((u) => getDef(u).faction === ASWANG && getDef(u).classId !== null)).toBe(true); expect(hordeUnits()).not.toContain('aswang_lord');
     setHordeConfig({ composition: ['kapre'], generationIntervalTurns: 1, squadsPerPortal: 3 }); const s = game(); addPortal(s, 14, 14); endPlayerTurn(s); expect(aswangArmies(s)[0]!.squads.map((q) => q.unitId)).toEqual(['kapre', 'kapre', 'kapre']);
   });

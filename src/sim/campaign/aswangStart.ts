@@ -1,12 +1,12 @@
 import startJson from '../../data/aswangStart.json';
 import { getDef } from '../battle/defs';
 import { MAX_SQUADS, createArmy } from './armies';
-import { addPortal, setCorruption } from './corruption';
+import { addPortal, setCorruption, CORRUPTION, corruptionAt } from './corruption';
 import { ASWANG, mapDims } from './gameSetup';
 import { startPositions } from './startPositions';
 import type { Offset } from './hex';
 import type { OverworldState } from './state';
-import { generateWorld, index, inBounds } from './world';
+import { generateWorld, index, inBounds, neighboursOf, terrainAt } from './world';
 
 /**
  * The Aswang's configurable starting setup. NOTHING IS APPROVED, so the data file is `status: 'undecided'` with every field null and nothing is created
@@ -18,7 +18,11 @@ export interface AswangStartConfig {
   status: string;
   portals: { count?: number; locations?: Offset[]; minDistance?: number } | null;
   army: { at: 'portal' | Offset; squads: { unit: string; soldiers: number }[] }[] | null;
-  corruptionSources: { hexes: Offset[] } | null;
+  corruptionSources: { hexes?: Offset[]; adjacentPerPortal?: number } | null;
+  /** Starting Blighted hexes: only 0 is supported (no approved way to place more). */
+  blightedHexes?: number;
+  /** Recorded only: the Lord is associated with the primary Portal for battle purposes (no campaign-map Lord entity). */
+  lordAt?: 'primaryPortal' | null;
   lordLocation: Offset | null;
   territory: unknown; unitQuantities: unknown; resources: unknown;
 }
@@ -36,6 +40,8 @@ export function validateAswangStart(state: OverworldState, cfg: AswangStartConfi
     if (!h || !Number.isInteger(h.col) || !Number.isInteger(h.row) || !inBounds(d, h)) { out.push(`${what}: not on the map`); return; }
     if (humanHexes.some((x) => (x as unknown as Offset).col === h.col && (x as unknown as Offset).row === h.row)) out.push(`${what}: on a human settlement or army`);
   };
+  if ((cfg.blightedHexes ?? 0) !== 0) out.push('blightedHexes: only 0 starting Blighted hexes is supported');
+  if (cfg.corruptionSources?.adjacentPerPortal !== undefined && (!Number.isInteger(cfg.corruptionSources.adjacentPerPortal) || cfg.corruptionSources.adjacentPerPortal < 0)) out.push('corruptionSources: invalid adjacentPerPortal');
   if (cfg.territory !== null && cfg.territory !== undefined) out.push('territory: not supported (no approved Aswang territory rule)');
   const p = cfg.portals; if (p) { (p.locations ?? []).forEach((h, i) => check(h, `portal ${i + 1}`)); if (p.count === undefined && !p.locations) out.push('portals: give a count or locations'); if (p.count !== undefined && (!Number.isInteger(p.count) || p.count < 0)) out.push('portals: invalid count'); }
   (cfg.army ?? []).forEach((a, i) => {
@@ -59,6 +65,13 @@ export function applyAswangStart(state: OverworldState): { portals: number; armi
   let armies = 0;
   for (const a of cfg.army ?? []) { const at = a.at === 'portal' ? spots[armies % Math.max(1, spots.length)]! : a.at; createArmy(state, ASWANG, at, a.squads.map((q) => ({ unitId: q.unit, soldiers: q.soldiers }))); armies++; }
   let corrupted = 0; for (const h of cfg.corruptionSources?.hexes ?? []) if (setCorruption(state, index(world, h), 'corrupted')) corrupted++;
+  // starting corruption next to each Portal: the lowest-index eligible neighbour (inside the map, an allowed terrain, not a settlement or Portal hex), deterministic
+  const settlementHexes = new Set(Object.values(state.settlements).map((x) => index(world, x))), portalHexes = new Set(spots.map((h) => index(world, h)));
+  for (const h of spots) for (let k = 0; k < (cfg.corruptionSources?.adjacentPerPortal ?? 0); k++) {
+    const pick = neighboursOf(d, h).map((n) => index(world, n)).filter((i) => corruptionAt(state, i) === 'pure' && !settlementHexes.has(i) && !portalHexes.has(i) && !CORRUPTION.ineligibleTerrains.includes(terrainAt(world, { col: i % d.cols, row: Math.floor(i / d.cols) }))).sort((a, b) => a - b)[0];
+    if (pick === undefined) throw new Error(`invalid Aswang start: no eligible hex next to the Portal at ${h.col},${h.row} for its starting Corrupted hex`);
+    setCorruption(state, pick, 'corrupted'); corrupted++;
+  }
   if (spots.length || armies) state.aswangEverPresent = true;
   return { portals: spots.length, armies, corrupted };
 }

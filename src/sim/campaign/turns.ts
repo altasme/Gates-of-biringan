@@ -30,11 +30,14 @@ export function processFactionEconomy(state: OverworldState, faction: string): v
   ensureTerritory(state);
   for (const s of settlementsOf(state, faction)) {
     if (!managed(s)) continue;
-    const prod = { ...productionOf(s) };
-    for (const [r, n] of Object.entries(improvementProduction(state, s.id))) prod[r as Resource] = (prod[r as Resource] ?? 0) + n; // tile improvements on the territory this settlement controls now
-    for (const r of RESOURCES) credit(state, s, r as Resource, prod[r] ?? 0);
+    const occupied = !!state.occupations?.[s.id]; // APPROVED: during an occupation the settlement's production, new recruitment and recruitment progress are suspended
+    if (!occupied) {
+      const prod = { ...productionOf(s) };
+      for (const [r, n] of Object.entries(improvementProduction(state, s.id))) prod[r as Resource] = (prod[r as Resource] ?? 0) + n; // tile improvements on the territory this settlement controls now
+      for (const r of RESOURCES) credit(state, s, r as Resource, prod[r] ?? 0);
+    }
     progressConstruction(state, s);
-    processRecruitment(state, s); // squads in training advance once per owner turn
+    if (!occupied) processRecruitment(state, s); // squads in training advance once per owner turn
     if (rulesFor(state.setup).populationGrowth) growPopulation(s); // once per owner turn: this function runs once per faction per round
   }
   processOccupations(state, faction); // after the faction's own production: a settlement it takes this turn produces for it only from its next turn

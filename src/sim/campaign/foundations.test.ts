@@ -155,8 +155,8 @@ describe('starting configurations', () => {
     const s = conquer(['tagalog', 'pintado', 'moro'], 'moro'); expect(s.setup.playerFaction).toBe('moro'); expect(s.setup.aiFactions).toEqual(['tagalog', 'pintado']);
     const c = createOverworld(7, { humanFactions: ['pintado', 'tagalog'], playerFaction: 'pintado' }); expect(Object.keys(c.settlements)).toHaveLength(1); expect(Object.keys(c.armies)).toHaveLength(1);
   });
-  it('the Aswang have their own undecided configuration and none of the human starting content', () => {
-    expect(aswangStart.status).toBe('undecided'); for (const k of ['portals', 'corruptionSources', 'territory', 'army', 'unitQuantities', 'resources'] as const) expect(aswangStart[k]).toBeNull();
+  it('the Aswang have their own configuration (approved defaults) and none of the human starting content', () => {
+    expect(aswangStart.status).toBe('configured'); for (const k of ['territory', 'unitQuantities', 'resources'] as const) expect(aswangStart[k]).toBeNull(); // approved defaults; no Aswang territory system
     const s = conquer(['pintado', 'tagalog']); expect(Object.values(s.settlements).some((x) => x.faction === ASWANG)).toBe(false); expect(Object.values(s.armies).some((x) => x.faction === ASWANG)).toBe(false); expect(s.treasuries[ASWANG]).toBeUndefined();
   });
   it('the starting content is created once: a reload and a turn do not add any', () => {

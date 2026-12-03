@@ -7,9 +7,9 @@ import type { OverworldState } from './state';
 /**
  * Settlement capture and occupation (roadmap milestone 5). A won Siege Attack against a settlement begins an occupation by the attacking faction; the
  * occupier must hold it for `turnsRequired` (3, approved) consecutive campaign turns, then ownership transfers exactly once. What interrupts an occupation
- * is NOT approved: the placeholder rule (occupation.json) cancels it when the occupier has no army on the hex at the start of its own turn.
+ * is APPROVED: it is cancelled (progress reset, owner keeps the settlement) when the occupier has no army on the hex at the start of its own turn. While occupied, production, new recruitment and recruitment progress are suspended (turns.ts, recruitment.ts).
  */
-export const OCCUPATION = occupationJson as unknown as { turnsRequired: number; interruption: { placeholder: boolean; rule: string } };
+export const OCCUPATION = occupationJson as unknown as { turnsRequired: number; interruption: { approved: boolean; rule: string } };
 export interface Occupation { faction: string; turns: number; since: number }
 
 const hexOf = (s: { col: number; row: number }): Offset => ({ col: s.col, row: s.row });
@@ -46,7 +46,7 @@ export function processOccupations(state: OverworldState, faction: string): void
   for (const id of Object.keys(state.occupations ?? {}).sort()) {
     const o = state.occupations![id]!; if (o.faction !== faction) continue;
     if (!state.settlements[id] || state.settlements[id]!.faction === faction) { delete state.occupations![id]; continue; }
-    if (!occupierPresent(state, id)) { delete state.occupations![id]; continue; } // placeholder interruption rule
+    if (!occupierPresent(state, id)) { delete state.occupations![id]; continue; } // approved interruption rule
     o.turns += 1; if (o.turns >= OCCUPATION.turnsRequired) transferSettlement(state, id, faction);
   }
 }

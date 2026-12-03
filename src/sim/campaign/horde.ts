@@ -8,15 +8,12 @@ import type { OverworldState } from './state';
 /**
  * The Aswang horde (approved hybrid model): ACTIVE Portals generate forces over time and the rate escalates with campaign progress. Generated forces
  * become real Aswang campaign armies on the Portal's hex (the same army system as everyone else: at most 10 squads each, so a big horde is several
- * armies, every squad with a unique stable id). A destroyed Portal contributes nothing; destroying every known Portal does not end the Aswang while
- * another approved source remains.
- * NOTHING NUMERIC IS APPROVED, so every parameter lives in src/data/horde.json as null and, while any needed one is null, nothing is generated:
- * the starting Portals, the generation interval, squads per Portal, the escalation rate and step, the capacity cap, further sources, rebuilding.
- * The shape of the formulas below is an architecture interpretation to confirm: every `generationIntervalTurns` Aswang turns each active Portal makes
- * `squadsPerPortal + floor((round - 1) / stepEveryRounds) * squadsPerStep` squads (each at the roster's full size), until `maxSoldiers` Aswang soldiers
- * are alive. Which units: `composition`, or by default the Aswang roster in order, round-robin (deterministic).
+ * armies, every squad with a unique stable id). A destroyed Portal contributes nothing; Corrupted hexes generate nothing; no other source exists.
+ * APPROVED defaults (src/data/horde.json, all configurable): interval 3 Aswang turns, 1 Corrupted Soul squad per Portal, the interval drops by 1 every
+ * 5 campaign rounds down to a minimum of 1 (rounds 1-5 every 3, 6-10 every 2, 11+ every turn). The last generation round is saved in the state
+ * (`hordeLastRound`), so a reload never double-generates; a generation is due when `round - hordeLastRound >= intervalFor(round)` (interpretation: the first is on the 3rd Aswang turn).
  */
-export interface HordeConfig { generationIntervalTurns: number | null; squadsPerPortal: number | null; escalation: { squadsPerStep: number | null; stepEveryRounds: number | null }; maxSoldiers: number | null; composition: string[] | null; portalsRebuildable: boolean | null }
+export interface HordeConfig { generationIntervalTurns: number | null; squadsPerPortal: number | null; escalation: { everyRounds: number | null; intervalReduction: number | null; minimumInterval: number | null }; maxSoldiers: number | null; composition: string[] | null; portalsRebuildable: boolean | null }
 const DEFAULT = hordeJson as unknown as HordeConfig & { status: string };
 export let HORDE: HordeConfig = structuredClone(DEFAULT);
 /** For tests and for tuning: replace some parameters, or restore the data file's values. */
@@ -29,10 +26,12 @@ export const HORDE_SOURCES: ((state: OverworldState) => { col: number; row: numb
 /** Is the horde configured enough to generate? (interval and squads per Portal are needed.) */
 export const hordeConfigured = (): boolean => HORDE.generationIntervalTurns !== null && HORDE.generationIntervalTurns >= 1 && HORDE.squadsPerPortal !== null && HORDE.squadsPerPortal >= 0;
 
-/** Squads one Portal makes at a generation in this round, with the time-based escalation. */
-export function squadsPerGeneration(round: number): number {
-  const base = HORDE.squadsPerPortal ?? 0, e = HORDE.escalation;
-  return base + (e.stepEveryRounds && e.squadsPerStep ? Math.floor(Math.max(0, round - 1) / e.stepEveryRounds) * e.squadsPerStep : 0);
+/** Squads one Portal makes at a generation (the approved escalation reduces the INTERVAL, not the squad count). */
+export const squadsPerGeneration = (): number => HORDE.squadsPerPortal ?? 0;
+/** Aswang turns between generations in this round: the base interval, reduced by `intervalReduction` every `everyRounds` rounds, never below the minimum. */
+export function intervalFor(round: number): number {
+  const base = HORDE.generationIntervalTurns ?? 1, e = HORDE.escalation, steps = e.everyRounds ? Math.floor(Math.max(0, round - 1) / e.everyRounds) : 0;
+  return Math.max(e.minimumInterval ?? 1, base - steps * (e.intervalReduction ?? 0));
 }
 /** The Aswang's line-up of units: the configured composition, or the roster in order (the Lord is not a troop). */
 export const hordeUnits = (): string[] => HORDE.composition ?? rosterOf(ASWANG).filter((u) => u.classId !== null && !u.tags.includes('aswang_lord')).map((u) => u.id);
@@ -57,13 +56,14 @@ function deploy(state: OverworldState, hex: { col: number; row: number }, count:
 
 /**
  * One Aswang turn of generation (called once per round from the guarded economy step): every active Portal in ascending id, then the extra sources,
- * make their squads when the interval is due. Does nothing until the parameters are configured. Records that the Aswang have had a presence.
+ * make their squads when the (escalating) interval is due. Does nothing until the parameters are configured. Records that the Aswang have had a presence.
  */
 export function generateHorde(state: OverworldState): number {
   if (activePortals(state).length || armiesList(state).some((a) => a.faction === ASWANG)) state.aswangEverPresent = true;
-  if (!hordeConfigured() || (state.turn - 1) % HORDE.generationIntervalTurns! !== 0) return 0;
+  if (!hordeConfigured() || state.turn - (state.hordeLastRound ?? 0) < intervalFor(state.turn)) return 0;
+  state.hordeLastRound = state.turn;
   const cursor = { i: Math.max(0, (state.nextSquadId - 1)) }; let made = 0;
-  for (const p of activePortals(state)) made += deploy(state, p as Portal, squadsPerGeneration(state.turn), cursor);
+  for (const p of activePortals(state)) made += deploy(state, p as Portal, squadsPerGeneration(), cursor);
   for (const src of HORDE_SOURCES) for (const s of src(state)) made += deploy(state, s, s.squads, cursor);
   if (made) state.aswangEverPresent = true; return made;
 }

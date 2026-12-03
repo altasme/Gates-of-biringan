@@ -1,11 +1,13 @@
 {
- "_note": "The Aswang's own asymmetric starting configuration. EVERY VALUE IS UNDECIDED (null): the number of Portals, starting corruption sources, starting territory, starting army size, unit quantities and resources have no approved values and must not be invented. The Aswang get none of the human starting content (village, army, resources). Fill these in when decided. SHAPE (used only when status is 'configured'): portals {count?, locations?[{col,row}], minDistance?}; army [{at:'portal'|{col,row}, squads:[{unit, soldiers}]}] (one army per entry, Aswang units only, at most 10 squads); corruptionSources {hexes:[{col,row}]} (starting Corrupted hexes); lordLocation {col,row} (recorded only: there is no Aswang Lord entity on the campaign map yet); territory is not supported (the Aswang own no territory rule). Portal health uses the approved siege value (3000).",
- "status": "undecided",
- "portals": null,
- "corruptionSources": null,
+ "_note": "The Aswang's asymmetric starting configuration. APPROVED DEFAULTS (design decisions): 2 Portals (3000 HP each, the existing siege value in siegeTest.json), 1 starting army of 3 Corrupted Soul squads x 10 soldiers placed at the primary Portal (the first), 1 starting Corrupted hex adjacent to each Portal, 0 Blighted hexes, Portals geographically separated (at least minDistance hexes apart AND from every human start; 8 where the map permits, otherwise generation REPORTS an error instead of violating it). There is no Aswang territory system and no Lord entity on the campaign map: the Lord is only recorded as associated with the primary Portal for battle purposes. SHAPE: portals {count?, locations?[{col,row}], minDistance?}; army [{at:'portal'|{col,row}, squads:[{unit, soldiers}]}] (Aswang units only, at most 10 squads); corruptionSources {adjacentPerPortal?, hexes?[{col,row}]}; blightedHexes (only 0 is supported); lordAt ('primaryPortal'|null, recorded only).",
+ "status": "configured",
+ "portals": { "count": 2, "minDistance": 8 },
+ "army": [{ "at": "portal", "squads": [{ "unit": "corrupted_soul", "soldiers": 10 }, { "unit": "corrupted_soul", "soldiers": 10 }, { "unit": "corrupted_soul", "soldiers": 10 }] }],
+ "corruptionSources": { "adjacentPerPortal": 1 },
+ "blightedHexes": 0,
  "territory": null,
- "army": null,
  "unitQuantities": null,
  "resources": null,
- "lordLocation": null
+ "lordLocation": null,
+ "lordAt": "primaryPortal"
 }

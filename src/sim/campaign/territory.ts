@@ -4,6 +4,7 @@ import { hexesWithin, hexDistance, generateWorld, type TerrainId } from './world
 import { mapDims } from './gameSetup';
 import { tierRank, tierDef, type Cost, type Resource, type TierId } from './catalog';
 import { shortOf, spend } from './inventory';
+import { isCorrupted, corruptionAt } from './corruption';
 import { HUMAN_FACTIONS, type OverworldState, type Settlement } from './state';
 
 /**
@@ -24,6 +25,11 @@ export const improvementDef = (id: string): ImprovementDef => { const d = IMPROV
 
 /** A tile improvement on a hex. `level` 0 = under first construction; `build` = construction (new or upgrade) in progress. */
 export interface Improvement { id: string; level: number; build?: { toLevel: number; turnsLeft: number; paid: Cost } }
+/**
+ * A legacy Farm / Lumber Mill / Gold Mine that a save migration could not place on a hex (Doc A: never delete). It occupies no hex, produces nothing, keeps its
+ * original settlement, kind, level and any construction/upgrade progress, and waits to be placed by the player on an eligible hex of that settlement's territory.
+ */
+export interface UnplacedImprovement { id: string; settlementId: string; kind: string; level: number; build?: { toLevel: number; turnsLeft: number; paid: Cost }; legacy: { building: string; level: number; reason: string } }
 
 export interface Result { ok: boolean; reasons: string[] }
 const fail = (...reasons: string[]): Result => ({ ok: false, reasons });
@@ -81,6 +87,7 @@ export function canBuildImprovement(state: OverworldState, hex: number, id: stri
   if (!managedFaction(owner.faction)) return fail('Only human settlements develop territory.');
   if (byFaction && owner.faction !== byFaction) return fail('That hex belongs to another faction.');
   const reasons: string[] = [], t = terrains(state)[hex]!;
+  if (isCorrupted(state, hex)) reasons.push(`Nothing can be built on a ${corruptionAt(state, hex)} hex.`);
   if (state.improvements?.[hex]) reasons.push('That hex already has an improvement.');
   if (Object.values(state.settlements).some((s) => s.row * grid(state).cols + s.col === hex)) reasons.push('A settlement stands on that hex.');
   if (t !== def.terrain) reasons.push(`${def.name} needs ${def.terrain} (this is ${t}).`);
@@ -99,6 +106,7 @@ export function canUpgradeImprovement(state: OverworldState, hex: number, byFact
   if (!im || !owner) return fail('There is no improvement on that hex.');
   if (byFaction && owner.faction !== byFaction) return fail('That hex belongs to another faction.');
   const def = improvementDef(im.id);
+  if (isCorrupted(state, hex)) return fail(`That improvement is inactive: its hex is ${corruptionAt(state, hex)}.`);
   if (im.build) return fail('That improvement is still being constructed.');
   if (im.level >= def.levels.length) return fail('Already at the maximum level.');
   const short = shortOf(state, owner.faction, def.levels[im.level]!.cost); return short.length ? fail(`Not enough ${short.join(', ')}.`) : OK;
@@ -117,11 +125,13 @@ export function progressImprovements(state: OverworldState, faction: string): vo
     im.build.turnsLeft -= 1; if (im.build.turnsLeft <= 0) { im.level = im.build.toLevel; delete im.build; }
   }
 }
-/** What a settlement's improvements produce this turn: only built levels, only on hexes it currently controls. */
+/** Is this improvement working? It is inactive on a Corrupted or Blighted hex (the record, type and level are kept; it just produces nothing). */
+export const improvementActive = (state: OverworldState, hex: number): boolean => !!state.improvements?.[hex] && !isCorrupted(state, hex);
+/** What a settlement's improvements produce this turn: only built levels, only on hexes it currently controls, never on a Corrupted or Blighted hex (the ONLY improvement production path). */
 export function improvementProduction(state: OverworldState, settlementId: string): Partial<Record<Resource, number>> {
   const out: Partial<Record<Resource, number>> = {};
   for (const [k, im] of Object.entries(state.improvements ?? {})) {
-    if (state.territory?.[Number(k)] !== settlementId || im.level < 1) continue;
+    if (state.territory?.[Number(k)] !== settlementId || im.level < 1 || isCorrupted(state, Number(k))) continue;
     const def = improvementDef(im.id); out[def.resource] = (out[def.resource] ?? 0) + def.levels[im.level - 1]!.produce;
   }
   return out;
@@ -136,35 +146,80 @@ const FORMER: Record<string, string> = { farm: 'farm', lumber_mill: 'lumber_yard
 /** Put a built improvement on the nearest free controlled hex of the right terrain (ties by hex index); returns the hex, or undefined when none is eligible. Used by the save migration and by tests/dev tools. */
 export function placeImprovementNear(state: OverworldState, s: Settlement, id: string, level: number): number | undefined {
   const g = grid(state), def = improvementDef(id), ter = terrains(state); ensureTerritory(state);
-  const cand = territoryOf(state, s.id).filter((h) => ter[h] === def.terrain && !state.improvements?.[h] && !Object.values(state.settlements).some((o) => o.row * g.cols + o.col === h))
+  const cand = territoryOf(state, s.id).filter((h) => ter[h] === def.terrain && !state.improvements?.[h] && !isCorrupted(state, h) && !Object.values(state.settlements).some((o) => o.row * g.cols + o.col === h))
     .sort((a, b) => hexDistance(s, { col: a % g.cols, row: Math.floor(a / g.cols) }) - hexDistance(s, { col: b % g.cols, row: Math.floor(b / g.cols) }) || a - b);
   const h = cand[0]; if (h === undefined) return undefined;
   (state.improvements ??= {})[h] = { id, level: Math.min(level, def.levels.length) }; return h;
 }
 /**
  * One-time save migration (runs only when a save has no territory yet). Territory is claimed, then each Farm / Lumber Mill / Gold Mine building keeps its
- * level as an improvement on the nearest free, controlled hex of the right terrain; construction in progress is refunded (what was paid goes back to the
- * settlement); a building with no eligible hex is removed and reported in `migrationNotes`. Nothing else in the save is changed.
+ * level as an improvement on the nearest free, controlled hex of the right terrain. Nothing is deleted or refunded (Doc A): a building with no eligible hex
+ * becomes an UNPLACED legacy record, and a legacy construction/upgrade project keeps its progress (turns left and what was paid) on the improvement or
+ * record. Records get deterministic ids; the migration runs once (territory present afterwards). Every outcome is reported in `migrationNotes`.
  */
 export function migrateToTerritory(state: OverworldState): void {
   if (state.territory) return;
   ensureTerritory(state);
-  const notes: string[] = [];
-  const place = (s: Settlement, formerId: string, level: number): boolean => placeImprovementNear(state, s, FORMER[formerId]!, level) !== undefined;
+  const notes: string[] = [], unplaced = (state.unplacedImprovements ??= []);
+  const recordId = (sid: string, kind: string): string => { let n = 1; while (unplaced.some((u) => u.id === `legacy-${sid}-${kind}-${n}`)) n++; return `legacy-${sid}-${kind}-${n}`; };
+  const progress = (s: Settlement, kind: string, building: string, level: number): Improvement['build'] | undefined => {
+    const p = s.projects.find((x) => x.building === building && (x.kind === 'upgrade' ? x.toLevel === level + 1 : level === 0)); if (!p) return undefined;
+    return { toLevel: Math.min(p.toLevel, improvementDef(kind).levels.length), turnsLeft: Math.max(1, p.turnsLeft), paid: { ...p.paid } };
+  };
+  const move = (s: Settlement, building: string, level: number): void => {
+    const kind = FORMER[building]!, def = improvementDef(kind), build = progress(s, kind, building, level), lv = Math.min(level, def.levels.length);
+    const hex = placeImprovementNear(state, s, kind, lv);
+    if (hex !== undefined) { if (build) state.improvements![hex]!.build = build; return; }
+    unplaced.push({ id: recordId(s.id, kind), settlementId: s.id, kind, level: lv, ...(build ? { build } : {}), legacy: { building, level, reason: `no free controlled ${def.terrain} hex` } });
+    notes.push(`${s.id}: ${building} level ${level} kept as an unplaced improvement (no free controlled ${def.terrain} hex); place it on an eligible hex`);
+  };
   for (const s of sorted(state)) {
-    const keep: (typeof s.buildings[number])[] = [];
+    const keep: (typeof s.buildings[number])[] = [], seen = new Set<string>();
     s.buildings.forEach((b) => {
-      if (b && FORMER[b.id]) { if (!place(s, b.id, b.level)) notes.push(`${s.id}: ${b.id} level ${b.level} removed (no free controlled ${improvementDef(FORMER[b.id]!).terrain} hex)`); if (!b.carried) keep.push(null); return; }
+      if (b && FORMER[b.id]) { move(s, b.id, b.level); seen.add(b.id); if (!b.carried) keep.push(null); return; }
       keep.push(b);
     });
     s.buildings = keep;
-    for (const p of [...s.projects]) if (FORMER[p.building]) { // refund what was paid; the project is gone
-      for (const r of Object.keys(p.paid) as Resource[]) s.inventory[r] += p.paid[r as 'gold'] ?? 0;
-      s.projects = s.projects.filter((x) => x.id !== p.id); notes.push(`${s.id}: ${p.building} project refunded`);
+    for (const p of [...s.projects]) if (FORMER[p.building]) { // a new-build project has no building yet: it becomes an improvement under construction
+      if (p.kind !== 'upgrade' && !seen.has(p.building)) { seen.add(p.building); move(s, p.building, 0); }
+      s.projects = s.projects.filter((x) => x.id !== p.id);
     }
   }
-  state.improvements ??= {}; if (notes.length) state.migrationNotes = notes;
+  state.improvements ??= {};
+  if (!unplaced.length) delete state.unplacedImprovements;
+  if (notes.length) state.migrationNotes = notes;
 }
+
+export const unplacedOf = (state: OverworldState, settlementId?: string): UnplacedImprovement[] => (state.unplacedImprovements ?? []).filter((u) => !settlementId || u.settlementId === settlementId);
+/** Can this unplaced record go on this hex? Normal terrain, ownership, free-hex and corruption validation; no cost (there is no compensation or refund either). */
+export function canPlaceUnplaced(state: OverworldState, recordId: string, hex: number, byFaction?: string): Result {
+  ensureTerritory(state);
+  const rec = state.unplacedImprovements?.find((u) => u.id === recordId), g = grid(state), n = g.cols * g.rows;
+  if (!rec) return fail('There is no such unplaced improvement.');
+  const home = state.settlements[rec.settlementId]; if (!home) return fail('Its settlement no longer exists.');
+  if (byFaction && home.faction !== byFaction) return fail('That settlement belongs to another faction.');
+  if (!Number.isInteger(hex) || hex < 0 || hex >= n) return fail('That hex is off the map.');
+  const reasons: string[] = [], def = improvementDef(rec.kind);
+  if (state.territory?.[hex] !== home.id) reasons.push(`That hex is not in ${home.name}'s territory.`);
+  if (isCorrupted(state, hex)) reasons.push(`Nothing can be placed on a ${corruptionAt(state, hex)} hex.`);
+  if (state.improvements?.[hex]) reasons.push('That hex already has an improvement.');
+  if (Object.values(state.settlements).some((s) => s.row * g.cols + s.col === hex)) reasons.push('A settlement stands on that hex.');
+  const t = terrains(state)[hex]!; if (t !== def.terrain) reasons.push(`${def.name} needs ${def.terrain} (this is ${t}).`);
+  return reasons.length ? { ok: false, reasons } : OK;
+}
+export function placeUnplaced(state: OverworldState, recordId: string, hex: number, byFaction?: string): Result {
+  const r = canPlaceUnplaced(state, recordId, hex, byFaction); if (!r.ok) return r;
+  const rec = state.unplacedImprovements!.find((u) => u.id === recordId)!;
+  (state.improvements ??= {})[hex] = { id: rec.kind, level: rec.level, ...(rec.build ? { build: { ...rec.build, paid: { ...rec.build.paid } } } : {}) };
+  state.unplacedImprovements = state.unplacedImprovements!.filter((u) => u.id !== recordId);
+  if (!state.unplacedImprovements.length) delete state.unplacedImprovements;
+  return OK;
+}
+/** Eligible hexes for a record, ascending (for the UI). */
+export const placementHexes = (state: OverworldState, recordId: string): number[] => {
+  const rec = state.unplacedImprovements?.find((u) => u.id === recordId); if (!rec) return [];
+  return territoryOf(state, rec.settlementId).filter((h) => canPlaceUnplaced(state, recordId, h).ok);
+};
 
 /** Structural validity of territory and improvements (empty = valid): known settlements, in-bounds hexes, improvements on owned hexes of the right terrain with consistent construction state. */
 export function validateTerritory(state: OverworldState): string[] {
@@ -181,6 +236,16 @@ export function validateTerritory(state: OverworldState): string[] {
       if (!Number.isInteger(im.level) || im.level < 0 || im.level > def.levels.length || (im.level === 0 && !im.build)) out.push(`improvement on hex ${k} has an invalid level`);
       if (im.build && (!Number.isInteger(im.build.turnsLeft) || im.build.turnsLeft < 1 || im.build.toLevel !== im.level + 1 || im.build.toLevel > def.levels.length)) out.push(`improvement on hex ${k} has an invalid construction state`);
     }
+  }
+  const seenIds = new Set<string>();
+  for (const u of state.unplacedImprovements ?? []) {
+    const def = IMPROVEMENTS.find((d) => d.id === u.kind);
+    if (seenIds.has(u.id)) out.push(`unplaced improvement ${u.id} is duplicated`);
+    seenIds.add(u.id);
+    if (!def) { out.push(`unplaced improvement ${u.id}: unknown kind ${u.kind}`); continue; }
+    if (!state.settlements[u.settlementId]) out.push(`unplaced improvement ${u.id} belongs to unknown settlement ${u.settlementId}`);
+    if (!Number.isInteger(u.level) || u.level < 0 || u.level > def.levels.length || (u.level === 0 && !u.build)) out.push(`unplaced improvement ${u.id} has an invalid level`);
+    if (u.build && (!Number.isInteger(u.build.turnsLeft) || u.build.turnsLeft < 1 || u.build.toLevel !== u.level + 1 || u.build.toLevel > def.levels.length)) out.push(`unplaced improvement ${u.id} has an invalid construction state`);
   }
   return out;
 }

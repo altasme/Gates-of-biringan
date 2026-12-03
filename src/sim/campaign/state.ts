@@ -10,7 +10,7 @@ import { runUntilPlayer, validateTurnState, type TurnState } from './turnManager
 import { addStartingArmy, armyLayer, validateArmies } from './armies';
 import { applyAswangStart } from './aswangStart';
 import { validateOccupations, type Occupation } from './occupation';
-import { ensureTerritory, expandTerritory, migrateToTerritory, validateTerritory, type Improvement } from './territory';
+import { ensureTerritory, expandTerritory, migrateToTerritory, validateTerritory, type Improvement, type UnplacedImprovement } from './territory';
 import { emptyStock, START, tierDef, type Cost, type Stock, type TierId } from './catalog';
 
 /**
@@ -82,6 +82,10 @@ export interface OverworldState {
   territory?: Record<number, string>;
   /** Tile improvements by hex index (Farm / Lumber Yard / Gold Mine): not settlement buildings, no slots or construction capacity. */
   improvements?: Record<number, Improvement>;
+  /** The campaign round of the last Aswang horde generation (0 = none yet); saved so a reload never double-generates. */
+  hordeLastRound?: number;
+  /** Legacy improvements a migration could not place on a hex (kept, producing nothing, until the player places them). Absent means none. */
+  unplacedImprovements?: UnplacedImprovement[];
   /** Settlements being occupied after a won siege (settlement id to occupier and progress). Optional: absent means none. */
   occupations?: Record<string, Occupation>;
   /** Notes from the one-time migration of old Farm / Lumber Mill / Gold Mine buildings, kept so nothing is lost silently. */

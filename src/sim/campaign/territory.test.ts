@@ -4,9 +4,10 @@ import { captureSettlement, freeSlots, slotsUsed, tierRequirements, upgradeTier 
 import { devSetPopulation } from './dev';
 import { hexDistance, hexesWithin } from './world';
 import { mapDims } from './gameSetup';
+import { setCorruption } from './corruption';
 import { addSettlement, createOverworld, migrateOverworld, type OverworldState, type Settlement } from './state';
 import { advanceTurn } from './turns';
-import { IMPROVEMENTS, RINGS_BY_TIER, buildImprovement, canBuildImprovement, ensureTerritory, expandTerritory, improvementProduction, migrateToTerritory, placeImprovementNear, ringOf, ringsFor, terrainOfHex, territoryOf, territoryOwner, upgradeImprovement, validateTerritory } from './territory';
+import { IMPROVEMENTS, RINGS_BY_TIER, buildImprovement, canBuildImprovement, canPlaceUnplaced, canUpgradeImprovement, improvementActive, placeUnplaced, placementHexes, ensureTerritory, expandTerritory, improvementProduction, migrateToTerritory, placeImprovementNear, ringOf, ringsFor, terrainOfHex, territoryOf, territoryOwner, upgradeImprovement, validateTerritory } from './territory';
 
 const fresh = (seed = 1): OverworldState => createOverworld(seed);
 const home = (s: OverworldState): Settlement => s.settlements['village-1']!;
@@ -133,7 +134,7 @@ describe('save and load', () => {
     buildImprovement(s, hex, 'farm'); advanceTurn(s); void v;
     const back = migrateOverworld(JSON.parse(JSON.stringify(s)))!; expect(back).toBeDefined(); expect(back.territory).toEqual(s.territory); expect(back.improvements).toEqual(s.improvements); expect(validateTerritory(back)).toEqual([]);
   });
-  it('an older save (no territory, with Farm / Lumber Mill / Gold Mine buildings and projects) migrates once, keeping the levels and refunding projects', () => {
+  it('an older save (no territory, with Farm / Lumber Mill / Gold Mine buildings and projects) migrates once, keeping the levels and the project progress (no refund, no deletion)', () => {
     const s = fresh(), v = home(s); setTier(s, v, 'town');
     const legacy = JSON.parse(JSON.stringify(s)) as OverworldState & { territory?: unknown; improvements?: unknown }; delete legacy.territory; delete legacy.improvements;
     const lv = legacy.settlements['village-1']!; lv.buildings = [{ id: 'farm', level: 2 } as never, { id: 'lumber_mill', level: 1 } as never, { id: 'gold_mine', level: 1, carried: true } as never, { id: 'barracks', level: 1 }];
@@ -141,11 +142,70 @@ describe('save and load', () => {
     const m = migrateOverworld(legacy)!; expect(m).toBeDefined(); expect(m.v).toBe(4);
     expect(m.settlements['village-1']!.buildings.some((b) => b && ['farm', 'lumber_mill', 'gold_mine'].includes(b.id))).toBe(false);
     expect(m.settlements['village-1']!.buildings.some((b) => b?.id === 'barracks')).toBe(true);
-    expect(m.settlements['village-1']!.projects).toEqual([]); expect(m.settlements['village-1']!.inventory.gold).toBe(80); // what was paid is refunded
+    expect(m.settlements['village-1']!.projects).toEqual([]); expect(m.settlements['village-1']!.inventory.gold).toBe(0); // no refund: the project's progress moved to the improvement
     const placed = Object.values(m.improvements!).map((i) => `${i.id}:${i.level}`).concat(m.migrationNotes ?? []); expect(placed.join()).toMatch(/farm:2/);
     expect(validateTerritory(m)).toEqual([]); const again = JSON.parse(JSON.stringify(m)); migrateToTerritory(again); expect(again).toEqual(JSON.parse(JSON.stringify(m))); // idempotent
   });
   it('an invalid improvement makes the save unusable (ignored, never repaired silently)', () => {
     const s = fresh(); s.improvements = { 0: { id: 'farm', level: 1 } }; expect(validateTerritory(s).length).toBeGreaterThan(0);
+  });
+});
+
+describe('corruption effects on improvements (Doc A)', () => {
+  const setup = () => { const s = fresh(), v = home(s); setTier(s, v, 'capitol'); rich(s); const hex = territoryOf(s, v.id).find((h) => terrainOfHex(s, h) === 'plains' && h !== idx(s, v))!; return { s, v, hex }; };
+  it('cannot be built or upgraded on a Corrupted or Blighted hex', () => {
+    const { s, hex } = setup();
+    for (const level of ['corrupted', 'blighted'] as const) { setCorruption(s, hex, level); expect(canBuildImprovement(s, hex, 'farm').ok).toBe(false); }
+    setCorruption(s, hex, 'pure'); expect(buildImprovement(s, hex, 'farm').ok).toBe(true);
+    s.improvements![hex]!.level = 1; delete s.improvements![hex]!.build; setCorruption(s, hex, 'corrupted'); expect(canUpgradeImprovement(s, hex).ok).toBe(false);
+  });
+  it('an existing improvement goes inactive (zero production) but its record, type, level and owner stay; Blighted stays inactive', () => {
+    const { s, v, hex } = setup();
+    s.improvements = { [hex]: { id: 'farm', level: 2 } }; const live = improvementProduction(s, v.id).food ?? 0; expect(live).toBeGreaterThan(0);
+    setCorruption(s, hex, 'corrupted'); expect(improvementProduction(s, v.id)).toEqual({}); expect(s.improvements[hex]).toEqual({ id: 'farm', level: 2 }); expect(s.territory![hex]).toBe(v.id);
+    setCorruption(s, hex, 'blighted'); expect(improvementProduction(s, v.id)).toEqual({}); expect(improvementActive(s, hex)).toBe(false);
+  });
+  it('it is the only production path: a corrupted improvement adds nothing to the economy and never makes a balance negative', () => {
+    const { s, v, hex } = setup();
+    s.improvements = { [hex]: { id: 'farm', level: 2 } }; setCorruption(s, hex, 'corrupted');
+    const bare = JSON.parse(JSON.stringify(s)) as OverworldState; bare.improvements = {};
+    advanceTurn(s); advanceTurn(bare); expect(v.inventory).toEqual(bare.settlements[v.id]!.inventory); // same as having no improvement at all
+    expect(Object.values(s.settlements).every((x) => Object.values(x.inventory).every((n) => n >= 0))).toBe(true);
+  });
+});
+
+describe('safe migration of legacy improvements (Doc A)', () => {
+  const legacyWith = (mutate?: (s: OverworldState, vid: string) => void) => {
+    const s = fresh(), v = home(s); setTier(s, v, 'town');
+    const legacy = JSON.parse(JSON.stringify(s)) as OverworldState & { territory?: unknown; improvements?: unknown }; delete legacy.territory; delete legacy.improvements;
+    const lv = legacy.settlements[v.id]!; lv.buildings = [{ id: 'farm', level: 2 } as never, { id: 'barracks', level: 1 }];
+    lv.projects = [{ id: 1, kind: 'upgrade', building: 'farm', slot: 0, toLevel: 3, turnsLeft: 2, paid: { gold: 80 }, state: 'active' }]; lv.inventory = { gold: 0, lumber: 0, iron: 0, food: 0 };
+    mutate?.(legacy, v.id); return { legacy, vid: v.id };
+  };
+  const corruptAllPlains = (s: OverworldState, vid: string) => { const probe = migrateOverworld(JSON.parse(JSON.stringify(s)))!; for (const h of territoryOf(probe, vid)) if (terrainOfHex(probe, h) === 'plains') (s.corruption ??= {})[h] = { level: 'corrupted', age: 0 }; };
+  it('with no eligible hex the building becomes an unplaced record keeping settlement, type, level and upgrade progress; nothing is refunded', () => {
+    const { legacy, vid } = legacyWith(corruptAllPlains); const m = migrateOverworld(legacy)!;
+    expect(m.unplacedImprovements).toHaveLength(1); const u = m.unplacedImprovements![0]!;
+    expect(u).toMatchObject({ settlementId: vid, kind: 'farm', level: 2, build: { toLevel: 3, turnsLeft: 2, paid: { gold: 80 } } }); expect(u.id).toBe(`legacy-${vid}-farm-1`);
+    expect(Object.keys(m.improvements!)).toEqual([]); expect(m.settlements[vid]!.inventory.gold).toBe(0); expect(m.migrationNotes!.join()).toMatch(/unplaced/);
+    expect(improvementProduction(m, vid)).toEqual({}); expect(validateTerritory(m)).toEqual([]);
+  });
+  it('a placeable building keeps its level and its upgrade progress on the hex; existing placements are untouched on a second run', () => {
+    const { legacy, vid } = legacyWith(); const m = migrateOverworld(legacy)!; expect(m.unplacedImprovements).toBeUndefined();
+    const [hex, im] = Object.entries(m.improvements!)[0]!; expect(im).toMatchObject({ id: 'farm', level: 2, build: { toLevel: 3, turnsLeft: 2 } }); void hex; void vid;
+    const again = JSON.parse(JSON.stringify(m)); migrateToTerritory(again); expect(again).toEqual(JSON.parse(JSON.stringify(m)));
+    expect(migrateOverworld(JSON.parse(JSON.stringify(m)))).toEqual(m);
+  });
+  it('an unplaced record is placed later on an eligible owned uncorrupted hex of its own settlement, with normal validation, once', () => {
+    const { legacy, vid } = legacyWith(corruptAllPlains); const m = migrateOverworld(legacy)!, id = m.unplacedImprovements![0]!.id;
+    const own = territoryOf(m, vid), plains = own.filter((h) => terrainOfHex(m, h) === 'plains'), other = own.find((h) => terrainOfHex(m, h) !== 'plains' && h !== idx(m, m.settlements[vid]!))!;
+    expect(canPlaceUnplaced(m, id, plains[0]!).ok).toBe(false); // corrupted
+    expect(canPlaceUnplaced(m, id, other).ok).toBe(false); // wrong terrain
+    expect(canPlaceUnplaced(m, id, 0 === plains[0] ? 1 : 0).ok).toBe(false); // not owned / wrong hex
+    expect(canPlaceUnplaced(m, id, plains[0]!, 'aswang').ok).toBe(false); // wrong faction
+    setCorruption(m, plains[0]!, 'pure'); expect(placementHexes(m, id)).toEqual([plains[0]]);
+    expect(placeUnplaced(m, id, plains[0]!).ok).toBe(true); expect(m.improvements![plains[0]!]).toMatchObject({ id: 'farm', level: 2, build: { toLevel: 3 } });
+    expect(m.unplacedImprovements).toBeUndefined(); expect(placeUnplaced(m, id, plains[0]!).ok).toBe(false); // no duplicate
+    expect(m.settlements[vid]!.inventory.gold).toBe(0); expect(validateTerritory(m)).toEqual([]);
   });
 });

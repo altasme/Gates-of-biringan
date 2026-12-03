@@ -1,6 +1,6 @@
 {
- "_note": "Settlement territory: fixed concentric hex rings around the founding hex, unlocked per tier. One ring per tier is a configurable PLACEHOLDER, not a final balance decision.",
- "placeholder": true,
+ "_note": "Settlement territory: fixed concentric hex rings around the founding hex, unlocked per tier. APPROVED (design decisions): Small Village 1, Large Village 2, Town 3, City 4, Capitol 5. Improvement costs, durations and yields (improvements.json) remain approved PLACEHOLDERS, not rebalanced; Iron stays unavailable.",
+ "approved": true,
  "ringsByTier": {
   "smallVillage": 1,
   "largeVillage": 2,

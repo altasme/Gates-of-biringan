@@ -242,7 +242,9 @@ export function validateImprovements(imps: unknown, territory: unknown, terrains
   }
   const rings = (territory as { ringsByTier?: Record<string, number> })?.ringsByTier ?? {}; let prev = 0;
   for (const tier of ['smallVillage', 'largeVillage', 'town', 'city', 'capitol']) { const r = rings[tier]; if (!Number.isInteger(r) || r! < 1) { out.push(`territory: tier ${tier} needs integer rings >= 1`); continue; } if (r! < prev) out.push(`territory: rings shrink at ${tier}`); prev = r!; }
-  if (!(territory as { placeholder?: boolean })?.placeholder) out.push('territory rings must stay flagged placeholder until approved');
+  const APPROVED_RINGS: Record<string, number> = { smallVillage: 1, largeVillage: 2, town: 3, city: 4, capitol: 5 };
+  for (const [tier, n] of Object.entries(APPROVED_RINGS)) if (rings[tier] !== n) out.push(`territory: ${tier} must be ${n} rings (approved), found ${rings[tier]}`);
+  if (!(territory as { approved?: boolean })?.approved) out.push('territory rings are approved (design decisions) and must be flagged approved');
   return out;
 }
 
