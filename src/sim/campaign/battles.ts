@@ -144,6 +144,7 @@ export function applyBattleResult(state: OverworldState, request: BattleRequest,
   // 3. the loser's surviving armies retreat one hex, if they can
   const loserIsAttacker = winner === 'defender', loserFaction = loserIsAttacker ? request.attackerFaction : request.defenderFaction, loserIds = loserIsAttacker ? [request.attackerArmyId] : request.defenderArmyIds;
   retreatAll(state, loserFaction, loserIds, request.hex);
+  if (request.portalId && winner === 'attacker') { const portal = (state.portals ?? []).find((p) => p.id === request.portalId); if (portal) portal.active = false; } // a destroyed Portal stops generating and spreading
   (state.resolvedBattles ??= []).push(request.id); delete state.pendingBattle; state.lastBattle = { id: request.id, round: request.round, hex: request.hex, winner, attackerFaction: request.attackerFaction, defenderFaction: request.defenderFaction };
   return { applied: true, winner };
 }

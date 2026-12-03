@@ -63,6 +63,8 @@ export interface OverworldState {
   corruption?: Record<number, CorruptionCell>;
   /** The Aswang's Portals (force generators and corruption sources). None exist at the start: their number and placement are undecided. */
   portals?: Portal[];
+  /** Set once the Aswang have had any Portal or army on the map; only then can they be judged eliminated. */
+  aswangEverPresent?: boolean;
   /** Factions marked eliminated by the elimination evaluator (or explicitly). Not derived from corruption or territory. */
   eliminated?: string[];
   /** The first decisive Conquer Mode result, when there is one (nothing ends the game on screen yet). */

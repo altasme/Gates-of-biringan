@@ -1,0 +1,14 @@
+{
+ "_note": "Aswang horde escalation (hybrid Portal generation plus time-based escalation, APPROVED architecture). EVERY NUMBER IS UNDECIDED (null): starting Portal count and placement, generation interval, units per Portal, escalation rate and interval, maximum capacity, additional force-generation sources, whether destroyed Portals can be rebuilt. With nulls NOTHING IS GENERATED: no value may be invented. Set them here when decided.",
+ "status": "undecided",
+ "generationIntervalTurns": null,
+ "squadsPerPortal": null,
+ "escalation": {
+  "squadsPerStep": null,
+  "stepEveryRounds": null
+ },
+ "maxSoldiers": null,
+ "composition": null,
+ "portalsRebuildable": null,
+ "additionalSources": null
+}

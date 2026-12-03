@@ -1,4 +1,5 @@
 import { ASWANG } from './gameSetup';
+import { aswangEliminated } from './horde';
 import { garrisonOf, jobsOf, recruitableClasses } from './recruitment';
 import { evaluateConquerVictory, isEliminated, markEliminated } from './victory';
 import type { OverworldState } from './state';
@@ -27,13 +28,8 @@ export const canGenerateForces = (state: OverworldState, faction: string): boole
 export const humanEliminatedByRule = (state: OverworldState, faction: string): boolean =>
   ownedSettlements(state, faction).length === 0 && survivingArmies(state, faction).length === 0 && !canGenerateForces(state, faction);
 
-/**
- * The Aswang as a whole cannot be judged yet: their campaign presence (Portals, Lord, territory, ability to summon) is not modelled on the map, and
- * killing one unit, defeating one army or destroying one Portal is not elimination. So this never reports them eliminated by itself; only an explicit
- * mark (`markEliminated`) does, until that dependency exists.
- */
-export const aswangEliminationStatus = (state: OverworldState): { eliminated: boolean; blockedBy?: string } =>
-  isEliminated(state, ASWANG) ? { eliminated: true } : { eliminated: false, blockedBy: 'the Aswang campaign presence (Portals, Lord, territory, summoning) is not modelled' };
+/** The Aswang as a whole: see horde.ts. They need an active Portal or other source, or a surviving army, or never to have appeared, to stay alive. */
+export const aswangEliminationStatus = (state: OverworldState): { eliminated: boolean; blockedBy?: string } => (isEliminated(state, ASWANG) ? { eliminated: true } : aswangEliminated(state));
 
 /**
  * Re-evaluate every participating human faction and record new eliminations (permanent: nothing can bring a faction back). Then Conquer victory is
@@ -43,6 +39,7 @@ export const aswangEliminationStatus = (state: OverworldState): { eliminated: bo
 export function updateEliminations(state: OverworldState): string[] {
   const fresh = state.setup.humanFactions.filter((f) => !isEliminated(state, f) && humanEliminatedByRule(state, f));
   for (const f of fresh) markEliminated(state, f);
+  if (aswangEliminated(state).eliminated && !isEliminated(state, ASWANG)) markEliminated(state, ASWANG); // the Aswang threat is gone only when nothing can make or field their forces
   const r = evaluateConquerVictory(state);
   if (r.applies && r.status !== 'ongoing' && !state.outcome) state.outcome = { status: r.status, round: state.turn };
   return fresh;

@@ -5,6 +5,7 @@ import { endPlayerTurn, type TurnEvent } from './turnManager';
 import { settlementsOf, type OverworldState } from './state';
 import { ASWANG, rulesFor } from './gameSetup';
 import { spreadCorruption } from './corruption';
+import { generateHorde } from './horde';
 import { populationCapacity } from './buildings';
 import { processRecruitment } from './recruitment';
 import populationJson from '../../data/settlements.json';
@@ -32,7 +33,7 @@ export function processFactionEconomy(state: OverworldState, faction: string): v
     processRecruitment(state, s); // squads in training advance once per owner turn
     if (rulesFor(state.setup).populationGrowth) growPopulation(s); // once per owner turn: this function runs once per faction per round
   }
-  if (faction === ASWANG && rulesFor(state.setup).corruption) spreadCorruption(state); // corruption spreads once per Aswang turn, never on a human turn
+  if (faction === ASWANG && rulesFor(state.setup).corruption) { generateHorde(state); spreadCorruption(state); } // the Aswang turn: the horde grows, then corruption spreads; // corruption spreads once per Aswang turn, never on a human turn
   state.turnState.economyRound[faction] = state.turn;
 }
 

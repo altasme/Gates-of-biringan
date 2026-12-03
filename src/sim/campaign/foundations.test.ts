@@ -78,8 +78,8 @@ describe('faction elimination (its own evaluator)', () => {
     strip(s, 'pintado', { settlements: true, armies: true }); updateEliminations(s); expect(evaluateConquerVictory(s).status).toBe('aswangVictory'); expect(s.outcome).toEqual({ status: 'aswangVictory', round: 1 });
     const one = conquer(['pintado']); markEliminated(one, 'moro'); expect(evaluateConquerVictory(one).status).toBe('ongoing'); // moro is not in this game
   });
-  it('the Aswang as a whole are never judged eliminated by this evaluator (missing dependency), so humans cannot win by a shortcut', () => {
-    const s = conquer(['pintado']); expect(aswangEliminationStatus(s)).toMatchObject({ eliminated: false }); expect(aswangEliminationStatus(s).blockedBy).toMatch(/not modelled/); updateEliminations(s); expect(evaluateConquerVictory(s).status).toBe('ongoing');
+  it('the Aswang cannot be judged eliminated before they have ever had a presence, so humans cannot win by a shortcut', () => {
+    const s = conquer(['pintado']); expect(aswangEliminationStatus(s)).toMatchObject({ eliminated: false }); expect(aswangEliminationStatus(s).blockedBy).toMatch(/no presence/); updateEliminations(s); expect(evaluateConquerVictory(s).status).toBe('ongoing');
     markEliminated(s, ASWANG); expect(aswangEliminationStatus(s).eliminated).toBe(true);
   });
   it('the three evaluations stay separate: elimination changes neither corruption nor ownership', () => {
