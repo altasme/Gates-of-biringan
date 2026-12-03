@@ -1,7 +1,9 @@
 import { generateWorld, index, type World } from './world';
 import { generateSettlementName, cleanName } from './names';
-import { buildGameSetup, defaultGameSetup, mapDims, validateGameSetup, type GameSetup, type SetupOptions } from './gameSetup';
+import { buildGameSetup, defaultGameSetup, mapDims, rulesFor, validateGameSetup, type GameSetup, type SetupOptions } from './gameSetup';
 import { validateVictoryFields } from './victory';
+import type { CorruptionState } from './corruption';
+import { startPositions } from './startPositions';
 import { runUntilPlayer, validateTurnState, type TurnState } from './turnManager';
 import { addStartingArmy, armyLayer, validateArmies } from './armies';
 import { emptyStock, START, tierDef, type Cost, type Stock, type TierId } from './catalog';
@@ -49,10 +51,12 @@ export interface OverworldState {
   nextArmyId: number; nextSquadId: number;
   /** How this game is configured (mode, human factions, player, difficulty, map size, turn order). */
   setup: GameSetup;
-  /** Persistent map state of the Aswang corruption: the indices of corrupted hexes. Nothing spreads it yet (the mechanics are undesigned); absent means none. Independent of victory. */
-  corruption?: number[];
-  /** Factions explicitly marked eliminated by the campaign-level system. Not derived from settlements, armies or corruption (the definition is undecided). */
+  /** Persistent corruption per hex (sparse: a hex not listed is Pure): hex index to 'corrupted' or 'blighted'. Separate from ownership; absent means none anywhere. */
+  corruption?: Record<number, Exclude<CorruptionState, 'pure'>>;
+  /** Factions marked eliminated by the elimination evaluator (or explicitly). Not derived from corruption or territory. */
   eliminated?: string[];
+  /** The first decisive Conquer Mode result, when there is one (nothing ends the game on screen yet). */
+  outcome?: { status: 'aswangVictory' | 'humanVictory'; round: number };
   /** The faction turn engine's state (`turn` above is the round number). */
   turnState: TurnState;
 }
@@ -86,8 +90,13 @@ export function createOverworld(seed = 1, setupOptions?: SetupOptions): Overworl
   if (!built.ok) throw new Error(`invalid game setup: ${built.issues.join('; ')}`);
   const setup = built.setup, player = setup.playerFaction, dims = mapDims(setup.mapSize), w = generateWorld(seed, dims.cols, dims.rows);
   const village = createSettlement('village-1', generateSettlementName(seed, 'village-1', player), player, w.playerStart.col, w.playerStart.row); village.nameSource = 'generated';
-  const st: OverworldState = { kind: 'overworld', v: 4, seed, turn: 1, faction: player, treasuries: { [player]: emptyStock() }, settlements: { [village.id]: village }, armies: {}, nextArmyId: 1, nextSquadId: 1, setup, turnState: { index: 0, phase: 'pending', night: false, economyRound: { [player]: 1 } } };
-  addStartingArmy(st, village); runUntilPlayer(st); return st;
+  const st: OverworldState = { kind: 'overworld', v: 4, seed, turn: 1, faction: player, treasuries: { [player]: emptyStock() }, settlements: { [village.id]: village }, armies: {}, nextArmyId: 1, nextSquadId: 1, setup, turnState: { index: 0, phase: 'pending', night: false, economyRound: Object.fromEntries(setup.humanFactions.map((f) => [f, 1])) } }; // round 1 is pre-processed for every human faction: nobody gets free production or growth before the first full round
+  addStartingArmy(st, village);
+  if (rulesFor(setup).aiStarts) { // every other participating human faction starts with the same foundation: one Small Village and one army of three Infantry squads
+    const others = setup.humanFactions.filter((f) => f !== player), spots = startPositions(w, [w.playerStart], others.length);
+    others.forEach((f, i) => { const home = addSettlement(st, `village-${i + 2}`, f, spots[i]!.col, spots[i]!.row); st.treasuries[f] = emptyStock(); addStartingArmy(st, home); });
+  }
+  runUntilPlayer(st); return st;
 }
 
 export const isOverworldState = (s: unknown): s is OverworldState => { const o = s as Partial<OverworldState> | null; return typeof o === 'object' && o !== null && o.kind === 'overworld' && o.v === 4 && typeof o.treasuries === 'object' && typeof o.armies === 'object' && typeof o.setup === 'object' && typeof o.turnState === 'object'; };
@@ -115,6 +124,7 @@ export function migrateOverworld(raw: unknown): OverworldState | undefined {
     if (!setup.ok) return undefined;
     r = { ...r, v: 4, setup: setup.setup, turnState: { index: 0, phase: 'action', night: false, economyRound: { [s3.faction]: s3.turn } } };
   }
+  if (r.v === 4 && Array.isArray((r as { corruption?: unknown }).corruption)) r = { ...r, corruption: Object.fromEntries(((r as { corruption: number[] }).corruption).map((i) => [i, 'corrupted'])) }; // the first, simpler form: a list of corrupted hexes
   if (r.v === 4 && isOverworldState(r)) return validateArmies(r).length || validateTurnState(r).length || validateGameSetup(r.setup).length || validateVictoryFields(r).length ? undefined : r;
   return undefined;
 }

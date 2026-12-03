@@ -23,7 +23,11 @@ export interface GameSetup {
   turnOrder: string[];
 }
 
-export const SETUP_RULES = setupJson as unknown as { modes: GameMode[]; difficulties: Difficulty[]; mapSizes: Record<string, { cols: number; rows: number; label: string }>; aswang: string; defaults: { mode: GameMode; humanFactions: string[]; playerFaction: string; difficulty: Difficulty; mapSize: string }; visual: { bannerMs: number; transitionMs: number; nightOverlay: string; nightAlpha: number } };
+/** Which strategic mechanics a mode runs. Conquer runs all; Campaign none until its configuration enables them (data: gameSetup.json). */
+export interface ModeRules { populationGrowth: boolean; corruption: boolean; elimination: boolean; aiStarts: boolean }
+/** What a difficulty means for AI decision-making: qualitative only, no numbers (approved direction; no modifiers, bonuses or hidden penalties). */
+export interface DifficultyProfile { posture: string; aggression: string; decisions: string; attacks: string }
+export const SETUP_RULES = setupJson as unknown as { modes: GameMode[]; difficulties: Difficulty[]; mapSizes: Record<string, { cols: number; rows: number; label: string }>; aswang: string; defaults: { mode: GameMode; humanFactions: string[]; playerFaction: string; difficulty: Difficulty; mapSize: string }; modeRules: Record<GameMode, ModeRules>; difficultyProfiles: Record<Difficulty, DifficultyProfile>; visual: { bannerMs: number; transitionMs: number; nightOverlay: string; nightAlpha: number } };
 export const ASWANG = SETUP_RULES.aswang;
 /** Every implemented human faction, in registry order (the single source: units.json). */
 export const humanFactionPool = (): string[] => Object.keys(FACTIONS).filter((f) => FACTIONS[f]!.side === 'player');
@@ -69,3 +73,12 @@ export function buildConquerSetup(o: { participants: string[]; playerFaction: st
   return buildGameSetup({ mode: 'conquer', humanFactions: ordered, playerFaction: o.playerFaction, difficulty: o.difficulty as Difficulty, mapSize: o.mapSize });
 }
 export const defaultGameSetup = (): GameSetup => { const r = buildGameSetup(); if (!r.ok) throw new Error(r.issues.join('; ')); return r.setup; };
+
+export const rulesFor = (setup: Pick<GameSetup, 'mode'>): ModeRules => SETUP_RULES.modeRules[setup.mode];
+
+/**
+ * What an AI-controlled faction receives: its faction, the selected difficulty and that difficulty's qualitative profile. Difficulty reaches the AI ONLY
+ * through here. No AI behaviour exists yet, so the difficulty has no gameplay effect: that is pending, not implemented.
+ */
+export interface AiConfig { faction: string; difficulty: Difficulty; profile: DifficultyProfile }
+export const aiConfigFor = (setup: GameSetup, faction: string): AiConfig => ({ faction, difficulty: setup.difficulty, profile: SETUP_RULES.difficultyProfiles[setup.difficulty] });

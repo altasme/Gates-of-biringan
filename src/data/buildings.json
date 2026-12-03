@@ -783,7 +783,7 @@
    "names": {},
    "category": "agriculture",
    "minTier": "smallVillage",
-   "description": "Increases population capacity. Population growth is pending.",
+   "description": "Increases the settlement's population capacity (placeholder amounts). Population grows by itself up to this capacity in Conquer Mode.",
    "levels": [
     {
      "cost": {
@@ -796,10 +796,6 @@
        "type": "populationCapacity",
        "amount": 20,
        "status": "active"
-      },
-      {
-       "type": "populationGrowth",
-       "status": "pending"
       }
      ],
      "requires": [],
@@ -816,10 +812,6 @@
        "type": "populationCapacity",
        "amount": 40,
        "status": "active"
-      },
-      {
-       "type": "populationGrowth",
-       "status": "pending"
       }
      ],
      "requires": [],
@@ -836,10 +828,6 @@
        "type": "populationCapacity",
        "amount": 80,
        "status": "active"
-      },
-      {
-       "type": "populationGrowth",
-       "status": "pending"
       }
      ],
      "requires": [],

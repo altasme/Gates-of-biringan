@@ -154,3 +154,10 @@ Menu -> BATTLE. Layout: top HUD (BACK, camera arrows, soldier counter, minimap, 
 - [ ] Your Commander dying alone never loses the battle; losing every defender does.
 - [ ] Automated: `siege.test.ts` and the smoke battle-types step.
 
+## Conquer foundations (BV-63)
+- [ ] CONQUER with three factions: each AI faction has its own village and army on the map (spread out); every village shows its owner in the hex panel.
+- [ ] END TURN a few times: your village population rises by 2 per round up to its capacity, AI villages too (from round 2); Campaign Mode population stays 20.
+- [ ] At 25 population (with a Farm) the Large Village upgrade becomes available by play, no dev tool.
+- [ ] The hex panel shows 'Corruption: pure'. (Nothing is corrupted at the start: the Aswang have no starting territory yet.)
+- [ ] Automated: `foundations.test.ts` (population, elimination, corruption, starts, difficulty) and the siege rule tests for BV-62.
+

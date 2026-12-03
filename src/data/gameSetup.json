@@ -1,5 +1,5 @@
 {
- "_note": "Game setup for both modes and the turn visuals. The human factions come from the faction registry (units.json), never from a copy here. PLACEHOLDERS: the difficulty names have NO approved gameplay effect (stored and passed on only); only map sizes the generator and renderer truly support may be listed (validate-data checks each entry against the real map). The Aswang always take their turn last.",
+ "_note": "Game setup for both modes and the turn visuals. The human factions come from the faction registry (units.json). Difficulty (easy, normal, hard) is an approved direction: it shapes AI decision-making only and carries NO numeric modifiers; its effect is pending until AI behaviour exists. `modeRules` says which strategic mechanics a mode runs: Conquer runs all of them, Campaign none unless its configuration enables them here. Only map sizes the generator and renderer truly support may be listed (validate-data checks). The Aswang always take their turn last.",
  "modes": [
   "conquer",
   "campaign"
@@ -31,5 +31,39 @@
   "transitionMs": 700,
   "nightOverlay": "#5a68a8",
   "nightAlpha": 0.55
+ },
+ "modeRules": {
+  "conquer": {
+   "populationGrowth": true,
+   "corruption": true,
+   "elimination": true,
+   "aiStarts": true
+  },
+  "campaign": {
+   "populationGrowth": false,
+   "corruption": false,
+   "elimination": false,
+   "aiStarts": false
+  }
+ },
+ "difficultyProfiles": {
+  "easy": {
+   "posture": "defensive",
+   "aggression": "low",
+   "decisions": "simple",
+   "attacks": "uncoordinated"
+  },
+  "normal": {
+   "posture": "balanced",
+   "aggression": "medium",
+   "decisions": "reasonable",
+   "attacks": "balanced"
+  },
+  "hard": {
+   "posture": "offensive",
+   "aggression": "high",
+   "decisions": "strategic targets",
+   "attacks": "coordinated"
+  }
  }
 }

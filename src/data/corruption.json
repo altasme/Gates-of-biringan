@@ -1,0 +1,12 @@
+{
+ "_note": "World corruption configuration. EVERYTHING HERE IS A PENDING DESIGN PLACEHOLDER (no approved rates, probabilities, thresholds or effects exist). It is data so the director can set it; none of it is balance.",
+ "placeholder": true,
+ "neighborsPerSource": 1,
+ "sources": [
+  "aswangSettlements",
+  "corruptedHexes"
+ ],
+ "ineligibleTerrains": [],
+ "blightAfterRounds": null,
+ "_blightNote": "Blighted exists as a state and can be set, but nothing turns Corrupted into Blighted until a rule is approved (null = never)."
+}

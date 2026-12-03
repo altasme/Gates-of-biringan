@@ -1,0 +1,10 @@
+{
+ "_note": "The Aswang's own asymmetric starting configuration. EVERY VALUE IS UNDECIDED (null): the number of Portals, starting corruption sources, starting territory, starting army size, unit quantities and resources have no approved values and must not be invented. The Aswang get none of the human starting content (village, army, resources). Fill these in when decided.",
+ "status": "undecided",
+ "portals": null,
+ "corruptionSources": null,
+ "territory": null,
+ "army": null,
+ "unitQuantities": null,
+ "resources": null
+}

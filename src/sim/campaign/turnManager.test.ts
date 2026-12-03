@@ -122,7 +122,8 @@ describe('settlement integration', () => {
   };
   it('each faction\'s settlements are processed once per round, at their own turn', () => {
     const { s, mine, theirs } = twoSettlements(); const f = (id: string): number => s.settlements[id]!.inventory.food;
-    endPlayerTurn(s); expect(f(mine)).toBe(40); expect(f(theirs)).toBe(40); endPlayerTurn(s); expect(f(mine)).toBe(80); expect(f(theirs)).toBe(80);
+    endPlayerTurn(s); expect(f(mine)).toBe(40); expect(f(theirs)).toBe(0); // round 1 is pre-processed for everyone: the first production is each faction's round-2 turn
+    endPlayerTurn(s); expect(f(mine)).toBe(80); expect(f(theirs)).toBe(40);
   });
   it('processing the same faction twice in a round changes nothing the second time, and never touches other factions', () => {
     const { s, mine, theirs } = twoSettlements(); processFactionEconomy(s, 'pintado'); const a = JSON.stringify(s); processFactionEconomy(s, 'pintado'); expect(JSON.stringify(s)).toBe(a);

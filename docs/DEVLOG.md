@@ -456,3 +456,8 @@ The director's stricter brief (`SETTLEMENT_BUILDINGS_TASK_v2.md`) answered most 
 **Reused unchanged:** the combat step, spawning and waves, morale, terrain and camera. Field Battle behaviour is unchanged (all earlier field tests pass; one old test that pinned 'siege not implemented' now pins the new validation).
 **Remaining:** launching sieges from armies on the map, reconciling survivors and losses, defender Walls, human AI deployment, approved Portal/Wall/timer numbers, the five unresolved rules in BV-62.
 
+## Session — Five foundations and the BV-62 approvals
+**Built:** population growth, `elimination.ts`, `corruption.ts` (with the map overlay and hex panel line), AI starting settlements and armies in Conquer, `startPositions.ts`, `aswangStart.json`, `corruption.json`, mode rules and difficulty profiles in `gameSetup.json`, `aiConfigFor`, `foundations.test.ts`; the BV-62 confirmations (tests for all five rules, `RECONCILIATION_IMPLEMENTED = false`, docs).
+**Changed behaviour:** round 1 is pre-processed for every human faction at creation (nobody gets free production or growth), so an AI faction's first production is its round-2 turn; one older turn test was updated for that.
+**Remaining:** AI behaviour, the Aswang starting configuration, recruitment, battle write-back to campaign armies (BV-62 rule 4), corruption numbers, game-over flow.
+

@@ -171,3 +171,48 @@ describe('battle configuration, results and the six playable test battles', () =
   });
 });
 const snapToPool = snapshotToPool;
+
+import { RECONCILIATION_IMPLEMENTED } from './campaignBridge';
+describe('BV-62 approved rules (the director confirmed the defaults)', () => {
+  it('1. the Commander\'s death does not stop the remaining committed troops from deploying, within the original army', () => {
+    const big = defendHuman({ player: [{ unit: 'pintado_warrior', available: 1, troops: 400 }, { unit: 'commander', available: 1 }], enemy: { ...NO_BROOD, firstWaveAt: 1, waveInterval: 4, waveIntervalJitter: 0, baseWaveSize: 14, leader: CMDR, pool: snapshotToPool(sampleAttackingArmy()) } });
+    const s = createField(big, 3); expect(s.undeployedAfterLeaderDeath).toBe('deploy'); deployRegiment(s, 'pintado_warrior'); const seen = new Map<string, string>(); let killed = false;
+    for (let i = 0; i < 6000 && s.phase === 'active'; i++) { stepField(s); if (!killed && s.time > 2) { kill(s, (o) => o.id === s.leaderId); killed = true; } for (const o of s.soldiers) if (o.side === 'enemy' && o.id !== s.leaderId) seen.set(o.id, o.defId); }
+    expect(s.leaderDead).toBe(true); expect(seen.size).toBe(38); const bag: Record<string, number> = {}; for (const d of seen.values()) bag[d] = (bag[d] ?? 0) + 1;
+    const want: Record<string, number> = {}; for (const p of snapshotToPlayer0()) want[p.unit] = p.soldiers!; expect(bag).toEqual(want); // exactly the committed composition, nothing more, nothing less
+    expect(committedAccounting(s).committed).toBe(38);
+  });
+  it('1. the "stop" option stays off: nothing in the game turns it on', () => {
+    for (const enemy of ['ASWANG', 'HUMAN'] as const) for (const type of ['FIELD_BATTLE', 'SIEGE_ATTACK', 'SIEGE_DEFENSE'] as const) expect(createField(testBattle(type, enemy), 1).undeployedAfterLeaderDeath).toBe('deploy');
+    expect(createField(defendHuman(), 1).undeployedAfterLeaderDeath).toBe('deploy');
+  });
+  it('2. an empty attacking army is invalid: refused with a clear error, no battle state is created, and it is neither victory nor defeat', () => {
+    for (const pool of [[], [{ unit: 'tagalog_warrior', soldiers: 0 }], [{ unit: 'tagalog_warrior', regiments: 0 }]]) {
+      const setup = defendHuman({ enemy: { ...NO_BROOD, leader: CMDR, pool } }); const problems = validateBattle(setup); expect(problems.join()).toMatch(/needs an attacking army with at least one committed troop/);
+      let made: FieldState | undefined; expect(() => { made = createField(setup, 1); }).toThrow(/invalid battle: .*empty army is refused/); expect(made).toBeUndefined();
+    }
+    const fromCampaign = snapshotToPool({ armyId: 'a', faction: 'tagalog', squads: [] }); expect(fromCampaign).toEqual([]); expect(validateBattle(defendHuman({ enemy: { ...NO_BROOD, leader: CMDR, pool: fromCampaign } })).length).toBeGreaterThan(0);
+  });
+  it('3. the Portal or Walls reaching zero health wins in that very update, with no delay', () => {
+    for (const enemy of ['ASWANG', 'HUMAN'] as const) {
+      const s = start(attack(enemy, { baseObjective: { kind: enemy === 'ASWANG' ? 'portal' : 'wall', hp: 20 } })); applyFieldCommand(s, { type: 'order', order: 'charge' }); for (const u of players(s)) u.x = s.baseObjective!.x - 20;
+      let won = false; for (let i = 0; i < 600 && s.phase === 'active'; i++) { stepField(s); if (s.baseObjective!.hp === 0) { expect(s.phase).toBe('victory'); won = true; } } expect(won).toBe(true); // the update that zeroed the health is the update that ended the battle
+    }
+  });
+  it('4. writing siege-defense survivors and losses back to the campaign army is NOT implemented, and the battle never changes the campaign army or its snapshot', () => {
+    expect(RECONCILIATION_IMPLEMENTED).toBe(false);
+    const w = createOverworld(1), a = Object.values(w.armies)[0]!, before = JSON.stringify(a), snap = snapshotArmy(a);
+    const s = createField({ command: FIXED, player: snapshotToPlayer(snap), battle: { type: 'SIEGE_DEFENSE', enemyFactionType: 'HUMAN' }, enemy: { ...NO_BROOD, leader: CMDR, pool: snapshotToPool(sampleAttackingArmy()) } }, 1);
+    for (let k = 0; k < 3; k++) deployRegiment(s, 'pintado_warrior'); deployRegiment(s, 'commander'); for (let i = 0; i < 200; i++) stepField(s); kill(s, (o) => o.side === 'player'); settle(s);
+    expect(s.phase).toBe('defeat'); expect(JSON.stringify(a)).toBe(before); expect(committedTroops(snap)).toBe(24); expect(snap.armyId).toBe(a.id); // the army and its snapshot are untouched by the battle
+  });
+  it('5. both sides eliminated in one update, and the timer ending as the last defender falls, are DEFEAT whatever order things die in', () => {
+    const orders = [(x: FieldState) => x.soldiers.reverse(), (x: FieldState) => x.soldiers.sort((p, q) => (p.id < q.id ? -1 : 1)), (x: FieldState) => x.soldiers.sort((p, q) => (p.id < q.id ? 1 : -1))];
+    for (const reorder of orders) {
+      const h = start(defendHuman()); for (const p of h.brood.pool) p.left = 0; reorder(h); kill(h, (o) => o.id !== h.leaderId); settle(h); expect(h.phase).toBe('defeat');
+      const d = start(defendAswang()); d.defenseTimer = 0.01; reorder(d); kill(d, (o) => o.side === 'player'); stepField(d); expect(d.phase).toBe('defeat');
+      const a = start(attack('ASWANG')); a.baseObjective!.hp = 0; reorder(a); kill(a, (o) => o.side === 'player'); settle(a); expect(a.phase).toBe('defeat');
+    }
+  });
+});
+const snapshotToPlayer0 = () => snapshotToPool(sampleAttackingArmy());

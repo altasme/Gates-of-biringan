@@ -986,3 +986,7 @@ REVERT TO THE ORIGINAL STICK WAR CONCEPT. NO EXPERIMENTAL CROWD-COMBAT REDESIGN.
 This specification supersedes all previous battle prototype build specs.
 
 END — FINAL BATTLE SYSTEM SPECIFICATION v4.0
+
+---
+**Note (siege battles, BV-62):** Siege Attack (destroy the Portal or breach the Walls), Siege Defense against the Aswang (survive the timer) and against a human army (destroy the committed troops) are built on this field engine. Approved rules: remaining committed troops keep deploying after the Commander dies; an empty attacking army is refused; Portal or Wall health zero wins immediately; defeat wins every simultaneous or boundary case; writing survivors and losses back to the campaign army is NOT implemented. Details and numbers (placeholders) are in docs/DECISIONS.md BV-62.
+

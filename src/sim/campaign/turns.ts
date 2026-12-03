@@ -3,6 +3,18 @@ import { productionOf, progressConstruction, managed } from './buildings';
 import { credit } from './inventory';
 import { endPlayerTurn, type TurnEvent } from './turnManager';
 import { settlementsOf, type OverworldState } from './state';
+import { ASWANG, rulesFor } from './gameSetup';
+import { spreadCorruption } from './corruption';
+import { populationCapacity } from './buildings';
+import populationJson from '../../data/settlements.json';
+
+/** Population added per owner turn (a configurable placeholder, settlements.json). */
+export const POPULATION_GROWTH = (populationJson as unknown as { populationGrowth: { perTurn: number } }).populationGrowth;
+
+/** Automatic growth: up to the settlement's capacity (tier base plus Housing), never above it, nothing taken away, no food use. A settlement already above capacity keeps its people. */
+export function growPopulation(s: { population: number } & Parameters<typeof populationCapacity>[0]): void {
+  const cap = populationCapacity(s); if (s.population < cap) s.population = Math.min(cap, s.population + POPULATION_GROWTH.perTurn);
+}
 
 /**
  * Settlement production and construction for ONE faction, at the start of that faction's turn, in ascending settlement id. Only that faction's
@@ -16,7 +28,9 @@ export function processFactionEconomy(state: OverworldState, faction: string): v
     const prod = productionOf(s);
     for (const r of RESOURCES) credit(state, s, r as Resource, prod[r] ?? 0);
     progressConstruction(state, s);
+    if (rulesFor(state.setup).populationGrowth) growPopulation(s); // once per owner turn: this function runs once per faction per round
   }
+  if (faction === ASWANG && rulesFor(state.setup).corruption) spreadCorruption(state); // corruption spreads once per Aswang turn, never on a human turn
   state.turnState.economyRound[faction] = state.turn;
 }
 

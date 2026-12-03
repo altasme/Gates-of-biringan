@@ -102,7 +102,7 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     await scene(page, () => window.__game.scene.getScene('ConquerSetup').start());
     await page.waitForFunction(() => window.__game.scene.isActive('World') && window.__game.scene.getScene('World').game_state, null, { timeout: 15000 });
     const cw = await scene(page, () => { const w = window.__game.scene.getScene('World'); const g = w.game_state; return { mode: g.setup.mode, player: g.faction, order: g.setup.turnOrder.join(), armies: Object.keys(g.armies).length, info: w.turnInfo.text }; });
-    if (cw.mode !== 'conquer' || cw.player !== 'moro' || cw.order !== 'tagalog,moro,aswang' || cw.armies !== 1) fail(`${tag}: conquer game wrong ${JSON.stringify(cw)}`);
+    if (cw.mode !== 'conquer' || cw.player !== 'moro' || cw.order !== 'tagalog,moro,aswang' || cw.armies !== 2) fail(`${tag}: conquer game wrong ${JSON.stringify(cw)}`);
     await scene(page, () => window.__game.scene.start('MainMenu'));
     await page.waitForFunction(() => window.__game.scene.isActive('MainMenu'), null, { timeout: 10000 });
     await scene(page, () => window.__game.scene.getScene('MainMenu').campaignBtn.emit('pointerup'));

@@ -72,7 +72,7 @@ export class ConquerSetupScene extends Phaser.Scene {
     B(x, 200, `Difficulty: ${this.difficulty.toUpperCase()}`, () => this.cycleDifficulty(), w, false, true, 22);
     const order = r.ok ? r.setup.turnOrder.map((f, k) => `${k + 1}. ${FACTIONS[f]!.name}${f === r.setup.playerFaction ? ' (you)' : f === ASWANG ? ' (AI, night)' : ' (AI)'}`).join('\n') : 'Turn order: fix the problem below first.';
     T(x, 306, `Turn order each round:\n${order}`, 18, UI.text, w);
-    T(x, 484, `Aswang: always included, always last, at night.\nMap: ${supportedMapSizes()[0]!.label} (the only size supported).\nDifficulty has no gameplay effect yet. AI factions only pass their turn.`, 16, UI.textDim, w);
+    T(x, 484, `Aswang: always included, always last, at night.\nMap: ${supportedMapSizes()[0]!.label} (the only size supported).\nDifficulty will shape how the AI plays; the AI is not built yet, so it has no effect. AI factions only pass their turn.`, 16, UI.textDim, w);
     B(24, height - 106, 'BACK', () => this.scene.start('MainMenu'), 200, false, true, 24);
     B(width - 344, height - 106, 'START GAME', () => { this.start(); }, 320, true, r.ok, 26);
     if (!r.ok) T(240, height - 84, r.issues.join(' '), 19, '#f0b080', width - 640);

@@ -1,5 +1,6 @@
 import { refreshMovement } from './armies';
-import { ASWANG } from './gameSetup';
+import { ASWANG, aiConfigFor, rulesFor, type AiConfig } from './gameSetup';
+import { updateEliminations } from './elimination';
 import { processFactionEconomy } from './turns';
 import type { OverworldState } from './state';
 
@@ -30,7 +31,7 @@ export interface TurnHooks {
   onFactionTurnEnd?: (state: OverworldState, faction: string) => void;
 }
 /** AI action phases by faction. No faction has behaviour yet, so every AI turn is the explicit no-op below; future AI registers here. */
-export const AI_PHASES: Record<string, (state: OverworldState, faction: string) => void> = {};
+export const AI_PHASES: Record<string, (state: OverworldState, faction: string, config: AiConfig) => void> = {};
 
 export const turnOrder = (state: OverworldState): string[] => state.setup.turnOrder;
 export const activeFaction = (state: OverworldState): string => state.setup.turnOrder[state.turnState.index]!;
@@ -54,7 +55,7 @@ export function beginFactionTurn(state: OverworldState, hooks: TurnHooks = {}, e
 /** The active faction's action phase for an AI faction: its registered behaviour, or a no-op. A failure is recorded and never blocks the engine. */
 export function runAiAction(state: OverworldState, hooks: TurnHooks = {}, events: TurnEvent[] = []): TurnEvent[] {
   const f = activeFaction(state);
-  try { const ai = AI_PHASES[f]; if (ai) ai(state, f); hooks.onFactionActionPhase?.(state, f); events.push(ev(state, 'aiAction', f, ai ? undefined : 'no AI yet: no action')); }
+  try { const ai = AI_PHASES[f]; if (ai) ai(state, f, aiConfigFor(state.setup, f)); /* the selected difficulty reaches an AI only through this config */ hooks.onFactionActionPhase?.(state, f); events.push(ev(state, 'aiAction', f, ai ? undefined : `no AI yet: no action (difficulty ${state.setup.difficulty}, pending)`)); }
   catch (e) { events.push(ev(state, 'aiFailed', f, e instanceof Error ? e.message : String(e))); }
   return events;
 }
@@ -63,6 +64,7 @@ export function runAiAction(state: OverworldState, hooks: TurnHooks = {}, events
 export function endFactionTurn(state: OverworldState, hooks: TurnHooks = {}, events: TurnEvent[] = []): TurnEvent[] {
   const t = state.turnState, f = activeFaction(state); if (t.phase !== 'action') return events; // a turn that has not started cannot end (no skipped or duplicate turns)
   hooks.onFactionTurnEnd?.(state, f); events.push(ev(state, 'turnEnd', f));
+  if (rulesFor(state.setup).elimination) updateEliminations(state); // after the turn's ownership and army changes: eliminations, then Conquer victory
   if (t.index + 1 >= state.setup.turnOrder.length) {
     hooks.onRoundEnd?.(state); events.push(ev(state, 'roundEnd', f));
     state.turn += 1; t.index = 0; hooks.onRoundStart?.(state);
