@@ -1,14 +1,15 @@
 import armiesJson from '../../data/armies.json';
 import { FACTIONS, getDef, rosterOf } from '../battle/defs';
 import { DIRECTIONS, hexKey, toAxial, toOffset, type Offset } from './hex';
-import { MAP, inBounds } from './world';
+import { MAP, inBounds, index, type TerrainId } from './world';
+import { terrainGrid } from './terrainCache';
 import type { Army, OverworldState, Settlement, Squad } from './state';
 
 /**
  * Campaign armies (five factions; the Aswang use the same structures). Pure and deterministic. An army is squads of one unit type each;
- * movement allowance depends only on the squad count; terrain costs nothing; enemy armies block (encounters are a later phase).
+ * movement allowance depends on the squad count; terrain costs apply (mountains +1 except Aswang and Highland Clans, water impassable); enemy armies block (encounters are a later phase).
  */
-export const ARMY_RULES = armiesJson as unknown as { maxSquads: number; movement: { maxSquads: number; hexes: number }[]; start: { unitClass: string; squads: number } };
+export const ARMY_RULES = armiesJson as unknown as { maxSquads: number; movement: { maxSquads: number; hexes: number }[]; terrain: { impassable: string[]; extraCost: Record<string, number>; mountainExempt: string[] }; start: { unitClass: string; squads: number } };
 export const MAX_SQUADS = ARMY_RULES.maxSquads;
 export interface Result { ok: boolean; reasons: string[] }
 const fail = (...reasons: string[]): Result => ({ ok: false, reasons });
@@ -51,45 +52,57 @@ export function refreshMovement(state: OverworldState, faction: string): void {
   }
 }
 
-/** Breadth-first search over adjacent hexes with a fixed direction order (deterministic). Enemy-occupied hexes are never entered. */
+/** Movement points needed to ENTER a hex: Infinity for water (impassable to everyone), 1 plus the terrain's extra cost otherwise (mountains +1 unless the faction is exempt). */
+export function moveCost(state: OverworldState, faction: string, hex: Offset): number {
+  const t = terrainGrid(state)[index(GRID, hex)] as TerrainId | undefined; if (!t) return Infinity;
+  const rules = ARMY_RULES.terrain; if (rules.impassable.includes(t)) return Infinity;
+  return 1 + (rules.mountainExempt.includes(faction) ? 0 : rules.extraCost[t] ?? 0);
+}
+export const isWater = (state: OverworldState, hex: Offset): boolean => ARMY_RULES.terrain.impassable.includes(terrainGrid(state)[index(GRID, hex)] as string);
+
+/** Cheapest-cost search over adjacent hexes (Dijkstra, deterministic: cost, then row, then column). Enemy-occupied hexes and water are never entered; `steps` is the movement cost to get there. */
 export function reachable(state: OverworldState, a: Army, limit = a.remainingMovement): Map<string, { hex: Offset; steps: number; from?: string }> {
   const start = hexKey(a), seen = new Map<string, { hex: Offset; steps: number; from?: string }>([[start, { hex: { col: a.col, row: a.row }, steps: 0 }]]);
-  const blocked = new Set(armiesList(state).filter((o) => isEnemy(a, o)).map((o) => hexKey(o)));
-  let frontier: Offset[] = [{ col: a.col, row: a.row }];
-  for (let step = 1; step <= limit; step++) {
-    const next: Offset[] = [];
-    for (const h of frontier) {
-      const ax = toAxial(h);
-      for (const d of DIRECTIONS) {
-        const n = toOffset({ q: ax.q + d.q, r: ax.r + d.r }), k = hexKey(n);
-        if (!inBounds(GRID, n) || seen.has(k) || blocked.has(k)) continue;
-        seen.set(k, { hex: n, steps: step, from: hexKey(h) }); next.push(n);
-      }
+  const blocked = new Set(armiesList(state).filter((o) => isEnemy(a, o)).map((o) => hexKey(o))), done = new Set<string>();
+  const heap: { steps: number; row: number; col: number }[] = [{ steps: 0, row: a.row, col: a.col }]; // binary min-heap ordered by cost, then row, then column (deterministic)
+  const less = (x: { steps: number; row: number; col: number }, y: { steps: number; row: number; col: number }): boolean => x.steps !== y.steps ? x.steps < y.steps : x.row !== y.row ? x.row < y.row : x.col < y.col;
+  const push = (v: (typeof heap)[number]): void => { heap.push(v); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (!less(heap[i]!, heap[p]!)) break; [heap[i], heap[p]] = [heap[p]!, heap[i]!]; i = p; } };
+  const pop = (): (typeof heap)[number] => { const top = heap[0]!, last = heap.pop()!; if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && less(heap[l]!, heap[m]!)) m = l; if (r < heap.length && less(heap[r]!, heap[m]!)) m = r; if (m === i) break; [heap[i], heap[m]] = [heap[m]!, heap[i]!]; i = m; } } return top; };
+  while (heap.length) {
+    const cur = pop(), curKey = hexKey(cur); if (done.has(curKey)) continue; done.add(curKey);
+    const ax = toAxial(cur);
+    for (const d of DIRECTIONS) {
+      const n = toOffset({ q: ax.q + d.q, r: ax.r + d.r }), k = hexKey(n);
+      if (!inBounds(GRID, n) || blocked.has(k) || done.has(k)) continue;
+      const steps = cur.steps + moveCost(state, a.faction, n); if (steps > limit) continue; // water is Infinity: never entered
+      const old = seen.get(k); if (!old || steps < old.steps) { seen.set(k, { hex: n, steps, from: curKey }); push({ steps, row: n.row, col: n.col }); }
     }
-    frontier = next;
   }
   seen.delete(start); return seen;
 }
 
-/** The shortest path (hexes after the start) to a destination, or why there is none. The preview range and the real move both use this. */
-export function pathTo(state: OverworldState, a: Army, dest: Offset): { ok: true; path: Offset[] } | { ok: false; reasons: string[] } {
+/** The cheapest path (hexes after the start) to a destination, or why there is none. The preview range and the real move both use this. */
+export function pathTo(state: OverworldState, a: Army, dest: Offset): { ok: true; path: Offset[]; cost: number } | { ok: false; reasons: string[] } {
   if (!inBounds(GRID, dest)) return { ok: false, reasons: ['That hex is outside the world.'] };
   if (dest.col === a.col && dest.row === a.row) return { ok: false, reasons: ['The army is already there.'] };
-  if (armiesAt(state, dest).some((o) => isEnemy(a, o))) return { ok: false, reasons: ['An enemy army is there. Army encounters are not implemented yet, so the move is refused.'] };
+  if (armiesAt(state, dest).some((o) => isEnemy(a, o))) return { ok: false, reasons: ['An enemy army is there. Use an attack instead.'] };
+  if (isWater(state, dest)) return { ok: false, reasons: ['Armies cannot enter water.'] };
+  if (moveCost(state, a.faction, dest) > a.movementAllowance) return { ok: false, reasons: ['This army is too large to enter that terrain.'] };
   const all = reachable(state, a, a.remainingMovement), hit = all.get(hexKey(dest));
   if (!hit) {
-    const far = reachable(state, a, 60).get(hexKey(dest));
-    return { ok: false, reasons: [far ? `Too far: ${far.steps} hexes away, ${a.remainingMovement} movement left.` : 'No path (an enemy army blocks the way).'] };
+    const far = reachable(state, a, 200).get(hexKey(dest));
+    return { ok: false, reasons: [far ? `Too far: it costs ${far.steps} movement, ${a.remainingMovement} left.` : 'There is no land route there.'] };
   }
   const path: Offset[] = []; let cur: string | undefined = hexKey(dest);
   while (cur) { const e = all.get(cur); if (!e) break; path.unshift(e.hex); cur = e.from === hexKey(a) ? undefined : e.from; }
-  return { ok: true, path };
+  return { ok: true, path, cost: hit.steps };
 }
 
+/** One movement action per faction turn: the army walks the cheapest path and its remaining movement drops to zero (no second command can add distance). */
 export function moveArmy(state: OverworldState, armyId: string, dest: Offset): Result & { steps?: number } {
   const a = state.armies[armyId]; if (!a) return fail('No such army.');
   const p = pathTo(state, a, dest); if (!p.ok) return fail(...p.reasons);
-  a.col = dest.col; a.row = dest.row; a.remainingMovement -= p.path.length; return { ok: true, reasons: [], steps: p.path.length };
+  a.col = dest.col; a.row = dest.row; a.remainingMovement = 0; return { ok: true, reasons: [], steps: p.path.length };
 }
 
 /** Merge: same faction, same hex, at most 10 squads together. The survivor keeps its id and every squad; the absorbed army disappears. */

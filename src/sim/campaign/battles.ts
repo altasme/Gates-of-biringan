@@ -8,7 +8,7 @@ import { activeEffects } from './buildings';
 import { activePortals } from './corruption';
 import { beginOccupation, reviewOccupation } from './occupation';
 import { DIRECTIONS, toAxial, toOffset, hexKey, type Offset } from './hex';
-import { isEnemy, rebalanceMovement, reachable, armiesAt } from './armies';
+import { isEnemy, rebalanceMovement, reachable, armiesAt, moveCost } from './armies';
 import { ASWANG, mapDims } from './gameSetup';
 import type { Army, OverworldState } from './state';
 import { inBounds } from './world';
@@ -62,7 +62,7 @@ export function defendersAt(state: OverworldState, attacker: Army, hex: Offset):
 export function attackTargets(state: OverworldState, army: Army): Offset[] {
   if (state.pendingBattle || army.remainingMovement < 1) return [];
   const reach = reachable(state, army, army.remainingMovement - 1), starts = [{ hex: { col: army.col, row: army.row }, steps: 0 }, ...reach.values()], seen = new Map<string, Offset>();
-  for (const st of starts) for (const n of ADJACENT(state, st.hex)) if (!seen.has(hexKey(n)) && !(n.col === army.col && n.row === army.row) && defendersAt(state, army, n)) seen.set(hexKey(n), n);
+  for (const st of starts) for (const n of ADJACENT(state, st.hex)) if (!seen.has(hexKey(n)) && !(n.col === army.col && n.row === army.row) && st.steps + moveCost(state, army.faction, n) <= army.remainingMovement && defendersAt(state, army, n)) seen.set(hexKey(n), n); // entering the battle hex costs its terrain (water is never entered)
   const d = mapDims(state.setup.mapSize); return [...seen.values()].sort((a, b) => a.row * d.cols + a.col - (b.row * d.cols + b.col));
 }
 
@@ -85,10 +85,8 @@ export function startBattle(state: OverworldState, armyId: string, hex: Offset):
   const humanDefends = playerDefends && !!def.settlementId;
   const type: BattleType = def.settlementId || def.portalId ? (humanDefends ? 'SIEGE_DEFENSE' : 'SIEGE_ATTACK') : 'FIELD_BATTLE';
   const request: BattleRequest = { id, type, hex: { col: hex.col, row: hex.row }, round: state.turn, attackerArmyId: a.id, attackerFaction: a.faction, defenderFaction: def.faction, defenderArmyIds: def.armies.map((x) => x.id), attacker: snapshotArmy(a), defender: defSnapshot, playerSide: type === 'SIEGE_DEFENSE' || playerDefends ? 'defender' : 'attacker', ...(def.settlementId ? { settlementId: def.settlementId } : {}), ...(def.portalId ? { portalId: def.portalId } : {}) };
-  // enter the battle hex: the steps needed to get next to it, then one more
-  const reach = reachable(state, a, a.remainingMovement - 1), here = { col: a.col, row: a.row };
-  const next = [{ hex: here, steps: 0 }, ...reach.values()].filter((r) => ADJACENT(state, hex).some((n) => n.col === r.hex.col && n.row === r.hex.row)).sort((x, y) => x.steps - y.steps || x.hex.row * 99 + x.hex.col - (y.hex.row * 99 + y.hex.col))[0]!;
-  a.remainingMovement -= next.steps + 1; a.col = hex.col; a.row = hex.row; state.pendingBattle = request;
+  // enter the battle hex: attackTargets already checked a start hex and the entry cost (the terrain of the battle hex); the attack is the army's one movement action this turn
+  a.remainingMovement = 0; a.col = hex.col; a.row = hex.row; state.pendingBattle = request;
   return { ok: true, request };
 }
 

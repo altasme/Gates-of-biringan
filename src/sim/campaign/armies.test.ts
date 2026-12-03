@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { armiesAt, armyCardLines, armyLayer, compositionOf, canMerge, canTransfer, createArmy, mergeArmies, moveArmy, movementAllowanceFor, pathTo, reachable, refreshMovement, totalSoldiers, transferSquad, validateArmies, MAX_SQUADS, maxSoldiers } from './armies';
+import { armiesAt, armyCardLines, moveCost, armyLayer, compositionOf, canMerge, canTransfer, createArmy, mergeArmies, moveArmy, movementAllowanceFor, pathTo, reachable, refreshMovement, totalSoldiers, transferSquad, validateArmies, MAX_SQUADS, maxSoldiers } from './armies';
 import { rosterOf } from '../battle/defs';
 import { hexDistance, MAP, neighboursOf, terrainAt, generateWorld } from './world';
 import { advanceTurn } from './turns';
@@ -17,7 +17,7 @@ describe('starting army', () => {
     expect(Object.keys(s.armies)).toHaveLength(1); expect(a.faction).toBe('pintado'); expect(a.squads).toHaveLength(3);
     expect(a.squads.every((q) => q.unitId === 'pintado_warrior' && q.soldiers === 8)).toBe(true); expect(totalSoldiers(a)).toBe(24);
     expect([a.col, a.row]).toEqual([s.settlements['village-1']!.col, s.settlements['village-1']!.row]);
-    expect(a.movementAllowance).toBe(4); expect(a.remainingMovement).toBe(4); expect(validateArmies(s)).toEqual([]);
+    expect(a.movementAllowance).toBe(3); expect(a.remainingMovement).toBe(3); expect(validateArmies(s)).toEqual([]);
   });
   it('the world army layer is derived from the state', () => {
     const s = fresh(), a = start(s), w = worldFor(s); expect(w.armies[a.row * w.cols + a.col]).toEqual([a.id]);
@@ -25,10 +25,10 @@ describe('starting army', () => {
 });
 
 describe('capacity and allowance', () => {
-  it('allowance by squad count', () => { for (const [n, m] of [[1, 4], [3, 4], [4, 3], [6, 3], [7, 2], [10, 2]] as const) expect(movementAllowanceFor(n)).toBe(m); });
+  it('allowance by squad count', () => { for (const [n, m] of [[1, 3], [3, 3], [5, 3], [6, 2], [8, 2], [9, 1], [10, 1]] as const) expect(movementAllowanceFor(n)).toBe(m); });
   it('1 and 10 squads are valid, 11 is not; depleted squads still count', () => {
     const s = fresh(); const one = createArmy(s, 'pintado', at(1, 1), warriors(1)), ten = createArmy(s, 'pintado', at(2, 2), warriors(10));
-    expect(validateArmies(s)).toEqual([]); expect(one.squads).toHaveLength(1); expect(ten.movementAllowance).toBe(2);
+    expect(validateArmies(s)).toEqual([]); expect(one.squads).toHaveLength(1); expect(ten.movementAllowance).toBe(1);
     ten.squads[0]!.soldiers = 1; expect(ten.squads).toHaveLength(10); expect(validateArmies(s)).toEqual([]);
     createArmy(s, 'pintado', at(3, 3), warriors(11)); expect(validateArmies(s).some((i) => i.includes('11 squads'))).toBe(true);
   });
@@ -42,14 +42,14 @@ describe('capacity and allowance', () => {
 });
 
 describe('movement', () => {
-  it('moves along adjacent hexes and spends one point per hex', () => {
-    const s = fresh(), a = start(s), n = neighboursOf(MAP, a)[0]!;
-    expect(moveArmy(s, a.id, n).ok).toBe(true); expect(a.remainingMovement).toBe(3); expect([a.col, a.row]).toEqual([n.col, n.row]);
+  it('moves along adjacent hexes; the move is the army\'s one movement action (remaining movement is 0 afterwards)', () => {
+    const s = fresh(), a = start(s), n = [...reachable(s, a).values()].find((x) => x.steps === 1)!.hex;
+    expect(moveArmy(s, a.id, n).ok).toBe(true); expect(a.remainingMovement).toBe(0); expect([a.col, a.row]).toEqual([n.col, n.row]);
   });
   it('multi-hex moves, exact remaining movement, and no more', () => {
-    const s = fresh(), a = start(s), r = reachable(s, a), far = [...r.values()].find((x) => x.steps === 4)!;
+    const s = fresh(), a = start(s), r = reachable(s, a), far = [...r.values()].find((x) => x.steps === 3)!;
     expect(moveArmy(s, a.id, far.hex).ok).toBe(true); expect(a.remainingMovement).toBe(0);
-    const again = neighboursOf(MAP, a)[0]!; const res = moveArmy(s, a.id, again); expect(res.ok).toBe(false); expect(res.reasons[0]).toMatch(/Too far/);
+    const again = neighboursOf(MAP, a).find((n) => reachable(s, { ...a, remainingMovement: 3 }, 3).has(hexKey(n)))!; const res = moveArmy(s, a.id, again); expect(res.ok).toBe(false); expect(res.reasons[0]).toMatch(/Too far/); // no second command adds distance
   });
   it('rejects out-of-bounds, the same hex, and too-far destinations; nothing changes', () => {
     const s = fresh(), a = start(s), before = JSON.stringify(a);
@@ -60,13 +60,15 @@ describe('movement', () => {
     const s = fresh(), a = start(s), r = reachable(s, a), w = generateWorld(1);
     for (let row = 0; row < w.rows; row++) for (let col = 0; col < w.cols; col++) {
       const d = { col, row }, ok = pathTo(s, a, d).ok, inRange = r.has(hexKey(d)); expect(ok).toBe(inRange);
-      if (inRange) expect(hexDistance(a, d)).toBe(r.get(hexKey(d))!.steps);
+      if (inRange) expect(r.get(hexKey(d))!.steps).toBeGreaterThanOrEqual(hexDistance(a, d)); // terrain can only add cost
     }
   });
-  it('terrain never changes the cost', () => {
-    const s = fresh(), a = start(s), w = generateWorld(1); const r = reachable(s, a);
-    expect(new Set([...r.values()].map((x) => terrainAt(w, x.hex))).size).toBeGreaterThan(1);
-    for (const x of r.values()) expect(x.steps).toBe(hexDistance(a, x.hex));
+  it('water is never reachable and mountains cost one extra point (not for Aswang or Highland Clans)', () => {
+    const s = fresh(), w = generateWorld(1), a = start(s); a.remainingMovement = 3; const r = reachable(s, a, 12);
+    for (const x of r.values()) expect(terrainAt(w, x.hex)).not.toBe('river'); // no route through or into water
+    expect([...r.values()].some((x) => terrainAt(w, x.hex) === 'mountains')).toBe(true);
+    for (const x of r.values()) if (terrainAt(w, x.hex) === 'mountains') { expect(moveCost(s, 'pintado', x.hex)).toBe(2); expect(moveCost(s, 'cordillera', x.hex)).toBe(1); expect(moveCost(s, 'aswang', x.hex)).toBe(1); }
+    const river = generateWorld(1).terrain.findIndex((t) => t === 'river'); expect(river).toBeGreaterThanOrEqual(0); expect(moveCost(s, 'pintado', { col: river % w.cols, row: Math.floor(river / w.cols) })).toBe(Infinity);
   });
   it('pathfinding is deterministic', () => {
     const p = (): string => { const s = fresh(), a = start(s), d = [...reachable(s, a).values()].find((x) => x.steps === 3)!.hex; const r = pathTo(s, a, d); return JSON.stringify(r); };
@@ -74,7 +76,7 @@ describe('movement', () => {
   });
   it('enemy-occupied destinations are refused with the encounter message and nothing changes; enemies also block the way', () => {
     const s = fresh(), a = start(s), n = neighboursOf(MAP, a)[0]!; const e = createArmy(s, 'aswang', n, rosterOf('aswang').slice(0, 1).map((u) => ({ unitId: u.id })));
-    const before = JSON.stringify([a, e]), res = moveArmy(s, a.id, n); expect(res.ok).toBe(false); expect(res.reasons[0]).toMatch(/encounter/i); expect(JSON.stringify([a, e])).toBe(before);
+    const before = JSON.stringify([a, e]), res = moveArmy(s, a.id, n); expect(res.ok).toBe(false); expect(res.reasons[0]).toMatch(/attack/i); expect(JSON.stringify([a, e])).toBe(before);
     expect(reachable(s, a).has(hexKey(n))).toBe(false);
     const through = [...reachable(s, a, 8).values()].every((x) => x.hex.col !== n.col || x.hex.row !== n.row); expect(through).toBe(true);
   });
@@ -88,9 +90,9 @@ describe('movement', () => {
 describe('turn refresh', () => {
   it('refreshes once per turn, only for the faction, and does not touch settlements or construction', () => {
     const s = fresh(), a = start(s); const ai = createArmy(s, 'aswang', at(0, 0), rosterOf('aswang').slice(0, 1).map((u) => ({ unitId: u.id }))); ai.remainingMovement = 0;
-    moveArmy(s, a.id, [...reachable(s, a).values()][0]!.hex); expect(a.remainingMovement).toBeLessThan(4);
-    refreshMovement(s, 'pintado'); expect(a.remainingMovement).toBeLessThan(4); // same turn: no second refresh
-    advanceTurn(s); expect(a.remainingMovement).toBe(4); expect(ai.remainingMovement).toBe(0); // the Aswang were not refreshed by the player's END TURN
+    moveArmy(s, a.id, [...reachable(s, a).values()][0]!.hex); expect(a.remainingMovement).toBeLessThan(3);
+    refreshMovement(s, 'pintado'); expect(a.remainingMovement).toBeLessThan(3); // same turn: no second refresh
+    advanceTurn(s); expect(a.remainingMovement).toBe(3); expect(ai.remainingMovement).toBe(0); // the Aswang were not refreshed by the player's END TURN
     a.remainingMovement = 1; refreshMovement(s, 'pintado'); expect(a.remainingMovement).toBe(1);
     refreshMovement(s, 'aswang'); expect(ai.remainingMovement).toBe(ai.movementAllowance);
     const v = s.settlements['village-1']!; v.inventory.gold = 500; const g0 = s.turn; advanceTurn(s); expect(s.turn).toBe(g0 + 1); expect(v.inventory.food).toBeGreaterThanOrEqual(0);
@@ -117,7 +119,7 @@ describe('merge', () => {
 
 describe('transfers', () => {
   it('moves a whole squad, keeps ids and soldiers, and applies the spent-movement example', () => {
-    const s = fresh(), a = start(s); const b = createArmy(s, 'pintado', a, warriors(2)); a.remainingMovement = 2; b.remainingMovement = 4; // a spent 2
+    const s = fresh(), a = start(s); const b = createArmy(s, 'pintado', a, warriors(2)); a.remainingMovement = 1; b.remainingMovement = 3; // a spent 2
     const q = b.squads[0]!, copy = { ...q };
     // receive 2 squads into a (3 -> 5): allowance 3, spent 2 -> remaining 1
     const c = createArmy(s, 'pintado', a, warriors(2)); expect(transferSquad(s, c.id, a.id, c.squads[0]!.id).ok).toBe(true); expect(transferSquad(s, c.id, a.id, c.squads[0]!.id).ok).toBe(true);
@@ -179,7 +181,7 @@ describe('BV-52 (approved): enemy identification', () => {
   it('an army of any faction refuses to enter or cross any other faction\'s army, and may stack with its own', () => {
     for (const mover of FIVE) for (const foe of FIVE) {
       const s = fresh(), a = createArmy(s, mover, at(10, 10), unitsOf(mover, 1)), n = neighboursOf(MAP, a)[0]!; const b = createArmy(s, foe, n, unitsOf(foe, 1));
-      const r = moveArmy(s, a.id, n); if (mover === foe) { expect(r.ok).toBe(true); expect(b.col).toBe(n.col); } else { expect(r.ok).toBe(false); expect(r.reasons[0]).toMatch(/encounter/i); expect(a.col).toBe(10); }
+      const r = moveArmy(s, a.id, n); if (mover === foe) { expect(r.ok).toBe(true); expect(b.col).toBe(n.col); } else { expect(r.ok).toBe(false); expect(r.reasons[0]).toMatch(/attack/i); expect(a.col).toBe(10); }
     }
   });
 });
@@ -198,7 +200,7 @@ describe('BV-52 (approved): merging', () => {
   // merged spent = max(spent A, spent B); remaining = max(0, new allowance - merged spent)
   it.each([
     // [squads A, spent A, squads B, spent B, expected allowance, expected remaining]
-    [3, 0, 2, 3, 3, 0], [3, 3, 2, 0, 3, 0], [2, 1, 2, 0, 3, 2], [2, 0, 2, 1, 3, 2], [1, 0, 1, 0, 4, 4], [3, 2, 4, 1, 2, 0], [4, 0, 3, 0, 2, 2], [2, 4, 2, 0, 3, 0], [1, 2, 1, 3, 4, 1],
+    [3, 0, 2, 3, 3, 0], [3, 3, 2, 0, 3, 0], [2, 1, 2, 0, 3, 2], [2, 0, 2, 1, 3, 2], [1, 0, 1, 0, 3, 3], [5, 0, 4, 1, 1, 0], [6, 0, 3, 0, 1, 1], [3, 2, 4, 1, 2, 0], [4, 0, 3, 0, 2, 2], [2, 4, 2, 0, 3, 0], [1, 2, 1, 3, 3, 0],
   ])('merge A(%i squads, %i spent) + B(%i squads, %i spent) gives allowance %i and remaining %i', (n1, sp1, n2, sp2, allowance, remaining) => {
     const { s, a, b } = pair(n1, sp1, n2, sp2); expect(mergeArmies(s, a.id, b.id).ok).toBe(true);
     expect(a.movementAllowance).toBe(allowance); expect(a.remainingMovement).toBe(remaining); expect(remaining).toBe(Math.max(0, allowance - Math.max(sp1, sp2)));
@@ -219,7 +221,7 @@ describe('BV-52 (approved): merging', () => {
 describe('BV-52 (approved): transferring the final squad', () => {
   it('moves the whole squad, removes the emptied source, keeps the receiver id and applies the spent-movement rule', () => {
     const s = fresh(), recv = start(s), src = createArmy(s, 'pintado', recv, warriors(1)); src.squads[0]!.soldiers = 3; const squad = { ...src.squads[0]! };
-    recv.remainingMovement = 2; // spent 2 of 4; receiving one squad makes 4 squads: allowance 3, remaining 1
+    recv.remainingMovement = 1; // spent 2 of 3; receiving one squad makes 4 squads: allowance 3, remaining 1
     const total = recv.squads.length + src.squads.length, ids = [...recv.squads, ...src.squads].map((q) => q.id), srcId = src.id, recvId = recv.id;
     expect(transferSquad(s, srcId, recvId, squad.id).ok).toBe(true);
     expect(s.armies[srcId]).toBeUndefined(); expect(s.armies[recvId]).toBe(recv); expect(recv.id).toBe(recvId);

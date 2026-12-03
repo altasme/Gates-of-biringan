@@ -70,7 +70,7 @@ describe('recruiting', () => {
 describe('assigning recruited squads', () => {
   const withSquads = (n: number) => { const s = game(), v = home(s); rich(v); for (let i = 0; i < n; i++) { v.garrison = [...(v.garrison ?? []), { id: `squad-${s.nextSquadId++}`, unitId: 'pintado_warrior', soldiers: 8 }]; } return { s, v }; };
   it('a squad joins an existing friendly army on the settlement hex, keeping its id and recalculating movement', () => {
-    const { s, v } = withSquads(1), a = Object.values(s.armies).find((x) => x.faction === 'pintado')!, id = v.garrison![0]!.id; a.remainingMovement = 2;
+    const { s, v } = withSquads(1), a = Object.values(s.armies).find((x) => x.faction === 'pintado')!, id = v.garrison![0]!.id; a.remainingMovement = 1;
     expect(assignSquad(s, v.id, id, a.id).ok).toBe(true); expect(a.squads.map((q) => q.id)).toContain(id); expect(garrisonOf(v)).toHaveLength(0); expect(a.movementAllowance).toBe(3); expect(a.remainingMovement).toBe(1); // 4 squads: allowance 3, the 2 spent are kept
     expect(validateArmies(s)).toEqual([]);
   });

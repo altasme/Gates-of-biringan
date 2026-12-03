@@ -63,8 +63,17 @@ export function targetsFor(ctx: AiContext, army: Army): Target[] {
   return sort(humanSettlements.length ? humanSettlements : humanArmies);
 }
 
-/** The reachable hex nearest the target (never the army's own hex unless nothing is closer; ties by hex index), or undefined to stay. */
+/**
+ * The hex to move to this turn on the way to a target, using the SAME legal movement rules as the player (water impassable, mountain cost, allowance):
+ * the army follows the cheapest land route and goes as far along it as its remaining movement allows. With no land route (or the target blocked by an
+ * enemy army) it falls back to the reachable hex nearest the target, and with nothing closer it stays. Never chooses an impossible hex.
+ */
 export function stepToward(state: OverworldState, army: Army, target: Offset): Offset | undefined {
+  const full = reachable(state, army, 200), goal = full.get(hexKey(target));
+  if (goal) {
+    let cur = goal; const chain = [cur]; while (cur.from) { const prev = full.get(cur.from); if (!prev) break; chain.unshift(prev); cur = prev; }
+    const best = [...chain].reverse().find((n) => n.steps <= army.remainingMovement && !(n.hex.col === army.col && n.hex.row === army.row)); return best?.hex;
+  }
   let best: { hex: Offset; d: number; idx: number } | undefined; const here = hexDistance(army, target);
   for (const r of reachable(state, army).values()) { const d = hexDistance(r.hex, target), idx = hexIndex(state, r.hex); if (d < here && (!best || d < best.d || (d === best.d && idx < best.idx))) best = { hex: r.hex, d, idx }; }
   return best?.hex;

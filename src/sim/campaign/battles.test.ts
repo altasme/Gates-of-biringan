@@ -29,15 +29,15 @@ describe('battle initiation', () => {
   it('opposing armies on neighbouring hexes start a Field Battle from the real armies, frozen, with the attacker on the battle hex', () => {
     const s = game(), a = mine(s), { hex } = foeNextTo(s); const r = startBattle(s, a.id, hex); expect(r.ok).toBe(true); if (!r.ok) return;
     expect(r.request.type).toBe('FIELD_BATTLE'); expect(r.request.attacker.squads.map((q) => q.squadId)).toEqual(a.squads.map((q) => q.id)); expect(Object.isFrozen(r.request.attacker)).toBe(true);
-    expect([a.col, a.row]).toEqual([hex.col, hex.row]); expect(a.remainingMovement).toBe(3); expect(s.pendingBattle?.id).toBe(r.request.id);
+    expect([a.col, a.row]).toEqual([hex.col, hex.row]); expect(a.remainingMovement).toBe(0); /* the attack is its one movement action */ expect(s.pendingBattle?.id).toBe(r.request.id);
     const setup = battleSetupFor(s, r.request); expect(setup.battle).toEqual({ type: 'FIELD_BATTLE', enemyFactionType: 'HUMAN' }); expect(validateBattle(setup)).toEqual([]);
     expect(setup.player.map((p) => [p.unit, p.troops])).toEqual(a.squads.map((q) => [q.unitId, q.soldiers])); expect(setup.enemy.pool).toEqual([{ unit: inf('tagalog'), soldiers: 24 }]); expect(setup.enemyFaction).toBe('tagalog');
   });
   it('an army walks up to a target within its movement, and refuses what is out of reach, nothing hostile, or a second battle', () => {
     const s = game(), a = mine(s), far = createArmy(s, 'tagalog', { col: a.col + 12, row: a.row }, squadsOf('tagalog', [8])); const before = JSON.stringify(s);
     expect(startBattle(s, a.id, far).ok).toBe(false); expect(startBattle(s, a.id, { col: a.col + 1, row: a.row }).ok).toBe(false); expect(JSON.stringify(s)).toBe(before);
-    const near = createArmy(s, 'tagalog', { col: a.col + 4, row: a.row }, squadsOf('tagalog', [8])); expect(attackTargets(s, a).some((t) => t.col === near.col && t.row === near.row)).toBe(true);
-    const r = startBattle(s, a.id, near); expect(r.ok).toBe(true); expect(a.remainingMovement).toBe(0); expect(startBattle(s, a.id, near).ok).toBe(false); // the whole walk cost 4: three steps next to it and one to enter
+    const near = createArmy(s, 'tagalog', { col: a.col + 2, row: a.row }, squadsOf('tagalog', [8])); expect(attackTargets(s, a).some((t) => t.col === near.col && t.row === near.row)).toBe(true);
+    const r = startBattle(s, a.id, near); expect(r.ok).toBe(true); expect(a.remainingMovement).toBe(0); expect(startBattle(s, a.id, near).ok).toBe(false); // the attack uses the army's one movement action
   });
   it('an enemy settlement starts a Siege Attack on a base (with Fortifications adding to its health); an Aswang Portal a Siege Attack on the Portal; the player\'s settlement attacked by an AI army a Siege Defense', () => {
     const s = game(), a = mine(s), hex = neighboursOf(grid, a)[0]!, v = addSettlement(s, 'village-50', 'tagalog', hex.col, hex.row); v.buildings[0] = { id: 'palisade', level: 1 };
@@ -53,7 +53,7 @@ describe('write-back', () => {
   it('survivors return to their own squads, empty squads go, identities stay, nothing grows, the army and its snapshot keep their identity', () => {
     const { s, a, foe, req } = setupFight(), ids = a.squads.map((q) => q.id), snap = JSON.stringify(req); const f = finished(s, req, 'victory', [8, 5, 0], 10);
     expect(applyBattleResult(s, req, f)).toMatchObject({ applied: true, winner: 'attacker' }); expect(s.armies[a.id]).toBe(a); expect(a.squads.map((q) => q.id)).toEqual([ids[0], ids[1]]); expect(a.squads.map((q) => q.soldiers)).toEqual([8, 5]);
-    expect(a.movementAllowance).toBe(4); expect(foe.squads.reduce((n, q) => n + q.soldiers, 0)).toBe(10); expect(foe.squads.map((q) => q.soldiers)).toEqual([8, 2]); // the defender's losses come off its last squads
+    expect(a.movementAllowance).toBe(3); expect(foe.squads.reduce((n, q) => n + q.soldiers, 0)).toBe(10); expect(foe.squads.map((q) => q.soldiers)).toEqual([8, 2]); // the defender's losses come off its last squads
     expect(JSON.stringify(req)).toBe(snap); expect(validateArmies(s)).toEqual([]); for (const q of a.squads) expect(q.soldiers).toBeLessThanOrEqual(8);
   });
   it('an army with no soldiers left is removed; one with survivors is not', () => {

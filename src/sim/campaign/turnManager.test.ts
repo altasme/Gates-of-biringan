@@ -104,7 +104,7 @@ describe('army integration', () => {
     for (const a of [mine, ally, tag, asw]) { a.remainingMovement = 0; a.refreshedTurn = 0; } // spent, and not yet refreshed this round
     endFactionTurn(s); beginFactionTurn(s); // tagalog's turn starts
     expect(tag.remainingMovement).toBe(tag.movementAllowance); expect([mine.remainingMovement, asw.remainingMovement]).toEqual([0, 0]);
-    beginFactionTurn(s); expect(tag.remainingMovement).toBe(4); tag.remainingMovement = 1; beginFactionTurn(s); expect(tag.remainingMovement).toBe(1); // no second refresh in the same turn
+    beginFactionTurn(s); expect(tag.remainingMovement).toBe(3); tag.remainingMovement = 1; beginFactionTurn(s); expect(tag.remainingMovement).toBe(1); // no second refresh in the same turn
     runUntilPlayer(s); // aswang turn ran, new round, pintado refreshed
     expect(asw.remainingMovement).toBe(asw.movementAllowance); expect(mine.remainingMovement).toBe(mine.movementAllowance);
     moveArmy(s, mine.id, [...reachable(s, mine).values()][0]!.hex); const left = mine.remainingMovement; mergeArmies(s, mine.id, ally.id); expect(mine.remainingMovement).toBeLessThanOrEqual(left);
@@ -112,7 +112,7 @@ describe('army integration', () => {
   it('a faction refreshes at its own turn start of each round, not before', () => {
     const s = game(['pintado', 'tagalog']); const tag = createArmy(s, 'tagalog', { col: 9, row: 9 }, units('tagalog', 2)); tag.remainingMovement = 0; // created in round 1, so fresh for round 1
     endPlayerTurn(s); expect([tag.remainingMovement, tag.refreshedTurn]).toEqual([0, 1]); // its round-1 turn passed without a second refresh
-    endPlayerTurn(s); expect([tag.remainingMovement, tag.refreshedTurn]).toEqual([4, 2]);
+    endPlayerTurn(s); expect([tag.remainingMovement, tag.refreshedTurn]).toEqual([3, 2]);
   });
 });
 
