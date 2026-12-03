@@ -3,6 +3,7 @@ import { FACTIONS, getDef, rosterOf } from '../battle/defs';
 import { DIRECTIONS, hexKey, toAxial, toOffset, type Offset } from './hex';
 import { MAP, inBounds, index, type TerrainId } from './world';
 import { terrainGrid } from './terrainCache';
+import { updateExploration } from './fog';
 import type { Army, OverworldState, Settlement, Squad } from './state';
 
 /**
@@ -102,7 +103,7 @@ export function pathTo(state: OverworldState, a: Army, dest: Offset): { ok: true
 export function moveArmy(state: OverworldState, armyId: string, dest: Offset): Result & { steps?: number } {
   const a = state.armies[armyId]; if (!a) return fail('No such army.');
   const p = pathTo(state, a, dest); if (!p.ok) return fail(...p.reasons);
-  a.col = dest.col; a.row = dest.row; a.remainingMovement = 0; return { ok: true, reasons: [], steps: p.path.length };
+  a.col = dest.col; a.row = dest.row; a.remainingMovement = 0; updateExploration(state, [a.faction]); return { ok: true, reasons: [], steps: p.path.length };
 }
 
 /** Merge: same faction, same hex, at most 10 squads together. The survivor keeps its id and every squad; the absorbed army disappears. */

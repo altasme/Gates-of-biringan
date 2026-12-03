@@ -24,7 +24,7 @@ export interface GameSetup {
 }
 
 /** Which strategic mechanics a mode runs. Conquer runs all; Campaign none until its configuration enables them (data: gameSetup.json). */
-export interface ModeRules { populationGrowth: boolean; corruption: boolean; elimination: boolean; aiStarts: boolean; ai: boolean }
+export interface ModeRules { populationGrowth: boolean; corruption: boolean; elimination: boolean; aiStarts: boolean; ai: boolean; /** Fog of war on the campaign map (visible / explored / unexplored). */ fog: boolean }
 /** What a difficulty means for AI decision-making: qualitative only, no numbers (approved direction; no modifiers, bonuses or hidden penalties). */
 export interface DifficultyProfile { posture: string; aggression: string; decisions: string; attacks: string }
 export const SETUP_RULES = setupJson as unknown as { modes: GameMode[]; difficulties: Difficulty[]; mapSizes: Record<string, { cols: number; rows: number; label: string }>; aswang: string; defaults: { mode: GameMode; humanFactions: string[]; playerFaction: string; difficulty: Difficulty; mapSize: string }; modeRules: Record<GameMode, ModeRules>; difficultyProfiles: Record<Difficulty, DifficultyProfile>; visual: { bannerMs: number; transitionMs: number; nightOverlay: string; nightAlpha: number } };

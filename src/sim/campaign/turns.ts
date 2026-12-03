@@ -1,3 +1,4 @@
+import { updateExploration } from './fog';
 import { RESOURCES, type Resource } from './catalog';
 import { productionOf, progressConstruction, managed } from './buildings';
 import { credit } from './inventory';
@@ -43,6 +44,7 @@ export function processFactionEconomy(state: OverworldState, faction: string): v
   processOccupations(state, faction); // after the faction's own production: a settlement it takes this turn produces for it only from its next turn
   progressImprovements(state, faction); // improvement construction: no building slot or construction capacity used
   if (faction === ASWANG && rulesFor(state.setup).corruption) { generateHorde(state); spreadCorruption(state); } // the Aswang turn: the horde grows, then corruption spreads; // corruption spreads once per Aswang turn, never on a human turn
+  updateExploration(state, [faction]);
   state.turnState.economyRound[faction] = state.turn;
 }
 

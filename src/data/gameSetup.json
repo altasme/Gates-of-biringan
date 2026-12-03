@@ -38,14 +38,16 @@
    "corruption": true,
    "elimination": true,
    "aiStarts": true,
-   "ai": true
+   "ai": true,
+   "fog": true
   },
   "campaign": {
    "populationGrowth": false,
    "corruption": false,
    "elimination": false,
    "aiStarts": false,
-   "ai": false
+   "ai": false,
+   "fog": true
   }
  },
  "difficultyProfiles": {

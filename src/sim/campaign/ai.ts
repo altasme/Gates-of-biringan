@@ -8,6 +8,7 @@ import { hexDistance } from './world';
 import { getDef } from '../battle/defs';
 import behaviourJson from '../../data/aiBehaviour.json';
 import { defendersAt } from './battles';
+import { knowledgeFor, type Knowledge } from './fog';
 import { aiDevelop, objectiveHex, planObjectives, sameHex, strengthOf } from './strategy';
 import type { Army, OverworldState } from './state';
 export { strengthOf };
@@ -36,10 +37,11 @@ export const hostile = (a: string, b: string): boolean => a !== b;
 /** What an AI faction can see and do: the state, its own config and profile, and the recruitment interface (exposed for later strategy; used by no rule here). */
 export interface AiContext {
   state: OverworldState; faction: string; config: AiConfig; profile: AiProfile;
+  /** What this faction may know under fog of war (enemy armies only when visible, enemy settlements only when explored). */ know: Knowledge;
   recruitment: { options: typeof recruitOptions; queue: (settlementId: string, cls: Parameters<typeof queueRecruit>[2], soldiers: number) => ReturnType<typeof queueRecruit>; assign: (settlementId: string, squadId: string, armyId: string) => ReturnType<typeof assignSquad>; form: (settlementId: string, squadIds: string[]) => ReturnType<typeof formArmy>; waiting: (settlementId: string) => number; training: (settlementId: string) => number };
 }
 export function aiContext(state: OverworldState, faction: string): AiContext {
-  return { state, faction, config: aiConfigFor(state.setup, faction), profile: profileFor(faction), recruitment: {
+  return { state, faction, config: aiConfigFor(state.setup, faction), profile: profileFor(faction), know: knowledgeFor(state, faction), recruitment: {
     options: recruitOptions, queue: (id, cls, n) => queueRecruit(state, id, cls, n), assign: (id, sq, ar) => assignSquad(state, id, sq, ar), form: (id, sqs) => formArmy(state, id, sqs),
     waiting: (id) => garrisonOf(state.settlements[id]!).length, training: (id) => jobsOf(state.settlements[id]!).length } };
 }
@@ -49,18 +51,24 @@ let aiOn = true;
 export const setAiEnabled = (on: boolean): void => { aiOn = on; };
 export const campaignAiActive = (state: OverworldState): boolean => aiOn && rulesFor(state.setup).ai;
 
-export interface Target { kind: 'settlement' | 'army'; id: string; hex: Offset; distance: number }
+export interface Target { kind: 'settlement' | 'army' | 'hex'; id: string; hex: Offset; distance: number }
 const hexIndex = (state: OverworldState, h: Offset): number => h.row * 1000 + h.col;
 
 /** The targets for one army, nearest first (ties by kind, then id): the human profile takes the nearest enemy settlement or army; the Aswang profile the human settlements, or with none the human armies. */
 export function targetsFor(ctx: AiContext, army: Army): Target[] {
   const { state, profile } = ctx;
-  const settlements = Object.values(state.settlements).filter((s) => hostile(army.faction, s.faction)).map((s): Target => ({ kind: 'settlement', id: s.id, hex: { col: s.col, row: s.row }, distance: hexDistance(army, s) }));
-  const armies = armiesList(state).filter((a) => a.id !== army.id && isEnemy(army, a)).map((a): Target => ({ kind: 'army', id: a.id, hex: { col: a.col, row: a.row }, distance: hexDistance(army, a) }));
+  const settlements = Object.values(state.settlements).filter((s) => hostile(army.faction, s.faction) && ctx.know.knows(s)).map((s): Target => ({ kind: 'settlement', id: s.id, hex: { col: s.col, row: s.row }, distance: hexDistance(army, s) }));
+  const armies = armiesList(state).filter((a) => a.id !== army.id && isEnemy(army, a) && ctx.know.sees(a)).map((a): Target => ({ kind: 'army', id: a.id, hex: { col: a.col, row: a.row }, distance: hexDistance(army, a) }));
   const sort = (l: Target[]): Target[] => l.sort((a, b) => a.distance - b.distance || (a.kind === b.kind ? (a.id < b.id ? -1 : 1) : a.kind < b.kind ? -1 : 1));
-  if (profile.id === 'human') return sort([...settlements, ...armies]);
+  const scout = (): Target[] => exploreTarget(ctx, army);
+  if (profile.id === 'human') return settlements.length + armies.length ? sort([...settlements, ...armies]) : scout();
   const humanSettlements = settlements.filter((t) => state.settlements[t.id]!.faction !== ASWANG), humanArmies = armies.filter((t) => state.armies[t.id]!.faction !== ASWANG);
-  return sort(humanSettlements.length ? humanSettlements : humanArmies);
+  const known = humanSettlements.length ? humanSettlements : humanArmies; return known.length ? sort(known) : scout();
+}
+/** Nothing known to attack: head for the nearest hex this faction has not explored (a legitimate use of its own knowledge; terrain there is unknown to it). */
+export function exploreTarget(ctx: AiContext, army: Army): Target[] {
+  const unknown = ctx.know.unknownHexes().sort((a, b) => hexDistance(army, a) - hexDistance(army, b) || a.row - b.row || a.col - b.col)[0];
+  return unknown ? [{ kind: 'hex', id: `${unknown.col},${unknown.row}`, hex: unknown, distance: hexDistance(army, unknown) }] : [];
 }
 
 /**
@@ -83,7 +91,7 @@ export function stepToward(state: OverworldState, army: Army, target: Offset): O
 export interface Behaviour { attackMinStrengthRatio: number; defendSettlements: boolean; retreatWhenOutmatched: boolean; recruitPerSettlementPerTurn: number; planning: boolean; reinforceAllies: boolean; developSettlements: boolean; targetSelection: 'nearest' | 'weakest' }
 export const BEHAVIOUR = behaviourJson as unknown as { threatRadius: number; outmatchedRatio: number; weakArmyFraction: number; attackMargin: number; difficulty: Record<string, Behaviour> };
 export const behaviourFor = (config: AiConfig): Behaviour => BEHAVIOUR.difficulty[config.difficulty] ?? BEHAVIOUR.difficulty.normal!;
-const enemyArmiesNear = (state: OverworldState, faction: string, h: Offset, radius: number): Army[] => armiesList(state).filter((e) => e.faction !== faction && hexDistance(e, h) <= radius);
+const enemyArmiesNear = (state: OverworldState, faction: string, h: Offset, radius: number, sees: (h: Offset) => boolean = () => true): Army[] => armiesList(state).filter((e) => e.faction !== faction && hexDistance(e, h) <= radius && sees(e));
 
 /**
  * Recruitment: each owned settlement (ascending id) queues up to `recruitPerSettlementPerTurn` squads of the strongest class it can afford, with the full
@@ -117,7 +125,7 @@ export function campaignAi(state: OverworldState, faction: string): { attacks: n
   const ctx = aiContext(state, faction), result = { attacks: 0, moves: 0, idle: 0, recruited: 0, defended: 0, retreated: 0, declined: 0, developed: 0 }, b = behaviourFor(ctx.config);
   if (faction !== ASWANG && b.developSettlements) result.developed = aiDevelop(state, faction); // tier upgrades and improvements through the normal rules, before recruitment spends the rest
   result.recruited = aiRecruit(ctx).queued;
-  const plan = faction !== ASWANG && b.planning ? planObjectives(state, faction, { threatRadius: BEHAVIOUR.threatRadius, weakArmyFraction: BEHAVIOUR.weakArmyFraction, attackMargin: BEHAVIOUR.attackMargin, reinforceAllies: b.reinforceAllies, retreatWeak: b.retreatWhenOutmatched, targetSelection: b.targetSelection }) : undefined;
+  const plan = faction !== ASWANG && b.planning ? planObjectives(state, faction, { threatRadius: BEHAVIOUR.threatRadius, weakArmyFraction: BEHAVIOUR.weakArmyFraction, attackMargin: BEHAVIOUR.attackMargin, reinforceAllies: b.reinforceAllies, retreatWeak: b.retreatWhenOutmatched, know: ctx.know, targetSelection: b.targetSelection }) : undefined;
   const ids = armiesList(state).filter((a) => a.faction === faction).map((a) => a.id);
   for (const id of ids) {
     const army = state.armies[id]; if (!army || army.remainingMovement < 1) { result.idle++; continue; } // a battle may have removed it
@@ -132,7 +140,7 @@ export function campaignAi(state: OverworldState, faction: string): { attacks: n
         continue;
       }
       if (!dest) { result.idle++; continue; }
-      const reach = attackTargets(state, army), aim = reach.find((h) => sameHex(h, dest)) ?? [...reach].sort((x, y) => hexDistance(army, x) - hexDistance(army, y) || hexIndex(state, x) - hexIndex(state, y))[0]; // its own target, else the nearest hostile hex in reach if the fight is judged favourable
+      const reach = attackTargets(state, army).filter((h) => ctx.know.sees(h)), aim = reach.find((h) => sameHex(h, dest)) ?? [...reach].sort((x, y) => hexDistance(army, x) - hexDistance(army, y) || hexIndex(state, x) - hexIndex(state, y))[0]; // its own target, else the nearest hostile hex in reach if the fight is judged favourable
       if (aim) {
         if (b.attackMinStrengthRatio > 0 && !favourable(state, army, aim, b.attackMinStrengthRatio)) result.declined++;
         else { const r = attackAndResolve(state, army.id, aim); if (r.ok) { result.attacks++; if (r.pending) break; continue; } }
@@ -142,7 +150,7 @@ export function campaignAi(state: OverworldState, faction: string): { attacks: n
     }
     // retreat: outmatched by a nearby enemy army, fall back toward the nearest own settlement (hard decision quality)
     if (b.retreatWhenOutmatched && faction !== ASWANG && mine.length) {
-      const foes = enemyArmiesNear(state, faction, army, BEHAVIOUR.threatRadius), foe = foes.sort((x, y) => strengthOf(y) - strengthOf(x))[0];
+      const foes = enemyArmiesNear(state, faction, army, BEHAVIOUR.threatRadius, ctx.know.sees), foe = foes.sort((x, y) => strengthOf(y) - strengthOf(x))[0];
       if (foe && strengthOf(army) < strengthOf(foe) * BEHAVIOUR.outmatchedRatio) {
         const home = mine.sort((x, y) => hexDistance(army, x) - hexDistance(army, y) || (x.id < y.id ? -1 : 1))[0]!;
         if (!(army.col === home.col && army.row === home.row)) { const step = stepToward(state, army, home); if (step && moveArmy(state, army.id, step).ok) { result.retreated++; continue; } }
@@ -151,7 +159,7 @@ export function campaignAi(state: OverworldState, faction: string): { attacks: n
     }
     // defend: a settlement with an enemy army close by is held, or reinforced by the nearest free army
     if (b.defendSettlements && faction !== ASWANG) {
-      const threatened = mine.filter((s) => enemyArmiesNear(state, faction, s, BEHAVIOUR.threatRadius).length > 0).sort((x, y) => hexDistance(army, x) - hexDistance(army, y) || (x.id < y.id ? -1 : 1))[0];
+      const threatened = mine.filter((s) => enemyArmiesNear(state, faction, s, BEHAVIOUR.threatRadius, ctx.know.sees).length > 0).sort((x, y) => hexDistance(army, x) - hexDistance(army, y) || (x.id < y.id ? -1 : 1))[0];
       if (threatened) {
         if (army.col === threatened.col && army.row === threatened.row) { result.idle++; continue; }
         const others = armiesList(state).filter((a) => a.faction === faction && a.id !== army.id && a.col === threatened.col && a.row === threatened.row);
@@ -159,7 +167,7 @@ export function campaignAi(state: OverworldState, faction: string): { attacks: n
       }
     }
     const targets = targetsFor(ctx, army); if (!targets.length) { result.idle++; continue; }
-    const inReach = attackTargets(state, army), target = targets[0]!;
+    const inReach = attackTargets(state, army).filter((h) => ctx.know.sees(h)), target = targets[0]!;
     const wanted = inReach.find((h) => hexKey(h) === hexKey(target.hex)) ?? inReach.sort((a, c) => hexDistance(army, a) - hexDistance(army, c) || hexIndex(state, a) - hexIndex(state, c))[0];
     // judge the fight: the defender's strength against this army's (easy never judges; the Aswang always attack)
     const aim = wanted && faction !== ASWANG && b.attackMinStrengthRatio > 0 && !favourable(state, army, wanted, b.attackMinStrengthRatio) ? undefined : wanted;

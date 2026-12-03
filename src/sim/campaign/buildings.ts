@@ -1,5 +1,6 @@
 import { buildingDef, LIMITS, CANCEL_REFUND, CAPTURE, DEMOLISH_REFUND, nextTier, tierDef, tierRank, tierUpgradeFor, type BuildingDef, type Cost, type Effect, type Requirement, type Resource, type TierId } from './catalog';
 import { creditRefund, factionStock, spend, syncStorage } from './inventory';
+import { updateExploration } from './fog';
 import { expandTerritory, improvementDef, improvementLevel } from './territory';
 import { HUMAN_FACTIONS, type OverworldState, type Project, type Settlement } from './state';
 
@@ -253,5 +254,6 @@ export function upgradeTier(state: OverworldState, settlementId: string, by?: st
   for (const r of up.buildings) { const i = s.buildings.findIndex((b, k) => b !== null && b.id === r.building && b.level >= r.level && isActive(s, k)); if (i >= 0) s.buildings[i] = { ...s.buildings[i]!, carried: true }; }
   s.tier = t.next; while (s.buildings.length < tierDef(s.tier).buildingSlots + carriedCount(s)) s.buildings.push(null);
   expandTerritory(state, s); // each tier upgrade unlocks its configured rings; earlier claims and improvements stay
+  updateExploration(state, [s.faction]); // newly claimed territory becomes visible
   syncStorage(state); startQueued(s); return OK;
 }

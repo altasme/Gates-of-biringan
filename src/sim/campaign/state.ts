@@ -9,6 +9,7 @@ import { startPositions } from './startPositions';
 import { runUntilPlayer, validateTurnState, type TurnState } from './turnManager';
 import { addStartingArmy, armyLayer, validateArmies } from './armies';
 import { applyAswangStart } from './aswangStart';
+import { sanitizeFog, updateExploration } from './fog';
 import type { Objective } from './strategy';
 import { validateOccupations, type Occupation } from './occupation';
 import { ensureTerritory, expandTerritory, migrateToTerritory, validateTerritory, type Improvement, type UnplacedImprovement } from './territory';
@@ -83,6 +84,10 @@ export interface OverworldState {
   territory?: Record<number, string>;
   /** Tile improvements by hex index (Farm / Lumber Yard / Gold Mine): not settlement buildings, no slots or construction capacity. */
   improvements?: Record<number, Improvement>;
+  /** Fog of war: hex indices each faction has explored (visible is derived each time, never saved). Optional: absent means nothing explored yet. */
+  explored?: Record<string, number[]>;
+  /** What the player last saw of other factions' settlements, by hex index (fog of war memory). */
+  fogMemory?: Record<number, { id: string; faction: string; tier: string; name: string }>;
   /** The human AI's current objective per army (strategy.ts), revised each AI turn. Optional: absent means none. */
   objectives?: Record<string, Objective>;
   /** The campaign round of the last Aswang horde generation (0 = none yet); saved so a reload never double-generates. */
@@ -141,6 +146,7 @@ export function createOverworld(seed = 1, setupOptions?: SetupOptions): Overworl
   }
   ensureTerritory(st); st.improvements = {};
   if (rulesFor(setup).aiStarts) applyAswangStart(st); // Conquer only; does nothing while the Aswang start is undecided
+  updateExploration(st); // fog of war: what each faction sees at the start
   runUntilPlayer(st); return st;
 }
 
@@ -174,6 +180,7 @@ export function migrateOverworld(raw: unknown): OverworldState | undefined {
     if (Array.isArray(c)) r = { ...r, corruption: Object.fromEntries((c as number[]).map((i) => [i, { level: 'corrupted', age: 0 }])) };
     else if (c && typeof c === 'object') r = { ...r, corruption: Object.fromEntries(Object.entries(c as Record<string, unknown>).map(([k, v]) => [k, typeof v === 'string' ? { level: v, age: 0 } : v])) };
   }
+  if (r.v === 4 && isOverworldState(r)) { sanitizeFog(r); if (!r.explored) updateExploration(r); } // older saves: only what is visible now is explored, never the whole map
   if (r.v === 4 && isOverworldState(r) && !r.territory && !validateArmies(r).length) migrateToTerritory(r); // BV-69: territory and improvements, once
   if (r.v === 4 && isOverworldState(r)) return validateArmies(r).length || validateTerritory(r).length || validateOccupations(r).length || validateTurnState(r).length || validateGameSetup(r.setup).length || validateVictoryFields(r).length || validateBattles(r).length ? undefined : r;
   return undefined;

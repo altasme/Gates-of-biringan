@@ -6,6 +6,7 @@ import { tierUpgradeFor } from './catalog';
 import { mapDims } from './gameSetup';
 import { canBuild, canUpgrade, managed, levelOf, queueBuild, queueUpgrade, tierRequirements, upgradeTier } from './buildings';
 import { IMPROVEMENTS, buildImprovement, canBuildImprovement, canUpgradeImprovement, improvementsOf, territoryOf, upgradeImprovement } from './territory';
+import type { Knowledge } from './fog';
 import type { Army, OverworldState, Settlement } from './state';
 
 /**
@@ -20,18 +21,19 @@ import type { Army, OverworldState, Settlement } from './state';
  * target choice); there are no bonuses. The Aswang never use this layer.
  */
 export type Role = 'attack' | 'defend' | 'reinforce' | 'reserve';
-export interface ObjectiveTarget { kind: 'settlement' | 'army'; id: string; col: number; row: number }
+export interface ObjectiveTarget { kind: 'settlement' | 'army' | 'hex'; id: string; col: number; row: number }
 export interface Objective { role: Role; target?: ObjectiveTarget; since: number }
-export interface PlanSettings { threatRadius: number; weakArmyFraction: number; attackMargin: number; reinforceAllies: boolean; retreatWeak: boolean; targetSelection: 'nearest' | 'weakest' }
+export interface PlanSettings { threatRadius: number; weakArmyFraction: number; attackMargin: number; reinforceAllies: boolean; retreatWeak: boolean; /** What the faction may know under fog of war (default: everything). */ know?: Knowledge; targetSelection: 'nearest' | 'weakest' }
 
 export const strengthOf = (a: Army): number => a.squads.reduce((n, q) => n + q.soldiers, 0);
 const fullStrength = (a: Army): number => a.squads.reduce((n, q) => n + getDef(q.unitId).troops, 0);
 const byId = <T extends { id: string }>(a: T, b: T): number => (a.id < b.id ? -1 : 1);
-const near = (state: OverworldState, faction: string, h: Offset, radius: number): Army[] => armiesList(state).filter((e) => e.faction !== faction && hexDistance(e, h) <= radius);
+const near = (state: OverworldState, faction: string, h: Offset, radius: number, sees: (h: Offset) => boolean): Army[] => armiesList(state).filter((e) => e.faction !== faction && hexDistance(e, h) <= radius && sees(e));
 const hex = (o: Offset): Offset => ({ col: o.col, row: o.row });
 
 /** Plan every army of one human faction: returns (and saves) one objective per army. Deterministic: ties break by id. */
 export function planObjectives(state: OverworldState, faction: string, cfg: PlanSettings): Record<string, Objective> {
+  const sees = cfg.know?.sees ?? ((): boolean => true), knows = cfg.know?.knows ?? ((): boolean => true);
   const mine = armiesList(state).filter((a) => a.faction === faction).sort(byId), homes = Object.values(state.settlements).filter((s) => s.faction === faction).sort(byId);
   const plan: Record<string, Objective> = {}, free = new Set(mine.map((a) => a.id)), take = (a: Army, role: Role, target?: ObjectiveTarget): void => { plan[a.id] = { role, ...(target ? { target } : {}), since: state.turn }; free.delete(a.id); };
   const nearest = <T extends Offset & { id: string }>(from: Offset, list: T[]): T | undefined => [...list].sort((x, y) => hexDistance(from, x) - hexDistance(from, y) || byId(x, y))[0];
@@ -39,7 +41,7 @@ export function planObjectives(state: OverworldState, faction: string, cfg: Plan
   // 1. (difficulty: retreat) weakened armies fall back to the nearest own settlement and wait there
   for (const a of mine) if (cfg.retreatWeak && homes.length && strengthOf(a) < fullStrength(a) * cfg.weakArmyFraction) { const h = nearest(a, homes)!; take(a, 'reserve', { kind: 'settlement', id: h.id, ...hex(h) }); }
   // 2. defend threatened settlements, most exposed first; armies already there hold; add the nearest free army only while the threat is not covered
-  const exposure = (s: Settlement): { threat: number; cover: number } => ({ threat: near(state, faction, s, cfg.threatRadius).reduce((n, e) => n + strengthOf(e), 0), cover: armiesAt(state, hex(s)).filter((a) => a.faction === faction).reduce((n, a) => n + strengthOf(a), 0) });
+  const exposure = (s: Settlement): { threat: number; cover: number } => ({ threat: near(state, faction, s, cfg.threatRadius, sees).reduce((n, e) => n + strengthOf(e), 0), cover: armiesAt(state, hex(s)).filter((a) => a.faction === faction).reduce((n, a) => n + strengthOf(a), 0) });
   const threatened = homes.map((s) => ({ s, ...exposure(s) })).filter((x) => x.threat > 0).sort((x, y) => (y.threat - y.cover) - (x.threat - x.cover) || byId(x.s, y.s));
   for (const t of threatened) {
     let cover = t.cover; const target: ObjectiveTarget = { kind: 'settlement', id: t.s.id, ...hex(t.s) };
@@ -47,9 +49,9 @@ export function planObjectives(state: OverworldState, faction: string, cfg: Plan
     while (cover < t.threat) { const a = nearest(t.s, freeArmies()); if (!a) break; take(a, 'defend', target); cover += strengthOf(a); }
   }
   // 3. attack: enemy settlements (else enemy armies) ordered by the difficulty's target selection; send the nearest free armies until the force is adequate; skip targets the free forces cannot take
-  const foeStrength = (h: Offset): number => armiesAt(state, h).filter((a) => a.faction !== faction).reduce((n, a) => n + strengthOf(a), 0);
-  const fromSettlements = Object.values(state.settlements).filter((s) => s.faction !== faction).map((s) => ({ id: s.id, kind: 'settlement' as const, ...hex(s) }));
-  const targets = fromSettlements.length ? fromSettlements : armiesList(state).filter((a) => a.faction !== faction).map((a) => ({ id: a.id, kind: 'army' as const, ...hex(a) }));
+  const foeStrength = (h: Offset): number => armiesAt(state, h).filter((a) => a.faction !== faction && sees(h)).reduce((n, a) => n + strengthOf(a), 0); // an army on an unseen hex is unknown to this faction
+  const fromSettlements = Object.values(state.settlements).filter((s) => s.faction !== faction && knows(s)).map((s) => ({ id: s.id, kind: 'settlement' as const, ...hex(s) }));
+  const targets = fromSettlements.length ? fromSettlements : armiesList(state).filter((a) => a.faction !== faction && sees(a)).map((a) => ({ id: a.id, kind: 'army' as const, ...hex(a) }));
   const dist = (t: Offset): number => Math.min(...mine.map((a) => hexDistance(a, t)), Infinity);
   const need = (t: Offset & { kind: string }): number => Math.max(1, Math.ceil(foeStrength(t) * cfg.attackMargin));
   const ordered = targets.map((t) => ({ t, need: need(t), d: dist(t) })).sort((x, y) => (cfg.targetSelection === 'weakest' ? x.need - y.need : 0) || x.d - y.d || byId(x.t, y.t));
@@ -59,6 +61,8 @@ export function planObjectives(state: OverworldState, faction: string, cfg: Plan
     while (assigned < required) { const a = nearest(t, freeArmies()); if (!a) break; take(a, 'attack', target); assigned += strengthOf(a); }
     if (!free.size) break;
   }
+  // 3b. nothing known to attack: the nearest free army scouts toward the nearest unexplored hex (so the faction finds targets without seeing hidden information)
+  if (!targets.length && cfg.know) { const scout = freeArmies()[0], unknown = scout ? cfg.know.unknownHexes().sort((x, y) => hexDistance(scout, x) - hexDistance(scout, y) || x.row - y.row || x.col - y.col)[0] : undefined; if (scout && unknown) take(scout, 'attack', { kind: 'hex', id: `${unknown.col},${unknown.row}`, col: unknown.col, row: unknown.row }); }
   // 4. what is left: join a friendly army with room (Hard), otherwise wait in reserve at the nearest own settlement
   for (const a of freeArmies()) {
     const lead = cfg.reinforceAllies ? nearest(a, mine.filter((x) => x.id !== a.id && !free.has(x.id) && plan[x.id]!.role !== 'reserve' && x.squads.length + a.squads.length <= 10)) : undefined;
@@ -74,6 +78,7 @@ export function planObjectives(state: OverworldState, faction: string, cfg: Plan
 /** The hex an army should hold or move to under its objective (reinforce follows the lead army's current position). */
 export function objectiveHex(state: OverworldState, o: Objective): Offset | undefined {
   if (!o.target) return undefined;
+  if (o.target.kind === 'hex') return { col: o.target.col, row: o.target.row };
   if (o.target.kind === 'army') { const a = state.armies[o.target.id]; return a ? hex(a) : undefined; }
   const s = state.settlements[o.target.id]; return s ? hex(s) : undefined;
 }

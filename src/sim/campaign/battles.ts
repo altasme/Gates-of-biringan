@@ -8,6 +8,7 @@ import { activeEffects } from './buildings';
 import { activePortals } from './corruption';
 import { beginOccupation, reviewOccupation } from './occupation';
 import { DIRECTIONS, toAxial, toOffset, hexKey, type Offset } from './hex';
+import { updateExploration } from './fog';
 import { isEnemy, rebalanceMovement, reachable, armiesAt, moveCost } from './armies';
 import { ASWANG, mapDims } from './gameSetup';
 import type { Army, OverworldState } from './state';
@@ -86,7 +87,7 @@ export function startBattle(state: OverworldState, armyId: string, hex: Offset):
   const type: BattleType = def.settlementId || def.portalId ? (humanDefends ? 'SIEGE_DEFENSE' : 'SIEGE_ATTACK') : 'FIELD_BATTLE';
   const request: BattleRequest = { id, type, hex: { col: hex.col, row: hex.row }, round: state.turn, attackerArmyId: a.id, attackerFaction: a.faction, defenderFaction: def.faction, defenderArmyIds: def.armies.map((x) => x.id), attacker: snapshotArmy(a), defender: defSnapshot, playerSide: type === 'SIEGE_DEFENSE' || playerDefends ? 'defender' : 'attacker', ...(def.settlementId ? { settlementId: def.settlementId } : {}), ...(def.portalId ? { portalId: def.portalId } : {}) };
   // enter the battle hex: attackTargets already checked a start hex and the entry cost (the terrain of the battle hex); the attack is the army's one movement action this turn
-  a.remainingMovement = 0; a.col = hex.col; a.row = hex.row; state.pendingBattle = request;
+  a.remainingMovement = 0; a.col = hex.col; a.row = hex.row; state.pendingBattle = request; updateExploration(state, [a.faction]);
   return { ok: true, request };
 }
 

@@ -1,0 +1,69 @@
+import { mapDims, rulesFor } from './gameSetup';
+import { neighboursOf } from './world';
+import type { Offset } from './hex';
+import type { OverworldState } from './state';
+
+/**
+ * Fog of war (approved brief). Three states per hex and per faction: VISIBLE (currently seen), EXPLORED (seen before, not now) and UNEXPLORED (never seen).
+ * Vision is recomputed from the CURRENT game: every hex of the faction's settlement territory (permanent, from the owned rings) and each of its armies' own
+ * hex plus the ring of 1 around it. The Aswang see through their armies (and each Portal's own hex). Ownership and visibility are separate: owning a
+ * settlement gives its territory vision, losing it removes that vision, and exploration is never taken back. Only EXPLORED is saved (`state.explored`,
+ * hex indices per faction); visible is derived. No shared vision, no diplomacy sharing, no temporary sources.
+ * `state.fogMemory` keeps what the PLAYER last saw of other factions' settlements (so a hex they have seen does not forget it, and does not update unseen).
+ */
+export type FogState = 'unexplored' | 'explored' | 'visible';
+let fogOn = true;
+/** Tests switch fog off globally (older rule tests assume a fully known map); the fog tests switch it on. */
+export const setFogEnabled = (on: boolean): void => { fogOn = on; };
+export const fogActive = (state: OverworldState): boolean => fogOn && rulesFor(state.setup).fog;
+
+const dims = (state: OverworldState) => mapDims(state.setup.mapSize);
+const indexOf = (state: OverworldState, h: Offset): number => h.row * dims(state).cols + h.col;
+
+/** The hexes a faction currently sees (hex indices). */
+export function visibleSet(state: OverworldState, faction: string): Set<number> {
+  const out = new Set<number>(), d = dims(state);
+  for (const s of Object.values(state.settlements)) if (s.faction === faction) { out.add(indexOf(state, s)); }
+  for (const [k, sid] of Object.entries(state.territory ?? {})) if (state.settlements[sid]?.faction === faction) out.add(Number(k));
+  for (const a of Object.values(state.armies)) if (a.faction === faction) { out.add(indexOf(state, a)); for (const n of neighboursOf(d, a)) out.add(indexOf(state, n)); }
+  for (const p of state.portals ?? []) if (p.active && faction === state.setup.aswang) out.add(indexOf(state, p));
+  return out;
+}
+export const exploredSet = (state: OverworldState, faction: string): Set<number> => new Set([...(state.explored?.[faction] ?? []), ...visibleSet(state, faction)]);
+
+/** What a faction knows about a hex. With fog off everything is visible. */
+export function fogAt(state: OverworldState, faction: string, h: Offset, vis = visibleSet(state, faction)): FogState {
+  if (!fogActive(state)) return 'visible'; const i = indexOf(state, h);
+  return vis.has(i) ? 'visible' : state.explored?.[faction]?.includes(i) ? 'explored' : 'unexplored';
+}
+
+/** Fold what each (or the given) faction currently sees into its explored set, and remember the player's sightings of other factions' settlements. Exploration only ever grows. */
+export function updateExploration(state: OverworldState, factions?: string[]): void {
+  if (!fogActive(state)) return;
+  const list = factions ?? [...state.setup.humanFactions, state.setup.aswang];
+  state.explored ??= {};
+  for (const f of list) {
+    const vis = visibleSet(state, f), have = new Set(state.explored[f] ?? []); let grew = false;
+    for (const i of vis) if (!have.has(i)) { have.add(i); grew = true; }
+    if (grew || !state.explored[f]) state.explored[f] = [...have].sort((a, b) => a - b);
+    if (f === state.faction) {
+      const mem = (state.fogMemory ??= {});
+      for (const s of Object.values(state.settlements)) { const i = indexOf(state, s); if (vis.has(i) && s.faction !== f) mem[i] = { id: s.id, faction: s.faction, tier: s.tier, name: s.name }; else if (vis.has(i)) delete mem[i]; }
+      for (const [k, m] of Object.entries(mem)) if (vis.has(Number(k)) && !state.settlements[m.id]) delete mem[Number(k)]; // seen empty now
+    }
+  }
+}
+
+/** What a faction's AI may use: it sees enemy ARMIES only on visible hexes and knows enemy SETTLEMENTS only on explored hexes. Fog off: everything. */
+export interface Knowledge { sees: (h: Offset) => boolean; knows: (h: Offset) => boolean; unknownHexes: () => Offset[] }
+export function knowledgeFor(state: OverworldState, faction: string): Knowledge {
+  if (!fogActive(state)) return { sees: () => true, knows: () => true, unknownHexes: () => [] };
+  const vis = visibleSet(state, faction), known = exploredSet(state, faction), d = dims(state);
+  return { sees: (h) => vis.has(indexOf(state, h)), knows: (h) => known.has(indexOf(state, h)), unknownHexes: () => { const out: Offset[] = []; for (let i = 0; i < d.cols * d.rows; i++) if (!known.has(i)) out.push({ col: i % d.cols, row: Math.floor(i / d.cols) }); return out; } };
+}
+
+/** Drop invalid exploration data from a loaded save (never reveals anything). */
+export function sanitizeFog(state: OverworldState): void {
+  const d = dims(state), n = d.cols * d.rows;
+  if (state.explored) for (const f of Object.keys(state.explored)) { const list = state.explored[f]; state.explored[f] = Array.isArray(list) ? [...new Set(list.filter((i) => Number.isInteger(i) && i >= 0 && i < n))].sort((a, b) => a - b) : []; }
+}

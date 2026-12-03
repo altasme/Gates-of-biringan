@@ -1,6 +1,7 @@
 import occupationJson from '../../data/occupation.json';
 import { captureSettlement } from './buildings';
 import { armiesAt } from './armies';
+import { updateExploration } from './fog';
 import type { Offset } from './hex';
 import type { OverworldState } from './state';
 
@@ -39,6 +40,7 @@ export function transferSettlement(state: OverworldState, settlementId: string, 
   const s = state.settlements[settlementId]; if (!s || s.faction === newFaction) return;
   captureSettlement(state, settlementId, newFaction); s.status = 'normal'; // construction stays paused (resumable by the new owner)
   delete s.recruiting; delete s.garrison; delete state.occupations?.[settlementId];
+  updateExploration(state, [newFaction]); // the new owner sees its new territory from now on (the old owner just loses that vision; exploration is kept)
 }
 
 /** The occupier's turn start (once per faction per round, from the economy step): progress each of its occupations, cancel those it no longer holds, complete those that reached the required turns. */
