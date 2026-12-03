@@ -490,3 +490,6 @@ Data: `buildings.json` (faction names/descriptions, 13 faction buildings, branch
 
 ## Follow-up: retired Iron Mine, deposit markers, Gold investigation (BV-87)
 `buildings.json` (iron_mine retired), `buildings.ts` (retired rule), `SettlementPanel.ts` (hidden from the picker), `deposits.ts` (`depositMarker`), `WorldScene.ts` (markers + hex panel text), `tools/gold-investigation.ts`, `tools/ai-sim.ts` (labelled configs), `followup.test.ts`, `docs/GOLD_INVESTIGATION.md`.
+
+## Gold reserve and pending-effect rule (BV-88)
+`effects.ts`, `reserve.ts` (new), `strategy.ts`, `aiSpending.ts`, `state.ts` (`aiEmergencies`), `aiBehaviour.json` (`goldReserve`), `goldReserve.test.ts`, `tools/gold-benchmark.ts`, `tools/ai-sim.ts` (override count). Storage, costs, income, Iron, recruitment costs, Aswang untouched.

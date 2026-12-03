@@ -29,7 +29,7 @@ if (scenario === 'recruit') {
   for (const f of FACTIONS) for (const seed of seeds) {
     const other = f === 'pintado' ? 'tagalog' : 'pintado', s = createOverworld(seed, { mode: 'conquer', playerFaction: f, humanFactions: [f, other] }); let recruited = 0, peak = 0; const first: Record<string, number> = {};
     for (let t = 1; t <= turns && (settle(s), isPlayerTurn(s)); t++) { recruited += campaignAi(s, f).recruited; peak = Math.max(peak, squadCount(s, f)); for (const v of settlementsOf(s, f)) first[v.tier] ??= t; endPlayerTurn(s); settle(s); }
-    console.log(`recruit ${f} seed ${seed}: recruited ${recruited} squads, peak ${peak}, final squads ${squadCount(s, f)}, tiers ${tiers(s, f)} (L${first.largeVillage ?? '-'} T${first.town ?? '-'}), iron ${factionStock(s, f, 'iron')}, gold ${factionStock(s, f, 'gold')}`);
+    console.log(`recruit ${f} seed ${seed}: recruited ${recruited} squads, peak ${peak}, final squads ${squadCount(s, f)}, tiers ${tiers(s, f)} (L${first.largeVillage ?? '-'} T${first.town ?? '-'}), iron ${factionStock(s, f, 'iron')}, gold ${factionStock(s, f, 'gold')}, urgent-defence overrides ${(s.aiEmergencies ?? []).filter((e) => e.faction === f).length}`);
   }
 } else {
   for (const seed of seeds) for (const player of ['pintado']) {
@@ -40,6 +40,6 @@ if (scenario === 'recruit') {
       endPlayerTurn(s); settle(s);
     }
     console.log(`aivai seed ${seed} (turn ${s.turn}):`);
-    for (const f of FACTIONS) console.log(`  ${f}: settlements ${settlementsOf(s, f).length} tiers ${tiers(s, f)} (L${first[f]!.largeVillage ?? '-'} T${first[f]!.town ?? '-'}) squads peak ${peak[f]} final ${squadCount(s, f)} iron ${factionStock(s, f, 'iron')} gold ${factionStock(s, f, 'gold')} eliminated ${!!s.eliminated?.includes?.(f)}`);
+    for (const f of FACTIONS) console.log(`  ${f}: settlements ${settlementsOf(s, f).length} tiers ${tiers(s, f)} (L${first[f]!.largeVillage ?? '-'} T${first[f]!.town ?? '-'}) squads peak ${peak[f]} final ${squadCount(s, f)} iron ${factionStock(s, f, 'iron')} gold ${factionStock(s, f, 'gold')} overrides ${(s.aiEmergencies ?? []).filter((e) => e.faction === f).length} eliminated ${!!s.eliminated?.includes?.(f)}`);
   }
 }

@@ -5,6 +5,7 @@ import type { Knowledge } from './fog';
 import { factionStock } from './inventory';
 import { assignSquad, canRecruit, formArmy, garrisonOf, jobsOf, queueRecruit, recruitCost, recruitOptions, RECRUIT } from './recruitment';
 import { aiDevelop, strengthOf } from './strategy';
+import { goldReserve, RESERVE } from './reserve';
 import { managed } from './buildings';
 import type { OverworldState, Settlement } from './state';
 import { hexDistance } from './world';
@@ -55,7 +56,8 @@ const threatAt = (state: OverworldState, s: Settlement, radius: number, know: Kn
 /** A recruitment the AI wants and could legally do: where it would be trained, and what it costs. */
 export interface RecruitNeed { settlementId: string; recruiterId: string; kind: 'urgent' | 'minimum' | 'additional'; cls: UnitClass; soldiers: number; cost: Cost }
 export interface SpendInput { faction: string; know: Knowledge; profile: SpendingProfile; attackMargin: number; recruitPerSettlementPerTurn: number; develop: boolean }
-export interface SpendReport { urgent: number; minimum: number; essential: number; additional: number; lower: number; assigned: number; formed: number; reserve: Cost; order: Priority[] }
+export interface SpendReport { urgent: number; minimum: number; essential: number; additional: number; lower: number; assigned: number; formed: number; reserve: Cost; order: Priority[];
+  /** BV-88: the tier Gold reserve in force when the turn began, and how many times urgent defence spent below its floor (genuine emergencies, logged in `state.aiEmergencies`). */ tierReserve: number; emergencies: number }
 
 const own = (state: OverworldState, faction: string): Settlement[] => Object.values(state.settlements).filter((x) => x.faction === faction && managed(x) && !state.occupations?.[x.id]).sort(byId);
 
@@ -106,7 +108,30 @@ function additionalNeeds(state: OverworldState, input: SpendInput): RecruitNeed[
   }
   return out;
 }
-const doNeeds = (state: OverworldState, faction: string, needs: RecruitNeed[]): number => { let n = 0; for (const x of needs) if (queueRecruit(state, x.recruiterId, x.cls, x.soldiers, faction).ok) n++; return n; };
+/**
+ * BV-88: routine recruitment (minimum, additional) may not take Gold below the full tier reserve. Urgent defence may spend down to the reserve floor (50%); only a genuine emergency
+ * (an enemy army within `emergencyRadius` that beats the defence the settlement has right now, so it would be lost) may spend below the floor, and each such spend is logged.
+ */
+function doNeeds(state: OverworldState, input: SpendInput, needs: RecruitNeed[], kind: 'urgent' | 'routine'): { done: number; emergencies: number } {
+  const faction = input.faction, out = { done: 0, emergencies: 0 };
+  for (const x of needs) {
+    const r = input.develop ? goldReserve(state, faction) : { gold: 0, floor: 0 }, gold = factionStock(state, faction, 'gold'), cost = x.cost.gold ?? 0;
+    let emergency = false;
+    if (kind === 'routine' ? gold - cost < r.gold : gold - cost < r.floor) {
+      const s = state.settlements[x.settlementId];
+      if (kind === 'routine' || !s || threatAt(state, s, RESERVE.emergencyRadius, input.know) * input.attackMargin <= defenceOf(state, s)) continue;
+      emergency = true;
+      if (gold < cost) continue;
+    }
+    if (!queueRecruit(state, x.recruiterId, x.cls, x.soldiers, faction).ok) continue;
+    out.done++;
+    if (emergency) {
+      const s = state.settlements[x.settlementId]!; out.emergencies++;
+      (state.aiEmergencies ??= []).push({ turn: state.turn, faction, settlement: s.id, threat: threatAt(state, s, RESERVE.emergencyRadius, input.know), defence: defenceOf(state, s), goldSpent: cost, reserve: r.gold, reserveLeft: factionStock(state, faction, 'gold') });
+    }
+  }
+  return out;
+}
 
 /**
  * The recruitment reserve in force when development at `rank` in the priority list is about to spend: the cost of the still-unmet, legal recruitment of every
@@ -127,17 +152,25 @@ export function recruitmentReserve(state: OverworldState, input: SpendInput, ran
 
 /** One turn of AI spending in priority order (see the module comment). Aswang never call this. */
 export function aiSpend(state: OverworldState, input: SpendInput): SpendReport {
-  const { faction } = input, order = SPENDING.priorities, rep: SpendReport = { urgent: 0, minimum: 0, essential: 0, additional: 0, lower: 0, assigned: 0, formed: 0, reserve: {}, order };
+  const { faction } = input, order = SPENDING.priorities, rep: SpendReport = { urgent: 0, minimum: 0, essential: 0, additional: 0, lower: 0, assigned: 0, formed: 0, reserve: {}, order, tierReserve: 0, emergencies: 0 };
+  if (input.develop) rep.tierReserve = goldReserve(state, faction).gold;
   const w = assignWaiting(state, faction); rep.assigned = w.assigned; rep.formed = w.formed;
   order.forEach((p, rank) => {
-    if (p === 'urgentDefence') rep.urgent = doNeeds(state, faction, threatNeeds(state, input, false));
-    else if (p === 'minimumRecruitment') rep.minimum = doNeeds(state, faction, minimumNeeds(state, input));
-    else if (p === 'additionalRecruitment') rep.additional = doNeeds(state, faction, additionalNeeds(state, input));
+    if (p === 'urgentDefence') { const r = doNeeds(state, input, threatNeeds(state, input, false), 'urgent'); rep.urgent = r.done; rep.emergencies += r.emergencies; }
+    else if (p === 'minimumRecruitment') rep.minimum = doNeeds(state, input, minimumNeeds(state, input), 'routine').done;
+    else if (p === 'additionalRecruitment') rep.additional = doNeeds(state, input, additionalNeeds(state, input), 'routine').done;
     else if (input.develop) {
       const reserve = recruitmentReserve(state, input, rank, order); rep.reserve = reserve;
-      const n = aiDevelop(state, faction, { stage: p === 'essentialDevelopment' ? 'essential' : 'lower', reserve });
+      const n = aiDevelop(state, faction, { stage: p === 'essentialDevelopment' ? 'essential' : 'lower', reserve, progressionGold: goldReserve(state, faction).gold });
       if (p === 'essentialDevelopment') rep.essential = n; else rep.lower = n;
     }
   });
   void factionStock; return rep;
+}
+
+/** One development-only AI turn (no recruitment, used by the 100-turn benchmarks and tools): essential development, then lower development under the tier Gold reserve (BV-88). Returns Gold spent per stage. */
+export function aiDevelopTurn(state: OverworldState, faction: string): { essential: number; lower: number } {
+  const g0 = factionStock(state, faction, 'gold'); aiDevelop(state, faction, { stage: 'essential' });
+  const g1 = factionStock(state, faction, 'gold'); aiDevelop(state, faction, { stage: 'lower', progressionGold: goldReserve(state, faction).gold });
+  return { essential: g0 - g1, lower: g1 - factionStock(state, faction, 'gold') };
 }

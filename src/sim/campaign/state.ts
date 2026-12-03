@@ -87,6 +87,8 @@ export interface OverworldState {
   territory?: Record<number, string>;
   /** Tile improvements by hex index (Farm / Lumber Yard / Gold Mine): not settlement buildings, no slots or construction capacity. */
   improvements?: Record<number, Improvement>;
+  /** BV-88: every time the AI spent Gold below its 50% reserve floor in a genuine defensive emergency (logged: threat, Gold spent, reserve left). Optional, absent means none. */
+  aiEmergencies?: { turn: number; faction: string; settlement: string; threat: number; defence: number; goldSpent: number; reserve: number; reserveLeft: number }[];
   /** Resource deposits by hex (BV-86). Generated once from the seed and kept. */
   deposits?: Record<number, string>;
   /** Fog of war: hex indices each faction has explored (visible is derived each time, never saved). Optional: absent means nothing explored yet. */

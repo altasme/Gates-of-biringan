@@ -5,6 +5,7 @@ import { hexDistance } from './world';
 import { branchesFor, buildingDef, nextTier, tierUpgradeFor, type Cost, type TierId } from './catalog';
 import behaviourJson from '../../data/aiBehaviour.json';
 import { factionStock } from './inventory';
+import { aiMayInvest } from './effects';
 import { mapDims } from './gameSetup';
 import { branchNeed, canBuild, canUpgrade, constructionCapacity, freeSlots, managed, levelOf, queueBuild, queueUpgrade, tierRequirements, upgradeTier } from './buildings';
 import { IMPROVEMENTS, availableTo, improvementDef, improvementRequirement, buildImprovement, canBuildImprovement, canUpgradeImprovement, improvementsOf, territoryOf, upgradeImprovement } from './territory';
@@ -87,7 +88,8 @@ export function objectiveHex(state: OverworldState, o: Objective): Offset | unde
 export const sameHex = (a: Offset, b: Offset): boolean => hexKey(a) === hexKey(b);
 
 /** What development may spend: `reserve` is held back for recruitment (Doc 4), per resource. Defaults to nothing held back. */
-export interface DevelopOptions { stage?: 'all' | 'essential' | 'lower'; reserve?: Cost }
+/** `progressionGold` (BV-88): Gold held toward the next settlement tier; optional spending (production improvements, faction buildings) may not take stock below it. */
+export interface DevelopOptions { stage?: 'all' | 'essential' | 'lower'; reserve?: Cost; progressionGold?: number }
 /** Can the faction pay `cost` and still keep `reserve`? (Per resource: stock - cost >= reserve.) */
 export function affordable(state: OverworldState, faction: string, cost: Cost, reserve: Cost = {}): boolean {
   for (const r of ['gold', 'lumber', 'iron', 'food'] as const) { if ((cost[r] ?? 0) > 0 && factionStock(state, faction, r) - (cost[r] ?? 0) < (reserve[r] ?? 0)) return false; }
@@ -101,23 +103,24 @@ export function affordable(state: OverworldState, faction: string, cost: Cost, r
  */
 export function aiDevelop(state: OverworldState, faction: string, opts: DevelopOptions = {}): number {
   const stage = opts.stage ?? 'all', reserve = opts.reserve ?? {}; let actions = 0;
-  const ok = (cost: Cost): boolean => affordable(state, faction, cost, reserve);
+  const ok = (cost: Cost): boolean => affordable(state, faction, cost, { ...reserve, gold: (reserve.gold ?? 0) + (opts.progressionGold ?? 0) }); // optional spending: leaves the recruitment reserve AND the tier reserve
+  const okNeeded = (cost: Cost): boolean => affordable(state, faction, cost, reserve); // production of a resource the next tier lacks is progression, not optional
   for (const s of Object.values(state.settlements).filter((x) => x.faction === faction && managed(x)).sort(byId)) {
     if (state.occupations?.[s.id]) continue;
     const t = tierRequirements(state, s); if (!t.next) continue;
     const up = tierUpgradeFor(s.tier);
     if (stage !== 'lower') {
-      if (t.ok && up && ok(up.resources) && upgradeTier(state, s.id).ok) { actions++; continue; }
+      if (t.ok && up && okNeeded(up.resources) && upgradeTier(state, s.id).ok) { actions++; continue; }
       if (up && !t.ok) {
-        if (tryImprovementRequirement(state, s, up.improvements ?? [], ok)) { actions++; continue; }
-        if (tryBuildingRequirement(state, s, up.buildings, ok)) { actions++; continue; }
+        if (tryImprovementRequirement(state, s, up.improvements ?? [], okNeeded)) { actions++; continue; }
+        if (tryBuildingRequirement(state, s, up.buildings, okNeeded)) { actions++; continue; }
       }
     }
-    if (stage !== 'essential' && (tryProductionImprovement(state, s, ok) || tryFactionBuilding(state, s, ok))) actions++;
+    if (stage !== 'essential' && (tryProductionImprovement(state, s, ok, okNeeded) || tryFactionBuilding(state, s, ok))) actions++;
   }
   return actions;
 }
-function eligibleHexes(state: OverworldState, s: Settlement, kind: string): number[] {
+export function eligibleHexes(state: OverworldState, s: Settlement, kind: string): number[] {
   const cols = hexColsOf(state), pos = (h: number): Offset => ({ col: h % cols, row: Math.floor(h / cols) });
   const all = territoryOf(state, s.id).filter((h) => canBuildImprovement(state, h, kind, s.faction).ok), isDeposit = !!improvementDef(kind).deposit;
   // AI choice (not a rule): leave deposit hexes for deposit improvements unless nothing else is eligible, so a farm never covers the Iron deposit (BV-86)
@@ -139,11 +142,14 @@ function tryBuildingRequirement(state: OverworldState, s: Settlement, reqs: { bu
   for (const r of reqs) {
     if (levelOf(s, r.building) >= r.level || s.projects.some((p) => p.building === r.building)) continue;
     const slot = s.buildings.findIndex((b) => b && b.id === r.building && b.level < r.level);
+    const lvl = levelOf(s, r.building), pendingOk = (GOLD_RESERVE_CFG.exemptTierPrerequisites || aiMayInvest({ building: r.building, toLevel: lvl + 1, faction: s.faction, fromLevel: lvl || undefined })); // BV-88 flag: tier prerequisites exempt from the pending-effect rule
+    if (!pendingOk) continue;
     if (slot >= 0) { { const br = aiBranch(s, slot); if (canUpgrade(s, slot, undefined, br).ok) return ok(buildingDef(r.building).levels[s.buildings[slot]!.level]!.cost) && queueUpgrade(state, s.id, slot, undefined, br).ok; } continue; }
     for (let i = 0; i < s.buildings.length; i++) if (s.buildings[i] === null && canBuild(state, s, r.building, i).ok) return ok(buildingDef(r.building).levels[0]!.cost) && queueBuild(state, s.id, r.building, i).ok;
   }
   return false;
 }
+const GOLD_RESERVE_CFG = (behaviourJson as unknown as { goldReserve: { exemptTierPrerequisites: boolean } }).goldReserve;
 const PREFS = (behaviourJson as unknown as { buildingPreferences: { buildings: Record<string, string[]>; branches: Record<string, string[]> } }).buildingPreferences;
 /** The AI's branch choice for the next upgrade of a slot (undefined when none is needed): the first option whose category the faction prefers (BV-85). */
 export function aiBranch(s: Settlement, slot: number): string | undefined {
@@ -164,11 +170,12 @@ function tryFactionBuilding(state: OverworldState, s: Settlement, ok: (c: Cost) 
   const order = PREFS.buildings[s.faction] ?? [];
   for (const id of order) {
     const slot = s.buildings.findIndex((b) => b && b.id === id);
-    if (slot >= 0) { const br = aiBranch(s, slot); if (canUpgrade(s, slot, undefined, br).ok && ok(buildingDef(id).levels[s.buildings[slot]!.level]!.cost) && queueUpgrade(state, s.id, slot, undefined, br).ok) return true; continue; }
+    if (slot >= 0) { const b = s.buildings[slot]!, br = aiBranch(s, slot); if (aiMayInvest({ building: id, toLevel: b.level + 1, faction: s.faction, branch: br ?? b.branch, fromLevel: b.level, fromBranch: b.branch }) && canUpgrade(s, slot, undefined, br).ok && ok(buildingDef(id).levels[b.level]!.cost) && queueUpgrade(state, s.id, slot, undefined, br).ok) return true; continue; }
   }
   if (freeSlots(s) <= slotsNeededForTier(state, s)) return false;
   for (const id of order) {
     if (s.buildings.some((b) => b && b.id === id) || s.projects.some((p) => p.building === id)) continue;
+    if (!aiMayInvest({ building: id, toLevel: 1, faction: s.faction })) continue; // BV-88: nothing whose effects are all pending / inactive for the owner
     const i = s.buildings.findIndex((b, n) => b === null && !s.projects.some((p) => p.slot === n));
     if (i >= 0 && canBuild(state, s, id, i).ok && ok(buildingDef(id).levels[0]!.cost) && queueBuild(state, s.id, id, i).ok) return true;
   }
@@ -176,11 +183,16 @@ function tryFactionBuilding(state: OverworldState, s: Settlement, ok: (c: Cost) 
 }
 /** Iron is developed when the settlement's NEXT tier upgrade needs more Iron than the faction holds (nothing earlier needs it), through the normal improvement rules. */
 function ironNeeded(state: OverworldState, s: Settlement): boolean { const need = tierUpgradeFor(s.tier)?.resources.iron ?? 0; return need > factionStock(state, s.faction, 'iron'); }
-function tryProductionImprovement(state: OverworldState, s: Settlement, ok: (c: Cost) => boolean): boolean {
-  for (const d of IMPROVEMENTS.filter((x) => availableTo(x, s.faction) && (!x.deposit || ironNeeded(state, s)))) {
+/** Lumber or Iron the settlement's next tier upgrade needs and the faction does not hold (BV-88: producing it is progression, exempt from the Gold reserve). */
+function resourceNeeded(state: OverworldState, s: Settlement, r: string | undefined): boolean { const up = tierUpgradeFor(s.tier); return (r === 'lumber' || r === 'iron') && !!up && (up.resources[r] ?? 0) > factionStock(state, s.faction, r); }
+function tryProductionImprovement(state: OverworldState, s: Settlement, ok: (c: Cost) => boolean, okNeeded: (c: Cost) => boolean = ok): boolean {
+  const defs = IMPROVEMENTS.filter((x) => availableTo(x, s.faction) && (!x.deposit || ironNeeded(state, s)));
+  const needed = (d: { resource?: string }): boolean => resourceNeeded(state, s, d.resource);
+  for (const d of [...defs.filter(needed), ...defs.filter((x) => !needed(x))]) {
+    const pay = needed(d) ? okNeeded : ok;
     const have = improvementsOf(state, s.id).filter((x) => x.improvement.id === d.id);
-    const up = have.find((x) => canUpgradeImprovement(state, x.hex, s.faction).ok); if (up && ok(d.levels[up.improvement.level]!.cost) && upgradeImprovement(state, up.hex, s.faction).ok) return true;
-    if (!have.length) { const h = eligibleHexes(state, s, d.id)[0]; if (h !== undefined && ok(d.levels[0]!.cost) && buildImprovement(state, h, d.id, s.faction).ok) return true; }
+    const up = have.find((x) => canUpgradeImprovement(state, x.hex, s.faction).ok); if (up && pay(d.levels[up.improvement.level]!.cost) && upgradeImprovement(state, up.hex, s.faction).ok) return true;
+    if (!have.length) { const h = eligibleHexes(state, s, d.id)[0]; if (h !== undefined && pay(d.levels[0]!.cost) && buildImprovement(state, h, d.id, s.faction).ok) return true; }
   }
   return false;
 }

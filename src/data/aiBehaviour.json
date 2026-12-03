@@ -70,6 +70,12 @@
    }
   }
  },
+ "goldReserve": {
+  "_note": "BV-88 (approved). The AI reserves Gold toward the full cost of its next settlement tier (tier Gold + the Gold of unmet prerequisites). Optional spending (minimum/additional recruitment, production improvements, faction buildings) may not eat into it. Urgent defence may spend down to floorFraction of the reserve (approved: 50%); only a genuine emergency may spend below it. emergencyRadius is an UNAPPROVED PLACEHOLDER (how close an enemy army must be to count as immediate). exemptTierPrerequisites: tier prerequisite buildings stay allowed even when their effects are pending (Capitol needs the all-pending Administrative Hall; without this it could never be reached) - FLAGGED for the director.",
+  "floorFraction": 0.5,
+  "emergencyRadius": 2,
+  "exemptTierPrerequisites": true
+ },
  "buildingPreferences": {
   "_note": "UNAPPROVED placeholder (BV-85). Per faction: faction buildings in the order the AI develops them once the tier path is covered, and branch categories in the order it prefers. Spec identities: Lusong defensive/administrative, Pintado military/offensive, Sultanates storage/economy/logistics, Highland agriculture/mountain defense/terrain military. Same rules as the player; no bonuses.",
   "placeholder": true,

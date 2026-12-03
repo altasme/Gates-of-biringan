@@ -216,3 +216,6 @@ Automated: `redesign.test.ts` (tier placements frozen, faction catalogs, branch 
 
 ## Iron and built-in structure (BV-86)
 Automated: `ironBuiltIn.test.ts`. Measurement: `npx tsx tools/progression-report.ts --player=dev` (dev-only; prints deposits, accessible, mines, Iron produced) and `npx tsx tools/ai-sim.ts --scenario=recruit|aivai [--aswang=on]` (separate recruitment/AI-versus-AI results).
+
+## Gold reserve (BV-88)
+Automated: `goldReserve.test.ts`. Measurement: `npx tsx tools/gold-benchmark.ts` (development only, 4 factions x seeds 1-5), `npx tsx tools/ai-sim.ts --scenario=recruit|aivai` (Aswang OFF) and `--aswang=on` stress. Manual: none (no UI change).
