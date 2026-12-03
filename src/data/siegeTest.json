@@ -1,0 +1,6 @@
+{
+  "_note": "UNAPPROVED PLACEHOLDER numbers for the siege test battles (the Portal and Wall health and the defense timer have no approved values). Real values come from the campaign: Wall health from the settlement's defense (Fortifications raise base HP), the Portal from the Aswang stronghold.",
+  "portalHp": 3000,
+  "wallHp": 4000,
+  "defenseSecs": 120
+}

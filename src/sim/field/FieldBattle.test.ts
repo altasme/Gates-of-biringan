@@ -101,8 +101,8 @@ describe('player defeat: all player units eliminated (both battle kinds)', () =>
 
 describe('battle configuration', () => {
   it('rejects invalid combinations instead of starting with the wrong objective', () => {
-    expect(validateBattle(aswangBattle({ battle: { type: 'SIEGE_ATTACK', enemyFactionType: 'ASWANG' } })).join()).toMatch(/not implemented/);
-    expect(validateBattle(aswangBattle({ battle: { type: 'SIEGE_DEFENSE', enemyFactionType: 'HUMAN' } })).join()).toMatch(/not implemented/);
+    expect(validateBattle(aswangBattle({ battle: { type: 'SIEGE_ATTACK', enemyFactionType: 'ASWANG' } })).join()).toMatch(/needs a portal to destroy/); // the siege types are built now: each needs its own objective data
+    expect(validateBattle(aswangBattle({ battle: { type: 'SIEGE_DEFENSE', enemyFactionType: 'HUMAN' }, enemy: { ...NO_BROOD } })).join()).toMatch(/empty army is refused/);
     expect(validateBattle(aswangBattle({ enemy: { ...NO_BROOD } })).join()).toMatch(/needs an enemy leader/);
     expect(validateBattle(aswangBattle({ enemy: { ...NO_BROOD, leader: { unit: 'commander', x: 3000 } } })).join()).toMatch(/Aswang Lord/);
     expect(validateBattle(humanBattle({ enemy: { ...NO_BROOD, leader: { unit: 'aswang_lord', x: 3000 } } })).join()).toMatch(/Commander/);

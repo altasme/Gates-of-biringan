@@ -9,8 +9,9 @@ import { getDef } from '../sim/battle/defs';
 import { FIELD_TEST } from '../sim/field/defs';
 import type { FieldSetup } from '../sim/field/types';
 import { initialQuantities, playerAI } from '../sim/field/FieldAI';
-import { applyFieldCommand, canDeploy, createField, DEPLOY_REASON, deployRegiment, FIELD_STEP, enemyTroopsOnField, enemyUndeployed, frontline, isOver, moraleOf, onFieldSoldiers, playerTroops, remaining, resultOf, stepField } from '../sim/field/FieldSim';
+import { applyFieldCommand, canDeploy, createField, DEPLOY_REASON, deployRegiment, FIELD_STEP, frontline, isOver, moraleOf, remaining, resultOf, stepField } from '../sim/field/FieldSim';
 import type { BattleOrder, FieldEvent, FieldState } from '../sim/field/types';
+import { objectiveLines } from '../sim/field/siege';
 import { BattleHUD } from '../ui/battle/BattleHUD';
 import { DebugPanel } from '../ui/battle/DebugPanel';
 import { DeploymentPanel, type DeployButtonState } from '../ui/battle/DeploymentPanel';
@@ -78,7 +79,7 @@ export class FieldScene extends Phaser.Scene {
 
   /** Every figure this battle can show: the player's regiments (the commander in the army's faction) and the Aswang pool. */
   private artIds(): string[] {
-    return [...this.setup.player.map((p) => artIdFor(p.unit, this.setup.faction)), ...this.setup.enemy.pool.map((p) => p.unit), ...(this.setup.enemy.leader ? [artIdFor(this.setup.enemy.leader.unit, this.setup.faction)] : []), ...(this.setup.placed ?? []).map((e) => e.unit)];
+    return [...this.setup.player.map((p) => artIdFor(p.unit, this.setup.faction)), ...this.setup.enemy.pool.map((p) => p.unit), ...(this.setup.enemy.leader ? [artIdFor(this.setup.enemy.leader.unit, this.setup.enemyFaction ?? this.setup.faction)] : []), ...(this.setup.placed ?? []).map((e) => e.unit)];
   }
 
   preload(): void {
@@ -134,8 +135,33 @@ export class FieldScene extends Phaser.Scene {
     return out;
   }
 
+  private objObjs: Phaser.GameObjects.GameObject[] = [];
+  private objBar?: Phaser.GameObjects.Rectangle;
+  private objImg?: Phaser.GameObjects.Image;
+
+  /** The siege objective at the enemy base (Portal or Walls) with its health bar; placeholder drawings baked once. Only a Siege Attack has one. */
+  private buildObjective(): void {
+    for (const o of this.objObjs) o.destroy(); this.objObjs = []; this.objBar = undefined; this.objImg = undefined;
+    const o = this.state.baseObjective; if (!o) return;
+    const portal = o.kind === 'portal', w = portal ? 150 : 90, h = portal ? 190 : 150;
+    const key = bake(this, `siege:${o.kind}`, w, h, (g) => {
+      if (portal) { g.fillStyle(0x2a1a3a, 1).fillRoundedRect(8, 30, w - 16, h - 30, 12); g.fillStyle(0x7a2ab0, 0.85).fillEllipse(w / 2, h * 0.58, w - 56, h - 70); g.fillStyle(0xd8a0ff, 0.6).fillEllipse(w / 2, h * 0.58, w - 90, h - 110); g.lineStyle(5, 0xb06ae0, 1).strokeEllipse(w / 2, h * 0.58, w - 56, h - 70); g.fillStyle(0x140f1c, 1).fillTriangle(w / 2 - 14, 34, w / 2 + 14, 34, w / 2, 0); }
+      else { g.fillStyle(0x6a6256, 1).fillRect(4, 24, w - 8, h - 24); g.fillStyle(0x857b6c, 1).fillRect(4, 24, w - 8, 12); for (let x = 4; x < w - 8; x += 22) g.fillStyle(0x6a6256, 1).fillRect(x, 8, 14, 18); g.lineStyle(2, 0x2a2620, 0.8); for (let y = 48; y < h; y += 26) g.lineBetween(4, y, w - 4, y); g.lineStyle(3, 0x2a2620, 1).strokeRect(4, 24, w - 8, h - 24); }
+    });
+    this.objImg = this.add.image(o.x, this.groundY + 20, key).setOrigin(0.5, 1).setDepth(2);
+    const top = this.groundY + 20 - h - 18;
+    this.objBar = this.add.rectangle(o.x - 60, top, 120, 10, portal ? 0xc060f0 : 0xe0b060, 1).setOrigin(0, 0.5).setDepth(5);
+    this.objObjs = [this.objImg, this.add.rectangle(o.x - 62, top, 124, 14, 0x0c0a12, 0.85).setOrigin(0, 0.5).setDepth(4), this.objBar, this.add.text(o.x, top - 18, portal ? 'PORTAL' : 'WALLS', { fontSize: '16px', color: '#f0dca8', fontStyle: 'bold', stroke: '#1a1222', strokeThickness: 4 }).setOrigin(0.5).setDepth(5)];
+  }
+
+  private syncObjective(): void {
+    const o = this.state.baseObjective; if (!o || !this.objBar || !this.objImg) return;
+    this.objBar.setSize(Math.max(0, 120 * (o.hp / o.maxHp)), 10).setDisplaySize(Math.max(0.01, 120 * (o.hp / o.maxHp)), 10); this.objImg.setAlpha(o.hp > 0 ? 1 : 0.35);
+  }
+
   private drawScenery(l: BattleLayout): void {
     for (const o of this.scenery) o.destroy();
+    this.buildObjective();
     const horizon = this.groundY - GROUND_THICKNESS / 2 - 6, W = F.width;
     const sky = layer(this, 'bf-sky', 0, horizon + 25, 0, 1).setScrollFactor(0).setDepth(-10);
     sky.setDisplaySize(Math.max(l.width, sky.displayWidth), Math.max(horizon + 25, sky.displayHeight));
@@ -176,6 +202,7 @@ export class FieldScene extends Phaser.Scene {
     this.playEvents();
     this.autoFollow(delta);
     this.drawFrontline();
+    this.syncObjective();
     this.updateUi();
     if ((this.fpsTick = (this.fpsTick + 1) % 30) === 0) this.debug.setFps(this.game.loop.actualFps, this.state.soldiers.length, this.state.time);
   }
@@ -186,7 +213,7 @@ export class FieldScene extends Phaser.Scene {
     for (const u of this.state.soldiers) {
       live.add(u.id);
       let rig = this.rigs.get(u.id);
-      if (!rig) { rig = new UnitSprite(this, u, getDef(u.defId), this.setup.faction); this.rigs.set(u.id, rig); }
+      if (!rig) { rig = new UnitSprite(this, u, getDef(u.defId), u.side === 'enemy' ? (this.setup.enemyFaction ?? this.setup.faction) : this.setup.faction); this.rigs.set(u.id, rig); }
       rig.place(u.px + (u.x - u.px) * alpha, this.groundY + (u.y - F.depth / 2) * (GROUND_THICKNESS / F.depth), u.moving, dt, u.hp / u.maxHp);
     }
     for (const [id, rig] of this.rigs) if (!live.has(id)) { rig.die(); this.rigs.delete(id); }
@@ -327,13 +354,8 @@ export class FieldScene extends Phaser.Scene {
     for (let y = 0; y < 134; y += 16) g.lineBetween(3, y, 3, y + 9);
   }
 
-  /** The objective HUD (spec section 11): what ends this battle, and the troop counts that matter. */
-  private objectiveText(): string {
-    const s = this.state, mine = `PLAYER TROOPS: ${playerTroops(s)}`;
-    if (!s.leaderId) return `Soldiers on field ${onFieldSoldiers(s)}`;
-    if (s.battle.enemyFactionType === 'ASWANG') return `OBJECTIVE: DEFEAT THE ASWANG LORD\n${mine}`;
-    return `OBJECTIVE: DEFEAT THE COMMANDER\nENEMY TROOPS: ${enemyTroopsOnField(s) + enemyUndeployed(s)}\n${mine}`;
-  }
+  /** The objective HUD (spec section 11): what ends this battle, and the troop counts that matter (text from sim/field/siege.ts). */
+  private objectiveText(): string { return objectiveLines(this.state).join('\n'); }
 
   private updateUi(): void {
     const s = this.state, cam = this.cameras.main;

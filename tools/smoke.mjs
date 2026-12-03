@@ -78,6 +78,21 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
 
     // The campaign map (Phase 3): 12 hexes, move an army, end the turn, attack a defended hex, play the battle at speed, write the result back.
     // The overworld: the world has 900 hexes, the view draws chunks, a tap selects a hex, zoom and pan move the camera.
+    // Battle types: the three siege battles start with the right objective HUD and objects (Portal, Walls, timer, committed army).
+    await scene(page, () => window.__game.scene.getScene('MainMenu').battleTypesBtn.emit('pointerup'));
+    await page.waitForFunction(() => window.__game.scene.isActive('BattleSelect'), null, { timeout: 10000 });
+    for (const [type, enemy, text] of [['SIEGE_ATTACK', 'ASWANG', 'DESTROY THE PORTAL'], ['SIEGE_ATTACK', 'HUMAN', 'BREACH THE WALLS'], ['SIEGE_DEFENSE', 'ASWANG', 'SURVIVE'], ['SIEGE_DEFENSE', 'HUMAN', 'COMMITTED: 38']]) {
+      await scene(page, (a) => window.__game.scene.getScene('BattleSelect').start(a[0], a[1]), [type, enemy]);
+      await page.waitForFunction(() => window.__game.scene.isActive('Field') && window.__game.scene.getScene('Field').hud, null, { timeout: 15000 });
+      await page.waitForTimeout(300);
+      const bt = await scene(page, () => { const f = window.__game.scene.getScene('Field'); f.deploy.button('pintado_warrior').emit('pointerup'); return { type: f.state.battle.type, obj: !!f.state.baseObjective, timer: f.state.defenseTimer, committed: f.state.committed, hud: f.hud.soldiers.text }; });
+      if (bt.type !== type || !bt.hud.includes(text)) fail(`${tag}: ${type} vs ${enemy} wrong ${JSON.stringify(bt)}`);
+      if (type === 'SIEGE_ATTACK' && !bt.obj) fail(`${tag}: ${type} has no objective`);
+      await scene(page, () => window.__game.scene.start('BattleSelect'));
+      await page.waitForFunction(() => window.__game.scene.isActive('BattleSelect'), null, { timeout: 10000 });
+    }
+    await scene(page, () => window.__game.scene.start('MainMenu'));
+    await page.waitForFunction(() => window.__game.scene.isActive('MainMenu'), null, { timeout: 10000 });
     // Conquer Mode setup: pick factions and the player, an invalid choice blocks the start, a valid one starts a new Conquer game with its own saves; Campaign afterwards is untouched.
     await scene(page, () => window.__game.scene.getScene('MainMenu').conquerBtn.emit('pointerup'));
     await page.waitForFunction(() => window.__game.scene.isActive('ConquerSetup'), null, { timeout: 10000 });

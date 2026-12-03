@@ -4,7 +4,7 @@ import { targetRank } from '../battle/matchups';
 import { damageBetween, frenzyMultiplier } from '../battle/rules';
 import { createRng, type Rng } from '../core/rng';
 import { hash01 } from '../core/hash';
-import type { BattleConfig, BattleOrder, FieldSetup, FieldSide, FieldState, MoraleState, Soldier, Withdrawal } from './types';
+import type { BaseObjectiveConfig, BattleConfig, BattleOrder, FieldSetup, FieldSide, FieldState, MoraleState, Soldier, Withdrawal } from './types';
 
 const F = balance.field;
 const B = balance.battle;
@@ -27,24 +27,42 @@ function makeSoldier(group: string, index: number, defId: string, side: FieldSid
 /** Where a newly spawned soldier appears: around its side's base door, spread a little so a group is not one stack. */
 const spawnX = (side: FieldSide, id: string, around: number): number => around + (hash01(`${id}:x`) - 0.5) * 2 * (side === 'player' ? F.spawnSpread : F.enemySpread);
 
+const poolTotal = (pool: FieldSetup['enemy']['pool']): number => pool.reduce((n, p) => n + (p.soldiers ?? (p.regiments ?? 0) * (hasUnit(p.unit) ? getDef(p.unit).troops : 0)), 0);
+function hasUnit(id: string): boolean { try { getDef(id); return true; } catch { return false; } }
+/** Default positions of the siege objectives on the lane: the Walls stand in front of the enemy base, the Portal inside it. */
+export const objectiveX = (kind: BaseObjectiveConfig['kind']): number => (kind === 'wall' ? F.enemySpawnX - 40 : F.enemySpawnX + 20);
+
 /**
  * Reject a battle configuration that cannot be run correctly rather than starting it with the wrong objective (spec section 9).
- * Returns the problems found; empty means valid. Only the Field Battle is built so far: the sieges are refused until they are implemented.
+ * Returns the problems found; empty means valid. All three battle types are built; each needs exactly what its objective needs.
  */
 export function validateBattle(setup: FieldSetup): string[] {
   const out: string[] = [];
   const b: BattleConfig = setup.battle ?? { type: 'FIELD_BATTLE', enemyFactionType: 'ASWANG' };
-  if (b.type !== 'FIELD_BATTLE') out.push(`battle type ${b.type} is not implemented yet`);
+  if (b.type !== 'FIELD_BATTLE' && b.type !== 'SIEGE_ATTACK' && b.type !== 'SIEGE_DEFENSE') out.push(`unknown battle type ${String(b.type)}`);
   if (b.enemyFactionType !== 'ASWANG' && b.enemyFactionType !== 'HUMAN') out.push(`unknown enemy faction type ${String(b.enemyFactionType)}`);
-  const leader = setup.enemy.leader;
-  if (setup.battle) {
-    if (!leader) out.push(`${b.type} against ${b.enemyFactionType} needs an enemy leader`);
-    else {
-      let def; try { def = getDef(leader.unit); } catch { out.push(`unknown leader unit ${leader.unit}`); }
-      if (def && b.enemyFactionType === 'ASWANG' && !hasTag(def, 'aswang_lord')) out.push(`an Aswang battle needs the Aswang Lord as its leader, not ${leader.unit}`);
-      if (def && b.enemyFactionType === 'HUMAN' && !hasTag(def, 'commander')) out.push(`a human battle needs a Commander as its leader, not ${leader.unit}`);
-    }
+  const leader = setup.enemy.leader, aswang = b.enemyFactionType === 'ASWANG';
+  for (const p of setup.enemy.pool) {
+    if (!hasUnit(p.unit)) out.push(`unknown enemy unit ${p.unit}`);
+    const exactly = (p.soldiers !== undefined) !== (p.regiments !== undefined), v = p.soldiers ?? p.regiments;
+    if (!exactly || v === undefined || !Number.isInteger(v) || v < 0) out.push(`enemy pool entry ${p.unit} needs exactly one whole number (0 or more) of regiments or soldiers`);
   }
+  if (leader) {
+    let def; try { def = getDef(leader.unit); } catch { out.push(`unknown leader unit ${leader.unit}`); }
+    if (def && aswang && !hasTag(def, 'aswang_lord')) out.push(`an Aswang battle needs the Aswang Lord as its leader, not ${leader.unit}`);
+    if (def && !aswang && !hasTag(def, 'commander')) out.push(`a human battle needs a Commander as its leader, not ${leader.unit}`);
+  }
+  const needsLeader = !!setup.battle && (b.type === 'FIELD_BATTLE' || b.type === 'SIEGE_ATTACK');
+  if (needsLeader && !leader) out.push(`${b.type} against ${b.enemyFactionType} needs an enemy leader`);
+  const obj = setup.baseObjective;
+  if (b.type === 'SIEGE_ATTACK') {
+    const want = aswang ? 'portal' : 'wall';
+    if (!obj) out.push(`a siege attack against ${b.enemyFactionType} needs a ${want} to destroy`);
+    else { if (obj.kind !== want) out.push(`a siege attack against ${b.enemyFactionType} destroys the ${want}, not the ${obj.kind}`); if (!Number.isFinite(obj.hp) || obj.hp <= 0) out.push('the siege objective needs positive health'); }
+  } else if (obj) out.push(`only a siege attack has a ${obj.kind} objective`);
+  if (b.type === 'SIEGE_DEFENSE' && aswang) { if (!setup.defense || !Number.isFinite(setup.defense.durationSecs) || setup.defense.durationSecs <= 0) out.push('a siege defense against the Aswang needs a positive defense timer'); }
+  else if (setup.defense) out.push('only a siege defense against the Aswang has a defense timer');
+  if (b.type === 'SIEGE_DEFENSE' && !aswang && poolTotal(setup.enemy.pool) <= 0) out.push('a siege defense against a human faction needs an attacking army with at least one committed troop (an empty army is refused)');
   return out;
 }
 
@@ -59,7 +77,9 @@ export function createField(setup: FieldSetup, seed = 1, recordEvents = false): 
     morale: setup.cohesion ?? 100, rallyCooldown: 0, commanderDied: false, hasCommander: setup.player.some((p) => isCommanderDef(p.unit) && p.available > 0),
     reserve: [], disabled: setup.player.filter((p) => p.enabled === false).map((p) => p.unit), soldiers: [], spawning: [], deployCount: 0,
     night: setup.enemy.night,
-    brood: { pool: setup.enemy.pool.map((p) => ({ unit: p.unit, left: p.regiments * getDef(p.unit).troops })), waveIndex: 0, nextWaveAt: setup.enemy.firstWaveAt, waveInterval: setup.enemy.waveInterval, waveIntervalJitter: setup.enemy.waveIntervalJitter, baseWaveSize: setup.enemy.baseWaveSize, waveJitter: setup.enemy.waveJitter },
+    brood: { pool: setup.enemy.pool.map((p) => ({ unit: p.unit, left: p.soldiers ?? (p.regiments ?? 0) * getDef(p.unit).troops })), waveIndex: 0, nextWaveAt: setup.enemy.firstWaveAt, waveInterval: setup.enemy.waveInterval, waveIntervalJitter: setup.enemy.waveIntervalJitter, baseWaveSize: setup.enemy.baseWaveSize, waveJitter: setup.enemy.waveJitter },
+    committed: poolTotal(setup.enemy.pool), baseObjective: setup.baseObjective ? { kind: setup.baseObjective.kind, hp: setup.baseObjective.hp, maxHp: setup.baseObjective.hp, x: setup.baseObjective.x ?? objectiveX(setup.baseObjective.kind) } : undefined,
+    defenseTimer: setup.defense?.durationSecs, defenseDuration: setup.defense?.durationSecs,
     seed, rngState: seed >>> 0, frenzy: setup.enemy.night ? B.frenzy.startNight : B.frenzy.start, killed: { player: 0, enemy: 0 }, recordEvents, events: [],
   };
   let n = 0;
@@ -194,22 +214,33 @@ function applyMoraleForDeath(s: FieldState, dead: Soldier): void {
   s.morale = Math.max(0, Math.min(100, s.morale));
 }
 
+/** Enemy troops not yet eliminated: on the field, walking out, or counted as still to deploy. This is the committed army's remaining strength. */
+export const enemyCommittedRemaining = (s: FieldState): number => enemyTroopsOnField(s) + enemyUndeployed(s);
+
 /**
- * Has the player achieved the battle's objective? (Spec section 10, Field Battle.) The objective is derived from the battle type and the
- * enemy faction type: against the Aswang, killing the Aswang Lord; against a human faction, killing the Commander AND eliminating all
- * enemy troops (both). Killing the leader's army without the leader, or the leader without the army, is not victory. A setup with no enemy
- * leader keeps the original rule: no enemies on the field and none left to send.
+ * Has the player achieved the battle's objective? (Spec sections 2.1 and 10.) Derived from the battle type and the enemy faction type:
+ *  - Field vs Aswang: the Aswang Lord is dead. Field vs human: the Commander is dead AND all enemy troops are eliminated (both).
+ *  - Siege Attack: the Portal's (Aswang) or the Walls' (human) health has reached zero. The leader's death does not matter.
+ *  - Siege Defense vs Aswang: the timer has run out. Siege Defense vs human: every committed enemy troop is eliminated (the Commander's death alone does not count).
+ * A setup with no enemy leader and no siege configuration keeps the original rule: no enemies on the field and none left to send.
+ * Whether a defender still survives is the defeat evaluator's business: `evaluate` always asks it first.
  */
 export function objectiveMet(s: FieldState): boolean {
-  if (!s.leaderId) return enemyTroopsOnField(s) === 0 && s.soldiers.every((o) => o.side !== 'enemy') && broodLeft(s) <= 0;
-  if (s.battle.enemyFactionType === 'ASWANG') return s.leaderDead;
-  return s.leaderDead && enemyTroopsOnField(s) === 0 && enemyUndeployed(s) <= 0;
+  switch (s.battle.type) {
+    case 'SIEGE_ATTACK': return !!s.baseObjective && s.baseObjective.hp <= 0;
+    case 'SIEGE_DEFENSE': return s.battle.enemyFactionType === 'ASWANG' ? (s.defenseTimer ?? Infinity) <= 0 : s.committed > 0 && enemyCommittedRemaining(s) <= 0;
+    default:
+      if (!s.leaderId) return enemyTroopsOnField(s) === 0 && s.soldiers.every((o) => o.side !== 'enemy') && broodLeft(s) <= 0;
+      if (s.battle.enemyFactionType === 'ASWANG') return s.leaderDead;
+      return s.leaderDead && enemyTroopsOnField(s) === 0 && enemyUndeployed(s) <= 0;
+  }
 }
 
 /**
- * Has the player been defeated? (Spec section 6.1: all player units eliminated.) The player's Commander dying does not matter by itself.
- * Units still walking out and groups still deployable count as surviving, so a battle never ends while the player can still bring troops
- * (without regeneration, Command you cannot refill is gone for good).
+ * Has the player been defeated? Field and Siege Attack: all player units are eliminated (spec 6.1, 6.2). Siege Defense: all defending troops are
+ * eliminated while the objective is still open (timer running / committed enemy troops remaining, 6.3, 6.4). The player's Commander dying never
+ * decides it by itself. Units still walking out and groups still deployable count as surviving, so a battle never ends while the player can
+ * still bring troops (without regeneration, Command you cannot refill is gone for good).
  */
 export function playerEliminated(s: FieldState): boolean {
   const canStillDeploy = s.reserve.some((r) => !s.disabled.includes(r.defId) && (s.command >= getDef(r.defId).deployCost || s.commandRegen > 0));
@@ -217,8 +248,9 @@ export function playerEliminated(s: FieldState): boolean {
 }
 
 /**
- * Settle the battle once per update: victory and defeat are evaluated separately. If both are true in the same update (the last player unit
- * and the objective fall together), the result is DEFEAT: a deterministic rule that never silently awards victory (flagged for approval).
+ * Settle the battle once per update, victory and defeat evaluated separately, and only while the battle is active (so the result is reached once
+ * and nothing is evaluated after it). If both are true in the same update (the last defender and the objective fall together, or the timer ends
+ * as the last defender falls) the result is DEFEAT: a deterministic rule that never silently awards victory (flagged for approval).
  */
 export function evaluate(s: FieldState): void {
   if (s.phase !== 'active') return;
@@ -273,6 +305,7 @@ export function stepField(s: FieldState, dt = FIELD_STEP): void {
   if (s.commandRegen > 0) s.command = Math.min(s.commandCap, s.command + dt / s.commandRegen);
   s.frenzy = Math.max(0, s.frenzy - B.frenzy.decayPerSec * dt);
   s.rallyCooldown = Math.max(0, s.rallyCooldown - dt);
+  if (s.defenseTimer !== undefined) s.defenseTimer = Math.max(0, s.defenseTimer - dt); // Siege Defense vs Aswang: the survival timer
   const rng = createRng(s.seed, s.rngState);
 
   // 0. The Aswang's army walks out of the right-hand base in waves.
@@ -311,8 +344,9 @@ export function stepField(s: FieldState, dt = FIELD_STEP): void {
       continue;
     }
     const near = nearestFoe(player ? enemies : players, u.x, u.y);
-    const towards = near ? Math.sign(near.foe.x - u.x) : (player ? 1 : -1);
-    const room = near ? near.dx - standOff(u, def.range) : Infinity;
+    const obj = player && !near && s.baseObjective && s.baseObjective.hp > 0 ? s.baseObjective : undefined; // with no enemy soldier to fight, a siege army marches on the Portal or Walls
+    const towards = near ? Math.sign(near.foe.x - u.x) : obj ? Math.sign(obj.x - u.x) || 1 : (player ? 1 : -1);
+    const room = near ? near.dx - standOff(u, def.range) : obj ? Math.abs(obj.x - u.x) - standOff(u, def.range) : Infinity;
     if (room > 0) {
       const step = Math.min(speed, room);
       u.x = Math.max(0, Math.min(s.width, u.x + towards * step));
@@ -323,6 +357,7 @@ export function stepField(s: FieldState, dt = FIELD_STEP): void {
   // 4. Combat: every soldier within reach of a foe attacks it (classic per-unit melee and ranged combat). Targets in reach are ordered by
   // class matchup first (advantaged classes first, src/data/matchups.json), then by distance.
   const damage = new Map<string, number>();
+  let objectiveDamage = 0;
   const hits: { from: string; to: string; dmg: number }[] = [];
   // RETREAT (director): units disengage, turn back and run to the base; they do not fight while running. Once at the base they stand and defend it.
   const disengaging = (u: Soldier) => u.side === 'player' && s.order === 'retreat' && u.x > F.playerSpawnX + 2;
@@ -333,7 +368,15 @@ export function stepField(s: FieldState, dt = FIELD_STEP): void {
     const def = getDef(u.defId);
     const foes = u.side === 'player' ? enemies : players;
     const inReach = foes.filter((f) => Math.abs(f.x - u.x) <= def.range);
-    if (!inReach.length) continue;
+    if (!inReach.length) {
+      // No enemy soldier in reach: a siege army strikes the Portal or Walls if they are in reach (soldiers in reach are always fought first; unapproved priority).
+      const o = s.baseObjective;
+      if (u.side === 'player' && o && o.hp > 0 && Math.abs(o.x - u.x) <= def.range) {
+        objectiveDamage += def.dmg * (1 + (rng.next() * 2 - 1) * B.damageVariance) * (shaken ? M.shakenDamage : 1);
+        u.cooldown = 1 / (def.atkPerSec * frenzyMultiplier(def, s.frenzy));
+      }
+      continue;
+    }
     inReach.sort((a, b) => targetRank(def, getDef(a.defId)) - targetRank(def, getDef(b.defId)) || Math.abs(a.x - u.x) - Math.abs(b.x - u.x) || Math.abs(a.y - u.y) - Math.abs(b.y - u.y) || (a.id < b.id ? -1 : 1));
     const weak = u.side === 'player' && shaken ? M.shakenDamage : 1;
     for (const f of inReach.slice(0, def.cleave)) {
@@ -354,6 +397,7 @@ export function stepField(s: FieldState, dt = FIELD_STEP): void {
     u.cooldown = 1 / (def.atkPerSec * frenzyMultiplier(def, s.frenzy));
     if (s.recordEvents) s.events.push({ t: 'attack', from: u.id, to: (inReach[0] as Soldier).id, ranged: hasTag(def, 'ranged') });
   }
+  if (s.baseObjective && objectiveDamage > 0) s.baseObjective.hp = Math.max(0, s.baseObjective.hp - objectiveDamage);
   for (const h of hits) s.events.push({ t: 'hit', ...h });
   for (const u of s.soldiers) u.hp -= damage.get(u.id) ?? 0;
   const dead = s.soldiers.filter((u) => u.hp <= 0);

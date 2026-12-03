@@ -46,7 +46,7 @@ export interface SpawnJob { group: string; defId: string; side: FieldSide; left:
  * The Aswang's army, sent out of their right-hand base as random swarms (SPEC §4.2, §5.5). The Aswang are not human: they have an
  * unfair advantage by design (director), expressed here as more regiments of each roster unit than the player can field.
  */
-/** Battle types (BUILD SPECIFICATION: THREE BATTLE TYPES). Only FIELD_BATTLE is implemented; the siege types are validated and rejected until built. */
+/** Battle types (BUILD SPECIFICATION: THREE BATTLE TYPES): field battle, siege attack (destroy the Portal or breach the Walls) and siege defense (survive the timer, or destroy the committed attacking army). */
 export type BattleType = 'FIELD_BATTLE' | 'SIEGE_ATTACK' | 'SIEGE_DEFENSE';
 export type EnemyFactionType = 'ASWANG' | 'HUMAN';
 export interface BattleConfig { type: BattleType; enemyFactionType: EnemyFactionType }
@@ -57,7 +57,8 @@ export interface BroodConfig {
   /** UNRESOLVED (needs approval): when the enemy leader dies while troops are still undeployed, do they still deploy ('deploy', the default and the safest) or does deployment stop ('stop', and they no longer count)? */
   undeployedAfterLeaderDeath?: 'deploy' | 'stop';
   /** Regiments of each unit the Aswang can send; one regiment is the unit's roster number of troops (Corrupted Soul 10, Manananggal 3, ...). */
-  pool: { unit: string; regiments: number }[];
+  /** Either `regiments` (that many roster-sized groups) or an exact `soldiers` count (a campaign army's committed troops): exactly one of them, a positive whole number. */
+  pool: { unit: string; regiments?: number; soldiers?: number }[];
   night: boolean;
   /** Seconds between swarms, plus or minus up to `waveIntervalJitter` (seeded). */
   waveInterval: number;
@@ -67,6 +68,11 @@ export interface BroodConfig {
   baseWaveSize: number;
   waveJitter: number;
 }
+
+/** A destructible siege objective at the enemy base: the Aswang Portal (against the Aswang) or the Walls (against a human faction). Its health is damaged by the player's soldiers through the ordinary combat step. */
+export type ObjectiveKind = 'portal' | 'wall';
+export interface BaseObjectiveConfig { kind: ObjectiveKind; hp: number; /** Position on the lane; default per kind (see FieldSim). */ x?: number }
+export interface BaseObjectiveState { kind: ObjectiveKind; hp: number; maxHp: number; x: number }
 
 export interface BroodState {
   /** Soldiers of each unit still to send. */
@@ -118,6 +124,13 @@ export interface FieldState {
   leaderDead: boolean;
   undeployedAfterLeaderDeath: 'deploy' | 'stop';
   withdrawal?: Withdrawal;
+  /** Siege Attack: the Portal or Walls to destroy (victory when its health reaches zero). */
+  baseObjective?: BaseObjectiveState;
+  /** Siege Defense against the Aswang: seconds left (victory when it reaches zero while defending troops survive), and the full length. */
+  defenseTimer?: number;
+  defenseDuration?: number;
+  /** Troops the enemy committed to this battle (a campaign army's, or the configured pool): the most that can ever deploy. */
+  committed: number;
   /** Seeded RNG state (damage variance, wave jitter, withdrawal rolls), so a battle replays exactly from its seed and inputs. */
   seed: number;
   rngState: number;
@@ -136,6 +149,14 @@ export interface FieldSetup {
   cohesion?: number;
   /** The player's army: one entry per unit type; `available` groups (regiments) of that unit, each deploy bringing `troops` soldiers (default: the roster number). */
   player: { unit: string; available: number; enabled?: boolean; troops?: number }[];
+  /** Siege Attack only: the Portal (against the Aswang) or Walls (against a human faction). */
+  baseObjective?: BaseObjectiveConfig;
+  /** Siege Defense against the Aswang only: how long the defenders must hold. UNAPPROVED NUMBER: the setup supplies it (see siegeTest in src/data). */
+  defense?: { durationSecs: number };
+  /** The campaign battle this one belongs to (siege defense: the attacking army is the campaign army, never invented). */
+  campaignBattleId?: string;
+  /** The enemy's faction id when it is human (its Commander is drawn in its colours); the Aswang by default. */
+  enemyFaction?: string;
   /** The Aswang's army, walking out of the right-hand base once the battle is Active. */
   enemy: BroodConfig;
   /** Test and debug only: enemy soldiers already standing on the field around x. The real battle starts empty. */

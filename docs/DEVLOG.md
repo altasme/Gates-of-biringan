@@ -451,3 +451,8 @@ The director's stricter brief (`SETTLEMENT_BUILDINGS_TASK_v2.md`) answered most 
 **Findings to report:** the brief said five human factions, the registry has four plus the Aswang; difficulty has no approved definition; AI factions have no starting content.
 **Remaining:** AI behaviour, the settlement ownership-change economy hook, the definition of elimination, corruption mechanics, a game-over flow, additional map sizes.
 
+## Session — Siege battles
+**Built:** siege objectives, defense timer, committed-army accounting and a deterministic victory/defeat evaluator in the existing field engine; `siege.ts` (accounting and HUD text), `campaignBridge.ts`, `testBattles.ts`, `siegeTest.json`, FieldScene objective drawing and HUD text, `BattleSelectScene` and a BATTLE TYPES menu button, `siege.test.ts` (33 tests), a smoke step.
+**Reused unchanged:** the combat step, spawning and waves, morale, terrain and camera. Field Battle behaviour is unchanged (all earlier field tests pass; one old test that pinned 'siege not implemented' now pins the new validation).
+**Remaining:** launching sieges from armies on the map, reconciling survivors and losses, defender Walls, human AI deployment, approved Portal/Wall/timer numbers, the five unresolved rules in BV-62.
+
