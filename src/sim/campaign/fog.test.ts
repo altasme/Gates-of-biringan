@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setAiEnabled } from './ai';
-import { createArmy, moveArmy, reachable } from './armies';
+import { createArmy, moveArmy, moveCost, reachable } from './armies';
 import { exploredSet, fogAt, knowledgeFor, sanitizeFog, setFogEnabled, updateExploration, visibleSet } from './fog';
 import { transferSettlement } from './occupation';
 import { createOverworld, migrateOverworld, type OverworldState } from './state';
 import { hexDistance, MAP, neighboursOf } from './world';
 import { rosterOf } from '../battle/defs';
 import { mapDims } from './gameSetup';
+import { terrainGrid } from './terrainCache';
 
 beforeEach(() => { setFogEnabled(true); setAiEnabled(false); }); afterEach(() => { setFogEnabled(false); setAiEnabled(false); });
 const game = (): OverworldState => createOverworld(7, { mode: 'conquer', humanFactions: ['pintado', 'tagalog'], playerFaction: 'pintado' });
@@ -60,4 +61,20 @@ describe('capture and saves', () => {
     const d = mapDims(m.setup.mapSize); expect(exploredSet(m, 'pintado').size).toBeLessThan(d.cols * d.rows / 2); expect(fogAt(m, 'pintado', farHex(m, 'pintado'))).toBe('unexplored');
   });
   it('sanitizeFog drops invalid indices', () => { const s = game(); s.explored = { pintado: [-1, 5, 5, 1e9, 2.5] as number[] }; sanitizeFog(s); expect(s.explored.pintado).toEqual([5]); });
+});
+
+describe('high ground and unexplored movement', () => {
+  const find = (s: OverworldState, t: string, ok: (h: { col: number; row: number }) => boolean) => { const d = mapDims(s.setup.mapSize); for (let row = 2; row < d.rows - 2; row++) for (let col = 2; col < d.cols - 2; col++) if (terrainGrid(s)[row * d.cols + col] === t && ok({ col, row })) return { col, row }; throw new Error(t); };
+  it('an army standing on Mountains sees one extra ring (2 hexes), on other terrain only 1', () => {
+    const s = game(), d = mapDims(s.setup.mapSize), m = find(s, 'mountains', (h) => !Object.values(s.settlements).some((x) => hexDistance(x, h) < 5)); const a = createArmy(s, 'pintado', m, units('pintado', 1));
+    const two = (): number => [...visibleSet(s, 'pintado')].filter((i) => hexDistance({ col: i % d.cols, row: Math.floor(i / d.cols) }, m) === 2).length;
+    expect(two()).toBeGreaterThanOrEqual(10); expect([...visibleSet(s, 'pintado')].some((i) => hexDistance({ col: i % d.cols, row: Math.floor(i / d.cols) }, m) === 3 && !Object.values(s.settlements).some((x) => x.faction === 'pintado'))).toBe(false);
+    delete s.armies[a.id]; const flat = find(s, 'plains', (h) => !Object.values(s.settlements).some((x) => hexDistance(x, h) < 5)); createArmy(s, 'pintado', flat, units('pintado', 1)); expect(two()).toBe(0);
+  });
+  it('unexplored hexes cost a flat 1 to enter (a mountain does not cost more until it is explored); explored mountains cost 2', () => {
+    const s = game(), m = find(s, 'mountains', (h) => !Object.values(s.settlements).some((x) => hexDistance(x, h) < 4));
+    expect(fogAt(s, 'pintado', m)).toBe('unexplored'); expect(moveCost(s, 'pintado', m)).toBe(1);
+    s.explored!.pintado = [...s.explored!.pintado!, m.row * mapDims(s.setup.mapSize).cols + m.col]; expect(moveCost(s, 'pintado', m)).toBe(2);
+    setFogEnabled(false); expect(moveCost(s, 'pintado', m)).toBe(2);
+  });
 });

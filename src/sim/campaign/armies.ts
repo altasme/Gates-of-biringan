@@ -3,7 +3,7 @@ import { FACTIONS, getDef, rosterOf } from '../battle/defs';
 import { DIRECTIONS, hexKey, toAxial, toOffset, type Offset } from './hex';
 import { MAP, inBounds, index, type TerrainId } from './world';
 import { terrainGrid } from './terrainCache';
-import { updateExploration } from './fog';
+import { isExplored, updateExploration } from './fog';
 import type { Army, OverworldState, Settlement, Squad } from './state';
 
 /**
@@ -53,10 +53,11 @@ export function refreshMovement(state: OverworldState, faction: string): void {
   }
 }
 
-/** Movement points needed to ENTER a hex: Infinity for water (impassable to everyone), 1 plus the terrain's extra cost otherwise (mountains +1 unless the faction is exempt). */
+/** Movement points needed to ENTER a hex: a flat 1 on a hex the faction has not explored; Infinity for water (impassable to everyone), 1 plus the terrain's extra cost otherwise (mountains +1 unless the faction is exempt). */
 export function moveCost(state: OverworldState, faction: string, hex: Offset): number {
   const t = terrainGrid(state)[index(GRID, hex)] as TerrainId | undefined; if (!t) return Infinity;
   const rules = ARMY_RULES.terrain; if (rules.impassable.includes(t)) return Infinity;
+  if (!isExplored(state, faction, hex)) return 1; // unexplored hexes never affect movement: a flat 1, terrain unknown to the mover (no extra cost leaks)
   return 1 + (rules.mountainExempt.includes(faction) ? 0 : rules.extraCost[t] ?? 0);
 }
 export const isWater = (state: OverworldState, hex: Offset): boolean => ARMY_RULES.terrain.impassable.includes(terrainGrid(state)[index(GRID, hex)] as string);

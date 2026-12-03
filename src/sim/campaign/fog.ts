@@ -1,5 +1,6 @@
 import { mapDims, rulesFor } from './gameSetup';
 import { neighboursOf } from './world';
+import { terrainGrid } from './terrainCache';
 import type { Offset } from './hex';
 import type { OverworldState } from './state';
 
@@ -25,12 +26,23 @@ export function visibleSet(state: OverworldState, faction: string): Set<number> 
   const out = new Set<number>(), d = dims(state);
   for (const s of Object.values(state.settlements)) if (s.faction === faction) { out.add(indexOf(state, s)); }
   for (const [k, sid] of Object.entries(state.territory ?? {})) if (state.settlements[sid]?.faction === faction) out.add(Number(k));
-  for (const a of Object.values(state.armies)) if (a.faction === faction) { out.add(indexOf(state, a)); for (const n of neighboursOf(d, a)) out.add(indexOf(state, n)); }
+  const ter = terrainGrid(state);
+  for (const a of Object.values(state.armies)) if (a.faction === faction) { // own hex plus one ring; standing on Mountains (high ground) adds one more ring
+    out.add(indexOf(state, a)); const ring = neighboursOf(d, a); for (const n of ring) out.add(indexOf(state, n));
+    if (ter[indexOf(state, a)] === 'mountains') for (const n of ring) for (const m of neighboursOf(d, n)) out.add(indexOf(state, m));
+  }
   for (const p of state.portals ?? []) if (p.active && faction === state.setup.aswang) out.add(indexOf(state, p));
   return out;
 }
 export const exploredSet = (state: OverworldState, faction: string): Set<number> => new Set([...(state.explored?.[faction] ?? []), ...visibleSet(state, faction)]);
 
+const exploredCache = new WeakMap<number[], Set<number>>();
+/** Has the faction explored this hex (saved exploration only)? Always true with fog off. Movement uses it so unexplored terrain never changes a move's cost. */
+export function isExplored(state: OverworldState, faction: string, h: Offset): boolean {
+  if (!fogActive(state)) return true; const list = state.explored?.[faction]; if (!list) return false;
+  let set = exploredCache.get(list); if (!set || set.size !== list.length) { set = new Set(list); exploredCache.set(list, set); }
+  return set.has(indexOf(state, h));
+}
 /** What a faction knows about a hex. With fog off everything is visible. */
 export function fogAt(state: OverworldState, faction: string, h: Offset, vis = visibleSet(state, faction)): FogState {
   if (!fogActive(state)) return 'visible'; const i = indexOf(state, h);
