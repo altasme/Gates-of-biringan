@@ -31,13 +31,13 @@ describe('fog of war: three states', () => {
   });
   it('moving reveals new hexes and they stay explored after the army leaves', () => {
     const s = game(), far = farHex(s, 'pintado'), a = createArmy(s, 'pintado', far, units('pintado', 2));
-    updateExploration(s); const ringHex = neighboursOf(mapDims(s.setup.mapSize), far)[0];
+    updateExploration(s); const ringHex = neighboursOf(mapDims(s.setup.mapSize), far)[0]!;
     const dest = [...reachable(s, a).values()].find((x) => x.steps >= 1)?.hex; if (dest) moveArmy(s, a.id, dest);
     delete s.armies[a.id]; expect(fogAt(s, 'pintado', ringHex)).toBe('explored'); expect(exploredSet(s, 'pintado').has(idx(s, far))).toBe(true);
   });
   it('multiple sources combine', () => {
     const s = game(), far = farHex(s, 'pintado'), before = visibleSet(s, 'pintado').size; createArmy(s, 'pintado', far, units('pintado', 1)); const one = visibleSet(s, 'pintado').size; expect(one).toBeGreaterThan(before);
-    const n = neighboursOf(mapDims(s.setup.mapSize), far)[0]; createArmy(s, 'pintado', n, units('pintado', 1)); expect(visibleSet(s, 'pintado').size).toBeGreaterThanOrEqual(one);
+    const n = neighboursOf(mapDims(s.setup.mapSize), far)[0]!; createArmy(s, 'pintado', n, units('pintado', 1)); expect(visibleSet(s, 'pintado').size).toBeGreaterThanOrEqual(one);
   });
   it('another faction\'s army outside vision is not seen', () => {
     const s = game(), far = farHex(s, 'pintado'); const k = knowledgeFor(s, 'pintado'); expect(k.sees(far)).toBe(false); expect(knowledgeFor(s, 'pintado').unknownHexes().length).toBeGreaterThan(0);
