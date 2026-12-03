@@ -1,0 +1,17 @@
+{
+ "_note": "Human recruitment configuration. EVERY NUMBER HERE IS AN UNAPPROVED PLACEHOLDER (costs, durations, queue limit, simultaneous capacity have not been approved). Cost per soldier is taken from the roster's class values in units.json (gold and food) as a stand-in, not a balance decision. Recruiting does not consume Population (no rule says it does).",
+ "placeholder": true,
+ "costFromRoster": [
+  "gold",
+  "food"
+ ],
+ "turns": {
+  "infantry": 2,
+  "archer": 2,
+  "spearman": 2,
+  "heavy": 2,
+  "support": 2
+ },
+ "queueLimit": 3,
+ "simultaneous": 1
+}

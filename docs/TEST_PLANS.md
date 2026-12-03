@@ -167,3 +167,9 @@ Menu -> BATTLE. Layout: top HUD (BACK, camera arrows, soldier counter, minimap, 
 - [ ] Reload mid-battle: the battle resumes; after finishing it the result is applied once.
 - [ ] Automated: `battles.test.ts` and the smoke map-battle step.
 
+## Recruitment (BV-66)
+- [ ] Open a settlement, tap RECRUIT: with no buildings only the faction's Infantry is offered; the other classes are explained at the bottom (Archery Range, Armory 1 and 2, Warrior Academy). Build the unlocks and they appear.
+- [ ] Choose a size with - and +, RECRUIT: the cost (placeholder) is taken at once; after the training turns the squad waits under 'Waiting squads'.
+- [ ] TO ARMY puts it into an army on the settlement's hex (disabled with no army or a full army); NEW ARMY forms an army from it; nothing is lost if there is no room.
+- [ ] Automated: `recruitment.test.ts` and the smoke recruitment step.
+

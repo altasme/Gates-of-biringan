@@ -23,6 +23,8 @@ export interface Project {
   interrupted?: boolean;
 }
 /** `carried`: a tier-upgrade prerequisite that stays built and keeps its effects after the upgrade but no longer occupies one of the tier's building slots (BV-55). */
+/** A squad being trained at a settlement: the unit class, how many soldiers (1 up to the roster maximum), the turns left and what was paid. */
+export interface RecruitJob { id: number; cls: string; unitId: string; soldiers: number; turnsLeft: number; paid: Cost; state: 'active' | 'queued' }
 export interface BuildingState { id: string; level: number; carried?: boolean }
 export type SettlementStatus = 'normal' | 'besieged' | 'captured';
 
@@ -36,6 +38,10 @@ export interface Settlement {
   projects: Project[];
   nextProjectId: number;
   status: SettlementStatus;
+  /** Recruitment (optional: older saves have none): squads in training, and recruited squads waiting here until they are given to an army. */
+  recruiting?: RecruitJob[];
+  garrison?: Squad[];
+  nextRecruitId?: number;
 }
 
 /** One squad: soldiers of ONE unit type (a faction unit id from units.json); occupies one army slot however many soldiers it has. */

@@ -3,16 +3,18 @@ import { getDef } from '../sim/battle/defs';
 import { BUILDINGS, buildingDef, displayName, RESOURCES, tierDef, type Effect, type Resource } from '../sim/campaign/catalog';
 import { canBuild, describeBuilding, canUpgrade, cancelProject, constructionCapacity, demolish, moveProject, pauseProject, populationCapacity, carriedCount, projectRows, slotsUsed, queueBuild, queueUpgrade, resumeProject, tierRequirements, upgradeTier } from '../sim/campaign/buildings';
 import { factionCeiling, factionOverCapacity, factionStock, localCapacity, overCapacity } from '../sim/campaign/inventory';
-import { recruitableUnits } from '../sim/campaign/recruitment';
 import type { OverworldState, Settlement } from '../sim/campaign/state';
 import { devSetPopulation } from '../sim/campaign/dev';
 import { NAME_MAX } from '../sim/campaign/names';
+import { assignSquad, formArmy, garrisonOf, jobsOf, queueRecruit, recruitCost, recruitOptions, RECRUIT } from '../sim/campaign/recruitment';
+import { armiesAt } from '../sim/campaign/armies';
+import { armyName } from './ArmyPanel';
 import { renameProblem, renameSettlement } from '../sim/campaign/state';
 import { promptText, closePrompt } from './textPrompt';
 import { Button } from './Button';
 import { UI, UI_FONT } from './theme';
 
-type Mode = 'main' | 'pick' | 'tier' | 'projects';
+type Mode = 'main' | 'pick' | 'tier' | 'projects' | 'recruit';
 const PER_PAGE = 4;
 
 /** Settlement building management (full-screen modal on the interface camera). Every rule lives in src/sim/campaign; this only displays and calls it. */
@@ -20,6 +22,9 @@ export class SettlementPanel {
   private objs: Phaser.GameObjects.GameObject[] = [];
   private mode: Mode = 'main';
   private projPage = 0;
+  private recCls: string | undefined;
+  private recQty = 4;
+  private garPage = 0;
   private slot = 0;
   private page = 0;
   private msg = '';
@@ -45,23 +50,26 @@ export class SettlementPanel {
     this.destroy();
     const { width, height } = this.scene.scale.gameSize, s = this.s, tier = tierDef(s.tier);
     this.add(this.scene.add.rectangle(0, 0, width, height, 0x07050d, 1).setOrigin(0, 0).setDepth(40).setInteractive());
-    this.text(24, 14, `${s.name} - ${tier.name}`, 30, UI.goldText);
-    this.text(24, 54, `Population ${s.population}/${populationCapacity(s)}   Construction ${s.projects.filter((p) => p.state !== 'queued').length}/${constructionCapacity(s)}   Status: ${s.status}   Recruits: ${recruitableUnits(s).map((u) => getDef(u).name).join(', ') || 'none yet'}`, 20, UI.textDim);
-    const res = RESOURCES.map((r) => `${r[0]!.toUpperCase()}${r.slice(1)} ${s.inventory[r]}/${localCapacity(s, r)}${overCapacity(s, r) ? ' OVER CAPACITY' : ''}`).join('   ');
-    this.text(24, 82, `Settlement: ${res}`, 20);
+    this.text(24, 14, `${s.name} - ${tier.name}`, 26, UI.goldText);
+    this.text(24, 54, `Population ${s.population}/${populationCapacity(s)}  Construction ${s.projects.filter((p) => p.state !== 'queued').length}/${constructionCapacity(s)}  ${s.status}`, 17);
+    const res = RESOURCES.map((r) => `${r[0]!.toUpperCase()}${r.slice(1)} ${s.inventory[r]}/${localCapacity(s, r)}${overCapacity(s, r) ? '!' : ''}`).join('  ');
+    this.text(24, 82, `Here: ${res}${RESOURCES.some((r) => overCapacity(s, r)) ? '  (! = over capacity)' : ''}`, 17);
     this.text(24, 108, `Faction (all stores + Treasury): ${RESOURCES.map((r) => `${r} ${factionStock(this.state, s.faction, r)}/${factionCeiling(this.state, s.faction, r)}${factionOverCapacity(this.state, s.faction, r) ? " OVER" : ""}`).join('   ')}`, 20, UI.textDim);
-    const bw = 150, bx = (k: number): number => width - 24 - bw - k * (bw + 10); // header buttons from the right: CLOSE, TIER, PROJECTS, RENAME
-    this.button(bx(0), 12, 'CLOSE', () => { this.destroy(); this.onClose(); }, bw, false, 22);
-    this.button(bx(1), 12, this.mode === 'tier' ? 'SLOTS' : 'TIER', () => { this.mode = this.mode === 'tier' ? 'main' : 'tier'; this.msg = ''; this.render(); }, bw, this.mode === 'tier', 22);
-    this.button(bx(2) - 40, 12, `PROJECTS ${s.projects.length}`, () => { this.mode = this.mode === 'projects' ? 'main' : 'projects'; this.projPage = 0; this.msg = ''; this.render(); }, bw + 40, this.mode === 'projects', 20);
-    this.button(bx(3) - 40, 12, 'RENAME', () => this.startRename(), bw, false, 22);
+    let hx = width - 24; const place = (w: number): number => { hx -= w; const at = hx; hx -= 8; return at; }; // header buttons from the right, side by side: CLOSE, TIER, PROJECTS, RENAME, RECRUIT
+    this.button(place(134), 12, 'CLOSE', () => { this.destroy(); this.onClose(); }, 134, false, 20);
+    this.button(place(134), 12, this.mode === 'tier' ? 'SLOTS' : 'TIER', () => { this.mode = this.mode === 'tier' ? 'main' : 'tier'; this.msg = ''; this.render(); }, 134, this.mode === 'tier', 20);
+    this.button(place(170), 12, `PROJECTS ${s.projects.length}`, () => { this.mode = this.mode === 'projects' ? 'main' : 'projects'; this.projPage = 0; this.msg = ''; this.render(); }, 170, this.mode === 'projects', 18);
+    this.button(place(134), 12, 'RENAME', () => this.startRename(), 134, false, 20);
+    this.button(place(148), 12, 'RECRUIT', () => { this.mode = this.mode === 'recruit' ? 'main' : 'recruit'; this.garPage = 0; this.msg = ''; this.render(); }, 148, this.mode === 'recruit', 20);
     // Slot strip (touch buttons are at least 96 px, so slots are rows of numbered buttons; the list below names them). Carried buildings (kept after a tier upgrade) have a button too but use no slot.
-    const used = slotsUsed(s), capSlots = tier.buildingSlots, carried = carriedCount(s), per = 6, rows = Math.ceil(s.buildings.length / per);
-    this.text(24, 140, `Building slots ${used}/${capSlots} used. Buildings: ${s.buildings.filter((b) => b).length} (${carried} carried, no slot) - tap a number`, 20, UI.goldText);
-    if (this.slot >= s.buildings.length) this.slot = 0;
-    s.buildings.forEach((b, i) => this.button(24 + (i % per) * 104, 168 + Math.floor(i / per) * 100, String(i + 1), () => { this.slot = i; this.mode = 'main'; this.msg = ''; this.confirmDemolish = false; this.render(); }, 96, this.slot === i, 28));
-    this.text(24, 168 + rows * 100 + 8, s.buildings.map((b, i) => { const p = s.projects.find((x) => x.slot === i); return `${i + 1}. ${b ? `${buildingDef(b.id).name} L${b.level}${b.carried ? ' (carried)' : ''}  ${stateTag(s, i)}` : p ? `${buildingDef(p.building).name} (under construction)` : 'Empty'}${p ? `  [${p.state} ${p.turnsLeft}t]` : ''}`; }).join('\n'), rows > 1 ? 18 : 20, UI.text, 620);
-    if (this.mode === 'pick') this.renderPick(width); else if (this.mode === 'tier') this.renderTier(width); else if (this.mode === 'projects') this.renderProjects(width); else this.renderSlot(width);
+    if (this.mode !== 'projects' && this.mode !== 'recruit') { // the slot strip belongs to the slot, build and tier views; the projects and recruitment views use the whole panel
+      const used = slotsUsed(s), capSlots = tier.buildingSlots, carried = carriedCount(s), per = 6, rows = Math.ceil(s.buildings.length / per);
+      this.text(24, 140, `Building slots ${used}/${capSlots} used. Buildings: ${s.buildings.filter((b) => b).length} (${carried} carried, no slot) - tap a number`, 20, UI.goldText);
+      if (this.slot >= s.buildings.length) this.slot = 0;
+      s.buildings.forEach((b, i) => this.button(24 + (i % per) * 104, 168 + Math.floor(i / per) * 100, String(i + 1), () => { this.slot = i; this.mode = 'main'; this.msg = ''; this.confirmDemolish = false; this.render(); }, 96, this.slot === i, 28));
+      this.text(24, 168 + rows * 100 + 8, s.buildings.map((b, i) => { const p = s.projects.find((x) => x.slot === i); return `${i + 1}. ${b ? `${buildingDef(b.id).name} L${b.level}${b.carried ? ' (carried)' : ''}  ${stateTag(s, i)}` : p ? `${buildingDef(p.building).name} (under construction)` : 'Empty'}${p ? `  [${p.state} ${p.turnsLeft}t]` : ''}`; }).join('\n'), rows > 1 ? 18 : 20, UI.text, 620);
+    }
+    if (this.mode === 'pick') this.renderPick(width); else if (this.mode === 'tier') this.renderTier(width); else if (this.mode === 'projects') this.renderProjects(width); else if (this.mode === 'recruit') this.renderRecruit(width); else this.renderSlot(width);
     this.text(24, height - 34, this.msg, 20, '#f0b080', width - 48);
   }
 
@@ -102,6 +110,33 @@ export class SettlementPanel {
       if (q.state === 'queued') { this.button(bx, y, 'UP', () => this.act(() => moveProject(s, q.id, -1)), 96, false, 20); this.button(bx + 104, y, 'DOWN', () => this.act(() => moveProject(s, q.id, 1)), 110, false, 20); bx += 224; }
       this.button(bx, y, 'CANCEL', () => this.act(() => cancelProject(this.state, this.id, q.id), 'Cancelled (no refund, unapproved placeholder).'), 150, false, 20);
     });
+  }
+
+  /** Recruitment: only the classes this settlement can recruit are offered; the others are explained in words. Finished squads wait here until assigned. */
+  private renderRecruit(width: number): void {
+    const s = this.s, opts = recruitOptions(s), ok = opts.filter((o) => o.available), x = 680;
+    if (!ok.some((o) => o.cls === this.recCls)) { this.recCls = ok[0]?.cls; this.recQty = Math.min(this.recQty, ok[0]?.maxSoldiers ?? 1); }
+    const sel = ok.find((o) => o.cls === this.recCls);
+    this.text(24, 140, `Recruit (queue ${jobsOf(s).length}/${RECRUIT.queueLimit}, ${RECRUIT.simultaneous} at a time; costs and times are placeholders)`, 18, UI.goldText, 640);
+    ok.forEach((o, k) => this.button(24, 170 + k * 100, `${o.name} (${o.cls})  max ${o.maxSoldiers}`, () => { this.recCls = o.cls; this.recQty = Math.min(this.recQty, o.maxSoldiers) || 1; this.msg = ''; this.render(); }, 620, this.recCls === o.cls, 20));
+    if (sel) {
+      const cost = recruitCost(sel.cls as never, this.recQty);
+      this.text(x, 140, `${this.recQty} x ${sel.name}: ${Object.entries(cost).map(([r, n]) => `${r[0]!.toUpperCase()}${n}`).join(' ')}  ${sel.turns} turns`, 20, UI.text, width - x - 24);
+      this.button(x, 176, '-', () => { this.recQty = Math.max(1, this.recQty - 1); this.render(); }, 96, false, 30);
+      this.text(x + 112, 208, String(this.recQty), 28, UI.goldText);
+      this.button(x + 170, 176, '+', () => { this.recQty = Math.min(sel.maxSoldiers, this.recQty + 1); this.render(); }, 96, false, 30);
+      this.button(x + 282, 176, 'RECRUIT', () => this.act(() => queueRecruit(this.state, this.id, sel.cls as never, this.recQty), 'Recruitment started.'), Math.min(260, width - x - 306), true, 22);
+    }
+    const jobs = jobsOf(s); this.text(x, 290, jobs.length ? `In training:\n${jobs.map((j) => `${getDef(j.unitId).name} x${j.soldiers} - ${j.state === 'active' ? `${j.turnsLeft} turns left` : 'waiting'}`).join('\n')}` : 'Nothing in training.', 18, UI.textDim, width - x - 24);
+    const squads = garrisonOf(s), per = 2, pages = Math.max(1, Math.ceil(squads.length / per)), friends = armiesAt(this.state, s).filter((a) => a.faction === s.faction && a.squads.length < 10);
+    this.text(x, 396, `Waiting squads: ${squads.length}${pages > 1 ? `  (page ${Math.min(this.garPage, pages - 1) + 1}/${pages})` : ''}`, 20, UI.goldText);
+    if (pages > 1) this.button(width - 24 - 140, 380, 'PAGE', () => { this.garPage = (this.garPage + 1) % pages; this.render(); }, 140, false, 18);
+    squads.slice(this.garPage * per, this.garPage * per + per).forEach((q, k) => {
+      const y = 426 + k * 100; this.text(x, y + 14, `${getDef(q.unitId).name} x${q.soldiers}`, 19, UI.text, 190);
+      const eligible = friends[0]; this.button(x + 200, y, eligible ? `TO ${armyName(eligible).toUpperCase()}` : 'NO ARMY', () => this.act(() => assignSquad(this.state, this.id, q.id, eligible!.id), 'Squad assigned.'), 150, !!eligible, 17).setEnabled(!!eligible);
+      this.button(x + 360, y, 'NEW ARMY', () => this.act(() => formArmy(this.state, this.id, [q.id]), 'New army formed.'), 150, false, 17);
+    });
+    const no = opts.filter((o) => !o.available); if (no.length) this.text(24, 676 - 30, no.map((o) => `${o.name}: ${o.requires}`).join('  |  '), 15, UI.textDim, 640);
   }
 
   /** Rename this settlement: a text dialog, validated, applied at once. The id never changes, so every reference stays valid. */

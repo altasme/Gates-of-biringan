@@ -5,7 +5,7 @@ import settlementsJson from '../../data/settlements.json';
 export const RESOURCES = ['gold', 'lumber', 'iron', 'food'] as const;
 export type Resource = (typeof RESOURCES)[number];
 export type Stock = Record<Resource, number>;
-export type Cost = Partial<Record<'gold' | 'lumber' | 'iron', number>>;
+export type Cost = Partial<Record<'gold' | 'lumber' | 'iron' | 'food', number>>;
 export const TIER_IDS = ['smallVillage', 'largeVillage', 'town', 'city', 'capitol'] as const;
 export type TierId = (typeof TIER_IDS)[number];
 export const CATEGORIES = ['military', 'training', 'economy', 'agriculture', 'infrastructure', 'defense'] as const;

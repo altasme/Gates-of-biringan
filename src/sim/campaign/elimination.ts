@@ -1,4 +1,5 @@
 import { ASWANG } from './gameSetup';
+import { garrisonOf, jobsOf, recruitableClasses } from './recruitment';
 import { evaluateConquerVictory, isEliminated, markEliminated } from './victory';
 import type { OverworldState } from './state';
 
@@ -12,11 +13,15 @@ export const ownedSettlements = (state: OverworldState, faction: string) => Obje
 export const survivingArmies = (state: OverworldState, faction: string) => Object.values(state.armies).filter((a) => a.faction === faction);
 
 /**
- * Ways a faction can still bring forces. Today the only one is owning a settlement (there is no recruitment, reserve or reinforcement system yet),
- * so this condition currently follows from owning nothing; future sources (recruitment, reserves) are registered here and automatically keep a
- * faction alive. Missing dependency: such a system.
+ * Ways a faction can still bring forces: an operational settlement that can recruit, squads in training, and recruited squads waiting to be assigned
+ * (all three live in settlements, so a faction with no settlement has none). Future sources (reserves, reinforcements) are registered here and keep a
+ * faction alive automatically.
  */
-export const FORCE_SOURCES: ((state: OverworldState, faction: string) => boolean)[] = [(state, faction) => ownedSettlements(state, faction).length > 0];
+export const FORCE_SOURCES: ((state: OverworldState, faction: string) => boolean)[] = [
+  (state, faction) => ownedSettlements(state, faction).some((s) => recruitableClasses(s).length > 0), // an operational settlement that can recruit (every human settlement can raise Infantry)
+  (state, faction) => ownedSettlements(state, faction).some((s) => jobsOf(s).length > 0), // squads still in training
+  (state, faction) => ownedSettlements(state, faction).some((s) => garrisonOf(s).length > 0), // recruited squads not yet given to an army
+];
 export const canGenerateForces = (state: OverworldState, faction: string): boolean => FORCE_SOURCES.some((source) => source(state, faction));
 
 export const humanEliminatedByRule = (state: OverworldState, faction: string): boolean =>
