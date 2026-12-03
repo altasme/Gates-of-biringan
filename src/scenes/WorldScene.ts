@@ -21,6 +21,7 @@ import { playerMayManage, populationCapacity } from '../sim/campaign/buildings';
 import { applyBattleResult, attackTargets, battleSetupFor, startBattle } from '../sim/campaign/battles';
 import { armiesAt, armiesList, moveArmy, reachable } from '../sim/campaign/armies';
 import { ArmyPanel } from '../ui/ArmyPanel';
+import { fogActive, fogAt, visibleSet, type FogState } from '../sim/campaign/fog';
 import { IMPROVEMENTS, buildImprovement, canBuildImprovement, canPlaceUnplaced, canUpgradeImprovement, ensureTerritory, improvementActive, improvementDef, placeUnplaced, unplacedOf, ringOf, terrainOfHex, territoryOwner, upgradeImprovement } from '../sim/campaign/territory';
 import { rosterOf } from '../sim/battle/defs';
 
@@ -67,6 +68,8 @@ export class WorldScene extends Phaser.Scene {
   private terrainView!: WorldRenderer;
   private ui!: Phaser.Cameras.Scene2D.Camera;
   private worldObjects: Phaser.GameObjects.GameObject[] = [];
+  /** Fog of war: the player's current vision and one overlay image per hex (created once, retextured on change). */
+  private fogVis = new Set<number>(); private fogImgs: Phaser.GameObjects.Image[] = [];
   private uiObjects: Phaser.GameObjects.GameObject[] = [];
   private cursor?: Phaser.GameObjects.Image;
   private topBar!: Phaser.GameObjects.Text;
@@ -83,7 +86,7 @@ export class WorldScene extends Phaser.Scene {
   init(data?: { overworldResult?: { id: string; field: import('../sim/field/types').FieldState } }): void { this.incoming = data?.overworldResult; }
   create(): void {
     // Phaser reuses this scene object when it is started again: forget everything of the previous run (its display objects are already destroyed).
-    this.worldObjects = []; this.recoverBtns = []; this.uiObjects = []; this.settleImgs = []; this.settleView = { detail: '', zoom: 0 }; this.armyMarkers = []; this.reachImgs = []; this.corruptImgs = []; this.terrImgs = []; this.territoryBtn = undefined; this.btns = [];
+    this.worldObjects = []; this.recoverBtns = []; this.uiObjects = []; this.settleImgs = []; this.settleView = { detail: '', zoom: 0 }; this.armyMarkers = []; this.reachImgs = []; this.corruptImgs = []; this.terrImgs = []; this.fogImgs = []; this.fogVis = new Set(); this.territoryBtn = undefined; this.btns = [];
     this.selectedArmy = undefined; this.selected = undefined; this.armyMsg = ''; this.locked = false; this.nightNow = false; this.settlementPanel = undefined; this.drag = undefined; this.pinch = undefined; this.playbackTimer = undefined;
     this.alive = true; this.events.once('shutdown', () => { this.alive = false; this.world = undefined as unknown as World; this.game_state = undefined as unknown as OverworldState; }); void this.start(); }
 
@@ -128,7 +131,7 @@ export class WorldScene extends Phaser.Scene {
       settlementAt: (a) => Object.values(this.game_state.settlements).find((s) => s.col === a.col && s.row === a.row)?.id,
       isPlayer: (a) => a.faction === this.game_state.faction, message: () => this.armyMsg,
     });
-    this.drawTerritory(); this.drawCorruption(); this.drawSettlements(); this.drawArmies();
+    this.drawFog(); this.drawTerritory(); this.drawCorruption(); this.drawSettlements(); this.drawArmies();
     this.select({ col: first.col, row: first.row });
     this.input.on('pointerdown', this.down, this); this.input.on('pointermove', this.move, this); this.input.on('pointerup', this.up, this);
     this.input.on('wheel', (_p: unknown, _o: unknown, _dx: number, dy: number) => this.zoomTo(cam.zoom * (dy > 0 ? 0.9 : 1.1)));
@@ -211,10 +214,10 @@ export class WorldScene extends Phaser.Scene {
     if (this.locked || !isPlayerTurn(this.game_state)) return; // no actions during AI turns or transitions
     const h = pixelToHex(w.x, w.y, MAP.hexSize);
     if (!inBounds(this.world, h)) return;
-    const here = armiesList(this.game_state).filter((x) => x.col === h.col && x.row === h.row), st = Object.values(this.game_state.settlements).find((s) => s.col === h.col && s.row === h.row);
+    const seen = this.visibleHex(h), here = armiesList(this.game_state).filter((x) => x.col === h.col && x.row === h.row && (seen || x.faction === this.game_state.faction)), st = Object.values(this.game_state.settlements).find((s) => s.col === h.col && s.row === h.row && !!this.shownSettlement(s));
     const sel = this.selectedArmy ? this.game_state.armies[this.selectedArmy] : undefined;
     // 0. a tap on a hostile hex the selected army can attack starts a battle
-    if (sel && sel.faction === this.game_state.faction && attackTargets(this.game_state, sel).some((x) => x.col === h.col && x.row === h.row)) {
+    if (sel && sel.faction === this.game_state.faction && seen && attackTargets(this.game_state, sel).some((x) => x.col === h.col && x.row === h.row)) {
       const r = startBattle(this.game_state, sel.id, h);
       if (r.ok) { void this.autosave(); this.scene.start('Field', { setup: battleSetupFor(this.game_state, r.request), overworld: { id: r.request.id } }); return; }
       this.armyMsg = r.reasons.join(' '); this.armyPanel.show(sel.id); return;
@@ -226,7 +229,7 @@ export class WorldScene extends Phaser.Scene {
     if (sel && sel.faction === this.game_state.faction && !(sel.col === h.col && sel.row === h.row)) {
       const r = moveArmy(this.game_state, sel.id, h);
       if (r.ok) { this.armyMsg = `Moved ${r.steps} hex${r.steps === 1 ? '' : 'es'}.`; this.afterArmyChange(); this.select(h); return; }
-      if (!st) { this.armyMsg = r.reasons.join(' '); this.armyPanel.show(sel.id); this.select(h); return; } // a settlement out of reach still opens its panel
+      if (!st) { this.armyMsg = seen ? r.reasons.join(' ') : 'Cannot move there.';  this.armyPanel.show(sel.id); this.select(h); return; } // a settlement out of reach still opens its panel
     }
     this.select(h);
     if (st) this.openSettlement(st.id);
@@ -236,7 +239,7 @@ export class WorldScene extends Phaser.Scene {
   private afterArmyChange(): void {
     this.world = worldFor(this.game_state);
     if (this.selectedArmy && !this.game_state.armies[this.selectedArmy]) this.selectedArmy = undefined;
-    this.drawTerritory(); this.drawCorruption(); this.drawArmies(); this.drawReach(); this.armyPanel.show(this.selectedArmy); this.refreshView(); void this.autosave();
+    this.drawFog(); this.drawTerritory(); this.drawCorruption(); this.drawSettlements(); this.drawArmies(); this.drawReach(); this.armyPanel.show(this.selectedArmy); this.refreshView(); void this.autosave();
   }
 
   selectArmy(id: string | undefined): void {
@@ -254,6 +257,29 @@ export class WorldScene extends Phaser.Scene {
     const p = hexToPixel(a, MAP.hexSize); return { x: p.x + 16 + index * 18, y: p.y + 18 };
   }
 
+  /** What the player knows about a hex (everything with fog off). */
+  private fogOf(h: { col: number; row: number }): FogState { return fogAt(this.game_state, this.game_state.faction, h, this.fogVis); }
+  private visibleHex(h: { col: number; row: number }): boolean { return this.fogOf(h) === 'visible'; }
+  /** The fog overlay: opaque over unexplored hexes, a dark veil over explored ones, nothing over visible ones. Drawn above every map object so nothing hidden shows through; recomputed whenever vision can change. */
+  private drawFog(): void {
+    const st = this.game_state; this.fogVis = visibleSet(st, st.faction);
+    if (!fogActive(st)) { for (const im of this.fogImgs) im.destroy(); this.fogImgs = []; return; }
+    const shape = (g: Phaser.GameObjects.Graphics, grow: number, alpha: number): void => { const pts = Array.from({ length: 6 }, (_, i) => { const r = (Math.PI / 180) * (60 * i - 30); return new Phaser.Math.Vector2(HEX_W / 2 + 4 + MAP.hexSize * grow * Math.cos(r), MAP.hexSize + 4 + MAP.hexSize * grow * Math.sin(r)); }); g.fillStyle(0x0b0912, alpha).fillPoints(pts, true, true); };
+    const unx = bake(this, 'fog:unexplored', HEX_W + 8, 2 * MAP.hexSize + 8, (g) => shape(g, 1.05, 1)), exp = bake(this, 'fog:explored', HEX_W + 8, 2 * MAP.hexSize + 8, (g) => shape(g, 1, 0.55));
+    const { cols, rows } = this.world;
+    if (this.fogImgs.length !== cols * rows) {
+      for (const im of this.fogImgs) im.destroy(); this.fogImgs = [];
+      for (let i = 0; i < cols * rows; i++) { const p = hexToPixel({ col: i % cols, row: Math.floor(i / cols) }, MAP.hexSize), im = this.add.image(p.x, p.y, unx).setDepth(9); this.ui.ignore(im); this.worldObjects.push(im); this.fogImgs.push(im); }
+    }
+    for (let i = 0; i < cols * rows; i++) { const f = this.fogOf({ col: i % cols, row: Math.floor(i / cols) }), im = this.fogImgs[i]!; im.setVisible(f !== 'visible'); if (f !== 'visible') im.setTexture(f === 'explored' ? exp : unx); }
+  }
+
+  /** The settlement a hex shows the player: the live one when visible, the last-seen record when only explored, nothing when unexplored. */
+  private shownSettlement(s: { id: string; col: number; row: number; faction: string; tier: string; name: string }): { faction: string; tier: string; name: string } | undefined {
+    const st = this.game_state; if (!fogActive(st) || s.faction === st.faction || this.visibleHex(s)) return s;
+    return this.fogOf(s) === 'explored' ? st.fogMemory?.[s.row * this.world.cols + s.col] : undefined;
+  }
+
   /** Territory boundaries: a faction-coloured line on every hex edge where one settlement's territory meets another's or unowned land. One baked line texture per edge direction and colour; only boundary edges get an image. */
   private drawTerritory(): void {
     for (const im of this.terrImgs) im.destroy(); this.terrImgs = [];
@@ -263,7 +289,7 @@ export class WorldScene extends Phaser.Scene {
       const a = c(dir), b = c(dir + 1); g.lineStyle(5, color, 0.95).lineBetween(a.x, a.y, b.x, b.y); g.lineStyle(2, 0x140f1c, 0.55).lineBetween(a.x, a.y, b.x, b.y);
     });
     for (const [k, sid] of Object.entries(terr)) {
-      const i = Number(k), h = { col: i % cols, row: Math.floor(i / cols) }, owner = st.settlements[sid]; if (!owner) continue;
+      const i = Number(k), h = { col: i % cols, row: Math.floor(i / cols) }, owner = st.settlements[sid]; if (!owner || !this.visibleHex(h)) continue; // borders only where the player currently sees
       const color = rosterOf(owner.faction)[0]?.color ?? 0x888888, p = hexToPixel(h, MAP.hexSize);
       for (const n of hexesWithin(this.world, h, 1)) {
         const ni = index(this.world, n); if (terr[ni] === sid) continue;
@@ -319,7 +345,7 @@ export class WorldScene extends Phaser.Scene {
       g.lineStyle(2, kind === 'blighted' ? 0xa050d0 : 0xc080e8, 0.9);
       const c = { x: HEX_W / 2 + 4, y: MAP.hexSize + 4 }; for (let i = 0; i < (kind === 'blighted' ? 7 : 4); i++) { const a = i * 1.7 + 0.4; g.lineBetween(c.x + Math.cos(a) * 6, c.y + Math.sin(a) * 6, c.x + Math.cos(a + 0.3) * (kind === 'blighted' ? 30 : 22), c.y + Math.sin(a + 0.3) * (kind === 'blighted' ? 30 : 22)); }
     });
-    for (const [k, level] of Object.entries(cor)) { const i = Number(k), p = hexToPixel({ col: i % MAP.cols, row: Math.floor(i / MAP.cols) }, MAP.hexSize), im = this.add.image(p.x, p.y, tex(level.level)).setDepth(2); this.ui.ignore(im); this.worldObjects.push(im); this.corruptImgs.push(im); }
+    for (const [k, level] of Object.entries(cor)) { const i = Number(k); if (!this.visibleHex({ col: i % MAP.cols, row: Math.floor(i / MAP.cols) })) continue; const p = hexToPixel({ col: i % MAP.cols, row: Math.floor(i / MAP.cols) }, MAP.hexSize), im = this.add.image(p.x, p.y, tex(level.level)).setDepth(2); this.ui.ignore(im); this.worldObjects.push(im); this.corruptImgs.push(im); }
   }
 
   /** Army markers: a baked faction shield with the squad count, one per army (only a few exist), rebuilt only when armies change. */
@@ -327,6 +353,7 @@ export class WorldScene extends Phaser.Scene {
     for (const o of this.armyMarkers) o.destroy(); this.armyMarkers = [];
     const stacks = new Map<string, number>();
     for (const a of armiesList(this.game_state)) {
+      if (a.faction !== this.game_state.faction && !this.visibleHex(a)) continue; // other factions' armies only where the player currently sees
       const k = `${a.col},${a.row}`, i = stacks.get(k) ?? 0; stacks.set(k, i + 1);
       const color = rosterOf(a.faction)[0]?.color ?? 0x888888, sel = a.id === this.selectedArmy, p = this.markerPos(a, i);
       const tex = bake(this, `army:${a.faction}:${sel ? 1 : 0}`, 46, 54, (g) => {
@@ -344,12 +371,12 @@ export class WorldScene extends Phaser.Scene {
     for (const im of this.reachImgs) im.destroy(); this.reachImgs = [];
     const a = this.selectedArmy ? this.game_state.armies[this.selectedArmy] : undefined; if (!a || a.faction !== this.game_state.faction) return;
     const atk = bake(this, 'world:attack', HEX_W + 8, 2 * MAP.hexSize + 8, (g) => { const pts = Array.from({ length: 6 }, (_, i) => { const r = (Math.PI / 180) * (60 * i - 30); return new Phaser.Math.Vector2(HEX_W / 2 + 4 + MAP.hexSize * 0.94 * Math.cos(r), MAP.hexSize + 4 + MAP.hexSize * 0.94 * Math.sin(r)); }); g.fillStyle(0xe05a4a, 0.34).fillPoints(pts, true, true); g.lineStyle(3, 0xff9a8a, 0.95).strokePoints(pts, true, true); });
-    for (const h of attackTargets(this.game_state, a)) { const p = hexToPixel(h, MAP.hexSize), im = this.add.image(p.x, p.y, atk).setDepth(3); this.ui.ignore(im); this.worldObjects.push(im); this.reachImgs.push(im); } // hostile hexes it can attack this turn
+    for (const h of attackTargets(this.game_state, a)) { if (!this.visibleHex(h)) continue; const p = hexToPixel(h, MAP.hexSize), im = this.add.image(p.x, p.y, atk).setDepth(3); this.ui.ignore(im); this.worldObjects.push(im); this.reachImgs.push(im); } // hostile hexes it can attack this turn
     const tex = bake(this, 'world:reach', HEX_W + 8, 2 * MAP.hexSize + 8, (g) => {
       const pts = Array.from({ length: 6 }, (_, i) => { const r = (Math.PI / 180) * (60 * i - 30); return new Phaser.Math.Vector2(HEX_W / 2 + 4 + MAP.hexSize * 0.94 * Math.cos(r), MAP.hexSize + 4 + MAP.hexSize * 0.94 * Math.sin(r)); });
       g.fillStyle(0x7fd37a, 0.34).fillPoints(pts, true, true); g.lineStyle(3, 0xc8f0a0, 0.9).strokePoints(pts, true, true);
     });
-    for (const r of reachable(this.game_state, a).values()) { const p = hexToPixel(r.hex, MAP.hexSize), im = this.add.image(p.x, p.y, tex).setDepth(3); this.ui.ignore(im); this.worldObjects.push(im); this.reachImgs.push(im); }
+    for (const r of reachable(this.game_state, a).values()) { if (this.fogOf(r.hex) === 'unexplored') continue; const p = hexToPixel(r.hex, MAP.hexSize), im = this.add.image(p.x, p.y, tex).setDepth(3); this.ui.ignore(im); this.worldObjects.push(im); this.reachImgs.push(im); }
   }
 
   /** The player ends their turn: the engine runs every faction until the player's next turn, the result is saved at once (a stable state), then the turns are played as banners and the day/night fade. */
@@ -358,7 +385,7 @@ export class WorldScene extends Phaser.Scene {
     this.settlementPanel?.destroy(); this.settlementPanel = undefined; this.armyPanel.hide(); this.selectedArmy = undefined; this.armyMsg = '';
     const events = advanceTurn(this.game_state); this.world = worldFor(this.game_state);
     const pb = this.game_state.pendingBattle; if (pb) { void this.autosave().then(() => { if (this.alive) this.scene.start('Field', { setup: battleSetupFor(this.game_state, pb), overworld: { id: pb.id } }); }); return; } // an enemy attacked the player: the player fights the defence
-    this.drawArmies(); this.drawReach(); this.drawTerritory(); this.drawCorruption(); this.drawSettlements(); if (this.selected) this.select(this.selected); void this.autosave();
+    this.drawFog(); this.drawArmies(); this.drawReach(); this.drawTerritory(); this.drawCorruption(); this.drawSettlements(); if (this.selected) this.select(this.selected); void this.autosave();
     this.playTurns(events);
   }
 
@@ -423,7 +450,7 @@ export class WorldScene extends Phaser.Scene {
   openSettlement(id: string): boolean {
     const may = playerMayManage(this.game_state, id); if (!may.ok) { this.say(may.reasons.join(' ')); return false; } // another faction's settlement is never managed by the player
     this.settlementPanel?.destroy();
-    this.settlementPanel = new SettlementPanel(this, this.game_state, id, (o) => { this.uiObjects.push(o); this.cameras.main.ignore(o); }, () => { this.drawSettlements(); this.refreshView(); void this.autosave(); }, () => { this.settlementPanel = undefined; this.refreshView(); }, new URLSearchParams(location.search).has('dev'));
+    this.settlementPanel = new SettlementPanel(this, this.game_state, id, (o) => { this.uiObjects.push(o); this.cameras.main.ignore(o); }, () => { this.drawFog(); this.drawTerritory(); this.drawSettlements(); this.refreshView(); void this.autosave(); }, () => { this.settlementPanel = undefined; this.refreshView(); }, new URLSearchParams(location.search).has('dev'));
     return true;
   }
 
@@ -432,8 +459,9 @@ export class WorldScene extends Phaser.Scene {
     for (const s of this.settleImgs) { s.img.destroy(); s.label.destroy(); } this.settleImgs = [];
     const zoom = this.cameras.main.zoom, detail = detailFor(zoom);
     for (const s of Object.values(this.game_state.settlements)) {
-      const p = hexToPixel(s, MAP.hexSize), img = this.add.image(p.x - 6, p.y - 4, settlementTexture(this, s.faction, s.tier, detail, this.night)).setDepth(4).setScale(markerScale(zoom));
-      const label = this.add.text(p.x, p.y + 40, s.name, { fontFamily: UI_FONT, fontSize: '15px', fontStyle: 'bold', color: UI.text, stroke: '#0c0a12', strokeThickness: 4 }).setOrigin(0.5, 0).setDepth(4).setVisible(labelsVisible(zoom));
+      const shown = this.shownSettlement(s); if (!shown) continue;
+      const p = hexToPixel(s, MAP.hexSize), img = this.add.image(p.x - 6, p.y - 4, settlementTexture(this, shown.faction, shown.tier as typeof s.tier, detail, this.night)).setDepth(4).setScale(markerScale(zoom));
+      const label = this.add.text(p.x, p.y + 40, shown.name, { fontFamily: UI_FONT, fontSize: '15px', fontStyle: 'bold', color: UI.text, stroke: '#0c0a12', strokeThickness: 4 }).setOrigin(0.5, 0).setDepth(4).setVisible(labelsVisible(zoom));
       for (const o of [img, label]) { this.ui.ignore(o); this.worldObjects.push(o); }
       this.settleImgs.push({ id: s.id, img, label });
     }
@@ -445,8 +473,8 @@ export class WorldScene extends Phaser.Scene {
     const zoom = this.cameras.main.zoom; if (zoom === this.settleView.zoom || !this.settleImgs.length) return;
     const detail = detailFor(zoom), sc = markerScale(zoom);
     for (const e of this.settleImgs) {
-      const s = this.game_state.settlements[e.id]; if (!s) continue;
-      if (detail !== this.settleView.detail) e.img.setTexture(settlementTexture(this, s.faction, s.tier, detail, this.night));
+      const live = this.game_state.settlements[e.id], s = live && this.shownSettlement(live); if (!live || !s) continue;
+      if (detail !== this.settleView.detail) e.img.setTexture(settlementTexture(this, s.faction, s.tier as typeof live.tier, detail, this.night));
       e.img.setScale(sc); e.label.setVisible(labelsVisible(zoom));
     }
     this.settleView = { detail, zoom };
@@ -459,8 +487,14 @@ export class WorldScene extends Phaser.Scene {
   select(h: { col: number; row: number }): void {
     this.selected = h; const p = hexToPixel(h, MAP.hexSize);
     this.cursor?.setPosition(p.x - HEX_W / 2 - 8, p.y - MAP.hexSize - 8).setVisible(true);
-    const i = index(this.world, h), t = MAP.terrains[this.world.terrain[i]!];
-    const lines = [`Hex (${h.col}, ${h.row})   ${t.name}   elevation ${this.world.elevation[i]}`, `Corruption: ${this.game_state.corruption?.[i]?.level ?? 'pure'}   Owner: ${this.world.owner[i] ? FACTIONS[this.world.owner[i]!]?.name ?? this.world.owner[i] : 'none'}   Settlement: ${this.world.settlement[i] ?? 'none'}`, `Armies: ${(this.world.armies[i] ?? []).length}   Resource: ${this.world.resource[i] ?? 'none'}   Objective: ${this.world.objective[i] ?? 'none'}`, `Exploration: ${['unexplored', 'explored', 'visible'][this.world.fog[i]!]}${MAP.fog.enabled ? '' : ' (fog of war off)'}`];
+    const i = index(this.world, h), t = MAP.terrains[this.world.terrain[i]!], fog = this.fogOf(h);
+    if (fog !== 'visible') { // nothing current is known about this hex: no owner, armies, corruption, improvement or territory (no leaks)
+      for (const b of this.recoverBtns) b.destroy(); this.recoverBtns = []; this.refreshTerritoryButton(i);
+      const mem = fog === 'explored' ? this.game_state.fogMemory?.[i] : undefined;
+      this.panel.setText(fog === 'unexplored' ? `Hex (${h.col}, ${h.row})   Unexplored` : [`Hex (${h.col}, ${h.row})   ${t.name}   Explored (not currently visible)`, mem ? `Last seen: ${mem.name} (${FACTIONS[mem.faction]?.name ?? mem.faction})` : 'Current information unavailable'].join('\n')).setVisible(!this.selectedArmy);
+      return;
+    }
+    const lines = [`Hex (${h.col}, ${h.row})   ${t.name}   elevation ${this.world.elevation[i]}`, `Corruption: ${this.game_state.corruption?.[i]?.level ?? 'pure'}   Owner: ${this.world.owner[i] ? FACTIONS[this.world.owner[i]!]?.name ?? this.world.owner[i] : 'none'}   Settlement: ${this.world.settlement[i] ?? 'none'}`, `Armies: ${(this.world.armies[i] ?? []).length}   Resource: ${this.world.resource[i] ?? 'none'}   Objective: ${this.world.objective[i] ?? 'none'}`, `Exploration: ${fogActive(this.game_state) ? 'visible' : 'fog of war off'}`];
     lines.push(this.territoryInfo(i)); const why = this.refreshTerritoryButton(i); if (why) lines.push(why.trim()); const rec = this.refreshRecoverButtons(i); if (rec) lines.push(rec.trim());
     this.panel.setText(lines.join('\n')).setVisible(!this.selectedArmy);
   }
