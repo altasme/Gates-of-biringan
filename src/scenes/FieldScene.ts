@@ -67,10 +67,12 @@ export class FieldScene extends Phaser.Scene {
   /** The battle being fought: the test battle from the main menu, or one launched from the campaign map. */
   private setup: FieldSetup & { faction: string } = FIELD_TEST;
   private campaign?: { request: BattleRequest };
+  /** A battle started from the overworld: its id, so the finished field goes back to the right pending battle. */
+  private overworld?: { id: string };
   private continueBtn?: Button;
 
-  init(data?: { setup?: FieldSetup & { faction: string }; request?: BattleRequest }): void {
-    this.setup = data?.setup ?? FIELD_TEST; this.campaign = data?.request ? { request: data.request } : undefined; this.continueBtn = undefined;
+  init(data?: { setup?: FieldSetup & { faction: string }; request?: BattleRequest; overworld?: { id: string } }): void {
+    this.overworld = data?.overworld; this.setup = data?.setup ?? FIELD_TEST; this.campaign = data?.request ? { request: data.request } : undefined; this.continueBtn = undefined;
     const q = new URLSearchParams(location.search);
     this.state = createField(this.setup, q.has('seed') ? Number(q.get('seed')) : Date.now() % 100000, true);
     this.speed = Math.max(1, Math.min(16, Number(q.get('speed') ?? 1) || 1)); this.auto = q.get('auto') === '1';
@@ -92,7 +94,8 @@ export class FieldScene extends Phaser.Scene {
     createUnitAnims(this, this.artIds());
     this.cameras.main.setBackgroundColor(0x0d1218);
     this.line = this.add.image(0, 0, bake(this, 'frontline:thin', 6, 134, (g) => this.dashes(g, 2)) ).setOrigin(0.5, 0).setDepth(4).setVisible(false);
-    this.hud = new BattleHUD(this, () => (this.campaign ? this.scene.start('Campaign') : this.scene.start('MainMenu')));
+    this.hud = new BattleHUD(this, () => { if (this.overworld) return; if (this.campaign) this.scene.start('Campaign'); else this.scene.start('MainMenu'); }); // a battle from the map cannot be left: it ends with its result
+    if (this.overworld) this.hud.back.setEnabled(false);
     this.deploy = new DeploymentPanel(this, [...new Set(this.setup.player.map((p) => p.unit))], (id) => deployRegiment(this.state, id), (id) => { const a = artIdFor(id, this.setup.faction); return [textureKey(a), 'idle_0', UNIT_ART[a]?.origin ?? [0.5, 1]]; });
     this.tactical = new TacticalCommandPanel(this, (order: BattleOrder) => applyFieldCommand(this.state, { type: 'order', order }), () => { if (applyFieldCommand(this.state, { type: 'rally' })) sfx.play('ui'); });
     this.debug = new DebugPanel(this, () => { this.state.phase = 'resetting'; this.scene.restart(); });
@@ -383,6 +386,10 @@ export class FieldScene extends Phaser.Scene {
       // A battle from the campaign map ends with CONTINUE: the result goes back to the map.
       const { width, height } = this.scale.gameSize, request = this.campaign.request;
       this.continueBtn = new Button(this, width / 2, height * 0.5 + 40, 'CONTINUE', () => this.scene.start('Campaign', { result: { request, field: this.state } }), { width: 360, height: 96, fontSize: 38 }).setDepth(2600).setScrollFactor(0);
+    }
+    if (this.overworld && !this.continueBtn && (s.phase === 'victory' || s.phase === 'defeat')) {
+      const { width, height } = this.scale.gameSize, id = this.overworld.id;
+      this.continueBtn = new Button(this, width / 2, height * 0.5 + 40, 'CONTINUE', () => this.scene.start('World', { overworldResult: { id, field: this.state } }), { width: 360, height: 96, fontSize: 38 }).setDepth(2600).setScrollFactor(0);
     }
     const hasCmd = s.soldiers.some((o) => o.side === 'player' && getDef(o.defId).tags.includes('commander'));
     const rallyLabel = hasCmd && s.rallyCooldown > 0 ? `RALLY ${Math.ceil(s.rallyCooldown)}s` : 'RALLY';

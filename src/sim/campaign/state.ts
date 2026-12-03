@@ -4,6 +4,7 @@ import { buildGameSetup, defaultGameSetup, mapDims, rulesFor, validateGameSetup,
 import { validateVictoryFields } from './victory';
 import type { CorruptionCell, Portal } from './corruption';
 import type { FinalResult } from './gameOver';
+import { validateBattles, type BattleLog, type BattleRequest } from './battles';
 import { startPositions } from './startPositions';
 import { runUntilPlayer, validateTurnState, type TurnState } from './turnManager';
 import { addStartingArmy, armyLayer, validateArmies } from './armies';
@@ -60,6 +61,10 @@ export interface OverworldState {
   eliminated?: string[];
   /** The first decisive Conquer Mode result, when there is one (nothing ends the game on screen yet). */
   outcome?: { status: 'aswangVictory' | 'humanVictory'; round: number };
+  /** A battle that has started and not yet been written back (saved, so a reload resumes it), the ids of battles already applied (so a result is never applied twice), and the last battle for display. */
+  pendingBattle?: BattleRequest;
+  resolvedBattles?: string[];
+  lastBattle?: BattleLog;
   /** The player's final result, recorded once when the game ends (see gameOver.ts); after it nothing can be played. */
   finalResult?: FinalResult;
   /** The faction turn engine's state (`turn` above is the round number). */
@@ -140,7 +145,7 @@ export function migrateOverworld(raw: unknown): OverworldState | undefined {
     if (Array.isArray(c)) r = { ...r, corruption: Object.fromEntries((c as number[]).map((i) => [i, { level: 'corrupted', age: 0 }])) };
     else if (c && typeof c === 'object') r = { ...r, corruption: Object.fromEntries(Object.entries(c as Record<string, unknown>).map(([k, v]) => [k, typeof v === 'string' ? { level: v, age: 0 } : v])) };
   }
-  if (r.v === 4 && isOverworldState(r)) return validateArmies(r).length || validateTurnState(r).length || validateGameSetup(r.setup).length || validateVictoryFields(r).length ? undefined : r;
+  if (r.v === 4 && isOverworldState(r)) return validateArmies(r).length || validateTurnState(r).length || validateGameSetup(r.setup).length || validateVictoryFields(r).length || validateBattles(r).length ? undefined : r;
   return undefined;
 }
 

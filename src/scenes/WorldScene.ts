@@ -18,6 +18,7 @@ import { factionStock } from '../sim/campaign/inventory';
 import { settlementTexture } from '../render/SettlementArt';
 import { detailFor, labelsVisible, markerScale } from '../render/settlementVisual';
 import { populationCapacity } from '../sim/campaign/buildings';
+import { applyBattleResult, attackTargets, battleSetupFor, startBattle } from '../sim/campaign/battles';
 import { armiesAt, armiesList, moveArmy, reachable } from '../sim/campaign/armies';
 import { ArmyPanel } from '../ui/ArmyPanel';
 import { rosterOf } from '../sim/battle/defs';
@@ -72,6 +73,9 @@ export class WorldScene extends Phaser.Scene {
   constructor() { super('World'); }
 
   private alive = false;
+  /** A finished battle handed back by the battle scene. */
+  private incoming?: { id: string; field: import('../sim/field/types').FieldState };
+  init(data?: { overworldResult?: { id: string; field: import('../sim/field/types').FieldState } }): void { this.incoming = data?.overworldResult; }
   create(): void {
     // Phaser reuses this scene object when it is started again: forget everything of the previous run (its display objects are already destroyed).
     this.worldObjects = []; this.uiObjects = []; this.settleImgs = []; this.settleView = { detail: '', zoom: 0 }; this.armyMarkers = []; this.reachImgs = []; this.corruptImgs = []; this.btns = [];
@@ -89,8 +93,13 @@ export class WorldScene extends Phaser.Scene {
     if (st && mode === 'campaign' && st.setup.mode === 'conquer') st.setup = { ...st.setup, mode: 'campaign' }; // saves from before the mode split were made by the Campaign button, in the original slots
     st = st ?? createOverworld((this.registry.get('worldSeed') as number | undefined) ?? (Date.now() % 100000));
     this.game_state = st; this.registry.set('overworld', st); this.registry.set('worldSeed', st.seed);
+    const pb = st.pendingBattle; let wroteBack = false;
+    if (pb) {
+      if (this.incoming && this.incoming.id === pb.id) { wroteBack = applyBattleResult(st, pb, this.incoming.field).applied; this.incoming = undefined; }
+      else { this.scene.start('Field', { setup: battleSetupFor(st, pb), overworld: { id: pb.id } }); return; } // a saved game that was left in the middle of a battle resumes it
+    }
     const pending = isPlayerTurn(st) ? [] : resumeTurns(st); // a save made between turns or during an AI turn is completed once, repeating nothing
-    this.build(); if (pending.length || this.registry.get('newGame')) void this.autosave(); this.registry.set('newGame', false); this.applyNight(isNight(st), true); this.checkGameOver();
+    this.build(); if (pending.length || wroteBack || this.registry.get('newGame')) void this.autosave(); this.registry.set('newGame', false); this.applyNight(isNight(st), true); this.checkGameOver();
   }
 
   private async autosave(): Promise<void> { try { await this.saves.autosave(this.game_state.seed, this.game_state); } catch { /* the next action saves again */ } }
@@ -199,6 +208,12 @@ export class WorldScene extends Phaser.Scene {
     if (!inBounds(this.world, h)) return;
     const here = armiesList(this.game_state).filter((x) => x.col === h.col && x.row === h.row), st = Object.values(this.game_state.settlements).find((s) => s.col === h.col && s.row === h.row);
     const sel = this.selectedArmy ? this.game_state.armies[this.selectedArmy] : undefined;
+    // 0. a tap on a hostile hex the selected army can attack starts a battle
+    if (sel && sel.faction === this.game_state.faction && attackTargets(this.game_state, sel).some((x) => x.col === h.col && x.row === h.row)) {
+      const r = startBattle(this.game_state, sel.id, h);
+      if (r.ok) { void this.autosave(); this.scene.start('Field', { setup: battleSetupFor(this.game_state, r.request), overworld: { id: r.request.id } }); return; }
+      this.armyMsg = r.reasons.join(' '); this.armyPanel.show(sel.id); return;
+    }
     // 1. a tap on an army marker (or on an army hex with no settlement) selects that army
     const hit = here.find((x, i) => Math.hypot(w.x - this.markerPos(x, i).x, w.y - this.markerPos(x, i).y) <= 19) ?? (!st ? here[0] : undefined);
     if (hit) { this.select(h); this.selectArmy(hit.id === this.selectedArmy && here.length > 1 ? here[(here.indexOf(hit) + 1) % here.length]!.id : hit.id); return; }
@@ -268,6 +283,8 @@ export class WorldScene extends Phaser.Scene {
   private drawReach(): void {
     for (const im of this.reachImgs) im.destroy(); this.reachImgs = [];
     const a = this.selectedArmy ? this.game_state.armies[this.selectedArmy] : undefined; if (!a || a.faction !== this.game_state.faction) return;
+    const atk = bake(this, 'world:attack', HEX_W + 8, 2 * MAP.hexSize + 8, (g) => { const pts = Array.from({ length: 6 }, (_, i) => { const r = (Math.PI / 180) * (60 * i - 30); return new Phaser.Math.Vector2(HEX_W / 2 + 4 + MAP.hexSize * 0.94 * Math.cos(r), MAP.hexSize + 4 + MAP.hexSize * 0.94 * Math.sin(r)); }); g.fillStyle(0xe05a4a, 0.34).fillPoints(pts, true, true); g.lineStyle(3, 0xff9a8a, 0.95).strokePoints(pts, true, true); });
+    for (const h of attackTargets(this.game_state, a)) { const p = hexToPixel(h, MAP.hexSize), im = this.add.image(p.x, p.y, atk).setDepth(3); this.ui.ignore(im); this.worldObjects.push(im); this.reachImgs.push(im); } // hostile hexes it can attack this turn
     const tex = bake(this, 'world:reach', HEX_W + 8, 2 * MAP.hexSize + 8, (g) => {
       const pts = Array.from({ length: 6 }, (_, i) => { const r = (Math.PI / 180) * (60 * i - 30); return new Phaser.Math.Vector2(HEX_W / 2 + 4 + MAP.hexSize * 0.94 * Math.cos(r), MAP.hexSize + 4 + MAP.hexSize * 0.94 * Math.sin(r)); });
       g.fillStyle(0x7fd37a, 0.34).fillPoints(pts, true, true); g.lineStyle(3, 0xc8f0a0, 0.9).strokePoints(pts, true, true);

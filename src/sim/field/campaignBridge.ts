@@ -29,11 +29,8 @@ export function snapshotToPlayer(a: ArmySnapshot, withCommander = true): FieldSe
 }
 
 /**
- * NOT IMPLEMENTED (BV-62 rule 4): writing a siege defense's survivors and losses back to the campaign army. Do not report it as done.
- * What exists: `ArmySnapshot` (immutable, keeps the army and squad ids), `Soldier.group` (each soldier knows the deployment that brought it out) and
- * `committedAccounting` (eliminated and surviving attackers). What is missing, in order: (1) a map from a battle deployment (reserve id) to its
- * campaign squad id, which `snapshotToPlayer` does not yet record; (2) per-squad casualty counts from the battle (today `resultOf` only totals them);
- * (3) an `applyBattleResult`-style function for the overworld state that edits the Army/Squad data of both sides, keeping army and squad ids; (4) the
- * unapproved rules it needs (is an emptied squad removed, what the attacker's survivors do, retreat, recovery): none may be invented.
+ * Writing a battle's survivors and losses back to the campaign armies (BV-62 rule 4, now approved and implemented): see `applyBattleResult` in
+ * src/sim/campaign/battles.ts. It keeps army and squad ids, removes empty squads and armies, never exceeds the committed composition, retreats a losing
+ * army one hex if it can, never heals, and applies each result exactly once. This file still only builds the battle's input and never edits an army.
  */
-export const RECONCILIATION_IMPLEMENTED = false;
+export const RECONCILIATION_IMPLEMENTED = true;

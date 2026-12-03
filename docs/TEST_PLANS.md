@@ -161,3 +161,9 @@ Menu -> BATTLE. Layout: top HUD (BACK, camera arrows, soldier counter, minimap, 
 - [ ] The hex panel shows 'Corruption: pure'. (Nothing is corrupted at the start: the Aswang have no starting territory yet.)
 - [ ] Automated: `foundations.test.ts` (population, elimination, corruption, starts, difficulty) and the siege rule tests for BV-62.
 
+## Battles from the map (BV-65)
+- [ ] CONQUER: select your army; hostile hexes within reach glow red. Tap one: the battle starts from your real squads and the enemy army's real soldiers; BACK is disabled; at the end CONTINUE returns to the map.
+- [ ] After the battle your squads show the survivors only (same squad ids, empty squads gone); if you lost and a friendly hex is next to the battle you retreat there, otherwise you stay.
+- [ ] Reload mid-battle: the battle resumes; after finishing it the result is applied once.
+- [ ] Automated: `battles.test.ts` and the smoke map-battle step.
+

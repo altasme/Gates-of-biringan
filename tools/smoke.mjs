@@ -103,6 +103,18 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     await page.waitForFunction(() => window.__game.scene.isActive('World') && window.__game.scene.getScene('World').game_state, null, { timeout: 15000 });
     const cw = await scene(page, () => { const w = window.__game.scene.getScene('World'); const g = w.game_state; return { mode: g.setup.mode, player: g.faction, order: g.setup.turnOrder.join(), armies: Object.keys(g.armies).length, info: w.turnInfo.text }; });
     if (cw.mode !== 'conquer' || cw.player !== 'moro' || cw.order !== 'tagalog,moro,aswang' || cw.armies !== 2) fail(`${tag}: conquer game wrong ${JSON.stringify(cw)}`);
+    // Battle from the map: attacking an adjacent enemy army starts a field battle from the real armies; finishing it writes the result back once.
+    const bt = await scene(page, () => { const w = window.__game.scene.getScene('World'); const g = w.game_state; const a = Object.values(g.armies).find((x) => x.faction === g.faction); const hex = { col: a.col + 1, row: a.row };
+      g.armies['army-99'] = { id: 'army-99', faction: 'tagalog', col: hex.col, row: hex.row, squads: [{ id: 'squad-99', unitId: 'tagalog_warrior', soldiers: 8 }], movementAllowance: 4, remainingMovement: 4, refreshedTurn: g.turn };
+      w.afterArmyChange(); w.selectArmy(a.id); const m = w.markerAt('army-99'); const ids = a.squads.map((q) => q.id); w.tapWorld(m); return { ids, pending: g.pendingBattle ? g.pendingBattle.type : null, armyId: a.id }; });
+    if (bt.pending !== 'FIELD_BATTLE') fail(`${tag}: map battle not started ${JSON.stringify(bt)}`);
+    await page.waitForFunction(() => window.__game.scene.isActive('Field') && window.__game.scene.getScene('Field').hud, null, { timeout: 15000 });
+    await scene(page, () => { const f = window.__game.scene.getScene('Field'); f.state.phase = 'victory'; });
+    await page.waitForFunction(() => window.__game.scene.getScene('Field').continueBtn, null, { timeout: 10000 });
+    await scene(page, () => window.__game.scene.getScene('Field').continueBtn.emit('pointerup'));
+    await page.waitForFunction(() => window.__game.scene.isActive('World') && window.__game.scene.getScene('World').game_state, null, { timeout: 15000 });
+    const bd = await scene(page, (b) => { const g = window.__game.scene.getScene('World').game_state; const a = g.armies[b.armyId]; return { pending: !!g.pendingBattle, resolved: (g.resolvedBattles || []).length, same: !!a && a.squads.map((q) => q.id).join() === b.ids.join(), foe: !!g.armies['army-99'], last: g.lastBattle && g.lastBattle.winner }; }, bt);
+    if (bd.pending || bd.resolved !== 1 || !bd.same || bd.last !== 'attacker') fail(`${tag}: map battle write-back wrong ${JSON.stringify(bd)}`);
     // Game over: when every faction is gone the Aswang win, the screen appears once, and nothing can be played afterwards; the manual save works.
     const go = await scene(page, async () => { const w = window.__game.scene.getScene('World'); const g = w.game_state; w.instantTurns = true; const saved = await w.saveGame(); const t0 = g.turn;
       for (const s of Object.values(g.settlements)) delete g.settlements[s.id]; for (const a of Object.values(g.armies)) delete g.armies[a.id]; w.endTurn();

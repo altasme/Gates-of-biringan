@@ -1,0 +1,171 @@
+import { autoresolveField } from '../field/FieldAI';
+import { snapshotArmy, snapshotToPlayer, snapshotToPool, type ArmySnapshot } from '../field/campaignBridge';
+import { FIELD_TEST } from '../field/defs';
+import { SIEGE_TEST } from '../field/testBattles';
+import type { BattleType, FieldSetup, FieldState } from '../field/types';
+import { hash01 } from '../core/hash';
+import { activeEffects } from './buildings';
+import { activePortals } from './corruption';
+import { DIRECTIONS, toAxial, toOffset, hexKey, type Offset } from './hex';
+import { isEnemy, rebalanceMovement, reachable, armiesAt } from './armies';
+import { ASWANG, mapDims } from './gameSetup';
+import type { Army, OverworldState } from './state';
+import { inBounds } from './world';
+
+/**
+ * Overworld to battle: when opposing armies meet (or an army attacks an enemy settlement), a battle is started from the campaign armies with the
+ * existing battle engine, and its result is written back to those armies exactly once. All of it is pure and deterministic; the scene only
+ * launches the battle and hands back the finished field.
+ * Approved write-back (director): squads with no survivors are removed and surviving squads keep their identity; survivors return to their own
+ * squads and never exceed the committed composition; an army with no soldiers left is removed; a surviving army that loses retreats to ONE adjacent
+ * friendly-controlled hex (never the nearest settlement, never several hexes), and if there is none it stays where it is, exposed, with no extra
+ * losses; no automatic healing or replenishment.
+ * Interpretations to confirm: 'friendly-controlled' = a hex with a friendly settlement or friendly army and no enemy army (there is no wider territory
+ * yet); the defender's losses by unit type are applied to its squads in ascending squad id; the army that attacks enters the battle hex and stays there
+ * after a win; a battle the autoresolve cannot finish in its time cap changes nothing.
+ */
+export interface BattleRequest {
+  id: string; type: BattleType; hex: Offset; round: number;
+  attackerArmyId: string; attackerFaction: string; defenderFaction: string; defenderArmyIds: string[];
+  /** The committed armies, frozen at initiation (the defender's squads are those of all its armies on the hex). */
+  attacker: ArmySnapshot; defender: ArmySnapshot;
+  /** Which side the battle engine's player (the side with commands and deployment) is: the attacker, or the defender in a Siege Defense. */
+  playerSide: 'attacker' | 'defender';
+  settlementId?: string; portalId?: string;
+}
+export interface BattleLog { id: string; round: number; hex: Offset; winner: 'attacker' | 'defender'; attackerFaction: string; defenderFaction: string }
+
+const ADJACENT = (state: OverworldState, h: Offset): Offset[] => { const a = toAxial(h), d = mapDims(state.setup.mapSize); return DIRECTIONS.map((x) => toOffset({ q: a.q + x.q, r: a.r + x.r })).filter((n) => inBounds(d, n)); };
+const settlementAt = (state: OverworldState, h: Offset) => Object.values(state.settlements).find((s) => s.col === h.col && s.row === h.row);
+
+/** A hex is friendly-controlled by a faction when it holds that faction's settlement or army and no enemy army. */
+export function friendlyControlled(state: OverworldState, faction: string, h: Offset): boolean {
+  const here = armiesAt(state, h); if (here.some((a) => a.faction !== faction)) return false;
+  const s = settlementAt(state, h); return here.some((a) => a.faction === faction) || s?.faction === faction;
+}
+/** The one hex a losing army retreats to: the first adjacent friendly-controlled hex (lowest index), or undefined if there is none. */
+export function retreatHex(state: OverworldState, faction: string, from: Offset): Offset | undefined {
+  const d = mapDims(state.setup.mapSize);
+  return ADJACENT(state, from).filter((n) => friendlyControlled(state, faction, n)).sort((a, b) => a.row * d.cols + a.col - (b.row * d.cols + b.col))[0];
+}
+
+/** What stands against an attacker on a hex: enemy armies (of one faction), an enemy settlement, an Aswang Portal. Undefined if nothing hostile is there. */
+export function defendersAt(state: OverworldState, attacker: Army, hex: Offset): { faction: string; armies: Army[]; settlementId?: string; portalId?: string } | undefined {
+  const enemies = armiesAt(state, hex).filter((a) => isEnemy(attacker, a)), s = settlementAt(state, hex), portal = activePortals(state).find((p) => p.col === hex.col && p.row === hex.row);
+  const hostileSettlement = s && s.faction !== attacker.faction ? s : undefined, faction = enemies[0]?.faction ?? hostileSettlement?.faction ?? (portal ? ASWANG : undefined);
+  if (!faction) return undefined;
+  return { faction, armies: enemies.filter((a) => a.faction === faction), settlementId: hostileSettlement?.faction === faction ? hostileSettlement.id : undefined, portalId: portal && faction === ASWANG ? portal.id : undefined };
+}
+
+/** Hexes an army could attack this turn: a hostile hex next to one it can reach (or stand on), with a step left to enter it. */
+export function attackTargets(state: OverworldState, army: Army): Offset[] {
+  if (state.pendingBattle || army.remainingMovement < 1) return [];
+  const reach = reachable(state, army, army.remainingMovement - 1), starts = [{ hex: { col: army.col, row: army.row }, steps: 0 }, ...reach.values()], seen = new Map<string, Offset>();
+  for (const st of starts) for (const n of ADJACENT(state, st.hex)) if (!seen.has(hexKey(n)) && !(n.col === army.col && n.row === army.row) && defendersAt(state, army, n)) seen.set(hexKey(n), n);
+  const d = mapDims(state.setup.mapSize); return [...seen.values()].sort((a, b) => a.row * d.cols + a.col - (b.row * d.cols + b.col));
+}
+
+export function battleIdFor(state: OverworldState, armyId: string, hex: Offset): string { return `battle-r${state.turn}-${armyId}-${hex.col}x${hex.row}`; }
+
+/**
+ * Attack a hostile hex: the army walks the shortest free path to a hex next to it, enters the battle hex (one step each, within its remaining
+ * movement) and the battle is recorded as pending on the state. Refused with a reason if it cannot (not in reach, nothing hostile, another battle
+ * pending, the same encounter already fought this round). Nothing changes when refused.
+ */
+export function startBattle(state: OverworldState, armyId: string, hex: Offset): { ok: true; request: BattleRequest } | { ok: false; reasons: string[] } {
+  const a = state.armies[armyId]; if (!a) return { ok: false, reasons: ['No such army.'] };
+  if (state.pendingBattle) return { ok: false, reasons: ['A battle is already waiting to be resolved.'] };
+  const id = battleIdFor(state, armyId, hex); if (state.resolvedBattles?.includes(id)) return { ok: false, reasons: ['That encounter was already fought this round.'] };
+  const def = defendersAt(state, a, hex); if (!def) return { ok: false, reasons: ['Nothing hostile is on that hex.'] };
+  if (!attackTargets(state, a).some((t) => t.col === hex.col && t.row === hex.row)) return { ok: false, reasons: ['That hex is out of reach this turn.'] };
+  // the defender: every squad of its armies on the hex, frozen
+  const defSnapshot: ArmySnapshot = Object.freeze({ armyId: def.armies[0]?.id ?? `garrison-${hex.col}x${hex.row}`, faction: def.faction, squads: Object.freeze(def.armies.flatMap((x) => snapshotArmy(x).squads)) });
+  const humanDefends = def.faction === state.setup.playerFaction && !!def.settlementId && a.faction !== state.setup.playerFaction;
+  const type: BattleType = def.settlementId || def.portalId ? (humanDefends ? 'SIEGE_DEFENSE' : 'SIEGE_ATTACK') : 'FIELD_BATTLE';
+  const request: BattleRequest = { id, type, hex: { col: hex.col, row: hex.row }, round: state.turn, attackerArmyId: a.id, attackerFaction: a.faction, defenderFaction: def.faction, defenderArmyIds: def.armies.map((x) => x.id), attacker: snapshotArmy(a), defender: defSnapshot, playerSide: type === 'SIEGE_DEFENSE' ? 'defender' : 'attacker', ...(def.settlementId ? { settlementId: def.settlementId } : {}), ...(def.portalId ? { portalId: def.portalId } : {}) };
+  // enter the battle hex: the steps needed to get next to it, then one more
+  const reach = reachable(state, a, a.remainingMovement - 1), here = { col: a.col, row: a.row };
+  const next = [{ hex: here, steps: 0 }, ...reach.values()].filter((r) => ADJACENT(state, hex).some((n) => n.col === r.hex.col && n.row === r.hex.row)).sort((x, y) => x.steps - y.steps || x.hex.row * 99 + x.hex.col - (y.hex.row * 99 + y.hex.col))[0]!;
+  a.remainingMovement -= next.steps + 1; a.col = hex.col; a.row = hex.row; state.pendingBattle = request;
+  return { ok: true, request };
+}
+
+/** The engine setup for a request: the player-side army as deployable squads, the other side as the exact committed pool with its leader and, in a siege attack, the Portal or base. */
+export function battleSetupFor(state: OverworldState, request: BattleRequest): FieldSetup & { faction: string } {
+  const base = structuredClone(FIELD_TEST), playerSnap = request.playerSide === 'attacker' ? request.attacker : request.defender, enemySnap = request.playerSide === 'attacker' ? request.defender : request.attacker;
+  const enemyFaction = enemySnap.faction, aswang = enemyFaction === ASWANG, setup: FieldSetup & { faction: string } = {
+    ...base, faction: playerSnap.faction, battle: { type: request.type, enemyFactionType: aswang ? 'ASWANG' : 'HUMAN' }, campaignBattleId: request.id,
+    player: snapshotToPlayer(playerSnap, false), enemy: { ...base.enemy, pool: snapshotToPool(enemySnap), leader: { unit: aswang ? 'aswang_lord' : 'commander', x: base.enemy.leader?.x ?? 3540 } },
+    ...(aswang ? {} : { enemyFaction }),
+  };
+  if (request.type === 'SIEGE_ATTACK') {
+    if (aswang) setup.baseObjective = { kind: 'portal', hp: SIEGE_TEST.portalHp };
+    else { const s = request.settlementId ? state.settlements[request.settlementId] : undefined, pct = s ? activeEffects(s).filter((e) => e.effect.type === 'defense').reduce((n, e) => n + (e.effect.baseHpBonusPct ?? 0), 0) : 0; setup.baseObjective = { kind: 'base', hp: Math.round(SIEGE_TEST.wallHp * (1 + pct / 100)) }; } // Fortifications raise the base's health (the approved SPEC 5.4 percentages)
+  }
+  if (request.type === 'SIEGE_DEFENSE' && aswang) setup.defense = { durationSecs: SIEGE_TEST.defenseSecs };
+  return setup;
+}
+
+/** The soldiers of the engine-player deployment `group` that are still alive: on the field, walking out, or never deployed. */
+const groupAlive = (f: FieldState, group: string): number => f.soldiers.filter((o) => o.side === 'player' && o.group === group).length + f.spawning.filter((j) => j.side === 'player' && j.group === group).reduce((n, j) => n + j.left, 0) + f.reserve.filter((r) => r.id === group).reduce((n, r) => n + r.troops, 0);
+/** The other side's surviving troops by unit type (the leader is not a troop). */
+function enemyAliveByUnit(f: FieldState): Record<string, number> {
+  const out: Record<string, number> = {}; const add = (u: string, n: number): void => { if (n > 0) out[u] = (out[u] ?? 0) + n; };
+  for (const o of f.soldiers) if (o.side === 'enemy' && o.id !== f.leaderId) add(o.defId, 1);
+  for (const j of f.spawning) if (j.side === 'enemy') add(j.defId, j.left);
+  for (const p of f.brood.pool) add(p.unit, p.left);
+  return out;
+}
+
+function retreatAll(state: OverworldState, faction: string, armyIds: string[], from: Offset): void {
+  for (const id of armyIds) { const a = state.armies[id]; if (!a || a.col !== from.col || a.row !== from.row) continue; const to = retreatHex(state, faction, from); if (to) { a.col = to.col; a.row = to.row; } } // blocked: it stays, untouched
+}
+
+/**
+ * Write a finished battle back to the campaign armies, exactly once. Returns what happened (applied false if it was already applied, belongs to no
+ * pending battle, or the battle is not over). The committed snapshots in the request are never changed.
+ */
+export function applyBattleResult(state: OverworldState, request: BattleRequest, field: FieldState): { applied: boolean; reason?: string; winner?: 'attacker' | 'defender' } {
+  if (state.resolvedBattles?.includes(request.id)) return { applied: false, reason: 'already applied' };
+  if (!state.pendingBattle || state.pendingBattle.id !== request.id) return { applied: false, reason: 'no such pending battle' };
+  if (field.phase !== 'victory' && field.phase !== 'defeat') return { applied: false, reason: 'the battle is not over' };
+  const playerWon = field.phase === 'victory', winner: 'attacker' | 'defender' = (request.playerSide === 'attacker') === playerWon ? 'attacker' : 'defender';
+  const playerSnap = request.playerSide === 'attacker' ? request.attacker : request.defender, enemySnap = request.playerSide === 'attacker' ? request.defender : request.attacker;
+  const playerArmyIds = request.playerSide === 'attacker' ? [request.attackerArmyId] : request.defenderArmyIds, enemyArmyIds = request.playerSide === 'attacker' ? request.defenderArmyIds : [request.attackerArmyId];
+  // 1. the engine player's squads: exact survivors per squad (deployment p1, p2, ... in squad order)
+  const playerSurvivors = new Map<string, number>(); playerSnap.squads.forEach((q, i) => playerSurvivors.set(q.squadId, Math.min(q.soldiers, groupAlive(field, `p${i + 1}`))));
+  // 2. the other side: survivors by unit type, handed to its squads in ascending squad id, never above the committed number
+  const left = enemyAliveByUnit(field), enemySurvivors = new Map<string, number>();
+  for (const q of [...enemySnap.squads].sort((a, b) => (a.squadId < b.squadId ? -1 : 1))) { const give = Math.min(q.soldiers, left[q.unitId] ?? 0); left[q.unitId] = (left[q.unitId] ?? 0) - give; enemySurvivors.set(q.squadId, give); }
+  const write = (ids: string[], survivors: Map<string, number>): void => {
+    for (const id of ids) { const a = state.armies[id]; if (!a) continue; a.squads = a.squads.filter((q) => { if (!survivors.has(q.id)) return true; const n = survivors.get(q.id)!; if (n <= 0) return false; q.soldiers = Math.min(q.soldiers, n); return true; }); if (a.squads.length === 0) delete state.armies[id]; else rebalanceMovement(a); }
+  };
+  write(playerArmyIds, playerSurvivors); write(enemyArmyIds, enemySurvivors);
+  // 3. the loser's surviving armies retreat one hex, if they can
+  const loserIsAttacker = winner === 'defender', loserFaction = loserIsAttacker ? request.attackerFaction : request.defenderFaction, loserIds = loserIsAttacker ? [request.attackerArmyId] : request.defenderArmyIds;
+  retreatAll(state, loserFaction, loserIds, request.hex);
+  (state.resolvedBattles ??= []).push(request.id); delete state.pendingBattle; state.lastBattle = { id: request.id, round: request.round, hex: request.hex, winner, attackerFaction: request.attackerFaction, defenderFaction: request.defenderFaction };
+  return { applied: true, winner };
+}
+
+/** Resolve a battle without anyone playing it (computer-controlled battles): the engine runs headless with its battle AI, seeded from the battle id, then the result is written back. A battle the headless run cannot finish changes nothing and is cleared (flagged, rare). */
+export function autoResolveBattle(state: OverworldState, request: BattleRequest): { applied: boolean; winner?: 'attacker' | 'defender' } {
+  const seed = Math.floor(hash01(request.id) * 1e9) + 1, { state: field } = autoresolveField(battleSetupFor(state, request), seed);
+  const r = applyBattleResult(state, request, field);
+  if (!r.applied && state.pendingBattle?.id === request.id) { (state.resolvedBattles ??= []).push(request.id); delete state.pendingBattle; }
+  return { applied: r.applied, winner: r.winner };
+}
+
+/** Attack and resolve at once with nobody playing (an AI attack): the one entry point the AI uses. */
+export function attackAndResolve(state: OverworldState, armyId: string, hex: Offset): { ok: boolean; reasons: string[]; winner?: 'attacker' | 'defender' } {
+  const s = startBattle(state, armyId, hex); if (!s.ok) return s;
+  const r = autoResolveBattle(state, s.request); return { ok: true, reasons: [], winner: r.winner };
+}
+
+
+/** A saved pending battle must still refer to its armies (empty = valid). */
+export function validateBattles(state: OverworldState): string[] {
+  const p = state.pendingBattle; if (!p) return [];
+  const out: string[] = []; if (!state.armies[p.attackerArmyId] && p.playerSide === 'attacker') out.push('pending battle: its attacking army is gone');
+  if (state.resolvedBattles?.includes(p.id)) out.push('pending battle was already resolved'); return out;
+}

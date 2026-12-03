@@ -36,6 +36,9 @@ export function addStartingArmy(state: OverworldState, home: Settlement): Army |
   return createArmy(state, home.faction, home, Array.from({ length: ARMY_RULES.start.squads }, () => ({ unitId: unit.id })));
 }
 
+/** Recalculate an army's allowance after its squads changed (a battle, a merge), keeping the movement already spent. */
+export function rebalanceMovement(a: Army): void { recalc(a, a.movementAllowance - a.remainingMovement); }
+
 /** Movement after a composition change: the movement already spent is kept, the allowance is recalculated, remaining is clamped. */
 function recalc(a: Army, spent: number): void { a.movementAllowance = movementAllowanceFor(a.squads.length); a.remainingMovement = Math.max(0, Math.min(a.movementAllowance, a.movementAllowance - spent)); }
 const spentOf = (a: Army): number => a.movementAllowance - a.remainingMovement;

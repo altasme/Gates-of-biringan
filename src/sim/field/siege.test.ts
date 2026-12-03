@@ -204,8 +204,8 @@ describe('BV-62 approved rules (the director confirmed the defaults)', () => {
       let won = false; for (let i = 0; i < 600 && s.phase === 'active'; i++) { stepField(s); if (s.baseObjective!.hp === 0) { expect(s.phase).toBe('victory'); won = true; } } expect(won).toBe(true); // the update that zeroed the health is the update that ended the battle
     }
   });
-  it('4. writing siege-defense survivors and losses back to the campaign army is NOT implemented, and the battle never changes the campaign army or its snapshot', () => {
-    expect(RECONCILIATION_IMPLEMENTED).toBe(false);
+  it('4. the siege-defense write-back now exists (campaign/battles.ts); the battle engine itself still never edits the campaign army or its snapshot', () => {
+    expect(RECONCILIATION_IMPLEMENTED).toBe(true);
     const w = createOverworld(1), a = Object.values(w.armies)[0]!, before = JSON.stringify(a), snap = snapshotArmy(a);
     const s = createField({ command: FIXED, player: snapshotToPlayer(snap), battle: { type: 'SIEGE_DEFENSE', enemyFactionType: 'HUMAN' }, enemy: { ...NO_BROOD, leader: CMDR, pool: snapshotToPool(sampleAttackingArmy()) } }, 1);
     for (let k = 0; k < 3; k++) deployRegiment(s, 'pintado_warrior'); deployRegiment(s, 'commander'); for (let i = 0; i < 200; i++) stepField(s); kill(s, (o) => o.side === 'player'); settle(s);
