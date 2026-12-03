@@ -222,3 +222,6 @@ Automated: `goldReserve.test.ts`. Measurement: `npx tsx tools/gold-benchmark.ts`
 
 ## Defence stress (BV-89)
 `npx tsx tools/defense-stress.ts --turns=130 [--scenario=none|ordinary|overwhelming|prolonged|late|lateNear|lateOverwhelming|multi|extra]` on the current tree, and the same file copied into a checkout of f43d4aa for the previous AI. Aswang start/horde OFF; Aswang-enabled stress runs stay separate (`tools/ai-sim.ts --aswang=on`).
+
+## Army integrity (BV-90)
+Automated: `armyIntegrity.test.ts`. Manual: recruit 8 soldiers, press NEW ARMY, the army marker must appear at once showing 8 (big) and 1s (small); the army card shows 1 squad, 8 soldiers.

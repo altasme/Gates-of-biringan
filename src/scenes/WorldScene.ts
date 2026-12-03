@@ -19,7 +19,7 @@ import { settlementTexture } from '../render/SettlementArt';
 import { detailFor, labelsVisible, markerScale } from '../render/settlementVisual';
 import { playerMayManage, populationCapacity } from '../sim/campaign/buildings';
 import { applyBattleResult, attackTargets, battleSetupFor, startBattle } from '../sim/campaign/battles';
-import { armiesAt, armiesList, moveArmy, reachable } from '../sim/campaign/armies';
+import { armiesAt, armiesList, armyMarkerLabel, moveArmy, reachable } from '../sim/campaign/armies';
 import { ArmyPanel } from '../ui/ArmyPanel';
 import { ART_H, improvementTexture } from '../render/ImprovementArt';
 import { depositMarker } from '../sim/campaign/deposits';
@@ -387,8 +387,8 @@ export class WorldScene extends Phaser.Scene {
         g.fillStyle(0x000000, 0.5).fillRoundedRect(8, 10, 32, 38, 7); g.fillStyle(color, 1).fillRoundedRect(7, 7, 32, 38, 7); g.fillStyle(0xffffff, 0.18).fillRoundedRect(9, 9, 28, 12, 5);
         g.lineStyle(3, a.faction === this.game_state.faction ? 0xf0d48a : 0xb04040, 1).strokeRoundedRect(7, 7, 32, 38, 7);
       });
-      const img = this.add.image(p.x, p.y, tex).setDepth(6), txt = this.add.text(p.x, p.y + 1, String(a.squads.length), { fontFamily: UI_FONT, fontSize: '22px', fontStyle: 'bold', color: '#ffffff', stroke: '#0c0a12', strokeThickness: 4 }).setOrigin(0.5).setDepth(7);
-      for (const o of [img, txt]) { this.ui.ignore(o); this.worldObjects.push(o); this.armyMarkers.push(o); }
+      const lab = armyMarkerLabel(a), img = this.add.image(p.x, p.y, tex).setDepth(6), txt = this.add.text(p.x, p.y + 1, String(lab.soldiers), { fontFamily: UI_FONT, fontSize: lab.soldiers > 99 ? '17px' : '22px', fontStyle: 'bold', color: '#ffffff', stroke: '#0c0a12', strokeThickness: 4 }).setOrigin(0.5).setDepth(7), sub = this.add.text(p.x + 15, p.y + 25, `${lab.squads}s`, { fontFamily: UI_FONT, fontSize: '13px', color: '#f0d48a', stroke: '#0c0a12', strokeThickness: 3 }).setOrigin(0.5).setDepth(7); // BV-90: the big number is SOLDIERS, the small one is SQUADS (it used to show only the squad count, so 8 soldiers in one squad read as "1")
+      for (const o of [img, txt, sub]) { this.ui.ignore(o); this.worldObjects.push(o); this.armyMarkers.push(o); }
     }
   }
 
@@ -476,7 +476,7 @@ export class WorldScene extends Phaser.Scene {
   openSettlement(id: string): boolean {
     const may = playerMayManage(this.game_state, id); if (!may.ok) { this.say(may.reasons.join(' ')); return false; } // another faction's settlement is never managed by the player
     this.settlementPanel?.destroy();
-    this.settlementPanel = new SettlementPanel(this, this.game_state, id, (o) => { this.uiObjects.push(o); this.cameras.main.ignore(o); }, () => { this.drawFog(); this.drawImprovements(); this.drawTerritory(); this.drawSettlements(); this.refreshView(); void this.autosave(); }, () => { this.settlementPanel = undefined; this.refreshView(); }, new URLSearchParams(location.search).has('dev'));
+    this.settlementPanel = new SettlementPanel(this, this.game_state, id, (o) => { this.uiObjects.push(o); this.cameras.main.ignore(o); }, () => { this.afterArmyChange(); }, () => { this.settlementPanel = undefined; this.refreshView(); }, new URLSearchParams(location.search).has('dev'));
     return true;
   }
 

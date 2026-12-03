@@ -20,6 +20,8 @@ const GRID = { cols: MAP.cols, rows: MAP.rows };
 export const movementAllowanceFor = (squads: number): number => { for (const m of ARMY_RULES.movement) if (squads <= m.maxSquads) return m.hexes; return ARMY_RULES.movement[ARMY_RULES.movement.length - 1]!.hexes; };
 export const maxSoldiers = (unitId: string): number => getDef(unitId).troops;
 export const totalSoldiers = (a: Army): number => a.squads.reduce((n, s) => n + s.soldiers, 0);
+/** What the overworld marker shows (BV-90): soldiers (the big number) and squads (the small one), so a squad of eight is never read as one soldier. */
+export const armyMarkerLabel = (a: Army): { soldiers: number; squads: number } => ({ soldiers: totalSoldiers(a), squads: a.squads.length });
 export const armiesList = (state: OverworldState): Army[] => Object.values(state.armies).sort((a, b) => (a.id < b.id ? -1 : 1));
 export const armiesAt = (state: OverworldState, h: Offset): Army[] => armiesList(state).filter((a) => a.col === h.col && a.row === h.row);
 export const isEnemy = (a: Army, other: Army): boolean => a.faction !== other.faction; // no diplomacy exists yet: every other faction is an enemy (flagged for approval)

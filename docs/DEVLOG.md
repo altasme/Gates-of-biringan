@@ -496,3 +496,6 @@ Data: `buildings.json` (faction names/descriptions, 13 faction buildings, branch
 
 ## Reserve refinements and defence stress test (BV-89)
 `strategy.ts` (`resourceShortfall`, `incomeProjection`, `turnsToGold`; production gated by projected shortfall), `goldReserve.test.ts` (prerequisite exemption, shortfall, real-sim override), `tools/defense-stress.ts` (new). No cost, income, recruitment, reserve percentage or emergency condition changed.
+
+## Campaign usability audit and army fixes (BV-90)
+`armies.ts` (`armyMarkerLabel`), `WorldScene.ts` (marker label, settlement-panel change callback redraws armies), `armyIntegrity.test.ts`, `docs/CAMPAIGN_UX_AUDIT.md`.
