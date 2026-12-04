@@ -9,6 +9,7 @@
  *    must not touch the image edges (cropped = rejected) and should keep about 8 % margin (warning); it is trimmed to its pixels and scaled so its
  *    target size (size.h or size.w, world px at zoom 1) is x2 for HIGH and x1 for LOW.
  *  - parts: not handled yet (part sheets get their own splitter with the first one delivered).
+ *  --seamless (textures): fixes a tile that does not wrap by cross-fading its border with a half-offset copy of itself (recorded in the notes).
  * Nothing is written when a check fails. --check validates without writing. Statuses only go missing/placeholder -> prototype; approval is the director's.
  */
 import { createHash } from 'node:crypto';
@@ -21,6 +22,8 @@ const opt = (name, def) => { const i = args.indexOf(name); return i >= 0 ? args.
 const flag = (name) => { const i = args.indexOf(name); if (i >= 0) args.splice(i, 1); return i >= 0; };
 const MANIFEST = opt('--manifest', 'src/assets/manifest.json'), PUBLIC = opt('--public', 'public'), SOURCE = opt('--source', 'art-source');
 const CHECK = flag('--check');
+/** --seamless (textures only): blend the tile with a half-offset copy of itself near the edges, so it wraps without a seam. Uses only the image's own pixels. */
+const SEAMLESS = flag('--seamless');
 const [id, input] = args;
 if (!id || !input) { console.error('usage: node tools/art/intake.mjs <asset-id> <image.png> [--check]'); process.exit(2); }
 
@@ -33,7 +36,7 @@ const sha256 = createHash('sha256').update(raw).digest('hex');
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 const page = await browser.newPage();
-const result = await page.evaluate(async ({ b64, entry }) => {
+const result = await page.evaluate(async ({ b64, entry, seamless }) => {
   const errors = [], notes = [];
   const img = new Image(); img.src = `data:image/png;base64,${b64}`;
   await img.decode().catch(() => errors.push('not a decodable image'));
@@ -55,6 +58,17 @@ const result = await page.evaluate(async ({ b64, entry }) => {
   const toB64 = (canvas, w, h) => scaleTo(canvas, w, h);
 
   if (entry.kind === 'texture') {
+    if (seamless) {
+      // Weight 1 in the middle, falling to 0 at the edges (smooth, 22 % band); the half-offset copy is continuous across the original edges.
+      const src = new Uint8ClampedArray(d), band = 0.22, sm = (t) => t * t * (3 - 2 * t);
+      const wOf = (u) => { const e = Math.min(u, 1 - u) / band; return e >= 1 ? 1 : sm(Math.max(0, e)); };
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const w = Math.min(wOf(x / W), wOf(y / H)), i = px(x, y), j = px((x + W / 2) % W, (y + H / 2) % H);
+        for (let c = 0; c < 3; c++) d[i + c] = src[i + c] * w + src[j + c] * (1 - w);
+      }
+      g.putImageData(data, 0, 0);
+      notes.push('made seamless: border cross-faded with a half-offset copy of itself (22 % band)');
+    }
     let transparent = 0; for (let i = 3; i < d.length; i += 4) if (d[i] < 250) transparent++;
     if (transparent > W * H * 0.001) errors.push('a ground texture must be opaque');
     // Seam check: the jump across each wrap edge, against the image's own typical neighbour difference.
@@ -82,8 +96,27 @@ const result = await page.evaluate(async ({ b64, entry }) => {
       for (let x = 0; x < W; x++) q.push(x, (H - 1) * W + x); for (let y = 0; y < H; y++) q.push(y * W, y * W + W - 1);
       let removed = 0;
       while (q.length) { const k = q.pop(); if (seen[k]) continue; seen[k] = 1; const i = k * 4; if (!near(i)) continue; d[i + 3] = 0; removed++; const x = k % W, y = (k / W) | 0; if (x > 0) q.push(k - 1); if (x < W - 1) q.push(k + 1); if (y > 0) q.push(k - W); if (y < H - 1) q.push(k + W); }
-      // Soften the cut edge: pixels next to removed ones get partial alpha by colour closeness.
-      for (let k = 0; k < W * H; k++) { const i = k * 4; if (d[i + 3] === 0) continue; const x = k % W, y = (k / W) | 0; const nb = [x > 0 && d[i - 1] === 0, x < W - 1 && d[i + 7] === 0, y > 0 && d[i - W * 4 + 3] === 0, y < H - 1 && d[i + W * 4 + 3] === 0].some(Boolean); if (nb) { const e = Math.abs(d[i] - c0[0]) + Math.abs(d[i + 1] - c0[1]) + Math.abs(d[i + 2] - c0[2]); d[i + 3] = Math.min(255, Math.round(255 * Math.min(1, e / 90))); } }
+      // Enclosed pockets of background (gaps between trunks, inside arches): near-background regions the edge fill could not reach.
+      // Only large ones go (small light areas are real highlights: bone, flowers, foam).
+      const lbl = new Int32Array(W * H), close = (i) => Math.abs(d[i] - c0[0]) + Math.abs(d[i + 1] - c0[1]) + Math.abs(d[i + 2] - c0[2]) < 30;
+      let pockets = 0, pocketPx = 0;
+      for (let k0 = 0; k0 < W * H; k0++) {
+        if (lbl[k0] || d[k0 * 4 + 3] === 0 || !close(k0 * 4)) continue;
+        const comp = [k0], st = [k0]; lbl[k0] = 1;
+        while (st.length) { const k = st.pop(), x = k % W, y = (k / W) | 0; for (const n of [x > 0 ? k - 1 : -1, x < W - 1 ? k + 1 : -1, y > 0 ? k - W : -1, y < H - 1 ? k + W : -1]) if (n >= 0 && !lbl[n] && d[n * 4 + 3] !== 0 && close(n * 4)) { lbl[n] = 1; st.push(n); comp.push(n); } }
+        if (comp.length >= 140) { for (const k of comp) d[k * 4 + 3] = 0; pockets++; pocketPx += comp.length; }
+      }
+      if (pockets) notes.push(`${pockets} enclosed background pockets removed (${pocketPx} px)`);
+      // Soft edge and colour decontamination: pixels next to removed ones get alpha from their distance to the background colour, and the
+      // background mixed into them is taken out again (c = (observed - (1 - a) * bg) / a), so no pale rim remains.
+      const edge = [];
+      for (let k = 0; k < W * H; k++) { const i = k * 4; if (d[i + 3] === 0) continue; const x = k % W, y = (k / W) | 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const nx = x + dx, ny = y + dy; if (nx >= 0 && ny >= 0 && nx < W && ny < H && d[(ny * W + nx) * 4 + 3] === 0) { edge.push(k); dy = 3; break; } } }
+      for (const k of edge) {
+        const i = k * 4, e = Math.abs(d[i] - c0[0]) + Math.abs(d[i + 1] - c0[1]) + Math.abs(d[i + 2] - c0[2]), a = Math.min(1, e / 140);
+        if (a < 0.08) { d[i + 3] = 0; continue; }
+        for (let c = 0; c < 3; c++) d[i + c] = Math.max(0, Math.min(255, Math.round((d[i + c] - (1 - a) * c0[c]) / a)));
+        d[i + 3] = Math.round(255 * a);
+      }
       g.putImageData(data, 0, 0);
       notes.push(`flat background removed (${Math.round((removed / (W * H)) * 100)} % of the image); check the edges by eye`);
     }
@@ -102,7 +135,7 @@ const result = await page.evaluate(async ({ b64, entry }) => {
   const k = entry.size.h ? entry.size.h / bh : entry.size.w / bw;
   const ow = Math.max(2, Math.round((bw + 4) * k * 2)), oh = Math.max(2, Math.round((bh + 4) * k * 2));
   return { errors, notes, W, H, outW: ow, outH: oh, high: await toB64(trim, ow, oh), low: await toB64(trim, Math.max(1, Math.round(ow / 2)), Math.max(1, Math.round(oh / 2))) };
-}, { b64: raw.toString('base64'), entry });
+}, { b64: raw.toString('base64'), entry, seamless: SEAMLESS });
 await browser.close();
 
 for (const n of result.notes ?? []) console.log(`  · ${n}`);

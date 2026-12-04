@@ -34,7 +34,7 @@
       }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "terrain_plains_ground",
       "category": "terrain",
       "kind": "texture",
@@ -44,10 +44,24 @@
         "w": 256,
         "h": 256
       },
-      "prototype": 1
+      "prototype": 1,
+      "files": {
+        "high": "art/campaign/terrain/terrain_plains_ground.webp",
+        "low": "art/campaign-low/terrain/terrain_plains_ground.webp",
+        "w": 512,
+        "h": 512
+      },
+      "source": {
+        "file": "art-source/terrain_plains_ground.png",
+        "sha256": "984ab5744eaaedd3b078d21e0b91378a6282d82aa7d418407e135e6e62fc1833",
+        "intake": "2026-12-04",
+        "notes": [
+          "seams: left-right 1.74x, top-bottom 1.44x the normal neighbour difference"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "terrain_forest_ground",
       "category": "terrain",
       "kind": "texture",
@@ -57,10 +71,25 @@
         "w": 256,
         "h": 256
       },
-      "prototype": 1
+      "prototype": 1,
+      "files": {
+        "high": "art/campaign/terrain/terrain_forest_ground.webp",
+        "low": "art/campaign-low/terrain/terrain_forest_ground.webp",
+        "w": 512,
+        "h": 512
+      },
+      "source": {
+        "file": "art-source/terrain_forest_ground.png",
+        "sha256": "d14170b72933bb510410d2455608b411a22254c5ac911cd7062b9a4d47ddc712",
+        "intake": "2026-12-04",
+        "notes": [
+          "made seamless: border cross-faded with a half-offset copy of itself (22 % band)",
+          "seams: left-right 1.07x, top-bottom 0.84x the normal neighbour difference"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "terrain_hills_ground",
       "category": "terrain",
       "kind": "texture",
@@ -70,10 +99,24 @@
         "w": 256,
         "h": 256
       },
-      "prototype": 1
+      "prototype": 1,
+      "files": {
+        "high": "art/campaign/terrain/terrain_hills_ground.webp",
+        "low": "art/campaign-low/terrain/terrain_hills_ground.webp",
+        "w": 512,
+        "h": 512
+      },
+      "source": {
+        "file": "art-source/terrain_hills_ground.png",
+        "sha256": "779f8850b0fdd159e98c4f650b878975dd45490afcd92f42da8a3875a0db9226",
+        "intake": "2026-12-04",
+        "notes": [
+          "seams: left-right 2.04x, top-bottom 1.85x the normal neighbour difference"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "terrain_mountains_ground",
       "category": "terrain",
       "kind": "texture",
@@ -83,10 +126,24 @@
         "w": 256,
         "h": 256
       },
-      "prototype": 1
+      "prototype": 1,
+      "files": {
+        "high": "art/campaign/terrain/terrain_mountains_ground.webp",
+        "low": "art/campaign-low/terrain/terrain_mountains_ground.webp",
+        "w": 512,
+        "h": 512
+      },
+      "source": {
+        "file": "art-source/terrain_mountains_ground.png",
+        "sha256": "2f2e0a99e54cf0a610ea714f6ae7fea1c3cb4b04ddef861c50384cf895951b69",
+        "intake": "2026-12-04",
+        "notes": [
+          "seams: left-right 1.82x, top-bottom 1.76x the normal neighbour difference"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "terrain_coast_ground",
       "category": "terrain",
       "kind": "texture",
@@ -96,10 +153,24 @@
         "w": 256,
         "h": 256
       },
-      "prototype": 1
+      "prototype": 1,
+      "files": {
+        "high": "art/campaign/terrain/terrain_coast_ground.webp",
+        "low": "art/campaign-low/terrain/terrain_coast_ground.webp",
+        "w": 512,
+        "h": 512
+      },
+      "source": {
+        "file": "art-source/terrain_coast_ground.png",
+        "sha256": "21b07680febfe0eeb637a9e36568920dd7df3b21ddca8af50f474ce53a7a14a3",
+        "intake": "2026-12-04",
+        "notes": [
+          "seams: left-right 1.76x, top-bottom 1.73x the normal neighbour difference"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "terrain_swamp_ground",
       "category": "terrain",
       "kind": "texture",
@@ -109,10 +180,24 @@
         "w": 256,
         "h": 256
       },
-      "prototype": 1
+      "prototype": 1,
+      "files": {
+        "high": "art/campaign/terrain/terrain_swamp_ground.webp",
+        "low": "art/campaign-low/terrain/terrain_swamp_ground.webp",
+        "w": 512,
+        "h": 512
+      },
+      "source": {
+        "file": "art-source/terrain_swamp_ground.png",
+        "sha256": "d102d5a635e50581894b0d8b84a1aeae08e68177c2ae6d3537dbcf6282ab3583",
+        "intake": "2026-12-04",
+        "notes": [
+          "seams: left-right 1.97x, top-bottom 1.68x the normal neighbour difference"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "terrain_river_water",
       "category": "terrain",
       "kind": "texture",
@@ -122,10 +207,25 @@
         "w": 256,
         "h": 256
       },
-      "prototype": 1
+      "prototype": 1,
+      "files": {
+        "high": "art/campaign/terrain/terrain_river_water.webp",
+        "low": "art/campaign-low/terrain/terrain_river_water.webp",
+        "w": 512,
+        "h": 512
+      },
+      "source": {
+        "file": "art-source/terrain_river_water.png",
+        "sha256": "33503b75a22a859e082d5eb9d854822fe5b16708b89dfe645cfb1603d6be1633",
+        "intake": "2026-12-04",
+        "notes": [
+          "made seamless: border cross-faded with a half-offset copy of itself (22 % band)",
+          "seams: left-right 0.98x, top-bottom 0.97x the normal neighbour difference"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "deco_forest_trees_a",
       "category": "decoration",
       "kind": "object",
@@ -138,10 +238,27 @@
         0.5,
         1
       ],
-      "prototype": 1
+      "prototype": 1,
+      "files": {
+        "high": "art/campaign/decoration/deco_forest_trees_a.webp",
+        "low": "art/campaign-low/decoration/deco_forest_trees_a.webp",
+        "w": 82,
+        "h": 80
+      },
+      "source": {
+        "file": "art-source/deco_forest_trees_a.png",
+        "sha256": "f3602dffe5db24fe38df333f7acd9bac1b8a8b8f87f9f8963c285df839a20bae",
+        "intake": "2026-12-04",
+        "notes": [
+          "15 enclosed background pockets removed (12491 px)",
+          "flat background removed (49 % of the image); check the edges by eye",
+          "margin only 1 % (8 % asked); fine if nothing is cut off",
+          "object 986x964 px in a 1024x1024 image"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "deco_palms_a",
       "category": "decoration",
       "kind": "object",
@@ -154,10 +271,27 @@
         0.5,
         1
       ],
-      "prototype": 1
+      "prototype": 1,
+      "files": {
+        "high": "art/campaign/decoration/deco_palms_a.webp",
+        "low": "art/campaign-low/decoration/deco_palms_a.webp",
+        "w": 64,
+        "h": 76
+      },
+      "source": {
+        "file": "art-source/deco_palms_a.png",
+        "sha256": "e150c054a8dd4b0eaaed1cc2ff9e6bee7c724cc6477a6812879151fd2c114f37",
+        "intake": "2026-12-04",
+        "notes": [
+          "3 enclosed background pockets removed (36705 px)",
+          "flat background removed (68 % of the image); check the edges by eye",
+          "margin only 2 % (8 % asked); fine if nothing is cut off",
+          "object 813x975 px in a 1024x1024 image"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "deco_rocks_a",
       "category": "decoration",
       "kind": "object",
@@ -170,10 +304,26 @@
         0.5,
         1
       ],
-      "prototype": 1
+      "prototype": 1,
+      "files": {
+        "high": "art/campaign/decoration/deco_rocks_a.webp",
+        "low": "art/campaign-low/decoration/deco_rocks_a.webp",
+        "w": 44,
+        "h": 36
+      },
+      "source": {
+        "file": "art-source/deco_rocks_a.png",
+        "sha256": "855798e1ab98d396e81bc4bfae50c3fbfab74697a196385c504b970f7af0608c",
+        "intake": "2026-12-04",
+        "notes": [
+          "3 enclosed background pockets removed (1091 px)",
+          "flat background removed (69 % of the image); check the edges by eye",
+          "object 770x630 px in a 1024x1024 image"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "deco_swamp_reeds_a",
       "category": "decoration",
       "kind": "object",
@@ -186,10 +336,27 @@
         0.5,
         1
       ],
-      "prototype": 1
+      "prototype": 1,
+      "files": {
+        "high": "art/campaign/decoration/deco_swamp_reeds_a.webp",
+        "low": "art/campaign-low/decoration/deco_swamp_reeds_a.webp",
+        "w": 61,
+        "h": 60
+      },
+      "source": {
+        "file": "art-source/deco_swamp_reeds_a.png",
+        "sha256": "43bb5a46132327f95bd54c8412089dd322856e7c6b9810f240960f795b5276f4",
+        "intake": "2026-12-04",
+        "notes": [
+          "25 enclosed background pockets removed (7870 px)",
+          "flat background removed (65 % of the image); check the edges by eye",
+          "margin only 5 % (8 % asked); fine if nothing is cut off",
+          "object 912x898 px in a 1024x1024 image"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "deco_hill_mound_a",
       "category": "decoration",
       "kind": "object",
@@ -202,10 +369,26 @@
         0.5,
         0.85
       ],
-      "prototype": 1
+      "prototype": 1,
+      "files": {
+        "high": "art/campaign/decoration/deco_hill_mound_a.webp",
+        "low": "art/campaign-low/decoration/deco_hill_mound_a.webp",
+        "w": 120,
+        "h": 89
+      },
+      "source": {
+        "file": "art-source/deco_hill_mound_a.png",
+        "sha256": "23766ded5ab8b34247c3acaa84d8cbea99479edb4aac91ff4205c26624b31ba3",
+        "intake": "2026-12-04",
+        "notes": [
+          "flat background removed (54 % of the image); check the edges by eye",
+          "margin only 2 % (8 % asked); fine if nothing is cut off",
+          "object 987x732 px in a 1024x1024 image"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "deco_mountain_a",
       "category": "decoration",
       "kind": "object",
@@ -218,10 +401,26 @@
         0.5,
         0.9
       ],
-      "prototype": 1
+      "prototype": 1,
+      "files": {
+        "high": "art/campaign/decoration/deco_mountain_a.webp",
+        "low": "art/campaign-low/decoration/deco_mountain_a.webp",
+        "w": 169,
+        "h": 168
+      },
+      "source": {
+        "file": "art-source/deco_mountain_a.png",
+        "sha256": "650e4b877ed1fbaf420dc4876d566d6cdc1c3629bb026ae5c6e9311fbd2745b3",
+        "intake": "2026-12-04",
+        "notes": [
+          "flat background removed (44 % of the image); check the edges by eye",
+          "margin only 2 % (8 % asked); fine if nothing is cut off",
+          "object 982x977 px in a 1024x1024 image"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "portal_active",
       "category": "portal",
       "kind": "object",
@@ -233,14 +432,31 @@
         0.5,
         1
       ],
-      "prototype": 1
+      "prototype": 1,
+      "files": {
+        "high": "art/campaign/portal/portal_active.webp",
+        "low": "art/campaign-low/portal/portal_active.webp",
+        "w": 116,
+        "h": 141
+      },
+      "source": {
+        "file": "art-source/portal_active.png",
+        "sha256": "402cdbc20199ef4993af37df9972b3a2396a55874e9397f342f98e0a8a079610",
+        "intake": "2026-12-04",
+        "notes": [
+          "35 enclosed background pockets removed (17778 px)",
+          "flat background removed (46 % of the image); check the edges by eye",
+          "margin only 0 % (8 % asked); fine if nothing is cut off",
+          "object 837x1012 px in a 1024x1024 image"
+        ]
+      }
     },
     {
       "status": "missing",
       "id": "settle_lusong_house_a",
       "category": "settlement",
       "kind": "object",
-      "brief": "pending",
+      "brief": "batch-03-lusong-village.md",
       "prototype": 2,
       "faction": "tagalog",
       "size": {
@@ -248,7 +464,7 @@
       },
       "anchor": [
         0.5,
-        1
+        0.92
       ]
     },
     {
@@ -256,16 +472,47 @@
       "id": "settle_lusong_hall",
       "category": "settlement",
       "kind": "object",
-      "brief": "pending",
+      "brief": "batch-03-lusong-village.md",
       "prototype": 2,
       "faction": "tagalog",
       "entity": "barangay_hall",
       "size": {
-        "w": 34
+        "w": 36
       },
       "anchor": [
         0.5,
-        1
+        0.92
+      ]
+    },
+    {
+      "id": "settle_ground_small",
+      "status": "missing",
+      "category": "settlement",
+      "kind": "object",
+      "brief": "batch-03-lusong-village.md",
+      "prototype": 2,
+      "size": {
+        "w": 84
+      },
+      "anchor": [
+        0.5,
+        0.55
+      ]
+    },
+    {
+      "id": "settle_lusong_house_b",
+      "status": "missing",
+      "category": "settlement",
+      "kind": "object",
+      "brief": "batch-03-lusong-village.md",
+      "prototype": 2,
+      "faction": "tagalog",
+      "size": {
+        "w": 22
+      },
+      "anchor": [
+        0.5,
+        0.92
       ]
     },
     {

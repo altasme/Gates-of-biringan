@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import mapJson from '../data/map.json';
 import { hexToPixel } from '../sim/campaign/hex';
 import { generateWorld, index, type TerrainId, type World } from '../sim/campaign/world';
-import { assetEntry, isDelivered, MANIFEST, missingOf, preloadArt } from '../render/campaign/assetRegistry';
+import { assetEntry, isDelivered, MANIFEST, missingOf, preloadArt, texelsPerPixel, textureKey } from '../render/campaign/assetRegistry';
 import { TERRAIN_ASSETS, TerrainLayer, type Region } from '../render/campaign/TerrainLayer';
 
 /** Typography (art bible section 10): Cinzel for headings, Inter for body, labels and tabular numbers. Bundled offline in public/fonts. */
@@ -103,6 +103,7 @@ export class VisualPrototypeScene extends Phaser.Scene {
     const a = hexToPixel({ col: this.region.col0, row: this.region.row0 }, R), b = hexToPixel({ col: this.region.col0 + this.region.cols - 1, row: this.region.row0 + this.region.rows - 1 }, R);
     cam.setBounds(a.x - HEX_W, a.y - R * 2.6, b.x - a.x + HEX_W * 2.5, b.y - a.y + R * 4);
     cam.setZoom(1); cam.centerOn((a.x + b.x) / 2, (a.y + b.y) / 2);
+    this.placePortal();
     // Hex grid overlay (interaction aid, off by default: the grid must not dominate the art).
     const key = `proto:grid:${this.region.col0},${this.region.row0}`;
     if (!this.textures.exists(key)) {
@@ -116,6 +117,26 @@ export class VisualPrototypeScene extends Phaser.Scene {
       this.grid = this.addWorld(this.add.image(ox, oy, key).setOrigin(0, 0).setDepth(50).setVisible(new URLSearchParams(location.search).has('grid')));
     } else this.grid = this.addWorld(this.add.image(a.x - HEX_W, a.y - R * 1.2, key).setOrigin(0, 0).setDepth(50).setVisible(new URLSearchParams(location.search).has('grid')));
   }
+
+  /**
+   * A Portal for review only: the prototype has no campaign state, so it stands on a fixed land hex near the region's lower right (the real map
+   * will draw Portals from the campaign's Portal list once request R6 is agreed). Engine effects: contact shadow and a slow magenta glow pulse.
+   */
+  private placePortal(): void {
+    const { col0, row0, cols, rows } = this.region;
+    let hex: { col: number; row: number } | undefined;
+    for (let r = row0 + rows - 3; r >= row0 && !hex; r--) for (let c = col0 + cols - 3; c >= col0 && !hex; c--) { const t = this.world.terrain[index(this.world, { col: c, row: r })] as TerrainId; if (t === 'plains' || t === 'hills') hex = { col: c, row: r }; }
+    if (!hex) return;
+    const p = hexToPixel(hex, R), e = assetEntry('portal_active');
+    if (!this.textures.exists('proto:softShadow')) { const c = this.textures.createCanvas('proto:softShadow', 128, 128)!, g = c.getContext(), gr = g.createRadialGradient(64, 64, 2, 64, 64, 63); gr.addColorStop(0, 'rgba(43,42,64,0.55)'); gr.addColorStop(1, 'rgba(43,42,64,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); c.refresh(); }
+    this.addWorld(this.add.image(p.x + 10, p.y + 4, 'proto:softShadow').setDisplaySize(104, 34).setDepth(2));
+    const glow = this.addWorld(this.add.ellipse(p.x, p.y - 30, 120, 90, 0xc04fb5, 0.18).setDepth(2).setBlendMode(Phaser.BlendModes.ADD));
+    this.tweens.add({ targets: glow, alpha: 0.38, scaleX: 1.12, scaleY: 1.12, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    if (isDelivered(e) && this.textures.exists(textureKey(e.id))) this.addWorld(this.add.image(p.x, p.y + 6, textureKey(e.id)).setOrigin(0.5, 1).setScale(1 / texelsPerPixel()).setDepth(3));
+    this.addWorld(this.add.text(p.x, p.y + 14, 'Portal: placed for the prototype only', { fontFamily: B_FONT, fontSize: '9px', color: '#f0c0ec', stroke: '#140f1c', strokeThickness: 3 }).setOrigin(0.5, 0).setDepth(4));
+    this.portalHex = hex;
+  }
+  portalHex?: { col: number; row: number };
 
   /** Prototypes 2 to 7 until their art arrives: what they need, its status in the manifest and which brief produces it. */
   private buildChecklist(): void {

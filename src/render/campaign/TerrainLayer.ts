@@ -18,17 +18,21 @@ const TERRAIN = mapJson.terrains as Record<TerrainId, { name: string; color: str
 /** Paint order: later terrains overlap the soft edges of earlier ones (water under land, highlands on top). */
 const ORDER: TerrainId[] = ['river', 'coast', 'swamp', 'plains', 'forest', 'hills', 'mountains'];
 const GROUND: Record<TerrainId, string> = { plains: 'terrain_plains_ground', forest: 'terrain_forest_ground', hills: 'terrain_hills_ground', mountains: 'terrain_mountains_ground', river: 'terrain_river_water', coast: 'terrain_coast_ground', swamp: 'terrain_swamp_ground' };
-/** Which standing objects a terrain scatters: [asset id, how many per hex (fractional = chance), spread across the hex 0..1]. */
-const SCATTER: Record<TerrainId, [string, number, number][]> = {
-  plains: [['deco_rocks_a', 0.15, 0.7], ['deco_palms_a', 0.12, 0.6]],
-  forest: [['deco_forest_trees_a', 3, 0.62]],
-  hills: [['deco_hill_mound_a', 1, 0.25], ['deco_rocks_a', 0.6, 0.55]],
-  mountains: [['deco_mountain_a', 1, 0.12]],
-  river: [], coast: [['deco_palms_a', 0.55, 0.55]],
-  swamp: [['deco_swamp_reeds_a', 2, 0.6]],
+/**
+ * Which standing objects a terrain scatters: [asset id, count per hex (fractional = chance), spread across the hex 0..1, smallest and largest scale].
+ * Each object gets its own repeatable size and position (seed + hex index), so a terrain never reads as one stamp per hex. Objects are never mirrored:
+ * the light must keep coming from the upper left (art bible section 3).
+ */
+const SCATTER: Record<TerrainId, [string, number, number, number, number][]> = {
+  plains: [['deco_rocks_a', 0.12, 0.7, 0.7, 1.0], ['deco_palms_a', 0.1, 0.6, 0.8, 1.1]],
+  forest: [['deco_forest_trees_a', 3, 0.66, 0.78, 1.12]],
+  hills: [['deco_hill_mound_a', 0.6, 0.35, 0.75, 1.1], ['deco_rocks_a', 0.45, 0.6, 0.7, 1.05]],
+  mountains: [['deco_mountain_a', 1, 0.3, 0.92, 1.25], ['deco_mountain_a', 0.35, 0.75, 0.55, 0.72]],
+  river: [], coast: [['deco_palms_a', 0.5, 0.55, 0.8, 1.15]],
+  swamp: [['deco_swamp_reeds_a', 2, 0.62, 0.75, 1.1]],
 };
 export const TERRAIN_ASSETS = [...new Set([...Object.values(GROUND), ...Object.values(SCATTER).flat().map(([id]) => id)])];
-const PAD_TOP = 110, PAD = 24, FEATHER = 5;
+const PAD_TOP = 140, PAD = 30, FEATHER = 9;
 
 export interface Region { col0: number; row0: number; cols: number; rows: number }
 
@@ -80,9 +84,9 @@ export class TerrainLayer {
   /** One feathered hex (blurred once, then stamped per hex): the soft terrain edges at a fraction of the cost of blurring whole masks. */
   private stamp(): HTMLCanvasElement {
     if (this.stampCache) return this.stampCache;
-    const k = this.k, half = Math.ceil((R * 1.06 + 3 * FEATHER) * k), c = document.createElement('canvas'); c.width = c.height = half * 2; const g = c.getContext('2d')!;
+    const k = this.k, half = Math.ceil((R * 1.14 + 3 * FEATHER) * k), c = document.createElement('canvas'); c.width = c.height = half * 2; const g = c.getContext('2d')!;
     g.filter = `blur(${FEATHER * k}px)`; g.fillStyle = '#fff'; g.beginPath();
-    for (let i = 0; i <= 6; i++) { const a = (Math.PI / 180) * (60 * i - 30), x = half + R * 1.06 * k * Math.cos(a), y = half + R * 1.06 * k * Math.sin(a); if (i === 0) g.moveTo(x, y); else g.lineTo(x, y); }
+    for (let i = 0; i <= 6; i++) { const a = (Math.PI / 180) * (60 * i - 30), x = half + R * 1.14 * k * Math.cos(a), y = half + R * 1.14 * k * Math.sin(a); if (i === 0) g.moveTo(x, y); else g.lineTo(x, y); }
     g.fill(); this.stampCache = c; return c;
   }
 
@@ -110,7 +114,7 @@ export class TerrainLayer {
       const mask = document.createElement('canvas'); mask.width = W; mask.height = H; const m = mask.getContext('2d')!;
       // Solid hex (full coverage, no gaps inside a terrain) plus the feathered stamp (soft edge spilling onto the neighbours).
       const st = this.stamp(); m.fillStyle = '#fff';
-      for (const q of mine) { m.drawImage(st, X(q.x) - st.width / 2, Y(q.y) - st.height / 2); m.beginPath(); for (let i = 0; i <= 6; i++) { const ang = (Math.PI / 180) * (60 * i - 30), px = X(q.x) + R * 1.01 * k * Math.cos(ang), py = Y(q.y) + R * 1.01 * k * Math.sin(ang); if (i === 0) m.moveTo(px, py); else m.lineTo(px, py); } m.fill(); }
+      for (const q of mine) { const rot = hash01(`${this.world.seed}:${q.col},${q.row}:edge`) * Math.PI / 3, sc = 0.94 + hash01(`${this.world.seed}:${q.col},${q.row}:edgeS`) * 0.14; m.save(); m.translate(X(q.x), Y(q.y)); m.rotate(rot); m.scale(sc, sc); m.drawImage(st, -st.width / 2, -st.height / 2); m.restore(); m.beginPath(); for (let i = 0; i <= 6; i++) { const ang = (Math.PI / 180) * (60 * i - 30), px = X(q.x) + R * 1.01 * k * Math.cos(ang), py = Y(q.y) + R * 1.01 * k * Math.sin(ang); if (i === 0) m.moveTo(px, py); else m.lineTo(px, py); } m.fill(); }
       const tex = this.source(GROUND[t], TERRAIN[t].color, 256 * k, 256 * k);
       const pat = m.createPattern(tex, 'repeat')!; const scale = (256 * k) / (tex.width || 256 * k);
       pat.setTransform(new DOMMatrix().translateSelf(-ox * k, -oy * k).scaleSelf(scale, scale));
@@ -129,20 +133,21 @@ export class TerrainLayer {
     const W = Math.ceil((nc * HEX_W + HEX_W * 2.5 + PAD * 2) * k), H = Math.ceil((((nr - 1) * 1.5 + 2) * R + PAD * 2 + PAD_TOP) * k);
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d')!;
     const X = (x: number): number => (x - ox) * k, Y = (y: number): number => (y - oy) * k;
-    const objs: { id: string; x: number; y: number }[] = [];
+    const objs: { id: string; x: number; y: number; s: number }[] = [];
     for (const q of this.cellsAround(c0, r0, nc, nr, 0)) {
       const i = index(this.world, q);
-      for (const [id, n, spread] of SCATTER[q.t]) {
-        const whole = Math.floor(n) + (hash01(`${this.world.seed}:${i}:${id}:n`) < n % 1 ? 1 : 0);
-        for (let j = 0; j < whole; j++) objs.push({ id, x: q.x + (hash01(`${this.world.seed}:${i}:${id}:${j}x`) - 0.5) * HEX_W * spread, y: q.y + (hash01(`${this.world.seed}:${i}:${id}:${j}y`) - 0.35) * R * spread });
-      }
+      SCATTER[q.t].forEach(([id, n, spread, s0, s1], e) => {
+        const h = (x: string): number => hash01(`${this.world.seed}:${i}:${e}:${x}`);
+        const whole = Math.floor(n) + (h('n') < n % 1 ? 1 : 0);
+        for (let j = 0; j < whole; j++) objs.push({ id, x: q.x + (h(`${j}x`) - 0.5) * HEX_W * spread, y: q.y + (h(`${j}y`) - 0.35) * R * spread, s: s0 + h(`${j}s`) * (s1 - s0) });
+      });
     }
     objs.sort((a, b) => a.y - b.y);
     for (const o of objs) {
       const e = assetEntry(o.id), want = e.size ?? { h: 30 }, anchor = e.anchor ?? [0.5, 1];
       const src = this.source(o.id, '#7a5a8a', (want.w ?? want.h ?? 30) * k, (want.h ?? want.w ?? 30) * k);
       const sw = src.width as number, sh = src.height as number, ph = this.missing.has(o.id);
-      const scale = want.h ? (want.h * k) / sh : ((want.w ?? 30) * k) / sw, dw = sw * scale, dh = sh * scale;
+      const scale = (want.h ? (want.h * k) / sh : ((want.w ?? 30) * k) / sw) * o.s, dw = sw * scale, dh = sh * scale;
       const sh2 = this.shadow(), sw2 = dw * 0.95, shh = dh * 0.24 + 5 * k; g.drawImage(sh2, X(o.x) + dw * 0.12 - sw2 / 2, Y(o.y) + 2 * k - shh / 2, sw2, shh);
       if (ph) { g.save(); g.globalAlpha = 0.85; g.beginPath(); g.moveTo(X(o.x), Y(o.y) - dh); g.lineTo(X(o.x) + dw / 2, Y(o.y)); g.lineTo(X(o.x) - dw / 2, Y(o.y)); g.closePath(); g.clip(); }
       g.drawImage(src, X(o.x) - dw * anchor[0], Y(o.y) - dh * anchor[1], dw, dh);
