@@ -244,7 +244,7 @@ export class VisualPrototypeScene extends Phaser.Scene {
     const a = w.route[w.i]!, b = w.route[w.i + w.dir];
     if (!b) { w.dir = w.dir === 1 ? -1 : 1; w.pause = 1400; return; } // end of the route: stop, idle, then turn back
     const pa = hexToPixel(a, R), pb = hexToPixel(b, R);
-    if (pb.x !== pa.x) pup.face(pb.x > pa.x ? 1 : -1);
+    pup.heading(pb.x - pa.x, pb.y - pa.y);
     pup.gait = 'walk';
     w.t += dt / 620;
     const t = Math.min(1, w.t), x = pa.x + (pb.x - pa.x) * t, y = pa.y + (pb.y - pa.y) * t;

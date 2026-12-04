@@ -106,19 +106,23 @@ export class ArmyPuppet extends Phaser.GameObjects.Container {
  * Standing: the approved standing figure with a slow breath. Walking: the painted walk-cycle strip (`<id>_walk`, poses aligned by intake) played as
  * frames, with a slight bob; if no strip is delivered, the standing figure marches (hop, sway, landing squash). Turn: a quick flip.
  */
+export type WalkDir = 'side' | 'up' | 'down';
+interface Strip { key: string; count: number; anchor: [number, number]; scale: number }
+
 export class ArmyMiniature extends Phaser.GameObjects.Container {
   readonly ok: boolean;
   private readonly img?: Phaser.GameObjects.Image;
+  /** The next walk pose, faded in over the current one, so the cycle flows instead of snapping between poses. */
+  private readonly blend?: Phaser.GameObjects.Image;
   private readonly baseKey: string;
-  private readonly walkKey?: string;
-  private readonly walkCount: number = 0;
-  private readonly anchors: { stand: [number, number]; walk: [number, number] } = { stand: [0.5, 1], walk: [0.5, 1] };
+  private readonly strips: Partial<Record<WalkDir, Strip>> = {};
+  private readonly anchorStand: [number, number];
   private readonly scaleStand: number;
-  private readonly scaleWalk: number = 1;
   private phase = 0;
   private stride = 0;
   private flip = 1;
   private facing = 1;
+  private dir: WalkDir = 'side';
   gait: PuppetState = 'idle';
 
   constructor(scene: Phaser.Scene, x: number, y: number, artId: string) {
@@ -128,37 +132,51 @@ export class ArmyMiniature extends Phaser.GameObjects.Container {
     this.baseKey = textureKey(artId);
     this.ok = isDelivered(e) && scene.textures.exists(this.baseKey);
     this.scaleStand = this.ok ? 1 / dens(e) : 1;
-    this.anchors.stand = [e.anchor?.[0] ?? 0.5, e.anchor?.[1] ?? 1];
-    const walkId = artId.replace(/_base$/, '_walk');
-    const w = (() => { try { return assetEntry(walkId); } catch { return undefined; } })();
-    if (w && isDelivered(w) && w.files?.frames && scene.textures.exists(textureKey(walkId))) {
-      const f = w.files.frames, tex = scene.textures.get(textureKey(walkId)), k = low ? 0.5 : 1;
+    this.anchorStand = [e.anchor?.[0] ?? 0.5, e.anchor?.[1] ?? 1];
+    // Walk strips: <id>_walk (side), <id>_walk_up (away, toward the upper right), <id>_walk_down (toward the viewer, lower right).
+    const ids: Record<WalkDir, string> = { side: artId.replace(/_base$/, '_walk'), up: artId.replace(/_base$/, '_walk_up'), down: artId.replace(/_base$/, '_walk_down') };
+    for (const d of ['side', 'up', 'down'] as WalkDir[]) {
+      const w = (() => { try { return assetEntry(ids[d]); } catch { return undefined; } })();
+      if (!w || !isDelivered(w) || !w.files?.frames || !scene.textures.exists(textureKey(w.id))) continue;
+      const f = w.files.frames, tex = scene.textures.get(textureKey(w.id)), k = low ? 0.5 : 1;
       for (let i = 0; i < f.count; i++) if (!tex.has(`w${i}`)) tex.add(`w${i}`, 0, Math.round(i * f.cellW * k), 0, Math.round(f.cellW * k), Math.round(f.cellH * k));
-      this.walkKey = textureKey(walkId); this.walkCount = f.count; this.anchors.walk = f.anchor; this.scaleWalk = 1 / dens(w);
+      this.strips[d] = { key: textureKey(w.id), count: f.count, anchor: f.anchor, scale: 1 / dens(w) };
     }
     if (!this.ok) this.add(scene.add.rectangle(0, -20, 18, 40, 0x7a5a8a, 0.85).setStrokeStyle(1, 0xf4ecd8));
-    else { this.img = scene.add.image(0, 0, this.baseKey).setOrigin(...this.anchors.stand); this.add(this.img); }
+    else {
+      this.img = scene.add.image(0, 0, this.baseKey).setOrigin(...this.anchorStand);
+      this.blend = scene.add.image(0, 0, this.baseKey).setOrigin(...this.anchorStand).setVisible(false);
+      this.add([this.img, this.blend]);
+    }
     scene.add.existing(this);
   }
 
+  /** Left or right facing, with a quick flip. The art faces right; left is the mirror. */
   face(dir: 1 | -1): void { if (dir === this.facing) return; this.facing = dir; this.scene.tweens.addCounter({ from: this.flip, to: dir, duration: 160, ease: 'Sine.easeInOut', onUpdate: (tw) => { this.flip = tw.getValue() ?? dir; } }); }
   get facingDir(): number { return this.facing; }
-  /** True when a painted walk cycle is used (false: the standing figure marches). */
-  get hasWalkFrames(): boolean { return !!this.walkKey; }
+  /** Choose facing and walk strip from the movement vector (screen space): mostly sideways = side, upward = up (away), downward = down (toward). */
+  heading(dx: number, dy: number): void {
+    if (dx !== 0) this.face(dx > 0 ? 1 : -1);
+    const want: WalkDir = Math.abs(dy) < Math.abs(dx) * 0.5 ? 'side' : dy < 0 ? 'up' : 'down';
+    this.dir = this.strips[want] ? want : 'side';
+  }
+  get hasWalkFrames(): boolean { return !!this.strips.side; }
 
   tick(dtMs: number): void {
-    if (!this.img) return;
-    const walking = this.gait === 'walk', t = this.scene.time.now / 1000;
-    if (this.walkKey) {
-      // About 9 poses a second: a brisk march for a 48 px figure; the cycle restarts from contact when walking starts.
+    if (!this.img || !this.blend) return;
+    const walking = this.gait === 'walk', t = this.scene.time.now / 1000, st = this.strips[this.dir] ?? this.strips.side;
+    if (st) {
       if (walking) {
-        this.phase += (dtMs / 1000) * 9;
-        const i = Math.floor(this.phase) % this.walkCount;
-        if (this.img.texture.key !== this.walkKey) this.img.setTexture(this.walkKey, 'w0').setOrigin(...this.anchors.walk);
-        this.img.setFrame(`w${i}`).setY(-Math.abs(Math.sin((this.phase / this.walkCount) * Math.PI * 2)) * 1.2 / this.scaleWalk).setRotation(0);
-        this.setScale(this.scaleWalk * this.flip, this.scaleWalk);
+        // 10 poses a second; the next pose fades in across each pose's time (smoothstep), so the motion reads continuous.
+        this.phase += (dtMs / 1000) * 10;
+        const i = Math.floor(this.phase) % st.count, j = (i + 1) % st.count, f = this.phase % 1, a = f * f * (3 - 2 * f);
+        const bob = -Math.abs(Math.sin((this.phase / st.count) * Math.PI * 2)) * 1.0 / st.scale;
+        if (this.img.texture.key !== st.key) { this.img.setTexture(st.key, 'w0').setOrigin(...st.anchor); this.blend.setTexture(st.key, 'w1').setOrigin(...st.anchor); }
+        this.img.setFrame(`w${i}`).setY(bob).setAlpha(1);
+        this.blend.setFrame(`w${j}`).setY(bob).setAlpha(a * 0.85).setVisible(true);
+        this.setScale(st.scale * this.flip, st.scale);
       } else {
-        if (this.img.texture.key !== this.baseKey) { this.img.setTexture(this.baseKey).setOrigin(...this.anchors.stand).setY(0); this.phase = 0; }
+        if (this.img.texture.key !== this.baseKey) { this.img.setTexture(this.baseKey).setOrigin(...this.anchorStand).setY(0); this.blend.setVisible(false); this.phase = 0; }
         this.setScale(this.scaleStand * this.flip, this.scaleStand * (1 + Math.sin(t * 2.2) * 0.008));
       }
       return;

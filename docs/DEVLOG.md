@@ -520,3 +520,6 @@ Two transparent images (standing figure, 9-piece part sheet). Intake handles par
 
 ## Session — Visual overhaul: painted walk cycle for the Lusong miniature (visual session)
 Director rejected the cut-out puppet (wrong anatomy, crab walk); the miniature now uses painted art only. Director chose a drawn walk cycle; one 6-pose strip delivered and checked pose by pose. Intake splits and aligns animation strips (`frames` in the manifest); `ArmyMiniature` plays them. See `docs/visual-overhaul/reviews/batch-04-lusong-army.md`.
+
+## Session — Visual overhaul: smoother walk, walk directions (visual session)
+Director asked for walk-up and walk-down animations and a smoother walk. `ArmyMiniature` now cross-fades each walk pose into the next (smoothstep, 10 poses a second) and picks a strip from the movement vector (side, up = away to the upper right, down = toward the viewer to the lower right; mirrored for left). Brief `batch-04c-lusong-walk-directions.md` asks for three 8-pose strips (side redo, up, down); until they arrive, all directions use the 6-pose side strip.
