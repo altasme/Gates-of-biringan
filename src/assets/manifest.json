@@ -857,7 +857,7 @@
     },
     {
       "id": "army_kapre_walk",
-      "status": "missing",
+      "status": "prototype",
       "category": "army",
       "kind": "sprite",
       "brief": "batch-05-kapre.md",
@@ -872,11 +872,38 @@
       "anchor": [
         0.5,
         0.97
-      ]
+      ],
+      "files": {
+        "high": "art/campaign/army/army_kapre_walk.webp",
+        "low": "art/campaign-low/army/army_kapre_walk.webp",
+        "w": 1264,
+        "h": 252,
+        "density": 4,
+        "frames": {
+          "count": 8,
+          "cellW": 158,
+          "cellH": 252,
+          "anchor": [
+            0.5017788375529129,
+            0.9909365558912386
+          ]
+        }
+      },
+      "source": {
+        "file": "art-source/army_kapre_walk.png",
+        "sha256": "b519c3ecab59f1523160ae937a58b37ad9c76cb956a79fb9a62703d3371c3e50",
+        "intake": "2026-12-04",
+        "notes": [
+          "1 enclosed background pockets removed (242 px)",
+          "flat background removed (82 % of the image); check the edges by eye",
+          "8 poses found",
+          "cells 158x252 at density 4; poses aligned on foot and body centre"
+        ]
+      }
     },
     {
       "id": "army_kapre_walk_up",
-      "status": "missing",
+      "status": "prototype",
       "category": "army",
       "kind": "sprite",
       "brief": "batch-05-kapre.md",
@@ -891,11 +918,38 @@
       "anchor": [
         0.5,
         0.97
-      ]
+      ],
+      "files": {
+        "high": "art/campaign/army/army_kapre_walk_up.webp",
+        "low": "art/campaign-low/army/army_kapre_walk_up.webp",
+        "w": 1008,
+        "h": 252,
+        "density": 4,
+        "frames": {
+          "count": 8,
+          "cellW": 126,
+          "cellH": 252,
+          "anchor": [
+            0.39900335598085934,
+            0.992462311557789
+          ]
+        }
+      },
+      "source": {
+        "file": "art-source/army_kapre_walk_up.png",
+        "sha256": "56199f83f8a2780fb008a4e122016f8081832425bedf7f3745fa5f96a40689b8",
+        "intake": "2026-12-04",
+        "notes": [
+          "2 enclosed background pockets removed (712 px)",
+          "flat background removed (81 % of the image); check the edges by eye",
+          "8 poses found",
+          "cells 126x252 at density 4; poses aligned on foot and body centre"
+        ]
+      }
     },
     {
       "id": "army_kapre_walk_down",
-      "status": "missing",
+      "status": "prototype",
       "category": "army",
       "kind": "sprite",
       "brief": "batch-05-kapre.md",
@@ -910,7 +964,34 @@
       "anchor": [
         0.5,
         0.97
-      ]
+      ],
+      "files": {
+        "high": "art/campaign/army/army_kapre_walk_down.webp",
+        "low": "art/campaign-low/army/army_kapre_walk_down.webp",
+        "w": 1016,
+        "h": 252,
+        "density": 4,
+        "frames": {
+          "count": 8,
+          "cellW": 127,
+          "cellH": 252,
+          "anchor": [
+            0.5403405652419442,
+            0.9927360774818402
+          ]
+        }
+      },
+      "source": {
+        "file": "art-source/army_kapre_walk_down.png",
+        "sha256": "b7b57edd4246df3ca8228d436c9bdf7b66575c34c72304a0375c1147026a0fdd",
+        "intake": "2026-12-04",
+        "notes": [
+          "1 enclosed background pockets removed (411 px)",
+          "flat background removed (78 % of the image); check the edges by eye",
+          "8 poses found",
+          "cells 127x252 at density 4; poses aligned on foot and body centre"
+        ]
+      }
     },
     {
       "status": "missing",

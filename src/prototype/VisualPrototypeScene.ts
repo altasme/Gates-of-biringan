@@ -18,7 +18,7 @@ const PROTOS: { n: number; title: string; brief: string; ids: () => string[] }[]
   { n: 1, title: 'Campaign terrain', brief: 'batch-02-terrain-prototype.md', ids: () => TERRAIN_ASSETS.concat('portal_active') },
   { n: 2, title: 'Small Village', brief: 'batch-03-lusong-village.md', ids: () => byProto(2) },
   { n: 3, title: 'Human army miniature', brief: 'batch-04-lusong-army.md', ids: () => byProto(3).filter((id) => !id.startsWith('concept')).concat('army_lusong_parts') },
-  { n: 4, title: 'Kapre miniature', brief: 'batch-05', ids: () => byProto(4) },
+  { n: 4, title: 'Kapre miniature', brief: 'batch-05-kapre.md', ids: () => byProto(4) },
   { n: 5, title: 'Construction interface', brief: 'batch-06', ids: () => byProto(5) },
   { n: 6, title: 'Landscape HUD', brief: 'batch-06', ids: () => byProto(6) },
   { n: 7, title: 'Army walking animation', brief: 'batch-04-lusong-army.md', ids: () => byProto(7) },
@@ -55,8 +55,8 @@ export class VisualPrototypeScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#0b0f14');
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => { this.drag = { x: p.x, y: p.y }; });
     this.input.on('pointerup', () => (this.drag = undefined));
-    this.input.on('pointermove', (p: Phaser.Input.Pointer) => { if (!this.drag || !p.isDown || ![1, 2, 3, 7].includes(this.mode)) return; const cam = this.cameras.main; cam.scrollX -= (p.x - this.drag.x) / cam.zoom; cam.scrollY -= (p.y - this.drag.y) / cam.zoom; this.drag = { x: p.x, y: p.y }; });
-    this.input.on('wheel', (_p: unknown, _o: unknown, _dx: number, dy: number) => { if ([1, 2, 3, 7].includes(this.mode)) this.zoomTo(this.cameras.main.zoom * (dy > 0 ? 0.9 : 1.1)); });
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => { if (!this.drag || !p.isDown || ![1, 2, 3, 4, 7].includes(this.mode)) return; const cam = this.cameras.main; cam.scrollX -= (p.x - this.drag.x) / cam.zoom; cam.scrollY -= (p.y - this.drag.y) / cam.zoom; this.drag = { x: p.x, y: p.y }; });
+    this.input.on('wheel', (_p: unknown, _o: unknown, _dx: number, dy: number) => { if ([1, 2, 3, 4, 7].includes(this.mode)) this.zoomTo(this.cameras.main.zoom * (dy > 0 ? 0.9 : 1.1)); });
     this.input.keyboard?.on('keydown', (e: KeyboardEvent) => { const n = Number(e.key); if (n >= 1 && n <= 7) this.setMode(n); if (e.key === 'g' && this.grid) this.grid.setVisible(!this.grid.visible); });
     this.setMode(Number(q.get('mode') ?? 1));
     this.scale.on('resize', () => { this.ui.setSize(this.scale.width, this.scale.height); this.setMode(this.mode); });
@@ -81,9 +81,9 @@ export class VisualPrototypeScene extends Phaser.Scene {
   setMode(n: number): void {
     this.mode = Phaser.Math.Clamp(n, 1, 7);
     for (const o of [...this.uiObjs, ...this.modeObjs]) o.destroy(); this.uiObjs = []; this.modeObjs = [];
-    this.terrain?.destroy(); this.terrain = undefined; this.grid = undefined; this.puppets = []; this.walk = undefined; this.cameras.main.stopFollow();
+    this.terrain?.destroy(); this.terrain = undefined; this.grid = undefined; this.puppets = []; this.refFigure = undefined; this.walk = undefined; this.cameras.main.stopFollow();
     const { width, height } = this.scale.gameSize;
-    if ([1, 2, 3, 7].includes(this.mode)) this.buildTerrain(); else this.buildChecklist();
+    if ([1, 2, 3, 4, 7].includes(this.mode)) this.buildTerrain(); else this.buildChecklist();
     // Tabs: one per approval prototype.
     const bar = this.addUi(this.add.rectangle(0, 0, width, 52, C.navy, 0.92).setOrigin(0, 0).setDepth(100));
     void bar;
@@ -111,7 +111,8 @@ export class VisualPrototypeScene extends Phaser.Scene {
     this.placePortal(); this.placeVillage();
     if (this.mode === 2 && this.villageHex) { const v = hexToPixel(this.villageHex, R); cam.setZoom(2.1); cam.centerOn(v.x, v.y - 8); }
     if (this.mode === 3) this.showMiniature();
-    if (this.mode === 7) this.startWalk();
+    if (this.mode === 7) this.startWalk('army_lusong_base');
+    if (this.mode === 4) this.startWalk('army_kapre_base', true);
     // Hex grid overlay (interaction aid, off by default: the grid must not dominate the art).
     const key = `proto:grid:${this.region.col0},${this.region.row0}`;
     if (!this.textures.exists(key)) {
@@ -168,6 +169,7 @@ export class VisualPrototypeScene extends Phaser.Scene {
   }
 
   puppets: ArmyMiniature[] = [];
+  private refFigure?: ArmyMiniature;
   private walk?: { route: { col: number; row: number }[]; i: number; t: number; dir: 1 | -1; pause: number; plate: Phaser.GameObjects.Container };
 
   /** The army count plate (contract BV-90: big number = soldiers, small "Ns" = squads). Values here are a labelled SAMPLE, not campaign data. */
@@ -212,7 +214,7 @@ export class VisualPrototypeScene extends Phaser.Scene {
    * breadth-first path over land in this region (water and mountains avoided), drawn only to review the animation; it is not the campaign's movement
    * rule. In the game the route will come from the campaign's movement events (request R1), and the state stays authoritative.
    */
-  private startWalk(): void {
+  private startWalk(artId: string, scaleRef = false): void {
     const from = this.besideVillage(); if (!from) return;
     const { col0, row0, cols, rows } = this.region, key = (h: { col: number; row: number }): string => `${h.col},${h.row}`;
     const vk = this.villageHex ? key(this.villageHex) : '';
@@ -243,7 +245,14 @@ export class VisualPrototypeScene extends Phaser.Scene {
     this.addWorld(g);
     this.softShadowTexture();
     const p0 = hexToPixel(route[0]!, R), sh = this.addWorld(this.add.image(p0.x, p0.y, 'proto:softShadow').setDisplaySize(18, 6).setDepth(6));
-    const pup = this.addWorld(new ArmyMiniature(this, p0.x, p0.y + 10, 'army_lusong_base').setDepth(7)); this.puppets.push(pup);
+    const pup = this.addWorld(new ArmyMiniature(this, p0.x, p0.y + 10, artId).setDepth(7)); this.puppets.push(pup);
+    if (scaleRef) {
+      // The Lusong soldier standing at the start of the route, for scale (the Kapre is about twice his height).
+      const ref = this.addWorld(new ArmyMiniature(this, p0.x - 22, p0.y + 12, 'army_lusong_base').setDepth(7.0001));
+      this.addWorld(this.add.image(ref.x + 3, ref.y - 2, 'proto:softShadow').setDisplaySize(18, 6).setDepth(6));
+      this.refFigure = ref;
+      if (pup.standIn) this.addUi(this.add.text(16, 100, 'Standing pose is a STAND-IN (a walk pose) until army_kapre_base is delivered.', { fontFamily: B_FONT, fontSize: '13px', color: '#e0a0a0', backgroundColor: '#0b0816cc', padding: { x: 8, y: 4 } }).setDepth(100), true);
+    }
     const plate = this.plate(p0.x + 7, p0.y - 30, 24, 3);
     this.walk = { route, i: 0, t: 0, dir: 1, pause: 900, plate };
     this.walkShadow = sh;
@@ -254,8 +263,9 @@ export class VisualPrototypeScene extends Phaser.Scene {
 
   override update(_t: number, dt: number): void {
     for (const pup of this.puppets) if (pup.active) pup.tick(dt);
+    if (this.refFigure?.active) this.refFigure.tick(dt);
     const w = this.walk, pup = this.puppets[this.puppets.length - 1];
-    if (!w || !pup?.active || this.mode !== 7) return;
+    if (!w || !pup?.active || (this.mode !== 7 && this.mode !== 4)) return;
     if (w.pause > 0) { w.pause -= dt; pup.gait = 'idle'; return; }
     const a = w.route[w.i]!, b = w.route[w.i + w.dir];
     if (!b) { w.dir = w.dir === 1 ? -1 : 1; w.pause = 1400; return; } // end of the route: stop, idle, then turn back
@@ -287,7 +297,7 @@ export class VisualPrototypeScene extends Phaser.Scene {
 
   /** Always on screen: which art in this view is a placeholder. Placeholders are never presented as finished art (spec 2.3). */
   private statusPanel(width: number, height: number): void {
-    const p = PROTOS[this.mode - 1]!, ids = p.ids(), miss = [1, 2, 3, 7].includes(this.mode) && this.terrain ? [...new Set([...this.terrain.missing, ...(this.settlements?.missing ?? [])])].filter((id) => ids.includes(id) || this.mode === 1) : missingOf(ids).map((a) => a.id);
+    const p = PROTOS[this.mode - 1]!, ids = p.ids(), miss = [1, 2, 3, 4, 7].includes(this.mode) && this.terrain ? [...new Set([...this.terrain.missing, ...(this.settlements?.missing ?? [])])].filter((id) => ids.includes(id) || this.mode === 1) : missingOf(ids).map((a) => a.id);
     const delivered = ids.length - missingOf(ids).length;
     const txt = miss.length ? `PLACEHOLDERS IN VIEW (${miss.length}): striped art is not final. ${miss.slice(0, 8).join(', ')}${miss.length > 8 ? ', …' : ''}` : 'All art in this view is delivered (status: prototype, awaiting director approval).';
     this.addUi(this.add.rectangle(0, height - 64, width, 64, C.navy, 0.92).setOrigin(0, 0).setDepth(100));

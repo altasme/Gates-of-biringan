@@ -110,14 +110,17 @@ export type WalkDir = 'side' | 'up' | 'down';
 interface Strip { key: string; count: number; anchor: [number, number]; scale: number }
 
 export class ArmyMiniature extends Phaser.GameObjects.Container {
-  readonly ok: boolean;
+  ok: boolean;
+  /** True when the standing art is not delivered and a walk pose stands in for it (shown as such by review views). */
+  standIn = false;
   private readonly img?: Phaser.GameObjects.Image;
   /** The next walk pose, faded in over the current one, so the cycle flows instead of snapping between poses. */
   private readonly blend?: Phaser.GameObjects.Image;
-  private readonly baseKey: string;
+  private baseKey: string;
+  private standFrame?: string;
   private readonly strips: Partial<Record<WalkDir, Strip>> = {};
-  private readonly anchorStand: [number, number];
-  private readonly scaleStand: number;
+  private anchorStand: [number, number];
+  private scaleStand: number;
   private phase = 0;
   private stride = 0;
   private flip = 1;
@@ -142,9 +145,12 @@ export class ArmyMiniature extends Phaser.GameObjects.Container {
       for (let i = 0; i < f.count; i++) if (!tex.has(`w${i}`)) tex.add(`w${i}`, 0, Math.round(i * f.cellW * k), 0, Math.round(f.cellW * k), Math.round(f.cellH * k));
       this.strips[d] = { key: textureKey(w.id), count: f.count, anchor: f.anchor, scale: 1 / dens(w) };
     }
+    // No standing art yet but a walk strip exists: a walk pose (toward the viewer if available) stands in for it, flagged as a stand-in.
+    const fallback = !this.ok ? this.strips.down ?? this.strips.side : undefined;
+    if (fallback) { this.standIn = true; this.standFrame = 'w1'; this.baseKey = fallback.key; this.anchorStand = fallback.anchor; this.scaleStand = fallback.scale; this.ok = true; }
     if (!this.ok) this.add(scene.add.rectangle(0, -20, 18, 40, 0x7a5a8a, 0.85).setStrokeStyle(1, 0xf4ecd8));
     else {
-      this.img = scene.add.image(0, 0, this.baseKey).setOrigin(...this.anchorStand);
+      this.img = scene.add.image(0, 0, this.baseKey, this.standFrame).setOrigin(...this.anchorStand);
       this.blend = scene.add.image(0, 0, this.baseKey).setOrigin(...this.anchorStand).setVisible(false);
       this.add([this.img, this.blend]);
     }
@@ -176,7 +182,7 @@ export class ArmyMiniature extends Phaser.GameObjects.Container {
         this.blend.setFrame(`w${j}`).setY(bob).setAlpha(a * 0.85).setVisible(true);
         this.setScale(st.scale * this.flip, st.scale);
       } else {
-        if (this.img.texture.key !== this.baseKey) { this.img.setTexture(this.baseKey).setOrigin(...this.anchorStand).setY(0); this.blend.setVisible(false); this.phase = 0; }
+        if (this.img.texture.key !== this.baseKey || (this.standFrame && this.img.frame.name !== this.standFrame)) { this.img.setTexture(this.baseKey, this.standFrame).setOrigin(...this.anchorStand).setY(0); this.blend.setVisible(false); this.phase = 0; }
         this.setScale(this.scaleStand * this.flip, this.scaleStand * (1 + Math.sin(t * 2.2) * 0.008));
       }
       return;
