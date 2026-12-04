@@ -588,23 +588,23 @@
       "id": "army_lusong_base",
       "category": "army",
       "kind": "sprite",
-      "brief": "batch-04-lusong-army.md",
+      "brief": "batch-04d-lusong-warband-miniature.md",
       "prototype": 3,
       "faction": "tagalog",
       "size": {
-        "h": 58
+        "h": 34
       },
       "anchor": [
         0.5,
         0.97
       ],
-      "density": 3,
+      "density": 4,
       "files": {
         "high": "art/campaign/army/army_lusong_base.webp",
         "low": "art/campaign-low/army/army_lusong_base.webp",
-        "w": 106,
-        "h": 175,
-        "density": 3
+        "w": 83,
+        "h": 137,
+        "density": 4
       },
       "source": {
         "file": "art-source/army_lusong_base.png",
@@ -713,13 +713,13 @@
       "status": "prototype",
       "category": "army",
       "kind": "sprite",
-      "brief": "batch-04c-lusong-walk-directions.md",
+      "brief": "batch-04d-lusong-warband-miniature.md",
       "prototype": 7,
       "faction": "tagalog",
-      "frames": 8,
-      "density": 3,
+      "frames": 6,
+      "density": 4,
       "size": {
-        "h": 58
+        "h": 34
       },
       "anchor": [
         0.5,
@@ -728,13 +728,13 @@
       "files": {
         "high": "art/campaign/army/army_lusong_walk.webp",
         "low": "art/campaign-low/army/army_lusong_walk.webp",
-        "w": 480,
-        "h": 176,
-        "density": 3,
+        "w": 378,
+        "h": 138,
+        "density": 4,
         "frames": {
           "count": 6,
-          "cellW": 80,
-          "cellH": 176,
+          "cellW": 63,
+          "cellH": 138,
           "anchor": [
             0.47234599460657084,
             0.9943714821763602
@@ -747,7 +747,7 @@
         "intake": "2026-12-04",
         "notes": [
           "6 poses found",
-          "cells 80x176 at density 3; poses aligned on foot and body centre"
+          "cells 63x138 at density 4; poses aligned on foot and body centre"
         ]
       }
     },
@@ -756,13 +756,13 @@
       "status": "missing",
       "category": "army",
       "kind": "sprite",
-      "brief": "batch-04c-lusong-walk-directions.md",
+      "brief": "batch-04d-lusong-warband-miniature.md",
       "prototype": 7,
       "faction": "tagalog",
       "frames": 8,
-      "density": 3,
+      "density": 4,
       "size": {
-        "h": 58
+        "h": 34
       },
       "anchor": [
         0.5,
@@ -774,13 +774,13 @@
       "status": "missing",
       "category": "army",
       "kind": "sprite",
-      "brief": "batch-04c-lusong-walk-directions.md",
+      "brief": "batch-04d-lusong-warband-miniature.md",
       "prototype": 7,
       "faction": "tagalog",
       "frames": 8,
-      "density": 3,
+      "density": 4,
       "size": {
-        "h": 58
+        "h": 34
       },
       "anchor": [
         0.5,

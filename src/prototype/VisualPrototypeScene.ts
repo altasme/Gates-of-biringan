@@ -193,12 +193,12 @@ export class VisualPrototypeScene extends Phaser.Scene {
   private showMiniature(): void {
     const hex = this.besideVillage() ?? this.villageHex; if (!hex) return;
     const p = hexToPixel(hex, R), cam = this.cameras.main;
-    const shadow = (x: number, y: number): void => { this.addWorld(this.add.image(x + 3, y - 2, 'proto:softShadow').setDisplaySize(28, 9).setDepth(6)); };
+    const shadow = (x: number, y: number): void => { this.addWorld(this.add.image(x + 3, y - 2, 'proto:softShadow').setDisplaySize(18, 6).setDepth(6)); };
     this.softShadowTexture(); shadow(p.x, p.y + 10);
     const pup = this.addWorld(new ArmyMiniature(this, p.x, p.y + 10, 'army_lusong_base').setDepth(7)); this.puppets.push(pup);
-    this.plate(p.x + 9, p.y - 52, 24, 3);
+    this.plate(p.x + 7, p.y - 30, 24, 3);
     this.addWorld(this.add.text(p.x, p.y + 14, 'sample counts', { fontFamily: B_FONT, fontSize: '5px', color: C.cream, stroke: '#140f1c', strokeThickness: 2 }).setOrigin(0.5, 0).setDepth(9));
-    cam.setZoom(2.6); cam.centerOn(p.x + 4, p.y - 14);
+    cam.setZoom(1.6); cam.centerOn(p.x - 20, p.y - 10);
   }
 
   private softShadowTexture(): void {
@@ -226,9 +226,9 @@ export class VisualPrototypeScene extends Phaser.Scene {
     for (const h of route) { const c = hexToPixel(h, R); g.fillStyle(C.goldBright, 0.9).fillCircle(c.x, c.y + 8, 2.2); }
     this.addWorld(g);
     this.softShadowTexture();
-    const p0 = hexToPixel(route[0]!, R), sh = this.addWorld(this.add.image(p0.x, p0.y, 'proto:softShadow').setDisplaySize(28, 9).setDepth(6));
+    const p0 = hexToPixel(route[0]!, R), sh = this.addWorld(this.add.image(p0.x, p0.y, 'proto:softShadow').setDisplaySize(18, 6).setDepth(6));
     const pup = this.addWorld(new ArmyMiniature(this, p0.x, p0.y + 10, 'army_lusong_base').setDepth(7)); this.puppets.push(pup);
-    const plate = this.plate(p0.x + 9, p0.y - 52, 24, 3);
+    const plate = this.plate(p0.x + 7, p0.y - 30, 24, 3);
     this.walk = { route, i: 0, t: 0, dir: 1, pause: 900, plate };
     this.walkShadow = sh;
     const cam = this.cameras.main; cam.setZoom(1.9); cam.startFollow(pup, true, 0.08, 0.08, 0, 20);
@@ -249,7 +249,7 @@ export class VisualPrototypeScene extends Phaser.Scene {
     w.t += dt / 620;
     const t = Math.min(1, w.t), x = pa.x + (pb.x - pa.x) * t, y = pa.y + (pb.y - pa.y) * t;
     pup.setPosition(x, y + 10).setDepth(7 + y * 0.0001); this.walkShadow?.setPosition(x + 3, y + 8);
-    w.plate.setPosition(x + 9 * pup.facingDir - (pup.facingDir < 0 ? 34 : 0), y - 52);
+    w.plate.setPosition(x + 7 * pup.facingDir - (pup.facingDir < 0 ? 34 : 0), y - 30);
     if (t >= 1) { w.t = 0; w.i += w.dir; }
   }
 

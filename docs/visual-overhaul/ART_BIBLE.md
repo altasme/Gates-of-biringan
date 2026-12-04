@@ -43,15 +43,15 @@ Textures are made at **2x** for HIGH quality and **1x** for LOW (the intake tool
 | Faction hall (built-in Small Village structure) | about 34 px wide | the village's centrepiece |
 | Settlement footprint | Small Village one hex; Capitol about 1.6 hexes | composed from parts by the renderer |
 | Building (settlement screen) | 96 to 160 px on the settlement screen | 3 levels |
-| Human army miniature | about 40 px tall plus a banner to about 58 px | count plate beside it |
+| Human army figure | about 34 px tall including the banner (Warband-style, realistic proportions, BV-94) | count plate beside it |
 | Kapre miniature | about 62 px tall | the largest standard miniature |
 | Portal | about 70 px tall | state by health |
 
 ## 6. Character design rules (BV-93, mandatory)
 Human faction characters look human: no horns, no tails, no monster anatomy. All designs are original; no copied characters, logos or proprietary art. No faction-coloured outline around characters. Faction identity comes from **equipment, clothing, weapons, banners and architecture**, grounded in each culture; unrelated cultural elements are never mixed just to make factions look different.
 
-### 6.1 Campaign miniatures
-- **Proportions:** heroic miniature, about 6 heads tall, slightly enlarged head, hands and weapon for readability. Chunky, not thin.
+### 6.1 Campaign army figures (Warband-style, director, BV-94)
+- **Proportions:** realistic, about 7.5 heads tall, a small figure travelling across a big map, like a Mount & Blade: Warband overworld party; on foot (no horses: precolonial accuracy). Grounded, slightly muted colours; simple, strong shapes. Walking is painted (8-pose strips: side, up/away, down/toward), never rebuilt from cut-out parts.
 - **Rendering:** painted figure (not the black battle silhouette) with readable faces under headgear.
 - **Faction readouts** (continuing the director's battle references, `docs/art/reference-*.webp`):
   - **The Kingdom of Lusong:** red headband with tails, maroon vest, gold-and-red baldric, kampilan, round shield, red banner with a gold sun.
