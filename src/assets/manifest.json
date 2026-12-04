@@ -475,11 +475,9 @@
       },
       "source": {
         "file": "art-source/settle_lusong_house_a.png",
-        "sha256": "0f070cf0df81482512b05024c34adda6f5e1f14e7671130f7b745df8caf2aa17",
+        "sha256": "fac423d49d72f9c30de1623575b0ed25098c62485d0775efdf836cac26183b60",
         "intake": "2026-12-04",
         "notes": [
-          "6 enclosed background pockets removed (8297 px)",
-          "flat background removed (57 % of the image); check the edges by eye",
           "margin only 1 % (8 % asked); fine if nothing is cut off",
           "object 887x995 px in a 1024x1024 image"
         ]
@@ -511,13 +509,11 @@
       },
       "source": {
         "file": "art-source/settle_lusong_hall.png",
-        "sha256": "0f23d8d849f95adae81e99000a1178b774b27d9d355fad9f134883ad058c7bcc",
+        "sha256": "11d3ca0f6e5b08ce081b84304aec0161b6acb1b52fbab0962a44855e4e3d9eaa",
         "intake": "2026-12-04",
         "notes": [
-          "10 enclosed background pockets removed (8881 px)",
-          "flat background removed (45 % of the image); check the edges by eye",
           "margin only 1 % (8 % asked); fine if nothing is cut off",
-          "object 1004x1000 px in a 1024x1024 image"
+          "object 1004x999 px in a 1024x1024 image"
         ]
       },
       "density": 4
@@ -540,17 +536,16 @@
         "high": "art/campaign/settlement/settle_ground_small.webp",
         "low": "art/campaign-low/settlement/settle_ground_small.webp",
         "w": 337,
-        "h": 268,
+        "h": 267,
         "density": 4
       },
       "source": {
         "file": "art-source/settle_ground_small.png",
-        "sha256": "fe53e030cab5a7f35d324f9c694cc3351ed501cc006aa09614c35e246afcf3c9",
+        "sha256": "26e7168e5143a5c42de03f6b235599ddc447308d98ad4e0e7a053af65b4332b8",
         "intake": "2026-12-04",
         "notes": [
-          "flat background removed (45 % of the image); check the edges by eye",
           "margin only 2 % (8 % asked); fine if nothing is cut off",
-          "object 985x783 px in a 1024x1024 image"
+          "object 985x780 px in a 1024x1024 image"
         ]
       },
       "density": 4
@@ -579,13 +574,11 @@
       },
       "source": {
         "file": "art-source/settle_lusong_house_b.png",
-        "sha256": "6fb4ee212ccf1a3aa04393520d754d8a23dcc32aceabb8bc99d6dd9bda920157",
+        "sha256": "297c7eb2373355fd1b9c47fd5edbd341791c3b0377f38c4711783064c694479d",
         "intake": "2026-12-04",
         "notes": [
-          "5 enclosed background pockets removed (6968 px)",
-          "flat background removed (56 % of the image); check the edges by eye",
           "margin only 5 % (8 % asked); fine if nothing is cut off",
-          "object 914x907 px in a 1024x1024 image"
+          "object 912x906 px in a 1024x1024 image"
         ]
       },
       "density": 4

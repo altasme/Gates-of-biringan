@@ -17,3 +17,6 @@ Four images delivered (1024 x 1024, flat white backgrounds), processed by intake
 ## Notes
 - The tiers above Small Village need more houses and their own clearings and walls. Other factions need their own parts.
 - **Margins:** some images still came within 1 % of the edge, but nothing was cut off.
+
+## Update: transparent versions (director)
+The director re-delivered all four with real transparent backgrounds (RGBA, soft anti-aliased edges, no painted checkerboard). Intake skipped background removal entirely, and there are no white pockets or rims on dark ground. These replace the white-background versions (sources in `art-source/`). Briefs from batch 4 on ask for transparency, with flat white only as the fallback.
