@@ -1014,7 +1014,7 @@
       "id": "building_barracks_l1",
       "category": "building",
       "kind": "object",
-      "brief": "pending",
+      "brief": "batch-06-construction-and-hud.md",
       "prototype": 5,
       "entity": "barracks",
       "level": 1,
@@ -1025,14 +1025,15 @@
         0.5,
         1
       ],
-      "density": 4
+      "density": 4,
+      "faction": "tagalog"
     },
     {
       "status": "missing",
       "id": "building_granary_l1",
       "category": "building",
       "kind": "object",
-      "brief": "pending",
+      "brief": "batch-06-construction-and-hud.md",
       "prototype": 5,
       "entity": "granary",
       "level": 1,
@@ -1043,14 +1044,15 @@
         0.5,
         1
       ],
-      "density": 4
+      "density": 4,
+      "faction": "tagalog"
     },
     {
       "status": "missing",
       "id": "building_palisade_l1",
       "category": "building",
       "kind": "object",
-      "brief": "pending",
+      "brief": "batch-06-construction-and-hud.md",
       "prototype": 5,
       "entity": "palisade",
       "level": 1,
@@ -1061,14 +1063,15 @@
         0.5,
         1
       ],
-      "density": 4
+      "density": 4,
+      "faction": "tagalog"
     },
     {
       "status": "missing",
       "id": "building_scaffold",
       "category": "building",
       "kind": "object",
-      "brief": "pending",
+      "brief": "batch-06-construction-and-hud.md",
       "prototype": 5,
       "state": "construction",
       "size": {
@@ -1085,7 +1088,7 @@
       "id": "ui_panel_frame",
       "category": "ui",
       "kind": "ui",
-      "brief": "pending",
+      "brief": "batch-06-construction-and-hud.md",
       "prototype": 6,
       "size": {
         "w": 192,
@@ -1102,7 +1105,7 @@
       "id": "ui_button",
       "category": "ui",
       "kind": "ui",
-      "brief": "pending",
+      "brief": "batch-06-construction-and-hud.md",
       "prototype": 6,
       "size": {
         "w": 192,
@@ -1115,96 +1118,27 @@
       "nineSlice": 32
     },
     {
+      "id": "icon_resources",
       "status": "missing",
-      "id": "icon_gold",
       "category": "resource",
-      "kind": "icon",
-      "brief": "pending",
+      "kind": "parts",
+      "brief": "batch-06-construction-and-hud.md",
       "prototype": 6,
-      "entity": "gold",
-      "size": {
-        "w": 32,
-        "h": 32
-      },
-      "anchor": [
-        0.5,
-        0.5
-      ]
-    },
-    {
-      "status": "missing",
-      "id": "icon_food",
-      "category": "resource",
-      "kind": "icon",
-      "brief": "pending",
-      "prototype": 6,
-      "entity": "food",
-      "size": {
-        "w": 32,
-        "h": 32
-      },
-      "anchor": [
-        0.5,
-        0.5
-      ]
-    },
-    {
-      "status": "missing",
-      "id": "icon_lumber",
-      "category": "resource",
-      "kind": "icon",
-      "brief": "pending",
-      "prototype": 6,
-      "entity": "lumber",
-      "size": {
-        "w": 32,
-        "h": 32
-      },
-      "anchor": [
-        0.5,
-        0.5
-      ]
-    },
-    {
-      "status": "missing",
-      "id": "icon_iron",
-      "category": "resource",
-      "kind": "icon",
-      "brief": "pending",
-      "prototype": 6,
-      "entity": "iron",
-      "size": {
-        "w": 32,
-        "h": 32
-      },
-      "anchor": [
-        0.5,
-        0.5
-      ]
-    },
-    {
-      "status": "missing",
-      "id": "icon_population",
-      "category": "resource",
-      "kind": "icon",
-      "brief": "pending",
-      "prototype": 6,
-      "entity": "population",
-      "size": {
-        "w": 32,
-        "h": 32
-      },
-      "anchor": [
-        0.5,
-        0.5
-      ]
+      "parts": [
+        "gold",
+        "food",
+        "lumber",
+        "iron",
+        "population"
+      ],
+      "sheetScale": 0.25
     },
     {
       "status": "missing",
       "id": "portrait_messenger_lusong",
       "category": "portrait",
       "kind": "portrait",
-      "brief": "pending",
+      "brief": "batch-06-construction-and-hud.md",
       "prototype": 6,
       "faction": "tagalog",
       "size": {
