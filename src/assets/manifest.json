@@ -602,17 +602,17 @@
       "files": {
         "high": "art/campaign/army/army_lusong_base.webp",
         "low": "art/campaign-low/army/army_lusong_base.webp",
-        "w": 83,
+        "w": 64,
         "h": 137,
         "density": 4
       },
       "source": {
         "file": "art-source/army_lusong_base.png",
-        "sha256": "9f1ad964b131e6727c737d3184abd20079ad29bf2f7adf641cba20e2c483c010",
+        "sha256": "4daa019247d6f4cf9b4113e664617f05a2d7bcfc7704d6e09c3e3a5cc761c3b2",
         "intake": "2026-12-04",
         "notes": [
           "margin only 1 % (8 % asked); fine if nothing is cut off",
-          "object 606x1001 px in a 1024x1024 image"
+          "object 461x982 px in a 1024x1024 image"
         ]
       }
     },
@@ -716,7 +716,7 @@
       "brief": "batch-04d-lusong-warband-miniature.md",
       "prototype": 7,
       "faction": "tagalog",
-      "frames": 6,
+      "frames": 8,
       "density": 4,
       "size": {
         "h": 34
@@ -728,32 +728,32 @@
       "files": {
         "high": "art/campaign/army/army_lusong_walk.webp",
         "low": "art/campaign-low/army/army_lusong_walk.webp",
-        "w": 378,
+        "w": 496,
         "h": 138,
         "density": 4,
         "frames": {
-          "count": 6,
-          "cellW": 63,
+          "count": 8,
+          "cellW": 62,
           "cellH": 138,
           "anchor": [
-            0.47234599460657084,
-            0.9943714821763602
+            0.5648686635463144,
+            0.9933774834437086
           ]
         }
       },
       "source": {
         "file": "art-source/army_lusong_walk.png",
-        "sha256": "8c49bd347ae5a8df95e17d07c2e29af9866cae7acb0587044a9c9abee5a479df",
+        "sha256": "e33b886f3f22c18199e65cf6a1a3cbe2d551a1b3b2ef7fda644c9ac3e6468a39",
         "intake": "2026-12-04",
         "notes": [
-          "6 poses found",
-          "cells 63x138 at density 4; poses aligned on foot and body centre"
+          "8 poses found",
+          "cells 62x138 at density 4; poses aligned on foot and body centre"
         ]
       }
     },
     {
       "id": "army_lusong_walk_down",
-      "status": "missing",
+      "status": "prototype",
       "category": "army",
       "kind": "sprite",
       "brief": "batch-04d-lusong-warband-miniature.md",
@@ -767,11 +767,36 @@
       "anchor": [
         0.5,
         0.97
-      ]
+      ],
+      "files": {
+        "high": "art/campaign/army/army_lusong_walk_down.webp",
+        "low": "art/campaign-low/army/army_lusong_walk_down.webp",
+        "w": 400,
+        "h": 138,
+        "density": 4,
+        "frames": {
+          "count": 8,
+          "cellW": 50,
+          "cellH": 138,
+          "anchor": [
+            0.549061353379014,
+            0.99375
+          ]
+        }
+      },
+      "source": {
+        "file": "art-source/army_lusong_walk_down.png",
+        "sha256": "9700fa899acd29fb13a7260f226c8b5d77a5f85d6c0e72ebef3f2fabf4fa259c",
+        "intake": "2026-12-04",
+        "notes": [
+          "8 poses found",
+          "cells 50x138 at density 4; poses aligned on foot and body centre"
+        ]
+      }
     },
     {
       "id": "army_lusong_walk_up",
-      "status": "missing",
+      "status": "prototype",
       "category": "army",
       "kind": "sprite",
       "brief": "batch-04d-lusong-warband-miniature.md",
@@ -785,7 +810,32 @@
       "anchor": [
         0.5,
         0.97
-      ]
+      ],
+      "files": {
+        "high": "art/campaign/army/army_lusong_walk_up.webp",
+        "low": "art/campaign-low/army/army_lusong_walk_up.webp",
+        "w": 424,
+        "h": 138,
+        "density": 4,
+        "frames": {
+          "count": 8,
+          "cellW": 53,
+          "cellH": 138,
+          "anchor": [
+            0.42546586655072594,
+            0.9935897435897436
+          ]
+        }
+      },
+      "source": {
+        "file": "art-source/army_lusong_walk_up.png",
+        "sha256": "174841f04882637531e42e0a8792f6918afcacccf4f38165858434aac415c7eb",
+        "intake": "2026-12-04",
+        "notes": [
+          "8 poses found",
+          "cells 53x138 at density 4; poses aligned on foot and body centre"
+        ]
+      }
     },
     {
       "status": "missing",

@@ -34,3 +34,8 @@ The director was right, and the first review above was wrong to call the puppet 
 - **Intake:** new frame-strip handling. It finds the 6 poses, aligns each on its planted foot (lowest pixel) and its body centre (torso band), and packs them into equal 80 x 176 cells at 3x density. Sheet with guides: `prototype7-walk-cycle.png` (feet on one baseline, body on one centre line, so no jitter).
 - **Game:** `ArmyMiniature` plays the poses at about 9 a second while moving, with a slight bob; standing switches back to the standing figure; turning is a quick flip. Frames from the running prototype: `prototype7-walk-frames.png`.
 - **Limit:** walking is drawn side-on only. Moving up or down the map uses the same side view, mirrored for left; true up/down views would need two more strips.
+
+## Update: Warband-style figure (batch 4d, BV-94)
+- **Delivered:** four transparent images: a standing figure with realistic proportions, plus three 8-pose strips (side, away, toward).
+- **Checked pose by pose:** the same man in all 25 images; natural steps; the away strip shows his back and the toward strip his front. All passed intake (strips aligned on foot and body centre, 4x density, about 34 px on the map).
+- **Game:** the strip is chosen from the movement direction (mirrored for the left-hand directions) and each pose cross-fades into the next. Prototype 7 now walks a loop that uses every direction.

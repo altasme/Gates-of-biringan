@@ -218,8 +218,24 @@ export class VisualPrototypeScene extends Phaser.Scene {
     const vk = this.villageHex ? key(this.villageHex) : '';
     const land = (h: { col: number; row: number }): boolean => { if (h.col < col0 + 1 || h.row < row0 + 1 || h.col >= col0 + cols - 1 || h.row >= row0 + rows - 1 || key(h) === vk) return false; const t = this.world.terrain[index(this.world, h)] as TerrainId; return t !== 'river' && t !== 'mountains' && t !== 'swamp'; };
     const prev = new Map<string, string>([[key(from), '']]), q = [from]; let far = from; const depth = new Map([[key(from), 0]]);
-    while (q.length) { const h = q.shift()!; const d = depth.get(key(h))!; if (d >= 6) continue; for (const n of neighboursOf(this.world, h)) if (land(n) && !prev.has(key(n))) { prev.set(key(n), key(h)); depth.set(key(n), d + 1); q.push(n); const score = (h: { col: number; row: number }): number => depth.get(key(h))! * 1000 + hexToPixel(h, R).x; if (score(n) > score(far)) far = n; } }
+    while (q.length) { const h = q.shift()!; const d = depth.get(key(h))!; if (d >= 12) continue; for (const n of neighboursOf(this.world, h)) if (land(n) && !prev.has(key(n))) { prev.set(key(n), key(h)); depth.set(key(n), d + 1); q.push(n); const score = (h: { col: number; row: number }): number => depth.get(key(h))! * 1000 + hexToPixel(h, R).x; if (score(n) > score(far)) far = n; } }
     const route: { col: number; row: number }[] = []; for (let k = key(far); k; k = prev.get(k)!) { const [c, r] = k.split(',').map(Number); route.unshift({ col: c!, row: r! }); }
+    // Prefer a scripted loop that shows every walk direction: right, up-right, down-right, then (walking back) left, down-left and up-left.
+    const tryFrom = (start: { col: number; row: number }): { col: number; row: number }[] | undefined => {
+      const plan: [number, number][] = [[1, 0], [1, -1], [1, 1], [1, 1], [1, -1], [1, 0]];
+      const out = [start];
+      for (const [sx, sy] of plan) {
+        const cur = out[out.length - 1]!, pc = hexToPixel(cur, R);
+        const next = neighboursOf(this.world, cur).filter(land).filter((n) => { const pn = hexToPixel(n, R); return Math.sign(Math.round(pn.x - pc.x)) === sx && Math.sign(Math.round(pn.y - pc.y)) === sy; })[0];
+        if (!next || out.some((h) => key(h) === key(next))) return undefined;
+        out.push(next);
+      }
+      return out;
+    };
+    const starts = [...prev.keys()].map((k) => { const [c, r] = k.split(',').map(Number); return { col: c!, row: r! }; }).sort((x, y) => depth.get(key(x))! - depth.get(key(y))!);
+    let scripted: { col: number; row: number }[] | undefined;
+    for (const st of starts) { scripted = tryFrom(st); if (scripted) break; }
+    if (scripted) route.splice(0, route.length, ...scripted);
     // Route line (an engine overlay, like the game's movement preview).
     const g = this.add.graphics().setDepth(5); g.lineStyle(2.5, C.goldBright, 0.85);
     for (let i = 1; i < route.length; i++) { const a = hexToPixel(route[i - 1]!, R), b = hexToPixel(route[i]!, R); for (let t = 0; t < 1; t += 0.18) g.lineBetween(a.x + (b.x - a.x) * t, a.y + 8 + (b.y - a.y) * t, a.x + (b.x - a.x) * Math.min(1, t + 0.1), a.y + 8 + (b.y - a.y) * Math.min(1, t + 0.1)); }
