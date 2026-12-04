@@ -72,7 +72,7 @@ No generic European castles, stone keeps or domes as defaults.
 ImageGen does not keep a style between separate generations by itself. Two rules make it work:
 
 1. **Style anchors.** The two style keys (`art-source/concept_style_world.png`, `art-source/concept_style_miniatures.png`; review in `docs/visual-overhaul/reviews/batch-01-style-keys.md`) are attached to every later prompt, with the line "Match the painting style, light and colour of the attached reference exactly."
-2. **One asset per image, isolated.** One object per image, centred, with about 12 % empty margin on every side, never cropped, no ground, no shadow, no text, on a **transparent background**. If transparency fails, a **plain flat white** background (the intake tool removes a flat background and reports it).
+2. **One asset per image, isolated.** One object per image, centred, with about 12 % empty margin on every side, never cropped, no ground, no shadow, no text, on a **real transparent background** (PNG with alpha channel; the director's choice, from batch 4). A painted checkerboard is not transparency. If transparency fails, a **plain flat white** background is the fallback (the intake tool removes it, with a small risk of leftovers at the edges).
 
 | Type | Canvas | Background | What the intake tool does |
 |---|---|---|---|

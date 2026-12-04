@@ -5,6 +5,12 @@ Two images, **one per ChatGPT chat, in this order**. Attach both style keys to e
 **Style line (first line of every prompt):**
 > Match the painting style, light direction, colour palette and level of detail of the attached reference images exactly.
 
+**Transparent backgrounds (director's choice):** ask for a transparent background and make sure the file really has one:
+- Each prompt already says "fully transparent background (PNG with alpha channel)". If ChatGPT returns a white or checkerboard background, reply: *"Make the background transparent and give me the PNG file."*
+- **A checkerboard you can see in the image is NOT transparency.** It is painted grey and white squares; regenerate.
+- Download with ChatGPT's download button, which gives the PNG. Do not screenshot or save as JPEG, because both lose transparency.
+- If transparency still fails after a couple of tries, plain flat white is the fallback; the intake tool removes it.
+
 **What these make:**
 - On the campaign map, an army is shown by one standard-bearer miniature (spec 7.1), with the exact soldier and squad counts beside it.
 - **Image 1** is that miniature, standing.
@@ -37,7 +43,7 @@ Human, no horns, tails or monster features. No coloured outline.
 | Pose | Standing, ready, feet apart, turned three-quarters toward the **lower right**; right hand holding the banner pole upright beside him, left arm carrying the shield in front of the body; head up |
 
 **Prompt (after the style line):**
-> A single painted campaign-map army miniature: a warrior of the Kingdom of Lusong, precolonial Tagalog-inspired, an original design. Red headband with two long trailing tails, maroon sleeveless vest with gold embroidery, a gold-and-red sash across the chest, a red and gold patterned apron over dark knee-length trousers, sandals, a curved forked-tip kampilan sword at his left hip, a round wooden shield with a gold rim on his left arm, and in his right hand a tall wooden banner pole with a red banner bearing a gold sun. Standing ready with feet apart, turned three-quarters toward the lower right, seen slightly from above. Heroic miniature proportions about six heads tall, slightly enlarged head, hands and weapons, bold simple shapes, painted edges with light linework, warm light from the upper left. The whole figure and the whole banner fully visible, centred, with wide empty margin on every side. Isolated on a plain flat white background, no ground, no shadow, no text.
+> A single painted campaign-map army miniature: a warrior of the Kingdom of Lusong, precolonial Tagalog-inspired, an original design. Red headband with two long trailing tails, maroon sleeveless vest with gold embroidery, a gold-and-red sash across the chest, a red and gold patterned apron over dark knee-length trousers, sandals, a curved forked-tip kampilan sword at his left hip, a round wooden shield with a gold rim on his left arm, and in his right hand a tall wooden banner pole with a red banner bearing a gold sun. Standing ready with feet apart, turned three-quarters toward the lower right, seen slightly from above. Heroic miniature proportions about six heads tall, slightly enlarged head, hands and weapons, bold simple shapes, painted edges with light linework, warm light from the upper left. The whole figure and the whole banner fully visible, centred, with wide empty margin on every side. Isolated on a fully transparent background (PNG with alpha channel), no ground, no shadow, no text.
 
 ## 2. `army_lusong_parts`: the same warrior as separate pieces
 | Field | Value |
@@ -48,7 +54,7 @@ Human, no horns, tails or monster features. No coloured outline.
 | Attach | both style keys **and image 1** |
 
 **Prompt (after the style line):**
-> A character part sheet for 2D cut-out animation of the exact same Kingdom of Lusong warrior as in the attached figure: same face, clothing, colours, proportions and painting style, facing the same direction (three-quarters toward the lower right, seen slightly from above). Lay out each body part as a SEPARATE piece, well apart from the others with clear empty space between all pieces, none touching or overlapping, all at the same scale as each other, on a plain flat white background:
+> A character part sheet for 2D cut-out animation of the exact same Kingdom of Lusong warrior as in the attached figure: same face, clothing, colours, proportions and painting style, facing the same direction (three-quarters toward the lower right, seen slightly from above). Lay out each body part as a SEPARATE piece, well apart from the others with clear empty space between all pieces, none touching or overlapping, all at the same scale as each other, on a fully transparent background (PNG with alpha channel):
 > 1. the head with the red headband and its two trailing tails, including the neck;
 > 2. the torso with the vest, sash and apron, with the kampilan at the hip, no arms, no legs;
 > 3. the right arm (shoulder to hand), the hand closed as if gripping a pole;
@@ -63,7 +69,7 @@ Human, no horns, tails or monster features. No coloured outline.
 ---
 
 **Acceptance:**
-- Image 1: one figure, nothing cut off, flat white background, light from the upper left, banner held in the hand, clearly human and clearly Lusong.
+- Image 1: one figure, nothing cut off, transparent background (or flat white as the fallback), light from the upper left, banner held in the hand, clearly human and clearly Lusong.
 - Image 2: nine separate pieces, none touching, the same character and scale as image 1, no text or numbers.
 - **If image 2 does not match image 1** (a different face, colours or proportions), send it anyway. If it cannot be used, I'll cut image 1 into parts myself, which keeps the character identical but needs more repair at the joints.
 
