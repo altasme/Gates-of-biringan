@@ -65,27 +65,81 @@ export class ArmyPuppet extends Phaser.GameObjects.Container {
     scene.add.existing(this);
   }
 
-  /** Face right (1) or left (-1). The art faces right; facing left mirrors the whole figure (the one allowed mirror: a moving character). */
-  face(dir: 1 | -1): void { this.facing = dir; this.setScale(this.base * dir, this.base); }
+  /** Face right (1) or left (-1). The art faces right; facing left mirrors the figure. The turn is a quick flip (scale through zero), not a snap. */
+  private flip = 1;
+  face(dir: 1 | -1): void { if (dir === this.facing) return; this.facing = dir; this.scene.tweens.addCounter({ from: this.flip, to: dir, duration: 160, ease: 'Sine.easeInOut', onUpdate: (tw) => { this.flip = tw.getValue() ?? dir; } }); }
   get facingDir(): number { return this.facing; }
 
-  /** Advance the animation by `dtMs`. Call every frame. */
+  /**
+   * Advance the animation by `dtMs`. Call every frame.
+   * The figure is painted three-quarters toward the viewer, so a side-on stride (legs swinging like a pendulum) reads as a crab walk. Instead it
+   * MARCHES while it glides along the route: feet lift and land in turn, the body dips as each foot lands and leans slightly into the direction of
+   * travel, the shield arm and the banner pole sway with the steps, the banner cloth flies back. Standing: breathing and a stirring banner.
+   */
   tick(dtMs: number): void {
     if (!this.ok || !this.torsoC) return;
+    this.setScale(this.base * this.flip, this.base);
     const target = this.gait === 'walk' ? 1 : 0;
-    this.stride += (target - this.stride) * Math.min(1, dtMs / 140);
-    this.phase += (dtMs / 1000) * (this.gait === 'walk' ? 9.5 : 2.2);
-    const s = Math.sin(this.phase), c = Math.cos(this.phase), k = this.stride, t = this.scene.time.now / 1000;
-    // Legs swing from the hip in opposition; the body bobs twice per stride and breathes when standing.
-    this.p.legBack!.setRotation(-s * 0.42 * k); this.p.legFront!.setRotation(s * 0.42 * k);
-    this.torsoC.setY(-Math.abs(c) * 14 * k + Math.sin(t * 2.2) * 3 * (1 - k)).setRotation(0.05 * k);
-    this.p.head!.setRotation(Math.sin(t * 1.3) * 0.03 * (1 - k) - 0.03 * k);
-    // Arms: the shield arm swings against the near leg; the banner arm holds the pole steady with a small sway.
-    this.armBC!.setRotation(s * 0.22 * k);
-    this.armFC!.setRotation(-s * 0.06 * k + Math.sin(t * 1.1) * 0.02);
-    this.poleC!.setRotation(-0.05 * k);
-    // Banner cloth: flies back when walking, stirs when standing (rotation plus a ripple in its width).
-    const flutter = Math.sin(t * (k > 0.5 ? 9 : 2.4));
-    this.p.cloth!.setRotation(-0.18 * k + flutter * (0.04 + 0.05 * k)).setScale(this.p.cloth!.scaleY * (1 - 0.06 * flutter * (0.4 + k)), this.p.cloth!.scaleY);
+    this.stride += (target - this.stride) * Math.min(1, dtMs / 160);
+    this.phase += (dtMs / 1000) * (this.gait === 'walk' ? 7.5 : 2.2);
+    const s = Math.sin(this.phase), k = this.stride, t = this.scene.time.now / 1000;
+    const liftF = Math.max(0, s) ** 0.8, liftB = Math.max(0, -s) ** 0.8;
+    // Feet: lifted straight up (the lifted leg also tips slightly forward), never swung sideways.
+    this.p.legFront!.setY(45 - 46 * liftF * k).setRotation(-0.1 * liftF * k);
+    this.p.legBack!.setY(45 - 46 * liftB * k).setRotation(-0.1 * liftB * k);
+    // Body: dips when a foot lands (twice per cycle), rises between steps; leans into the march; breathes when standing.
+    const step = Math.abs(s);
+    this.torsoC.setY(-12 * step * k + Math.sin(t * 2.2) * 3 * (1 - k)).setRotation(0.035 * k);
+    this.p.head!.setRotation(Math.sin(t * 1.3) * 0.03 * (1 - k) - 0.02 * k);
+    // Arms: small sway with the steps (the shield stays in front of the body); the banner pole rocks a little with each step.
+    this.armBC!.setRotation(0.05 * s * k);
+    this.armFC!.setRotation(-0.03 * s * k + Math.sin(t * 1.1) * 0.02 * (1 - k));
+    this.poleC!.setRotation(-0.04 * k + 0.025 * s * k);
+    // Banner cloth: flies back when marching, stirs when standing.
+    const flutter = Math.sin(t * (k > 0.5 ? 8 : 2.4));
+    this.p.cloth!.setRotation(-0.16 * k + flutter * (0.04 + 0.04 * k)).setScale(this.p.cloth!.scaleY * (1 - 0.06 * flutter * (0.4 + k)), this.p.cloth!.scaleY);
+  }
+}
+
+/**
+ * Campaign army miniature from ONE painted figure (the approved standing art), animated whole so its anatomy stays exactly as painted.
+ * The cut-out puppet above is kept for reference but not used: rebuilt from a generated part sheet, its anatomy came out wrong (director, 2026-12-04).
+ * March: one small hop per step with a side-to-side sway, a slight squash as each step lands and a lean into the direction of travel; standing: a slow
+ * breathing scale. Turn: a quick flip. Same interface as the puppet (gait, tick, face, facingDir, ok).
+ */
+export class ArmyMiniature extends Phaser.GameObjects.Container {
+  readonly ok: boolean;
+  private readonly img?: Phaser.GameObjects.Image;
+  private base: number;
+  private phase = 0;
+  private stride = 0;
+  private flip = 1;
+  private facing = 1;
+  gait: PuppetState = 'idle';
+
+  constructor(scene: Phaser.Scene, x: number, y: number, artId: string) {
+    super(scene, x, y);
+    const e = assetEntry(artId);
+    this.ok = isDelivered(e) && scene.textures.exists(textureKey(artId));
+    const dens = (e.files?.density ?? e.density ?? 2) / (effectiveQuality() === 'low' ? 2 : 1);
+    this.base = 1 / dens;
+    if (!this.ok) { this.add(scene.add.rectangle(0, -20, 18, 40, 0x7a5a8a, 0.85).setStrokeStyle(1, 0xf4ecd8)); this.base = 1; }
+    else { this.img = scene.add.image(0, 0, textureKey(artId)).setOrigin(e.anchor?.[0] ?? 0.5, e.anchor?.[1] ?? 1); this.add(this.img); }
+    scene.add.existing(this);
+  }
+
+  face(dir: 1 | -1): void { if (dir === this.facing) return; this.facing = dir; this.scene.tweens.addCounter({ from: this.flip, to: dir, duration: 160, ease: 'Sine.easeInOut', onUpdate: (tw) => { this.flip = tw.getValue() ?? dir; } }); }
+  get facingDir(): number { return this.facing; }
+
+  tick(dtMs: number): void {
+    if (!this.img) return;
+    const k0 = this.gait === 'walk' ? 1 : 0;
+    this.stride += (k0 - this.stride) * Math.min(1, dtMs / 160);
+    this.phase += (dtMs / 1000) * (this.gait === 'walk' ? 7 : 2.2);
+    const k = this.stride, t = this.scene.time.now / 1000, s = Math.sin(this.phase), hop = Math.abs(s);
+    const land = Math.max(0, 1 - hop * 3); // close to 1 only right as a step lands
+    const sx = 1 + 0.035 * land * k, sy = 1 - 0.045 * land * k + Math.sin(t * 2.2) * 0.008 * (1 - k);
+    this.img.setY(-3.2 * hop * k / this.base).setRotation((0.045 * s + 0.03) * k);
+    this.setScale(this.base * this.flip * sx, this.base * sy);
   }
 }

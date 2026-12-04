@@ -5,7 +5,7 @@ import { generateWorld, index, type TerrainId, type World } from '../sim/campaig
 import { assetEntry, isDelivered, MANIFEST, missingOf, preloadArt, texelsOf, textureKey } from '../render/campaign/assetRegistry';
 import { TERRAIN_ASSETS, TerrainLayer, type Region } from '../render/campaign/TerrainLayer';
 import { SettlementLayer } from '../render/campaign/SettlementLayer';
-import { ArmyPuppet } from '../render/campaign/ArmyPuppet';
+import { ArmyMiniature } from '../render/campaign/ArmyPuppet';
 import { neighboursOf } from '../sim/campaign/world';
 
 /** Typography (art bible section 10): Cinzel for headings, Inter for body, labels and tabular numbers. Bundled offline in public/fonts. */
@@ -167,7 +167,7 @@ export class VisualPrototypeScene extends Phaser.Scene {
     this.addWorld(this.add.text(p.x, p.y + 30, 'Small Village (Lusong): placed for the prototype only', { fontFamily: B_FONT, fontSize: '7px', color: '#f4ecd8', stroke: '#140f1c', strokeThickness: 3 }).setOrigin(0.5, 0).setDepth(9));
   }
 
-  puppets: ArmyPuppet[] = [];
+  puppets: ArmyMiniature[] = [];
   private walk?: { route: { col: number; row: number }[]; i: number; t: number; dir: 1 | -1; pause: number; plate: Phaser.GameObjects.Container };
 
   /** The army count plate (contract BV-90: big number = soldiers, small "Ns" = squads). Values here are a labelled SAMPLE, not campaign data. */
@@ -189,22 +189,16 @@ export class VisualPrototypeScene extends Phaser.Scene {
     return neighboursOf(this.world, this.villageHex).filter(ok).sort((a, b) => hexToPixel(b, R).x - hexToPixel(a, R).x)[0];
   }
 
-  /** Prototype 3: the Lusong standard-bearer on the map beside the village, idle, with its count plate; the delivered standing art beside it for comparison. */
+  /** Prototype 3: the Lusong standard-bearer on the map beside the village, idle, with its count plate. */
   private showMiniature(): void {
     const hex = this.besideVillage() ?? this.villageHex; if (!hex) return;
     const p = hexToPixel(hex, R), cam = this.cameras.main;
-    const shadow = (x: number, y: number): void => { this.addWorld(this.add.image(x + 3, y + 1, 'proto:softShadow').setDisplaySize(30, 10).setDepth(6)); };
+    const shadow = (x: number, y: number): void => { this.addWorld(this.add.image(x + 3, y - 2, 'proto:softShadow').setDisplaySize(28, 9).setDepth(6)); };
     this.softShadowTexture(); shadow(p.x, p.y + 10);
-    const pup = this.addWorld(new ArmyPuppet(this, p.x, p.y + 10, 'tagalog').setDepth(7)); this.puppets.push(pup);
-    this.plate(p.x + 13, p.y - 26, 24, 3);
-    const e = assetEntry('army_lusong_base');
-    if (isDelivered(e) && this.textures.exists(textureKey(e.id))) {
-      const bx = p.x + 52; shadow(bx, p.y + 10);
-      this.addWorld(this.add.image(bx, p.y + 10, textureKey(e.id)).setOrigin(0.5, e.anchor?.[1] ?? 1).setScale(1 / texelsOf(e)).setDepth(7));
-      this.addWorld(this.add.text(bx, p.y + 24, 'delivered standing art', { fontFamily: B_FONT, fontSize: '5px', color: C.cream, stroke: '#140f1c', strokeThickness: 2 }).setOrigin(0.5, 0).setDepth(9));
-      this.addWorld(this.add.text(p.x, p.y + 24, 'animated puppet · sample counts', { fontFamily: B_FONT, fontSize: '5px', color: C.cream, stroke: '#140f1c', strokeThickness: 2 }).setOrigin(0.5, 0).setDepth(9));
-    }
-    cam.setZoom(2.2); cam.centerOn(p.x + 20, p.y - 14);
+    const pup = this.addWorld(new ArmyMiniature(this, p.x, p.y + 10, 'army_lusong_base').setDepth(7)); this.puppets.push(pup);
+    this.plate(p.x + 9, p.y - 52, 24, 3);
+    this.addWorld(this.add.text(p.x, p.y + 14, 'sample counts', { fontFamily: B_FONT, fontSize: '5px', color: C.cream, stroke: '#140f1c', strokeThickness: 2 }).setOrigin(0.5, 0).setDepth(9));
+    cam.setZoom(2.6); cam.centerOn(p.x + 4, p.y - 14);
   }
 
   private softShadowTexture(): void {
@@ -232,9 +226,9 @@ export class VisualPrototypeScene extends Phaser.Scene {
     for (const h of route) { const c = hexToPixel(h, R); g.fillStyle(C.goldBright, 0.9).fillCircle(c.x, c.y + 8, 2.2); }
     this.addWorld(g);
     this.softShadowTexture();
-    const p0 = hexToPixel(route[0]!, R), sh = this.addWorld(this.add.image(p0.x, p0.y, 'proto:softShadow').setDisplaySize(30, 10).setDepth(6));
-    const pup = this.addWorld(new ArmyPuppet(this, p0.x, p0.y + 10, 'tagalog').setDepth(7)); this.puppets.push(pup);
-    const plate = this.plate(p0.x + 13, p0.y - 26, 24, 3);
+    const p0 = hexToPixel(route[0]!, R), sh = this.addWorld(this.add.image(p0.x, p0.y, 'proto:softShadow').setDisplaySize(28, 9).setDepth(6));
+    const pup = this.addWorld(new ArmyMiniature(this, p0.x, p0.y + 10, 'army_lusong_base').setDepth(7)); this.puppets.push(pup);
+    const plate = this.plate(p0.x + 9, p0.y - 52, 24, 3);
     this.walk = { route, i: 0, t: 0, dir: 1, pause: 900, plate };
     this.walkShadow = sh;
     const cam = this.cameras.main; cam.setZoom(1.9); cam.startFollow(pup, true, 0.08, 0.08, 0, 20);
@@ -254,8 +248,8 @@ export class VisualPrototypeScene extends Phaser.Scene {
     pup.gait = 'walk';
     w.t += dt / 620;
     const t = Math.min(1, w.t), x = pa.x + (pb.x - pa.x) * t, y = pa.y + (pb.y - pa.y) * t;
-    pup.setPosition(x, y + 10).setDepth(7 + y * 0.0001); this.walkShadow?.setPosition(x + 3, y + 11);
-    w.plate.setPosition(x + 13 * pup.facingDir - (pup.facingDir < 0 ? 34 : 0), y - 26);
+    pup.setPosition(x, y + 10).setDepth(7 + y * 0.0001); this.walkShadow?.setPosition(x + 3, y + 8);
+    w.plate.setPosition(x + 9 * pup.facingDir - (pup.facingDir < 0 ? 34 : 0), y - 52);
     if (t >= 1) { w.t = 0; w.i += w.dir; }
   }
 
