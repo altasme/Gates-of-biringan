@@ -709,6 +709,24 @@
       }
     },
     {
+      "id": "army_lusong_walk",
+      "status": "missing",
+      "category": "army",
+      "kind": "sprite",
+      "brief": "batch-04b-lusong-walk.md",
+      "prototype": 7,
+      "faction": "tagalog",
+      "frames": 6,
+      "density": 3,
+      "size": {
+        "h": 58
+      },
+      "anchor": [
+        0.5,
+        0.97
+      ]
+    },
+    {
       "status": "missing",
       "id": "army_kapre_base",
       "category": "army",
