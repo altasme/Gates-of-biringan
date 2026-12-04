@@ -842,7 +842,7 @@
       "id": "army_kapre_base",
       "category": "army",
       "kind": "sprite",
-      "brief": "pending",
+      "brief": "batch-05-kapre.md",
       "prototype": 4,
       "faction": "aswang",
       "entity": "kapre",
@@ -851,18 +851,66 @@
       },
       "anchor": [
         0.5,
-        1
+        0.97
+      ],
+      "density": 4
+    },
+    {
+      "id": "army_kapre_walk",
+      "status": "missing",
+      "category": "army",
+      "kind": "sprite",
+      "brief": "batch-05-kapre.md",
+      "prototype": 4,
+      "faction": "aswang",
+      "entity": "kapre",
+      "frames": 8,
+      "density": 4,
+      "size": {
+        "h": 62
+      },
+      "anchor": [
+        0.5,
+        0.97
       ]
     },
     {
+      "id": "army_kapre_walk_up",
       "status": "missing",
-      "id": "army_kapre_parts",
       "category": "army",
-      "kind": "parts",
-      "brief": "pending",
+      "kind": "sprite",
+      "brief": "batch-05-kapre.md",
       "prototype": 4,
       "faction": "aswang",
-      "entity": "kapre"
+      "entity": "kapre",
+      "frames": 8,
+      "density": 4,
+      "size": {
+        "h": 62
+      },
+      "anchor": [
+        0.5,
+        0.97
+      ]
+    },
+    {
+      "id": "army_kapre_walk_down",
+      "status": "missing",
+      "category": "army",
+      "kind": "sprite",
+      "brief": "batch-05-kapre.md",
+      "prototype": 4,
+      "faction": "aswang",
+      "entity": "kapre",
+      "frames": 8,
+      "density": 4,
+      "size": {
+        "h": 62
+      },
+      "anchor": [
+        0.5,
+        0.97
+      ]
     },
     {
       "status": "missing",
