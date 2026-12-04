@@ -15,9 +15,11 @@ export interface AssetEntry {
   size?: { w?: number; h?: number }; anchor?: [number, number];
   /** UI frames: the 9-slice corner size in world pixels. */
   nineSlice?: number;
+  /** Part sheets: piece names left to right, and the scale of the HIGH sheet texture against the source image. */
+  parts?: string[]; sheetScale?: number;
   /** Texels per world pixel of the HIGH texture (default 2; LOW is half). Higher for assets also shown large, e.g. buildings on the settlement screen. */
   density?: number;
-  files?: { high: string; low: string; w: number; h: number; density?: number }; source?: { file: string; sha256: string; intake: string; notes?: string[] };
+  files?: { high: string; low: string; w: number; h: number; density?: number; sheetScale?: number; parts?: Record<string, [number, number, number, number]> }; source?: { file: string; sha256: string; intake: string; notes?: string[] };
 }
 export interface Manifest { version: number; dirs: { high: string; low: string; source: string }; assets: AssetEntry[] }
 

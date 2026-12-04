@@ -8,7 +8,9 @@
  *  - object / sprite / icon / ui / portrait: needs transparency. A flat plain background (ImageGen fallback) is removed and reported; the object
  *    must not touch the image edges (cropped = rejected) and should keep about 8 % margin (warning); it is trimmed to its pixels and scaled so its
  *    target size (size.h or size.w, world px at zoom 1) is x`density` for HIGH (default 2) and half that for LOW.
- *  - parts: not handled yet (part sheets get their own splitter with the first one delivered).
+ *  - parts: a character part sheet (cut-out animation). Needs real transparency; finds the separate pieces (connected areas over 200 px), sorts
+ *    them left to right and names them from the manifest's `parts` list (the count must match); writes the whole sheet scaled by `sheetScale`
+ *    (default 0.3; LOW half) and records each piece's rectangle in SOURCE pixels in files.parts, so the engine cuts frames from one texture.
  *  --seamless (textures): fixes a tile that does not wrap by cross-fading its border with a half-offset copy of itself (recorded in the notes).
  * Nothing is written when a check fails. --check validates without writing. Statuses only go missing/placeholder -> prototype; approval is the director's.
  */
@@ -30,7 +32,7 @@ if (!id || !input) { console.error('usage: node tools/art/intake.mjs <asset-id> 
 const manifest = JSON.parse(readFileSync(MANIFEST, 'utf8'));
 const entry = manifest.assets.find((a) => a.id === id);
 if (!entry) { console.error(`✗ ${id}: not in ${MANIFEST}`); process.exit(1); }
-if (entry.kind === 'parts') { console.error(`✗ ${id}: part sheets are not handled by intake yet`); process.exit(1); }
+if (entry.kind === 'parts' && !Array.isArray(entry.parts)) { console.error(`✗ ${id}: a part sheet needs "parts" (piece names, left to right) in the manifest`); process.exit(1); }
 const raw = readFileSync(input);
 const sha256 = createHash('sha256').update(raw).digest('hex');
 
@@ -57,6 +59,22 @@ const result = await page.evaluate(async ({ b64, entry, seamless }) => {
   };
   const toB64 = (canvas, w, h) => scaleTo(canvas, w, h);
 
+  if (entry.kind === 'parts') {
+    let clear = 0; for (let i = 3; i < d.length; i += 4) if (d[i] < 16) clear++;
+    if (clear < W * H * 0.2) { errors.push('a part sheet needs a real transparent background'); return { errors, notes, W, H }; }
+    const seen = new Uint8Array(W * H), rects = [];
+    for (let k0 = 0; k0 < W * H; k0++) {
+      if (seen[k0] || d[k0 * 4 + 3] <= 12) continue;
+      let n = 0, x0 = W, y0 = H, x1 = 0, y1 = 0; const st = [k0]; seen[k0] = 1;
+      while (st.length) { const k = st.pop(), x = k % W, y = (k / W) | 0; n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; for (const nb of [x > 0 ? k - 1 : -1, x < W - 1 ? k + 1 : -1, y > 0 ? k - W : -1, y < H - 1 ? k + W : -1]) if (nb >= 0 && !seen[nb] && d[nb * 4 + 3] > 12) { seen[nb] = 1; st.push(nb); } }
+      if (n > 200) rects.push([x0, y0, x1 - x0 + 1, y1 - y0 + 1]);
+    }
+    rects.sort((a, b) => a[0] - b[0]);
+    notes.push(`${rects.length} pieces found`);
+    if (rects.length !== entry.parts.length) { errors.push(`found ${rects.length} pieces, the manifest names ${entry.parts.length}; pieces must not touch`); return { errors, notes, W, H }; }
+    const sc = entry.sheetScale ?? 0.3, ow = Math.round(W * sc), oh = Math.round(H * sc);
+    return { errors, notes, W, H, outW: ow, outH: oh, parts: Object.fromEntries(entry.parts.map((name, i) => [name, rects[i]])), high: await toB64(cv, ow, oh), low: await toB64(cv, Math.round(ow / 2), Math.round(oh / 2)) };
+  }
   if (entry.kind === 'texture') {
     if (seamless) {
       // Weight 1 in the middle, falling to 0 at the edges (smooth, 22 % band); the half-offset copy is continuous across the original edges.
@@ -148,7 +166,7 @@ mkdirSync(dirname(srcFile), { recursive: true }); copyFileSync(input, srcFile);
 if (entry.kind !== 'concept') {
   const rel = (q) => `${manifest.dirs[q]}/${entry.category}/${id}.webp`;
   for (const [q, b64] of [['high', result.high], ['low', result.low]]) { const f = `${PUBLIC}/${rel(q)}`; mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, Buffer.from(b64, 'base64')); }
-  entry.files = { high: rel('high'), low: rel('low'), w: result.outW, h: result.outH, density: entry.density ?? 2 };
+  entry.files = entry.kind === 'parts' ? { high: rel('high'), low: rel('low'), w: result.outW, h: result.outH, sheetScale: entry.sheetScale ?? 0.3, parts: result.parts } : { high: rel('high'), low: rel('low'), w: result.outW, h: result.outH, density: entry.density ?? 2 };
 }
 entry.source = { file: srcFile, sha256, intake: new Date().toISOString().slice(0, 10), ...(result.notes.length ? { notes: result.notes } : {}) };
 if (entry.status === 'missing' || entry.status === 'placeholder') entry.status = 'prototype';

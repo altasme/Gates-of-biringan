@@ -584,7 +584,7 @@
       "density": 4
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "army_lusong_base",
       "category": "army",
       "kind": "sprite",
@@ -598,17 +598,115 @@
         0.5,
         0.97
       ],
-      "density": 3
+      "density": 3,
+      "files": {
+        "high": "art/campaign/army/army_lusong_base.webp",
+        "low": "art/campaign-low/army/army_lusong_base.webp",
+        "w": 106,
+        "h": 175,
+        "density": 3
+      },
+      "source": {
+        "file": "art-source/army_lusong_base.png",
+        "sha256": "9f1ad964b131e6727c737d3184abd20079ad29bf2f7adf641cba20e2c483c010",
+        "intake": "2026-12-04",
+        "notes": [
+          "margin only 1 % (8 % asked); fine if nothing is cut off",
+          "object 606x1001 px in a 1024x1024 image"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "army_lusong_parts",
       "category": "army",
       "kind": "parts",
       "brief": "batch-04-lusong-army.md",
       "prototype": 7,
       "faction": "tagalog",
-      "density": 3
+      "sheetScale": 0.3,
+      "parts": [
+        "armF",
+        "shield",
+        "head",
+        "armB",
+        "legBack",
+        "torso",
+        "legFront",
+        "pole",
+        "cloth"
+      ],
+      "files": {
+        "high": "art/campaign/army/army_lusong_parts.webp",
+        "low": "art/campaign-low/army/army_lusong_parts.webp",
+        "w": 461,
+        "h": 307,
+        "sheetScale": 0.3,
+        "parts": {
+          "armF": [
+            22,
+            292,
+            231,
+            223
+          ],
+          "shield": [
+            61,
+            612,
+            314,
+            343
+          ],
+          "head": [
+            94,
+            25,
+            435,
+            251
+          ],
+          "armB": [
+            331,
+            289,
+            155,
+            337
+          ],
+          "legBack": [
+            416,
+            598,
+            217,
+            410
+          ],
+          "torso": [
+            547,
+            16,
+            446,
+            574
+          ],
+          "legFront": [
+            793,
+            595,
+            218,
+            419
+          ],
+          "pole": [
+            997,
+            22,
+            226,
+            940
+          ],
+          "cloth": [
+            1230,
+            163,
+            272,
+            527
+          ]
+        }
+      },
+      "source": {
+        "file": "art-source/army_lusong_parts.png",
+        "sha256": "d35691ff59b57e1606515cd381c1f3dc770cb7ab59ca3e84d273b571befdad75",
+        "intake": "2026-12-04",
+        "notes": [
+          "9 pieces found"
+        ]
+      }
     },
     {
       "status": "missing",

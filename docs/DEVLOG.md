@@ -514,3 +514,6 @@ The director delivered all 14 batch 2 images. Intake gained `--seamless` (border
 
 ## Session — Visual overhaul: batch 3 Lusong Small Village integrated (visual session)
 Four images from the director (hall, two houses, clearing) passed intake. New `SettlementLayer` composes a settlement from parts by tier layout; terrain layer takes hexes to keep clear; manifest `density` per asset (settlement parts at 4x; intake and registry honour it, `texelsOf`). Prototype tab 2 shows the village on the real map. Review: `docs/visual-overhaul/reviews/batch-03-lusong-village.md`. Next: batch 4 brief (`briefs/batch-04-lusong-army.md`): the Lusong standard-bearer miniature and a part sheet for cut-out animation.
+
+## Session — Visual overhaul: batch 4 Lusong army miniature, prototypes 3 and 7 (visual session)
+Two transparent images (standing figure, 9-piece part sheet). Intake handles part sheets; `ArmyPuppet` animates the pieces (idle, walk, turn, stop, banner flutter); prototype tabs 3 (miniature on the map with count plate) and 7 (walk along a prototype hex route) work. Review: `docs/visual-overhaul/reviews/batch-04-lusong-army.md`. Next: batch 5, the Kapre.
