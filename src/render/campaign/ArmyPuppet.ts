@@ -102,15 +102,19 @@ export class ArmyPuppet extends Phaser.GameObjects.Container {
 }
 
 /**
- * Campaign army miniature from ONE painted figure (the approved standing art), animated whole so its anatomy stays exactly as painted.
- * The cut-out puppet above is kept for reference but not used: rebuilt from a generated part sheet, its anatomy came out wrong (director, 2026-12-04).
- * March: one small hop per step with a side-to-side sway, a slight squash as each step lands and a lean into the direction of travel; standing: a slow
- * breathing scale. Turn: a quick flip. Same interface as the puppet (gait, tick, face, facingDir, ok).
+ * Campaign army miniature from painted art only, so its anatomy is always as painted (the cut-out puppet above came out wrong and is unused).
+ * Standing: the approved standing figure with a slow breath. Walking: the painted walk-cycle strip (`<id>_walk`, poses aligned by intake) played as
+ * frames, with a slight bob; if no strip is delivered, the standing figure marches (hop, sway, landing squash). Turn: a quick flip.
  */
 export class ArmyMiniature extends Phaser.GameObjects.Container {
   readonly ok: boolean;
   private readonly img?: Phaser.GameObjects.Image;
-  private base: number;
+  private readonly baseKey: string;
+  private readonly walkKey?: string;
+  private readonly walkCount: number = 0;
+  private readonly anchors: { stand: [number, number]; walk: [number, number] } = { stand: [0.5, 1], walk: [0.5, 1] };
+  private readonly scaleStand: number;
+  private readonly scaleWalk: number = 1;
   private phase = 0;
   private stride = 0;
   private flip = 1;
@@ -119,27 +123,51 @@ export class ArmyMiniature extends Phaser.GameObjects.Container {
 
   constructor(scene: Phaser.Scene, x: number, y: number, artId: string) {
     super(scene, x, y);
+    const low = effectiveQuality() === 'low', dens = (a: { files?: { density?: number }; density?: number }): number => (a.files?.density ?? a.density ?? 2) / (low ? 2 : 1);
     const e = assetEntry(artId);
-    this.ok = isDelivered(e) && scene.textures.exists(textureKey(artId));
-    const dens = (e.files?.density ?? e.density ?? 2) / (effectiveQuality() === 'low' ? 2 : 1);
-    this.base = 1 / dens;
-    if (!this.ok) { this.add(scene.add.rectangle(0, -20, 18, 40, 0x7a5a8a, 0.85).setStrokeStyle(1, 0xf4ecd8)); this.base = 1; }
-    else { this.img = scene.add.image(0, 0, textureKey(artId)).setOrigin(e.anchor?.[0] ?? 0.5, e.anchor?.[1] ?? 1); this.add(this.img); }
+    this.baseKey = textureKey(artId);
+    this.ok = isDelivered(e) && scene.textures.exists(this.baseKey);
+    this.scaleStand = this.ok ? 1 / dens(e) : 1;
+    this.anchors.stand = [e.anchor?.[0] ?? 0.5, e.anchor?.[1] ?? 1];
+    const walkId = artId.replace(/_base$/, '_walk');
+    const w = (() => { try { return assetEntry(walkId); } catch { return undefined; } })();
+    if (w && isDelivered(w) && w.files?.frames && scene.textures.exists(textureKey(walkId))) {
+      const f = w.files.frames, tex = scene.textures.get(textureKey(walkId)), k = low ? 0.5 : 1;
+      for (let i = 0; i < f.count; i++) if (!tex.has(`w${i}`)) tex.add(`w${i}`, 0, Math.round(i * f.cellW * k), 0, Math.round(f.cellW * k), Math.round(f.cellH * k));
+      this.walkKey = textureKey(walkId); this.walkCount = f.count; this.anchors.walk = f.anchor; this.scaleWalk = 1 / dens(w);
+    }
+    if (!this.ok) this.add(scene.add.rectangle(0, -20, 18, 40, 0x7a5a8a, 0.85).setStrokeStyle(1, 0xf4ecd8));
+    else { this.img = scene.add.image(0, 0, this.baseKey).setOrigin(...this.anchors.stand); this.add(this.img); }
     scene.add.existing(this);
   }
 
   face(dir: 1 | -1): void { if (dir === this.facing) return; this.facing = dir; this.scene.tweens.addCounter({ from: this.flip, to: dir, duration: 160, ease: 'Sine.easeInOut', onUpdate: (tw) => { this.flip = tw.getValue() ?? dir; } }); }
   get facingDir(): number { return this.facing; }
+  /** True when a painted walk cycle is used (false: the standing figure marches). */
+  get hasWalkFrames(): boolean { return !!this.walkKey; }
 
   tick(dtMs: number): void {
     if (!this.img) return;
-    const k0 = this.gait === 'walk' ? 1 : 0;
-    this.stride += (k0 - this.stride) * Math.min(1, dtMs / 160);
-    this.phase += (dtMs / 1000) * (this.gait === 'walk' ? 7 : 2.2);
-    const k = this.stride, t = this.scene.time.now / 1000, s = Math.sin(this.phase), hop = Math.abs(s);
-    const land = Math.max(0, 1 - hop * 3); // close to 1 only right as a step lands
-    const sx = 1 + 0.035 * land * k, sy = 1 - 0.045 * land * k + Math.sin(t * 2.2) * 0.008 * (1 - k);
-    this.img.setY(-3.2 * hop * k / this.base).setRotation((0.045 * s + 0.03) * k);
-    this.setScale(this.base * this.flip * sx, this.base * sy);
+    const walking = this.gait === 'walk', t = this.scene.time.now / 1000;
+    if (this.walkKey) {
+      // About 9 poses a second: a brisk march for a 48 px figure; the cycle restarts from contact when walking starts.
+      if (walking) {
+        this.phase += (dtMs / 1000) * 9;
+        const i = Math.floor(this.phase) % this.walkCount;
+        if (this.img.texture.key !== this.walkKey) this.img.setTexture(this.walkKey, 'w0').setOrigin(...this.anchors.walk);
+        this.img.setFrame(`w${i}`).setY(-Math.abs(Math.sin((this.phase / this.walkCount) * Math.PI * 2)) * 1.2 / this.scaleWalk).setRotation(0);
+        this.setScale(this.scaleWalk * this.flip, this.scaleWalk);
+      } else {
+        if (this.img.texture.key !== this.baseKey) { this.img.setTexture(this.baseKey).setOrigin(...this.anchors.stand).setY(0); this.phase = 0; }
+        this.setScale(this.scaleStand * this.flip, this.scaleStand * (1 + Math.sin(t * 2.2) * 0.008));
+      }
+      return;
+    }
+    // No painted walk: the standing figure marches.
+    this.stride += ((walking ? 1 : 0) - this.stride) * Math.min(1, dtMs / 160);
+    this.phase += (dtMs / 1000) * (walking ? 7 : 2.2);
+    const k = this.stride, s = Math.sin(this.phase), hop = Math.abs(s), land = Math.max(0, 1 - hop * 3);
+    this.img.setY(-3.2 * hop * k / this.scaleStand).setRotation((0.045 * s + 0.03) * k);
+    this.setScale(this.scaleStand * this.flip * (1 + 0.035 * land * k), this.scaleStand * (1 - 0.045 * land * k + Math.sin(t * 2.2) * 0.008 * (1 - k)));
   }
 }

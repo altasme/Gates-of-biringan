@@ -517,3 +517,6 @@ Four images from the director (hall, two houses, clearing) passed intake. New `S
 
 ## Session — Visual overhaul: batch 4 Lusong army miniature, prototypes 3 and 7 (visual session)
 Two transparent images (standing figure, 9-piece part sheet). Intake handles part sheets; `ArmyPuppet` animates the pieces (idle, walk, turn, stop, banner flutter); prototype tabs 3 (miniature on the map with count plate) and 7 (walk along a prototype hex route) work. Review: `docs/visual-overhaul/reviews/batch-04-lusong-army.md`. Next: batch 5, the Kapre.
+
+## Session — Visual overhaul: painted walk cycle for the Lusong miniature (visual session)
+Director rejected the cut-out puppet (wrong anatomy, crab walk); the miniature now uses painted art only. Director chose a drawn walk cycle; one 6-pose strip delivered and checked pose by pose. Intake splits and aligns animation strips (`frames` in the manifest); `ArmyMiniature` plays them. See `docs/visual-overhaul/reviews/batch-04-lusong-army.md`.

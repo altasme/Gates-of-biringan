@@ -710,7 +710,7 @@
     },
     {
       "id": "army_lusong_walk",
-      "status": "missing",
+      "status": "prototype",
       "category": "army",
       "kind": "sprite",
       "brief": "batch-04b-lusong-walk.md",
@@ -724,7 +724,32 @@
       "anchor": [
         0.5,
         0.97
-      ]
+      ],
+      "files": {
+        "high": "art/campaign/army/army_lusong_walk.webp",
+        "low": "art/campaign-low/army/army_lusong_walk.webp",
+        "w": 480,
+        "h": 176,
+        "density": 3,
+        "frames": {
+          "count": 6,
+          "cellW": 80,
+          "cellH": 176,
+          "anchor": [
+            0.47234599460657084,
+            0.9943714821763602
+          ]
+        }
+      },
+      "source": {
+        "file": "art-source/army_lusong_walk.png",
+        "sha256": "8c49bd347ae5a8df95e17d07c2e29af9866cae7acb0587044a9c9abee5a479df",
+        "intake": "2026-12-04",
+        "notes": [
+          "6 poses found",
+          "cells 80x176 at density 3; poses aligned on foot and body centre"
+        ]
+      }
     },
     {
       "status": "missing",

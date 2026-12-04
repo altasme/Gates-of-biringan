@@ -28,3 +28,9 @@ The director was right, and the first review above was wrong to call the puppet 
   - **Movement:** the march is whole-figure only: a small hop per step, a side-to-side sway, a slight squash on landing and a lean into the direction of travel. Standing is a slow breath; turning is a quick flip.
   - **Legs do not step.** Real walking legs need drawn walk frames; see the open question in the session report.
   - The puppet class stays in the file for reference but is unused.
+
+## Update: painted walk cycle (batch 4b, director chose drawn frames)
+- **Delivered:** one transparent image with 6 walking poses in a row (`army_lusong_walk`). Checked large, pose by pose: the same man, colours, banner and shield in every pose; the legs alternate with natural knees and feet; nothing cut off.
+- **Intake:** new frame-strip handling. It finds the 6 poses, aligns each on its planted foot (lowest pixel) and its body centre (torso band), and packs them into equal 80 x 176 cells at 3x density. Sheet with guides: `prototype7-walk-cycle.png` (feet on one baseline, body on one centre line, so no jitter).
+- **Game:** `ArmyMiniature` plays the poses at about 9 a second while moving, with a slight bob; standing switches back to the standing figure; turning is a quick flip. Frames from the running prototype: `prototype7-walk-frames.png`.
+- **Limit:** walking is drawn side-on only. Moving up or down the map uses the same side view, mirrored for left; true up/down views would need two more strips.

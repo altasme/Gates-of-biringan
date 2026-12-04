@@ -140,6 +140,42 @@ const result = await page.evaluate(async ({ b64, entry, seamless }) => {
     }
   }
   if (errors.length) return { errors, notes, W, H };
+  // Animation strip (entry.frames = N poses side by side): split into the N separate poses, align each on its planted foot (lowest pixel) and its
+  // body centre (mean x of the torso band), pack them into equal cells and scale so the tallest pose is size.h world px at the asset's density.
+  if (entry.frames) {
+    const seen = new Uint8Array(W * H), comps = [];
+    for (let k0 = 0; k0 < W * H; k0++) {
+      if (seen[k0] || d[k0 * 4 + 3] <= 12) continue;
+      let n = 0, x0 = W, y0 = H, x1 = 0, y1 = 0; const st = [k0]; seen[k0] = 1;
+      while (st.length) { const k = st.pop(), x = k % W, y = (k / W) | 0; n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; for (const nb of [x > 0 ? k - 1 : -1, x < W - 1 ? k + 1 : -1, y > 0 ? k - W : -1, y < H - 1 ? k + W : -1]) if (nb >= 0 && !seen[nb] && d[nb * 4 + 3] > 12) { seen[nb] = 1; st.push(nb); } }
+      comps.push({ n, x0, y0, x1, y1 });
+    }
+    const big = comps.filter((c) => c.n > 3000).sort((a, b) => a.x0 - b.x0);
+    // Small specks (a detached banner tail, a gap in a strap) join the pose whose box they fall in.
+    notes.push(`${big.length} poses found`);
+    if (big.length !== entry.frames) { errors.push(`found ${big.length} poses, expected ${entry.frames}; poses must not touch`); return { errors, notes, W, H }; }
+    const touches = big.some((c) => c.x0 <= 1 || c.y0 <= 1 || c.x1 >= W - 2 || c.y1 >= H - 2);
+    if (touches) errors.push('a pose touches the image edge (cropped)');
+    for (const c of big) {
+      const band0 = c.y0 + (c.y1 - c.y0) * 0.45, band1 = c.y0 + (c.y1 - c.y0) * 0.62; let sx = 0, sn = 0;
+      for (let y = Math.round(band0); y <= band1; y++) for (let x = c.x0; x <= c.x1; x++) if (d[px(x, y) + 3] > 128) { sx += x; sn++; }
+      c.cx = sn ? sx / sn : (c.x0 + c.x1) / 2;
+    }
+    const left = Math.max(...big.map((c) => c.cx - c.x0)), right = Math.max(...big.map((c) => c.x1 - c.cx)), up = Math.max(...big.map((c) => c.y1 - c.y0));
+    const tallest = Math.max(...big.map((c) => c.y1 - c.y0 + 1)), sc = (entry.size.h * (entry.density ?? 2)) / tallest;
+    const cw = Math.ceil((left + right + 6) * sc), ch = Math.ceil((up + 6) * sc);
+    const strip = new OffscreenCanvas(cw * big.length, ch), sg = strip.getContext('2d'); sg.imageSmoothingQuality = 'high';
+    big.forEach((c, i) => {
+      // Only this pose's own pixels (by its box), drawn so its foot sits on the cell bottom and its body centre on the cell centre.
+      const w0 = c.x1 - c.x0 + 1, h0 = c.y1 - c.y0 + 1, tile = new OffscreenCanvas(w0, h0); tile.getContext('2d').drawImage(cv, c.x0, c.y0, w0, h0, 0, 0, w0, h0);
+      const dx = i * cw + (left + 3 - (c.cx - c.x0)) * sc, dy = ch - 3 * sc - h0 * sc;
+      sg.drawImage(tile, dx, dy, w0 * sc, h0 * sc);
+    });
+    notes.push(`cells ${cw}x${ch} at density ${entry.density ?? 2}; poses aligned on foot and body centre`);
+    const half = new OffscreenCanvas(Math.round(strip.width / 2), Math.round(ch / 2)); half.getContext('2d').drawImage(strip, 0, 0, half.width, half.height);
+    const enc = async (c) => { const blob = await c.convertToBlob({ type: 'image/webp', quality: 0.92 }); return await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); }); };
+    return { errors, notes, W, H, outW: strip.width, outH: ch, frameInfo: { count: big.length, cellW: cw, cellH: ch, anchor: [(left + 3) / (left + right + 6), 1 - 3 / (up + 6)] }, high: await enc(strip), low: await enc(half) };
+  }
   // Bounding box of the object's pixels; it must not be cropped.
   let x0 = W, y0 = H, x1 = -1, y1 = -1;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[px(x, y) + 3] > 12) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
@@ -166,7 +202,8 @@ mkdirSync(dirname(srcFile), { recursive: true }); copyFileSync(input, srcFile);
 if (entry.kind !== 'concept') {
   const rel = (q) => `${manifest.dirs[q]}/${entry.category}/${id}.webp`;
   for (const [q, b64] of [['high', result.high], ['low', result.low]]) { const f = `${PUBLIC}/${rel(q)}`; mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, Buffer.from(b64, 'base64')); }
-  entry.files = entry.kind === 'parts' ? { high: rel('high'), low: rel('low'), w: result.outW, h: result.outH, sheetScale: entry.sheetScale ?? 0.3, parts: result.parts } : { high: rel('high'), low: rel('low'), w: result.outW, h: result.outH, density: entry.density ?? 2 };
+  if (result.frameInfo) entry.files = { high: rel('high'), low: rel('low'), w: result.outW, h: result.outH, density: entry.density ?? 2, frames: result.frameInfo };
+  else entry.files = entry.kind === 'parts' ? { high: rel('high'), low: rel('low'), w: result.outW, h: result.outH, sheetScale: entry.sheetScale ?? 0.3, parts: result.parts } : { high: rel('high'), low: rel('low'), w: result.outW, h: result.outH, density: entry.density ?? 2 };
 }
 entry.source = { file: srcFile, sha256, intake: new Date().toISOString().slice(0, 10), ...(result.notes.length ? { notes: result.notes } : {}) };
 if (entry.status === 'missing' || entry.status === 'placeholder') entry.status = 'prototype';
