@@ -11,3 +11,6 @@
 ## Integration
 - **Prototype 4:** the Kapre walks the all-direction loop, with the Lusong soldier standing at the start for scale. Frames: `prototype4-kapre-walk.png`.
 - **Stand-in:** until `army_kapre_base` arrives, a walk pose (front view) stands in for the standing figure. `ArmyMiniature.standIn` flags it, and the prototype says so on screen.
+
+## Update: standing figure delivered
+`army_kapre_base` arrived with real transparency; nothing touches the image edges. It matches the walk strips (beard, cigar, leaf mantle, rope bindings, knotted club) and replaces the stand-in, so the Kapre now has all four images.

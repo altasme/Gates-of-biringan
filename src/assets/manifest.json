@@ -838,7 +838,7 @@
       }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "army_kapre_base",
       "category": "army",
       "kind": "sprite",
@@ -853,7 +853,23 @@
         0.5,
         0.97
       ],
-      "density": 4
+      "density": 4,
+      "files": {
+        "high": "art/campaign/army/army_kapre_base.webp",
+        "low": "art/campaign-low/army/army_kapre_base.webp",
+        "w": 172,
+        "h": 249,
+        "density": 4
+      },
+      "source": {
+        "file": "art-source/army_kapre_base.png",
+        "sha256": "e535d1f05b57ad907a06cd3ede562c4fa263c3a3ffca5e66a4f057b8b106f375",
+        "intake": "2026-12-04",
+        "notes": [
+          "margin only 0 % (8 % asked); fine if nothing is cut off",
+          "object 702x1016 px in a 1024x1024 image"
+        ]
+      }
     },
     {
       "id": "army_kapre_walk",
