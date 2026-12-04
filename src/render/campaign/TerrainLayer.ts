@@ -43,7 +43,8 @@ export class TerrainLayer {
   private readonly k = texelsPerPixel();
   private readonly patterns = new Map<string, HTMLCanvasElement | HTMLImageElement>();
 
-  constructor(private readonly scene: Phaser.Scene, private readonly world: World, private readonly region: Region, private readonly chunk = 8) {}
+  /** `clear`: hex keys ("col,row") that get no scattered objects, because a settlement, Portal or other set piece stands there. */
+  constructor(private readonly scene: Phaser.Scene, private readonly world: World, private readonly region: Region, private readonly clear: ReadonlySet<string> = new Set(), private readonly chunk = 8) {}
 
   /** Source image for an asset, or a clearly marked placeholder (striped) when it has not been delivered. */
   private source(id: string, fallbackColor: string, w: number, h: number): HTMLCanvasElement | HTMLImageElement {
@@ -135,6 +136,7 @@ export class TerrainLayer {
     const X = (x: number): number => (x - ox) * k, Y = (y: number): number => (y - oy) * k;
     const objs: { id: string; x: number; y: number; s: number }[] = [];
     for (const q of this.cellsAround(c0, r0, nc, nr, 0)) {
+      if (this.clear.has(`${q.col},${q.row}`)) continue;
       const i = index(this.world, q);
       SCATTER[q.t].forEach(([id, n, spread, s0, s1], e) => {
         const h = (x: string): number => hash01(`${this.world.seed}:${i}:${e}:${x}`);

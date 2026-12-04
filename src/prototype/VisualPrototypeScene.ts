@@ -2,8 +2,9 @@ import Phaser from 'phaser';
 import mapJson from '../data/map.json';
 import { hexToPixel } from '../sim/campaign/hex';
 import { generateWorld, index, type TerrainId, type World } from '../sim/campaign/world';
-import { assetEntry, isDelivered, MANIFEST, missingOf, preloadArt, texelsPerPixel, textureKey } from '../render/campaign/assetRegistry';
+import { assetEntry, isDelivered, MANIFEST, missingOf, preloadArt, texelsOf, textureKey } from '../render/campaign/assetRegistry';
 import { TERRAIN_ASSETS, TerrainLayer, type Region } from '../render/campaign/TerrainLayer';
+import { SettlementLayer } from '../render/campaign/SettlementLayer';
 
 /** Typography (art bible section 10): Cinzel for headings, Inter for body, labels and tabular numbers. Bundled offline in public/fonts. */
 const H_FONT = 'Cinzel, Georgia, serif', B_FONT = 'Inter, "Segoe UI", Roboto, Arial, sans-serif';
@@ -13,7 +14,7 @@ const R = mapJson.hexSize, HEX_W = Math.sqrt(3) * R;
 /** The seven approval prototypes (BV-93 section 8) and the briefs that feed them. */
 const PROTOS: { n: number; title: string; brief: string; ids: () => string[] }[] = [
   { n: 1, title: 'Campaign terrain', brief: 'batch-02-terrain-prototype.md', ids: () => TERRAIN_ASSETS.concat('portal_active') },
-  { n: 2, title: 'Small Village', brief: 'batch-03 (after batch 2)', ids: () => byProto(2) },
+  { n: 2, title: 'Small Village', brief: 'batch-03-lusong-village.md', ids: () => byProto(2) },
   { n: 3, title: 'Human army miniature', brief: 'batch-04 (after batch 3)', ids: () => byProto(3).filter((id) => !id.startsWith('concept')) },
   { n: 4, title: 'Kapre miniature', brief: 'batch-05', ids: () => byProto(4) },
   { n: 5, title: 'Construction interface', brief: 'batch-06', ids: () => byProto(5) },
@@ -52,8 +53,8 @@ export class VisualPrototypeScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#0b0f14');
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => { this.drag = { x: p.x, y: p.y }; });
     this.input.on('pointerup', () => (this.drag = undefined));
-    this.input.on('pointermove', (p: Phaser.Input.Pointer) => { if (!this.drag || !p.isDown || this.mode !== 1) return; const cam = this.cameras.main; cam.scrollX -= (p.x - this.drag.x) / cam.zoom; cam.scrollY -= (p.y - this.drag.y) / cam.zoom; this.drag = { x: p.x, y: p.y }; });
-    this.input.on('wheel', (_p: unknown, _o: unknown, _dx: number, dy: number) => { if (this.mode === 1) this.zoomTo(this.cameras.main.zoom * (dy > 0 ? 0.9 : 1.1)); });
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => { if (!this.drag || !p.isDown || this.mode > 2) return; const cam = this.cameras.main; cam.scrollX -= (p.x - this.drag.x) / cam.zoom; cam.scrollY -= (p.y - this.drag.y) / cam.zoom; this.drag = { x: p.x, y: p.y }; });
+    this.input.on('wheel', (_p: unknown, _o: unknown, _dx: number, dy: number) => { if (this.mode <= 2) this.zoomTo(this.cameras.main.zoom * (dy > 0 ? 0.9 : 1.1)); });
     this.input.keyboard?.on('keydown', (e: KeyboardEvent) => { const n = Number(e.key); if (n >= 1 && n <= 7) this.setMode(n); if (e.key === 'g' && this.grid) this.grid.setVisible(!this.grid.visible); });
     this.setMode(Number(q.get('mode') ?? 1));
     this.scale.on('resize', () => { this.ui.setSize(this.scale.width, this.scale.height); this.setMode(this.mode); });
@@ -80,7 +81,7 @@ export class VisualPrototypeScene extends Phaser.Scene {
     for (const o of [...this.uiObjs, ...this.modeObjs]) o.destroy(); this.uiObjs = []; this.modeObjs = [];
     this.terrain?.destroy(); this.terrain = undefined; this.grid = undefined;
     const { width, height } = this.scale.gameSize;
-    if (this.mode === 1) this.buildTerrain(); else this.buildChecklist();
+    if (this.mode <= 2) this.buildTerrain(); else this.buildChecklist();
     // Tabs: one per approval prototype.
     const bar = this.addUi(this.add.rectangle(0, 0, width, 52, C.navy, 0.92).setOrigin(0, 0).setDepth(100));
     void bar;
@@ -98,12 +99,15 @@ export class VisualPrototypeScene extends Phaser.Scene {
   /** Prototype 1: a region of the real campaign map drawn from terrain art, with a toggleable hex grid (key G) and pan and zoom. */
   private buildTerrain(): void {
     const cam = this.cameras.main;
-    const t0 = performance.now(); this.terrain = new TerrainLayer(this, this.world, this.region); this.terrain.build(); this.bakeMs = Math.round(performance.now() - t0);
+    this.portalHex = this.pickHex((t) => t === 'plains' || t === 'hills', 'lowerRight'); this.villageHex = this.pickHex((t) => t === 'plains', 'river');
+    const clear = new Set([this.portalHex, this.villageHex].filter((h): h is { col: number; row: number } => !!h).map((h) => `${h.col},${h.row}`));
+    const t0 = performance.now(); this.terrain = new TerrainLayer(this, this.world, this.region, clear); this.terrain.build(); this.bakeMs = Math.round(performance.now() - t0);
     for (const img of this.terrain.images) this.addWorld(img);
     const a = hexToPixel({ col: this.region.col0, row: this.region.row0 }, R), b = hexToPixel({ col: this.region.col0 + this.region.cols - 1, row: this.region.row0 + this.region.rows - 1 }, R);
     cam.setBounds(a.x - HEX_W, a.y - R * 2.6, b.x - a.x + HEX_W * 2.5, b.y - a.y + R * 4);
     cam.setZoom(1); cam.centerOn((a.x + b.x) / 2, (a.y + b.y) / 2);
-    this.placePortal();
+    this.placePortal(); this.placeVillage();
+    if (this.mode === 2 && this.villageHex) { const v = hexToPixel(this.villageHex, R); cam.setZoom(2.1); cam.centerOn(v.x, v.y - 8); }
     // Hex grid overlay (interaction aid, off by default: the grid must not dominate the art).
     const key = `proto:grid:${this.region.col0},${this.region.row0}`;
     if (!this.textures.exists(key)) {
@@ -123,20 +127,41 @@ export class VisualPrototypeScene extends Phaser.Scene {
    * will draw Portals from the campaign's Portal list once request R6 is agreed). Engine effects: contact shadow and a slow magenta glow pulse.
    */
   private placePortal(): void {
-    const { col0, row0, cols, rows } = this.region;
-    let hex: { col: number; row: number } | undefined;
-    for (let r = row0 + rows - 3; r >= row0 && !hex; r--) for (let c = col0 + cols - 3; c >= col0 && !hex; c--) { const t = this.world.terrain[index(this.world, { col: c, row: r })] as TerrainId; if (t === 'plains' || t === 'hills') hex = { col: c, row: r }; }
+    const hex = this.portalHex;
     if (!hex) return;
     const p = hexToPixel(hex, R), e = assetEntry('portal_active');
     if (!this.textures.exists('proto:softShadow')) { const c = this.textures.createCanvas('proto:softShadow', 128, 128)!, g = c.getContext(), gr = g.createRadialGradient(64, 64, 2, 64, 64, 63); gr.addColorStop(0, 'rgba(43,42,64,0.55)'); gr.addColorStop(1, 'rgba(43,42,64,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); c.refresh(); }
     this.addWorld(this.add.image(p.x + 10, p.y + 4, 'proto:softShadow').setDisplaySize(104, 34).setDepth(2));
     const glow = this.addWorld(this.add.ellipse(p.x, p.y - 30, 120, 90, 0xc04fb5, 0.18).setDepth(2).setBlendMode(Phaser.BlendModes.ADD));
     this.tweens.add({ targets: glow, alpha: 0.38, scaleX: 1.12, scaleY: 1.12, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    if (isDelivered(e) && this.textures.exists(textureKey(e.id))) this.addWorld(this.add.image(p.x, p.y + 6, textureKey(e.id)).setOrigin(0.5, 1).setScale(1 / texelsPerPixel()).setDepth(3));
+    if (isDelivered(e) && this.textures.exists(textureKey(e.id))) this.addWorld(this.add.image(p.x, p.y + 6, textureKey(e.id)).setOrigin(0.5, 1).setScale(1 / texelsOf(e)).setDepth(3));
     this.addWorld(this.add.text(p.x, p.y + 14, 'Portal: placed for the prototype only', { fontFamily: B_FONT, fontSize: '9px', color: '#f0c0ec', stroke: '#140f1c', strokeThickness: 3 }).setOrigin(0.5, 0).setDepth(4));
-    this.portalHex = hex;
   }
   portalHex?: { col: number; row: number };
+  villageHex?: { col: number; row: number };
+  settlements?: SettlementLayer;
+
+  /** A deterministic hex of the region for review-only set pieces: 'lowerRight' scans from the lower right; 'river' takes the matching hex nearest a river. */
+  private pickHex(ok: (t: TerrainId) => boolean, where: 'lowerRight' | 'river'): { col: number; row: number } | undefined {
+    const { col0, row0, cols, rows } = this.region, at = (c: number, r: number): TerrainId => this.world.terrain[index(this.world, { col: c, row: r })] as TerrainId;
+    if (where === 'lowerRight') { for (let r = row0 + rows - 3; r >= row0; r--) for (let c = col0 + cols - 3; c >= col0; c--) if (ok(at(c, r))) return { col: c, row: r }; return undefined; }
+    let best: { col: number; row: number } | undefined, bd = Infinity;
+    for (let r = row0 + 2; r < row0 + rows - 2; r++) for (let c = col0 + 1; c < col0 + cols - 2; c++) {
+      if (!ok(at(c, r))) continue;
+      for (let r2 = row0; r2 < row0 + rows; r2++) for (let c2 = col0; c2 < col0 + cols; c2++) if (at(c2, r2) === 'river') { const a = hexToPixel({ col: c, row: r }, R), b = hexToPixel({ col: c2, row: r2 }, R), d = Math.hypot(a.x - b.x, a.y - b.y); if (d > HEX_W * 0.9 && d < bd) { bd = d; best = { col: c, row: r }; } }
+    }
+    return best;
+  }
+
+  /** A Small Village of The Kingdom of Lusong, composed from its parts by the settlement layer (review only: the prototype has no campaign state). */
+  private placeVillage(): void {
+    this.settlements?.destroy(); this.settlements = new SettlementLayer(this);
+    if (!this.villageHex) return;
+    const p = hexToPixel(this.villageHex, R);
+    this.settlements.add({ faction: 'tagalog', tier: 'smallVillage', x: p.x, y: p.y, seed: 0 });
+    for (const o of this.settlements.objects) this.addWorld(o);
+    this.addWorld(this.add.text(p.x, p.y + 30, 'Small Village (Lusong): placed for the prototype only', { fontFamily: B_FONT, fontSize: '7px', color: '#f4ecd8', stroke: '#140f1c', strokeThickness: 3 }).setOrigin(0.5, 0).setDepth(9));
+  }
 
   /** Prototypes 2 to 7 until their art arrives: what they need, its status in the manifest and which brief produces it. */
   private buildChecklist(): void {
@@ -156,7 +181,7 @@ export class VisualPrototypeScene extends Phaser.Scene {
 
   /** Always on screen: which art in this view is a placeholder. Placeholders are never presented as finished art (spec 2.3). */
   private statusPanel(width: number, height: number): void {
-    const p = PROTOS[this.mode - 1]!, ids = p.ids(), miss = this.mode === 1 && this.terrain ? [...this.terrain.missing] : missingOf(ids).map((a) => a.id);
+    const p = PROTOS[this.mode - 1]!, ids = p.ids(), miss = this.mode <= 2 && this.terrain ? [...new Set([...this.terrain.missing, ...(this.settlements?.missing ?? [])])].filter((id) => ids.includes(id) || this.mode === 1) : missingOf(ids).map((a) => a.id);
     const delivered = ids.length - missingOf(ids).length;
     const txt = miss.length ? `PLACEHOLDERS IN VIEW (${miss.length}): striped art is not final. ${miss.slice(0, 8).join(', ')}${miss.length > 8 ? ', …' : ''}` : 'All art in this view is delivered (status: prototype, awaiting director approval).';
     this.addUi(this.add.rectangle(0, height - 64, width, 64, C.navy, 0.92).setOrigin(0, 0).setDepth(100));

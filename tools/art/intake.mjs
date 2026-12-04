@@ -7,7 +7,7 @@
  *  - texture: must be opaque; checks the four seams against the image's own detail (a visible seam fails); scales to size.w x2 (HIGH) and x1 (LOW).
  *  - object / sprite / icon / ui / portrait: needs transparency. A flat plain background (ImageGen fallback) is removed and reported; the object
  *    must not touch the image edges (cropped = rejected) and should keep about 8 % margin (warning); it is trimmed to its pixels and scaled so its
- *    target size (size.h or size.w, world px at zoom 1) is x2 for HIGH and x1 for LOW.
+ *    target size (size.h or size.w, world px at zoom 1) is x`density` for HIGH (default 2) and half that for LOW.
  *  - parts: not handled yet (part sheets get their own splitter with the first one delivered).
  *  --seamless (textures): fixes a tile that does not wrap by cross-fading its border with a half-offset copy of itself (recorded in the notes).
  * Nothing is written when a check fails. --check validates without writing. Statuses only go missing/placeholder -> prototype; approval is the director's.
@@ -79,7 +79,7 @@ const result = await page.evaluate(async ({ b64, entry, seamless }) => {
     const rH = lr / Math.max(1, base), rV = tb / Math.max(1, baseV);
     notes.push(`seams: left-right ${rH.toFixed(2)}x, top-bottom ${rV.toFixed(2)}x the normal neighbour difference`);
     if (rH > 2.5 || rV > 2.5) errors.push('not seamless: a visible seam at the tile edge (more than 2.5x the normal detail)');
-    const tw = entry.size.w * 2, th = entry.size.h * 2;
+    const dens = entry.density ?? 2, tw = entry.size.w * dens, th = entry.size.h * dens;
     return { errors, notes, W, H, outW: tw, outH: th, high: await toB64(cv, tw, th), low: await toB64(cv, tw / 2, th / 2) };
   }
 
@@ -133,7 +133,7 @@ const result = await page.evaluate(async ({ b64, entry, seamless }) => {
   notes.push(`object ${bw}x${bh} px in a ${W}x${H} image`);
   const trim = new OffscreenCanvas(bw + 4, bh + 4); trim.getContext('2d').drawImage(cv, x0 - 2, y0 - 2, bw + 4, bh + 4, 0, 0, bw + 4, bh + 4);
   const k = entry.size.h ? entry.size.h / bh : entry.size.w / bw;
-  const ow = Math.max(2, Math.round((bw + 4) * k * 2)), oh = Math.max(2, Math.round((bh + 4) * k * 2));
+  const dens = entry.density ?? 2, ow = Math.max(2, Math.round((bw + 4) * k * dens)), oh = Math.max(2, Math.round((bh + 4) * k * dens));
   return { errors, notes, W, H, outW: ow, outH: oh, high: await toB64(trim, ow, oh), low: await toB64(trim, Math.max(1, Math.round(ow / 2)), Math.max(1, Math.round(oh / 2))) };
 }, { b64: raw.toString('base64'), entry, seamless: SEAMLESS });
 await browser.close();
@@ -148,7 +148,7 @@ mkdirSync(dirname(srcFile), { recursive: true }); copyFileSync(input, srcFile);
 if (entry.kind !== 'concept') {
   const rel = (q) => `${manifest.dirs[q]}/${entry.category}/${id}.webp`;
   for (const [q, b64] of [['high', result.high], ['low', result.low]]) { const f = `${PUBLIC}/${rel(q)}`; mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, Buffer.from(b64, 'base64')); }
-  entry.files = { high: rel('high'), low: rel('low'), w: result.outW, h: result.outH };
+  entry.files = { high: rel('high'), low: rel('low'), w: result.outW, h: result.outH, density: entry.density ?? 2 };
 }
 entry.source = { file: srcFile, sha256, intake: new Date().toISOString().slice(0, 10), ...(result.notes.length ? { notes: result.notes } : {}) };
 if (entry.status === 'missing' || entry.status === 'placeholder') entry.status = 'prototype';

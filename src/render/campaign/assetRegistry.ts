@@ -15,7 +15,9 @@ export interface AssetEntry {
   size?: { w?: number; h?: number }; anchor?: [number, number];
   /** UI frames: the 9-slice corner size in world pixels. */
   nineSlice?: number;
-  files?: { high: string; low: string; w: number; h: number }; source?: { file: string; sha256: string; intake: string; notes?: string[] };
+  /** Texels per world pixel of the HIGH texture (default 2; LOW is half). Higher for assets also shown large, e.g. buildings on the settlement screen. */
+  density?: number;
+  files?: { high: string; low: string; w: number; h: number; density?: number }; source?: { file: string; sha256: string; intake: string; notes?: string[] };
 }
 export interface Manifest { version: number; dirs: { high: string; low: string; source: string }; assets: AssetEntry[] }
 
@@ -42,6 +44,7 @@ export function validateManifest(m: Manifest, exists: (p: string) => boolean, br
     if (!STATUSES.includes(a.status)) errors.push(`${a.id}: unknown status ${a.status}`);
     if (a.anchor && (a.anchor.length !== 2 || a.anchor.some((v) => v < 0 || v > 1))) errors.push(`${a.id}: anchor must be two numbers in 0..1`);
     if (a.size && [a.size.w, a.size.h].some((v) => v !== undefined && !(v > 0))) errors.push(`${a.id}: size must be positive`);
+    if (a.density !== undefined && ![1, 2, 3, 4].includes(a.density)) errors.push(`${a.id}: density must be 1 to 4`);
     if (a.kind !== 'concept' && a.kind !== 'parts' && !a.size) errors.push(`${a.id}: game assets need a target size`);
     if (a.brief !== 'pending' && !briefHasId(a.brief, a.id)) errors.push(`${a.id}: brief ${a.brief} missing or does not mention the id`);
     if (isDelivered(a) && a.kind !== 'concept') {
@@ -63,7 +66,9 @@ export function preloadArt(scene: Phaser.Scene, ids: Iterable<string>): void {
   }
 }
 
-/** Pixels of the loaded texture per world pixel (2 for HIGH, 1 for LOW), so renderers can scale sprites to their target size. */
+/** Texels of an asset's loaded texture per world pixel at the active quality: scale its sprite by 1 / this to show it at its target size. */
+export const texelsOf = (a: AssetEntry): number => (a.files?.density ?? a.density ?? 2) / (effectiveQuality() === 'low' ? 2 : 1);
+/** Pixels of the default-density texture per world pixel (2 for HIGH, 1 for LOW); used for baking canvases. */
 export const texelsPerPixel = (): number => (effectiveQuality() === 'low' ? 1 : 2);
 
 /** The assets among `ids` that are not delivered yet: shown on screen by prototype and debug views. */

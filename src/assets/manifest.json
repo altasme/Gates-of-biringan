@@ -452,7 +452,7 @@
       }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "settle_lusong_house_a",
       "category": "settlement",
       "kind": "object",
@@ -465,10 +465,29 @@
       "anchor": [
         0.5,
         0.92
-      ]
+      ],
+      "files": {
+        "high": "art/campaign/settlement/settle_lusong_house_a.webp",
+        "low": "art/campaign-low/settlement/settle_lusong_house_a.webp",
+        "w": 96,
+        "h": 108,
+        "density": 4
+      },
+      "source": {
+        "file": "art-source/settle_lusong_house_a.png",
+        "sha256": "0f070cf0df81482512b05024c34adda6f5e1f14e7671130f7b745df8caf2aa17",
+        "intake": "2026-12-04",
+        "notes": [
+          "6 enclosed background pockets removed (8297 px)",
+          "flat background removed (57 % of the image); check the edges by eye",
+          "margin only 1 % (8 % asked); fine if nothing is cut off",
+          "object 887x995 px in a 1024x1024 image"
+        ]
+      },
+      "density": 4
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "settle_lusong_hall",
       "category": "settlement",
       "kind": "object",
@@ -477,16 +496,35 @@
       "faction": "tagalog",
       "entity": "barangay_hall",
       "size": {
-        "w": 36
+        "w": 40
       },
       "anchor": [
         0.5,
         0.92
-      ]
+      ],
+      "files": {
+        "high": "art/campaign/settlement/settle_lusong_hall.webp",
+        "low": "art/campaign-low/settlement/settle_lusong_hall.webp",
+        "w": 161,
+        "h": 160,
+        "density": 4
+      },
+      "source": {
+        "file": "art-source/settle_lusong_hall.png",
+        "sha256": "0f23d8d849f95adae81e99000a1178b774b27d9d355fad9f134883ad058c7bcc",
+        "intake": "2026-12-04",
+        "notes": [
+          "10 enclosed background pockets removed (8881 px)",
+          "flat background removed (45 % of the image); check the edges by eye",
+          "margin only 1 % (8 % asked); fine if nothing is cut off",
+          "object 1004x1000 px in a 1024x1024 image"
+        ]
+      },
+      "density": 4
     },
     {
       "id": "settle_ground_small",
-      "status": "missing",
+      "status": "prototype",
       "category": "settlement",
       "kind": "object",
       "brief": "batch-03-lusong-village.md",
@@ -497,11 +535,29 @@
       "anchor": [
         0.5,
         0.55
-      ]
+      ],
+      "files": {
+        "high": "art/campaign/settlement/settle_ground_small.webp",
+        "low": "art/campaign-low/settlement/settle_ground_small.webp",
+        "w": 337,
+        "h": 268,
+        "density": 4
+      },
+      "source": {
+        "file": "art-source/settle_ground_small.png",
+        "sha256": "fe53e030cab5a7f35d324f9c694cc3351ed501cc006aa09614c35e246afcf3c9",
+        "intake": "2026-12-04",
+        "notes": [
+          "flat background removed (45 % of the image); check the edges by eye",
+          "margin only 2 % (8 % asked); fine if nothing is cut off",
+          "object 985x783 px in a 1024x1024 image"
+        ]
+      },
+      "density": 4
     },
     {
       "id": "settle_lusong_house_b",
-      "status": "missing",
+      "status": "prototype",
       "category": "settlement",
       "kind": "object",
       "brief": "batch-03-lusong-village.md",
@@ -513,14 +569,33 @@
       "anchor": [
         0.5,
         0.92
-      ]
+      ],
+      "files": {
+        "high": "art/campaign/settlement/settle_lusong_house_b.webp",
+        "low": "art/campaign-low/settlement/settle_lusong_house_b.webp",
+        "w": 88,
+        "h": 88,
+        "density": 4
+      },
+      "source": {
+        "file": "art-source/settle_lusong_house_b.png",
+        "sha256": "6fb4ee212ccf1a3aa04393520d754d8a23dcc32aceabb8bc99d6dd9bda920157",
+        "intake": "2026-12-04",
+        "notes": [
+          "5 enclosed background pockets removed (6968 px)",
+          "flat background removed (56 % of the image); check the edges by eye",
+          "margin only 5 % (8 % asked); fine if nothing is cut off",
+          "object 914x907 px in a 1024x1024 image"
+        ]
+      },
+      "density": 4
     },
     {
       "status": "missing",
       "id": "army_lusong_base",
       "category": "army",
       "kind": "sprite",
-      "brief": "pending",
+      "brief": "batch-04-lusong-army.md",
       "prototype": 3,
       "faction": "tagalog",
       "size": {
@@ -528,17 +603,19 @@
       },
       "anchor": [
         0.5,
-        1
-      ]
+        0.97
+      ],
+      "density": 3
     },
     {
       "status": "missing",
       "id": "army_lusong_parts",
       "category": "army",
       "kind": "parts",
-      "brief": "pending",
+      "brief": "batch-04-lusong-army.md",
       "prototype": 7,
-      "faction": "tagalog"
+      "faction": "tagalog",
+      "density": 3
     },
     {
       "status": "missing",
@@ -582,7 +659,8 @@
       "anchor": [
         0.5,
         1
-      ]
+      ],
+      "density": 4
     },
     {
       "status": "missing",
@@ -599,7 +677,8 @@
       "anchor": [
         0.5,
         1
-      ]
+      ],
+      "density": 4
     },
     {
       "status": "missing",
@@ -616,7 +695,8 @@
       "anchor": [
         0.5,
         1
-      ]
+      ],
+      "density": 4
     },
     {
       "status": "missing",
@@ -632,7 +712,8 @@
       "anchor": [
         0.5,
         1
-      ]
+      ],
+      "density": 4
     },
     {
       "status": "missing",
