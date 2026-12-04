@@ -523,3 +523,6 @@ Director rejected the cut-out puppet (wrong anatomy, crab walk); the miniature n
 
 ## Session — Visual overhaul: smoother walk, walk directions (visual session)
 Director asked for walk-up and walk-down animations and a smoother walk. `ArmyMiniature` now cross-fades each walk pose into the next (smoothstep, 10 poses a second) and picks a strip from the movement vector (side, up = away to the upper right, down = toward the viewer to the lower right; mirrored for left). Brief `batch-04c-lusong-walk-directions.md` asks for three 8-pose strips (side redo, up, down); until they arrive, all directions use the 6-pose side strip.
+
+## Session — Visual overhaul: batch 6, prototypes 5 and 6 (visual session)
+Nine images (buildings, scaffold, panel, button, icon sheet, messenger). Intake: opaque portraits; `partFrame` for icon sheets. New `src/prototype/uiKit.ts` (nine-slice panel, three-slice button, icons, art boxes) and `src/prototype/screens.ts` (construction screen from `buildings.json` and the tier data; landscape HUD). All seven prototype tabs now show integrated art. Review: `docs/visual-overhaul/reviews/batch-06-construction-and-hud.md`.

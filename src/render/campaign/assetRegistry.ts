@@ -77,3 +77,12 @@ export const texelsPerPixel = (): number => (effectiveQuality() === 'low' ? 1 : 
 
 /** The assets among `ids` that are not delivered yet: shown on screen by prototype and debug views. */
 export const missingOf = (ids: Iterable<string>): AssetEntry[] => [...ids].map(assetEntry).filter((a) => !isDelivered(a));
+
+/** A named piece of a delivered part sheet (e.g. one resource icon) as a texture frame; returns the frame name, or undefined if not delivered. */
+export function partFrame(scene: Phaser.Scene, id: string, name: string): string | undefined {
+  const e = assetEntry(id), r = e.files?.parts?.[name];
+  if (!isDelivered(e) || !r || !scene.textures.exists(textureKey(id))) return undefined;
+  const tex = scene.textures.get(textureKey(id)), s = (e.files?.sheetScale ?? 0.3) * (effectiveQuality() === 'low' ? 0.5 : 1);
+  if (!tex.has(name)) tex.add(name, 0, Math.round(r[0] * s), Math.round(r[1] * s), Math.max(1, Math.round(r[2] * s)), Math.max(1, Math.round(r[3] * s)));
+  return name;
+}

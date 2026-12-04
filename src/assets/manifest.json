@@ -1010,7 +1010,7 @@
       }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "building_barracks_l1",
       "category": "building",
       "kind": "object",
@@ -1026,10 +1026,26 @@
         1
       ],
       "density": 4,
-      "faction": "tagalog"
+      "faction": "tagalog",
+      "files": {
+        "high": "art/campaign/building/building_barracks_l1.webp",
+        "low": "art/campaign-low/building/building_barracks_l1.webp",
+        "w": 514,
+        "h": 521,
+        "density": 4
+      },
+      "source": {
+        "file": "art-source/building_barracks_l1.png",
+        "sha256": "bb8e95bbc017b8ad0c1284551226e68814386293d6905aad3264715fa24034a7",
+        "intake": "2026-12-04",
+        "notes": [
+          "margin only 1 % (8 % asked); fine if nothing is cut off",
+          "object 994x1007 px in a 1024x1024 image"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "building_granary_l1",
       "category": "building",
       "kind": "object",
@@ -1045,10 +1061,26 @@
         1
       ],
       "density": 4,
-      "faction": "tagalog"
+      "faction": "tagalog",
+      "files": {
+        "high": "art/campaign/building/building_granary_l1.webp",
+        "low": "art/campaign-low/building/building_granary_l1.webp",
+        "w": 515,
+        "h": 692,
+        "density": 4
+      },
+      "source": {
+        "file": "art-source/building_granary_l1.png",
+        "sha256": "50cd9de1f75d9cfff72c3cc52bc8a1563acf0fb17a0e86db33ded68b9f928d23",
+        "intake": "2026-12-04",
+        "notes": [
+          "margin only 1 % (8 % asked); fine if nothing is cut off",
+          "object 738x993 px in a 1024x1024 image"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "building_palisade_l1",
       "category": "building",
       "kind": "object",
@@ -1064,10 +1096,26 @@
         1
       ],
       "density": 4,
-      "faction": "tagalog"
+      "faction": "tagalog",
+      "files": {
+        "high": "art/campaign/building/building_palisade_l1.webp",
+        "low": "art/campaign-low/building/building_palisade_l1.webp",
+        "w": 515,
+        "h": 754,
+        "density": 4
+      },
+      "source": {
+        "file": "art-source/building_palisade_l1.png",
+        "sha256": "7fa1aa77e2618080db5896553f078ebe0784a7533afd3fe24e00180c7518f4dd",
+        "intake": "2026-12-04",
+        "notes": [
+          "margin only 2 % (8 % asked); fine if nothing is cut off",
+          "object 693x1016 px in a 1064x1064 image"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "building_scaffold",
       "category": "building",
       "kind": "object",
@@ -1081,45 +1129,91 @@
         0.5,
         1
       ],
-      "density": 4
+      "density": 4,
+      "files": {
+        "high": "art/campaign/building/building_scaffold.webp",
+        "low": "art/campaign-low/building/building_scaffold.webp",
+        "w": 514,
+        "h": 532,
+        "density": 4
+      },
+      "source": {
+        "file": "art-source/building_scaffold.png",
+        "sha256": "21941394babd0519b73134b50a08665a374fdea91d53e4326e709a6c5980284d",
+        "intake": "2026-12-04",
+        "notes": [
+          "margin only 0 % (8 % asked); fine if nothing is cut off",
+          "object 980x1015 px in a 1024x1024 image"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "ui_panel_frame",
       "category": "ui",
       "kind": "ui",
       "brief": "batch-06-construction-and-hud.md",
       "prototype": 6,
       "size": {
-        "w": 192,
         "h": 192
       },
       "anchor": [
         0.5,
         0.5
       ],
-      "nineSlice": 48
+      "nineSlice": 48,
+      "files": {
+        "high": "art/campaign/ui/ui_panel_frame.webp",
+        "low": "art/campaign-low/ui/ui_panel_frame.webp",
+        "w": 390,
+        "h": 386,
+        "density": 2
+      },
+      "source": {
+        "file": "art-source/ui_panel_frame.png",
+        "sha256": "b54975e40e73847720dde5fe5f9e53bbef491d748113a51938d8f4203234471c",
+        "intake": "2026-12-04",
+        "notes": [
+          "margin only 2 % (8 % asked); fine if nothing is cut off",
+          "object 988x977 px in a 1024x1024 image"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "ui_button",
       "category": "ui",
       "kind": "ui",
       "brief": "batch-06-construction-and-hud.md",
       "prototype": 6,
       "size": {
-        "w": 192,
-        "h": 96
+        "h": 48
       },
       "anchor": [
         0.5,
         0.5
       ],
-      "nineSlice": 32
+      "nineSlice": 32,
+      "files": {
+        "high": "art/campaign/ui/ui_button.webp",
+        "low": "art/campaign-low/ui/ui_button.webp",
+        "w": 473,
+        "h": 97,
+        "density": 2
+      },
+      "source": {
+        "file": "art-source/ui_button.png",
+        "sha256": "531dcf9f0da10324d807935fc496375f16bf5cf0b499771e641e33837933cf84",
+        "intake": "2026-12-04",
+        "notes": [
+          "margin only 1 % (8 % asked); fine if nothing is cut off",
+          "object 1988x404 px in a 2048x682 image"
+        ]
+      }
     },
     {
       "id": "icon_resources",
-      "status": "missing",
+      "status": "prototype",
       "category": "resource",
       "kind": "parts",
       "brief": "batch-06-construction-and-hud.md",
@@ -1131,10 +1225,57 @@
         "iron",
         "population"
       ],
-      "sheetScale": 0.25
+      "sheetScale": 0.25,
+      "files": {
+        "high": "art/campaign/resource/icon_resources.webp",
+        "low": "art/campaign-low/resource/icon_resources.webp",
+        "w": 512,
+        "h": 171,
+        "sheetScale": 0.25,
+        "parts": {
+          "gold": [
+            29,
+            209,
+            356,
+            280
+          ],
+          "food": [
+            431,
+            179,
+            341,
+            334
+          ],
+          "lumber": [
+            824,
+            198,
+            374,
+            299
+          ],
+          "iron": [
+            1244,
+            194,
+            331,
+            316
+          ],
+          "population": [
+            1623,
+            192,
+            395,
+            316
+          ]
+        }
+      },
+      "source": {
+        "file": "art-source/icon_resources.png",
+        "sha256": "2e928ea97651023bbd339d72f1710e4ead788eda77e17277158f35c458f9ae4c",
+        "intake": "2026-12-04",
+        "notes": [
+          "5 pieces found"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "portrait_messenger_lusong",
       "category": "portrait",
       "kind": "portrait",
@@ -1148,7 +1289,20 @@
       "anchor": [
         0.5,
         0.5
-      ]
+      ],
+      "density": 4,
+      "files": {
+        "high": "art/campaign/portrait/portrait_messenger_lusong.webp",
+        "low": "art/campaign-low/portrait/portrait_messenger_lusong.webp",
+        "w": 512,
+        "h": 512,
+        "density": 4
+      },
+      "source": {
+        "file": "art-source/portrait_messenger_lusong.png",
+        "sha256": "6d61e5a739857d041c121bebbfdaa7da5335e145e9c443897dbb15103bf56f59",
+        "intake": "2026-12-04"
+      }
     }
   ]
 }

@@ -101,6 +101,11 @@ const result = await page.evaluate(async ({ b64, entry, seamless }) => {
     return { errors, notes, W, H, outW: tw, outH: th, high: await toB64(cv, tw, th), low: await toB64(cv, tw / 2, th / 2) };
   }
 
+  // Portraits keep their painted background: scaled whole to the target size.
+  if (entry.kind === 'portrait') {
+    const dens = entry.density ?? 2, ow = Math.round(entry.size.w * dens), oh = Math.round(entry.size.h * dens);
+    return { errors, notes, W, H, outW: ow, outH: oh, high: await toB64(cv, ow, oh), low: await toB64(cv, Math.round(ow / 2), Math.round(oh / 2)) };
+  }
   // Transparent kinds. A flat plain background is removed by flood fill from the edges.
   let transparent = 0; for (let i = 3; i < d.length; i += 4) if (d[i] < 16) transparent++;
   if (transparent < W * H * 0.02) {

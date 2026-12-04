@@ -7,6 +7,7 @@ import { TERRAIN_ASSETS, TerrainLayer, type Region } from '../render/campaign/Te
 import { SettlementLayer } from '../render/campaign/SettlementLayer';
 import { ArmyMiniature } from '../render/campaign/ArmyPuppet';
 import { neighboursOf } from '../sim/campaign/world';
+import { constructionScreen, hud } from './screens';
 
 /** Typography (art bible section 10): Cinzel for headings, Inter for body, labels and tabular numbers. Bundled offline in public/fonts. */
 const H_FONT = 'Cinzel, Georgia, serif', B_FONT = 'Inter, "Segoe UI", Roboto, Arial, sans-serif';
@@ -19,8 +20,8 @@ const PROTOS: { n: number; title: string; brief: string; ids: () => string[] }[]
   { n: 2, title: 'Small Village', brief: 'batch-03-lusong-village.md', ids: () => byProto(2) },
   { n: 3, title: 'Human army miniature', brief: 'batch-04-lusong-army.md', ids: () => byProto(3).filter((id) => !id.startsWith('concept')).concat('army_lusong_parts') },
   { n: 4, title: 'Kapre miniature', brief: 'batch-05-kapre.md', ids: () => byProto(4) },
-  { n: 5, title: 'Construction interface', brief: 'batch-06', ids: () => byProto(5) },
-  { n: 6, title: 'Landscape HUD', brief: 'batch-06', ids: () => byProto(6) },
+  { n: 5, title: 'Construction interface', brief: 'batch-06-construction-and-hud.md', ids: () => byProto(5) },
+  { n: 6, title: 'Landscape HUD', brief: 'batch-06-construction-and-hud.md', ids: () => byProto(6) },
   { n: 7, title: 'Army walking animation', brief: 'batch-04-lusong-army.md', ids: () => byProto(7) },
 ];
 const byProto = (n: number): string[] => MANIFEST.assets.filter((a) => a.prototype === n).map((a) => a.id);
@@ -58,6 +59,7 @@ export class VisualPrototypeScene extends Phaser.Scene {
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => { if (!this.drag || !p.isDown || ![1, 2, 3, 4, 7].includes(this.mode)) return; const cam = this.cameras.main; cam.scrollX -= (p.x - this.drag.x) / cam.zoom; cam.scrollY -= (p.y - this.drag.y) / cam.zoom; this.drag = { x: p.x, y: p.y }; });
     this.input.on('wheel', (_p: unknown, _o: unknown, _dx: number, dy: number) => { if ([1, 2, 3, 4, 7].includes(this.mode)) this.zoomTo(this.cameras.main.zoom * (dy > 0 ? 0.9 : 1.1)); });
     this.input.keyboard?.on('keydown', (e: KeyboardEvent) => { const n = Number(e.key); if (n >= 1 && n <= 7) this.setMode(n); if (e.key === 'g' && this.grid) this.grid.setVisible(!this.grid.visible); });
+    this.events.on('proto:select', (id: string) => { this.selectedBuilding = id; this.setMode(5); });
     this.setMode(Number(q.get('mode') ?? 1));
     this.scale.on('resize', () => { this.ui.setSize(this.scale.width, this.scale.height); this.setMode(this.mode); });
   }
@@ -83,7 +85,7 @@ export class VisualPrototypeScene extends Phaser.Scene {
     for (const o of [...this.uiObjs, ...this.modeObjs]) o.destroy(); this.uiObjs = []; this.modeObjs = [];
     this.terrain?.destroy(); this.terrain = undefined; this.grid = undefined; this.puppets = []; this.refFigure = undefined; this.walk = undefined; this.cameras.main.stopFollow();
     const { width, height } = this.scale.gameSize;
-    if ([1, 2, 3, 4, 7].includes(this.mode)) this.buildTerrain(); else this.buildChecklist();
+    if ([1, 2, 3, 4, 5, 6, 7].includes(this.mode)) this.buildTerrain(); else this.buildChecklist();
     // Tabs: one per approval prototype.
     const bar = this.addUi(this.add.rectangle(0, 0, width, 52, C.navy, 0.92).setOrigin(0, 0).setDepth(100));
     void bar;
@@ -113,6 +115,16 @@ export class VisualPrototypeScene extends Phaser.Scene {
     if (this.mode === 3) this.showMiniature();
     if (this.mode === 7) this.startWalk('army_lusong_base');
     if (this.mode === 4) this.startWalk('army_kapre_base', true);
+    if (this.mode === 5 || this.mode === 6) {
+      const v = this.villageHex ? hexToPixel(this.villageHex, R) : { x: 0, y: 0 };
+      const host = { scene: this as Phaser.Scene, ui: <T extends Phaser.GameObjects.GameObject>(o: T): T => this.addUi(o, true), width: this.scale.gameSize.width, height: this.scale.gameSize.height };
+      if (this.mode === 5) { cam.setZoom(2); cam.centerOn(v.x, v.y); constructionScreen(host, this.selectedBuilding); }
+      else {
+        this.showMiniature(); cam.setZoom(1.5); cam.centerOn(v.x + 60, v.y + 10);
+        const hx = this.besideVillage() ?? this.villageHex, t = hx ? (this.world.terrain[index(this.world, hx)] as TerrainId) : 'plains';
+        hud(host, (mapJson.terrains as Record<string, { name: string }>)[t]!.name);
+      }
+    }
     // Hex grid overlay (interaction aid, off by default: the grid must not dominate the art).
     const key = `proto:grid:${this.region.col0},${this.region.row0}`;
     if (!this.textures.exists(key)) {
@@ -170,6 +182,8 @@ export class VisualPrototypeScene extends Phaser.Scene {
 
   puppets: ArmyMiniature[] = [];
   private refFigure?: ArmyMiniature;
+  /** Prototype 5: the building shown in the preview (picked by tapping a card). */
+  selectedBuilding = 'granary';
   private walk?: { route: { col: number; row: number }[]; i: number; t: number; dir: 1 | -1; pause: number; plate: Phaser.GameObjects.Container };
 
   /** The army count plate (contract BV-90: big number = soldiers, small "Ns" = squads). Values here are a labelled SAMPLE, not campaign data. */
