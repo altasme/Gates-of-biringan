@@ -590,3 +590,9 @@ Director approved the seven prototypes and asked to mass-produce the rest (BV-95
 - **Loading:** the terrain and village art is preloaded by `WorldScene.preload`.
 - **Smoke test:** accepts a painted village, which has no icon texture.
 - **Review:** `docs/visual-overhaul/reviews/live-map-painted-near.png` and `-far.png`.
+
+## Session — Visual overhaul: region names (visual session)
+- **Region names (BV-104):** made-up names for the natural regions, for example "Duwan Range", "Bupay Wildwood", "Natog Lake", "Tayan Fen" and "The Rihabay Plains".
+  - **Generator:** syllables with a name pattern per kind (`regionNames.ts`, with a unit test). The names come from the world seed and are unique on the map. A blocklist keeps real and rude words out.
+  - **Display:** labels sit over the land and villages, under the armies and the fog. They show once explored, scale with the zoom, and drop out where they would overlap.
+- **Review:** `docs/visual-overhaul/reviews/live-map-region-names.png`.

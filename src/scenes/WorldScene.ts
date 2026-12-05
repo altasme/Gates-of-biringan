@@ -5,6 +5,7 @@ import { HEX_W, WORLD_H, WORLD_W } from '../render/WorldRenderer';
 import { TERRAIN_ASSETS, TerrainLayer } from '../render/campaign/TerrainLayer';
 import { hasSettlementArt, SETTLEMENT_ASSETS, SettlementLayer } from '../render/campaign/SettlementLayer';
 import { preloadArt } from '../render/campaign/assetRegistry';
+import { regionsOf } from '../render/campaign/regionNames';
 import { bake } from '../ui/bake';
 import { Button } from '../ui/Button';
 import { TITLE_FONT, UI, UI_FONT } from '../ui/theme';
@@ -75,6 +76,8 @@ export class WorldScene extends Phaser.Scene {
   selected?: { col: number; row: number };
   private terrainView!: TerrainLayer;
   private settleLayer?: SettlementLayer;
+  /** Names of the land's regions (made up from the world seed), each shown once its label hex has been explored. */
+  regionLabels: { at: { col: number; row: number }; text: Phaser.GameObjects.Text; known: boolean }[] = [];
   private ui!: Phaser.Cameras.Scene2D.Camera;
   private worldObjects: Phaser.GameObjects.GameObject[] = [];
   /** Fog of war: the player's current vision and one overlay image per hex (created once, retextured on change). */
@@ -98,7 +101,7 @@ export class WorldScene extends Phaser.Scene {
 
   create(): void {
     // Phaser reuses this scene object when it is started again: forget everything of the previous run (its display objects are already destroyed).
-    this.worldObjects = []; this.recoverBtns = []; this.uiObjects = []; this.settleImgs = []; this.settleView = { detail: '', zoom: 0 }; this.armyMarkers = []; this.reachImgs = []; this.corruptImgs = []; this.improvImgs = []; this.terrImgs = []; this.fogImgs = []; this.fogVis = new Set(); this.territoryBtns = []; this.btns = [];
+    this.worldObjects = []; this.recoverBtns = []; this.uiObjects = []; this.settleImgs = []; this.settleView = { detail: '', zoom: 0 }; this.armyMarkers = []; this.regionLabels = []; this.labelZoom = 0; this.reachImgs = []; this.corruptImgs = []; this.improvImgs = []; this.terrImgs = []; this.fogImgs = []; this.fogVis = new Set(); this.territoryBtns = []; this.btns = [];
     this.selectedArmy = undefined; this.selected = undefined; this.armyMsg = ''; this.locked = false; this.nightNow = false; this.settlementPanel = undefined; this.drag = undefined; this.pinch = undefined; this.playbackTimer = undefined;
     this.alive = true; this.events.once('shutdown', () => { this.alive = false; this.world = undefined as unknown as World; this.game_state = undefined as unknown as OverworldState; }); void this.start(); }
 
@@ -134,6 +137,12 @@ export class WorldScene extends Phaser.Scene {
     const clear = new Set(Object.values(this.game_state.settlements).map((s) => `${s.col},${s.row}`));
     this.terrainView = new TerrainLayer(this, this.world, { col0: 0, row0: 0, cols: this.world.cols, rows: this.world.rows }, clear);
     this.terrainView.onNew = (img) => { this.worldObjects.push(img); this.ui?.ignore(img); };
+    this.regionLabels = regionsOf(this.world).map((r) => {
+      const p = hexToPixel(r.at, MAP.hexSize), water = r.kind === 'river' || r.kind === 'lake', big = r.hexes.length >= 40 ? 22 : r.hexes.length >= 12 ? 18 : 15;
+      const text = this.add.text(p.x, p.y - MAP.hexSize * 0.35, r.name, { fontFamily: TITLE_FONT, fontStyle: 'italic bold', fontSize: `${big}px`, color: water ? '#d6ecf7' : '#f6ecd2', stroke: '#1a1410', strokeThickness: 4 })
+        .setOrigin(0.5).setDepth(5.8).setAlpha(0.92).setVisible(false); // over the land and villages, under the armies (5.9+) and the fog (9)
+      this.worldObjects.push(text); return { at: r.at, text, known: false };
+    });
     this.ui = this.cameras.add(0, 0, width, height); this.ui.setName('ui');
     for (const o of this.worldObjects) this.ui.ignore(o);
     this.buildInterface(width, height);
@@ -278,6 +287,8 @@ export class WorldScene extends Phaser.Scene {
   /** The fog overlay: opaque over unexplored hexes, a dark veil over explored ones, nothing over visible ones. Drawn above every map object so nothing hidden shows through; recomputed whenever vision can change. */
   private drawFog(): void {
     const st = this.game_state; this.fogVis = visibleSet(st, st.faction);
+    for (const l of this.regionLabels) l.known = this.fogOf(l.at) !== 'unexplored';
+    this.layoutRegionLabels();
     if (!fogActive(st)) { for (const im of this.fogImgs) im.destroy(); this.fogImgs = []; return; }
     const shape = (g: Phaser.GameObjects.Graphics, grow: number, alpha: number): void => { const pts = Array.from({ length: 6 }, (_, i) => { const r = (Math.PI / 180) * (60 * i - 30); return new Phaser.Math.Vector2(HEX_W / 2 + 4 + MAP.hexSize * grow * Math.cos(r), MAP.hexSize + 4 + MAP.hexSize * grow * Math.sin(r)); }); g.fillStyle(0x0b0912, alpha).fillPoints(pts, true, true); };
     const unx = bake(this, 'fog:unexplored', HEX_W + 8, 2 * MAP.hexSize + 8, (g) => shape(g, 1.05, 1)), exp = bake(this, 'fog:explored', HEX_W + 8, 2 * MAP.hexSize + 8, (g) => shape(g, 1, 0.55));
@@ -532,9 +543,27 @@ export class WorldScene extends Phaser.Scene {
     this.settleView = { detail, zoom };
   }
 
+  private labelZoom = 0;
+  /**
+   * Region names: shown once their label hex is explored, kept a readable size on screen (they grow as the map zooms out, never below their own
+   * size), and a name that would overlap a bigger region's name is left out at that zoom (regions come largest first).
+   */
+  private layoutRegionLabels(): void {
+    const zoom = this.cameras.main.zoom, sc = Math.min(3, Math.max(1, 0.85 / zoom)), placed: Phaser.Geom.Rectangle[] = [];
+    this.labelZoom = zoom;
+    for (const l of this.regionLabels) {
+      l.text.setScale(sc);
+      if (!l.known) { l.text.setVisible(false); continue; }
+      const b = l.text.getBounds(), pad = 6 * sc; b.setTo(b.x - pad, b.y - pad, b.width + pad * 2, b.height + pad * 2);
+      const free = !placed.some((p) => Phaser.Geom.Intersects.RectangleToRectangle(p, b));
+      l.text.setVisible(free); if (free) placed.push(b);
+    }
+  }
+
   /** On a zoom change: swap to the near or far texture, rescale markers and show or hide labels. No objects are created unless the detail level changes. */
   private updateSettlementZoom(): void {
-    const zoom = this.cameras.main.zoom; if (zoom === this.settleView.zoom || !this.settleImgs.length) return;
+    const zoom = this.cameras.main.zoom;
+    if (zoom !== this.labelZoom) this.layoutRegionLabels(); if (zoom === this.settleView.zoom || !this.settleImgs.length) return;
     const detail = detailFor(zoom), sc = markerScale(zoom);
     for (const e of this.settleImgs) {
       const live = this.game_state.settlements[e.id], s = live && this.shownSettlement(live); if (!live || !s) continue;
