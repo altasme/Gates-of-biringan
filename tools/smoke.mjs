@@ -11,6 +11,7 @@ const executablePath = process.env.CHROMIUM_PATH || undefined;
 const browser = await chromium.launch({ executablePath, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 let failed = false;
 const fail = (msg) => { console.error('✗', msg); failed = true; };
+// A call's result is copied back to Node: never return a game object (scene.start returns the scene plugin, i.e. the whole game graph) -- use void.
 const scene = (page, fn, arg) => page.evaluate(fn, arg);
 // Tap the enemy army until the briefing shows: the map ignores taps while it is locked (turn banners, transitions), exactly as for a player.
 const tapEnemy = async (page, armyId) => {
@@ -90,11 +91,11 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     // Settings and the device test: open Settings, run a very short device test, check it reports numbers and a recommendation, apply nothing, go back.
     await scene(page, () => window.__game.scene.getScene('MainMenu').settingsBtn.emit('pointerup'));
     await page.waitForFunction(() => window.__game.scene.isActive('Settings'), null, { timeout: 15000 });
-    await scene(page, () => window.__game.scene.start('DeviceTest', { ms: 400 }));
+    await scene(page, () => void window.__game.scene.start('DeviceTest', { ms: 400 }));
     await page.waitForFunction(() => window.__game.scene.getScene('DeviceTest')?.result, null, { timeout: 90000 });
     const bench = await scene(page, () => window.__game.scene.getScene('DeviceTest').result);
     if (bench.stages.length !== 4 || bench.stages.some((s) => !(s.fps > 0)) || !['high', 'low'].includes(bench.recommended)) fail(`${tag}: device test result wrong ${JSON.stringify(bench)}`);
-    await scene(page, () => window.__game.scene.start('MainMenu'));
+    await scene(page, () => void window.__game.scene.start('MainMenu'));
     await page.waitForFunction(() => window.__game.scene.isActive('MainMenu'), null, { timeout: 10000 });
 
     // The campaign map (Phase 3): 12 hexes, move an army, end the turn, attack a defended hex, play the battle at speed, write the result back.
@@ -109,10 +110,10 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
       const bt = await scene(page, () => { const f = window.__game.scene.getScene('Field'); f.deploy.button('pintado_warrior').emit('pointerup'); return { type: f.state.battle.type, obj: !!f.state.baseObjective, timer: f.state.defenseTimer, committed: f.state.committed, hud: f.hud.soldiers.text }; });
       if (bt.type !== type || !bt.hud.includes(text)) fail(`${tag}: ${type} vs ${enemy} wrong ${JSON.stringify(bt)}`);
       if (type === 'SIEGE_ATTACK' && !bt.obj) fail(`${tag}: ${type} has no objective`);
-      await scene(page, () => window.__game.scene.start('BattleSelect'));
+      await scene(page, () => void window.__game.scene.start('BattleSelect'));
       await page.waitForFunction(() => window.__game.scene.isActive('BattleSelect'), null, { timeout: 10000 });
     }
-    await scene(page, () => window.__game.scene.start('MainMenu'));
+    await scene(page, () => void window.__game.scene.start('MainMenu'));
     await page.waitForFunction(() => window.__game.scene.isActive('MainMenu'), null, { timeout: 10000 });
     // Conquest Mode setup: pick factions and the player, an invalid choice blocks the start, a valid one starts a new Conquest game with its own saves; Campaign afterwards is untouched.
     await scene(page, () => window.__game.scene.getScene('MainMenu').conquerBtn.emit('pointerup'));
@@ -180,7 +181,7 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
       const first = { kind: g.finalResult && g.finalResult.kind, shown: g.finalResult && g.finalResult.shown, over: w.overObjs.length, saved, t0 }; const n = w.overObjs.length; w.checkGameOver(); w.endTurn(); w.tapWorld({ x: 100, y: 100 });
       return { ...first, again: w.overObjs.length === n, turn: g.turn, ended: g.turn === t0 + 1 || g.turn === t0, info: w.turnInfo.text }; });
     if (go.kind !== 'defeat' || !go.shown || go.over < 4 || !go.saved || !go.again || !go.info.includes('GAME OVER')) fail(`${tag}: game over wrong ${JSON.stringify(go)}`);
-    await scene(page, () => window.__game.scene.start('MainMenu'));
+    await scene(page, () => void window.__game.scene.start('MainMenu'));
     await page.waitForFunction(() => window.__game.scene.isActive('MainMenu'), null, { timeout: 10000 });
     await scene(page, () => window.__game.scene.getScene('MainMenu').campaignBtn.emit('pointerup'));
     await page.waitForFunction(() => window.__game.scene.isActive('World') && window.__game.scene.getScene('World').world, null, { timeout: 15000 });
@@ -237,7 +238,7 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
       return { offered, queued, spent, hadArmy, joined: a.squads.some((q) => q.id === 'squad-777'), left: (v.garrison || []).length }; });
     if (rc.offered !== 1 || rc.queued !== 1 || rc.spent <= 0 || !rc.hadArmy || !rc.joined || rc.left !== 0) fail(`${tag}: recruitment wrong ${JSON.stringify(rc)}`);
     // (The earlier 12-hex campaign slice stays reachable until the new battle integration replaces it.)
-    await scene(page, () => window.__game.scene.start('Campaign'));
+    await scene(page, () => void window.__game.scene.start('Campaign'));
     await page.waitForFunction(() => window.__game.scene.isActive('Campaign') && window.__game.scene.getScene('Campaign').state, null, { timeout: 45000 });
     const camp = () => scene(page, () => { const c = window.__game.scene.getScene('Campaign'); return { turn: c.state.turn, hexes: Object.keys(c.state.hexes).length, armyHex: c.state.armies[0]?.hex, mine: Object.values(c.state.hexes).filter((h) => h.owner === 'player').length, last: c.state.lastBattle, phase: c.state.phase }; });
     const c0 = await camp(); if (c0.hexes !== 12 || c0.armyHex !== 'home' || c0.turn !== 1) fail(`${tag}: campaign start wrong ${JSON.stringify(c0)}`);
@@ -252,7 +253,7 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     await scene(page, () => window.__game.scene.getScene('Field').continueBtn.emit('pointerup'));
     await page.waitForFunction(() => window.__game.scene.isActive('Campaign') && window.__game.scene.getScene('Campaign').state?.lastBattle, null, { timeout: 15000 });
     const c2 = await camp(); if (!c2.last || (c2.last.result === 'victory' && c2.armyHex !== 'haunted-plain') || (c2.last.result === 'defeat' && c2.phase !== 'lost')) fail(`${tag}: campaign battle write-back wrong ${JSON.stringify(c2)}`);
-    await scene(page, () => window.__game.scene.start('MainMenu'));
+    await scene(page, () => void window.__game.scene.start('MainMenu'));
     await page.waitForFunction(() => window.__game.scene.isActive('MainMenu'), null, { timeout: 10000 });
 
     // The silhouette approval screen loads all 32 silhouettes and its zoom buttons work.
