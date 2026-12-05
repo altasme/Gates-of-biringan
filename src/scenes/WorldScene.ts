@@ -26,6 +26,8 @@ import { depositMarker } from '../sim/campaign/deposits';
 import { fogActive, fogAt, visibleSet, type FogState } from '../sim/campaign/fog';
 import { IMPROVEMENTS, availableTo, eligibleTerrain, buildImprovement, canBuildImprovement, canPlaceUnplaced, canUpgradeImprovement, ensureTerritory, improvementActive, improvementDef, placeUnplaced, unplacedOf, ringOf, territoryOwner, upgradeImprovement } from '../sim/campaign/territory';
 import { rosterOf } from '../sim/battle/defs';
+import { battlerForArmy, battlerSprite, ensureBattlers } from '../render/campaign/armyBattler';
+import { artPx, textureKey as unitTextureKey } from '../render/unitArt';
 
 
 /**
@@ -374,21 +376,41 @@ export class WorldScene extends Phaser.Scene {
     for (const [k, level] of Object.entries(cor)) { const i = Number(k); if (!this.visibleHex({ col: i % MAP.cols, row: Math.floor(i / MAP.cols) })) continue; const p = hexToPixel({ col: i % MAP.cols, row: Math.floor(i / MAP.cols) }, MAP.hexSize), im = this.add.image(p.x, p.y, tex(level.level)).setDepth(2); this.ui.ignore(im); this.worldObjects.push(im); this.corruptImgs.push(im); }
   }
 
-  /** Army markers: a baked faction shield with the squad count, one per army (only a few exist), rebuilt only when armies change. */
+  /**
+   * Army markers (director, BV-102): each army is drawn as its battle silhouette (the same figure and idle animation as in battle) standing on a
+   * ring (gold: yours, red: others; brighter when selected), with the soldiers and squads counts beside it (BV-90). Until a figure's atlas has
+   * loaded, the baked faction shield stands in. Rebuilt only when armies change.
+   */
   private drawArmies(): void {
     for (const o of this.armyMarkers) o.destroy(); this.armyMarkers = [];
     const stacks = new Map<string, number>();
-    for (const a of armiesList(this.game_state)) {
-      if (a.faction !== this.game_state.faction && !this.visibleHex(a)) continue; // other factions' armies only where the player currently sees
+    const shown = armiesList(this.game_state).filter((a) => a.faction === this.game_state.faction || this.visibleHex(a)); // other factions' armies only where the player currently sees
+    const ready = ensureBattlers(this, shown.map(battlerForArmy), () => { if (this.scene.isActive()) this.drawArmies(); });
+    for (const a of shown) {
       const k = `${a.col},${a.row}`, i = stacks.get(k) ?? 0; stacks.set(k, i + 1);
-      const color = rosterOf(a.faction)[0]?.color ?? 0x888888, sel = a.id === this.selectedArmy, p = this.markerPos(a, i);
-      const tex = bake(this, `army:${a.faction}:${sel ? 1 : 0}`, 46, 54, (g) => {
-        if (sel) { g.lineStyle(5, 0xf0d48a, 1).strokeCircle(23, 27, 24); }
-        g.fillStyle(0x000000, 0.5).fillRoundedRect(8, 10, 32, 38, 7); g.fillStyle(color, 1).fillRoundedRect(7, 7, 32, 38, 7); g.fillStyle(0xffffff, 0.18).fillRoundedRect(9, 9, 28, 12, 5);
-        g.lineStyle(3, a.faction === this.game_state.faction ? 0xf0d48a : 0xb04040, 1).strokeRoundedRect(7, 7, 32, 38, 7);
-      });
-      const lab = armyMarkerLabel(a), img = this.add.image(p.x, p.y, tex).setDepth(6), txt = this.add.text(p.x, p.y + 1, String(lab.soldiers), { fontFamily: UI_FONT, fontSize: lab.soldiers > 99 ? '17px' : '22px', fontStyle: 'bold', color: '#ffffff', stroke: '#0c0a12', strokeThickness: 4 }).setOrigin(0.5).setDepth(7), sub = this.add.text(p.x + 15, p.y + 25, `${lab.squads}s`, { fontFamily: UI_FONT, fontSize: '13px', color: '#f0d48a', stroke: '#0c0a12', strokeThickness: 3 }).setOrigin(0.5).setDepth(7); // BV-90: the big number is SOLDIERS, the small one is SQUADS (it used to show only the squad count, so 8 soldiers in one squad read as "1")
-      for (const o of [img, txt, sub]) { this.ui.ignore(o); this.worldObjects.push(o); this.armyMarkers.push(o); }
+      const color = rosterOf(a.faction)[0]?.color ?? 0x888888, sel = a.id === this.selectedArmy, p = this.markerPos(a, i), mine = a.faction === this.game_state.faction;
+      const lab = armyMarkerLabel(a), objs: Phaser.GameObjects.GameObject[] = [];
+      const bid = battlerForArmy(a);
+      if (ready && this.textures.exists(unitTextureKey(bid))) {
+        const ring = bake(this, `army:ring:${mine ? 1 : 0}:${sel ? 1 : 0}`, 44, 18, (g) => {
+          g.fillStyle(0x000000, 0.35).fillEllipse(22, 9, 34, 11);
+          g.lineStyle(sel ? 3 : 2, mine ? (sel ? 0xffe6a0 : 0xf0d48a) : 0xd05050, sel ? 1 : 0.85).strokeEllipse(22, 9, sel ? 38 : 32, sel ? 14 : 11);
+        });
+        objs.push(this.add.image(p.x, p.y + 18, ring).setDepth(5.9));
+        objs.push(battlerSprite(this, bid, p.x, p.y + 18, artPx(bid), mine ? 1 : -1).setDepth(6));
+        objs.push(this.add.text(p.x + 13, p.y - 16, String(lab.soldiers), { fontFamily: UI_FONT, fontSize: '17px', fontStyle: 'bold', color: '#ffffff', stroke: '#0c0a12', strokeThickness: 4 }).setOrigin(0, 0.5).setDepth(7));
+        objs.push(this.add.text(p.x + 14, p.y, `${lab.squads}s`, { fontFamily: UI_FONT, fontSize: '12px', color: '#f0d48a', stroke: '#0c0a12', strokeThickness: 3 }).setOrigin(0, 0.5).setDepth(7)); // BV-90: big number = SOLDIERS, small = SQUADS
+      } else {
+        const tex = bake(this, `army:${a.faction}:${sel ? 1 : 0}`, 46, 54, (g) => {
+          if (sel) { g.lineStyle(5, 0xf0d48a, 1).strokeCircle(23, 27, 24); }
+          g.fillStyle(0x000000, 0.5).fillRoundedRect(8, 10, 32, 38, 7); g.fillStyle(color, 1).fillRoundedRect(7, 7, 32, 38, 7); g.fillStyle(0xffffff, 0.18).fillRoundedRect(9, 9, 28, 12, 5);
+          g.lineStyle(3, mine ? 0xf0d48a : 0xb04040, 1).strokeRoundedRect(7, 7, 32, 38, 7);
+        });
+        objs.push(this.add.image(p.x, p.y, tex).setDepth(6));
+        objs.push(this.add.text(p.x, p.y + 1, String(lab.soldiers), { fontFamily: UI_FONT, fontSize: lab.soldiers > 99 ? '17px' : '22px', fontStyle: 'bold', color: '#ffffff', stroke: '#0c0a12', strokeThickness: 4 }).setOrigin(0.5).setDepth(7));
+        objs.push(this.add.text(p.x + 15, p.y + 25, `${lab.squads}s`, { fontFamily: UI_FONT, fontSize: '13px', color: '#f0d48a', stroke: '#0c0a12', strokeThickness: 3 }).setOrigin(0.5).setDepth(7));
+      }
+      for (const o of objs) { this.ui.ignore(o); this.worldObjects.push(o); this.armyMarkers.push(o); }
     }
   }
 

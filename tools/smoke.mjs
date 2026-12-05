@@ -104,6 +104,8 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     const cw = await scene(page, () => { const w = window.__game.scene.getScene('World'); const g = w.game_state; return { mode: g.setup.mode, player: g.faction, order: g.setup.turnOrder.join(), armies: Object.keys(g.armies).length, info: w.turnInfo.text }; });
     if (cw.mode !== 'conquer' || cw.player !== 'moro' || cw.order !== 'tagalog,moro,aswang' || cw.armies !== 3) fail(`${tag}: conquer game wrong ${JSON.stringify(cw)}`);
     // Battle from the map: attacking an adjacent enemy army starts a field battle from the real armies; finishing it writes the result back once.
+    // The game opens with the AI turn banners (the map is locked until the player's turn); wait for the player's turn before tapping.
+    await page.waitForFunction(() => { const w = window.__game.scene.getScene('World'); return w.game_state && !w.locked; }, null, { timeout: 20000 });
     const bt = await scene(page, () => { const w = window.__game.scene.getScene('World'); const g = w.game_state; const a = Object.values(g.armies).find((x) => x.faction === g.faction); const hex = { col: a.col + 1, row: a.row };
       g.armies['army-99'] = { id: 'army-99', faction: 'tagalog', col: hex.col, row: hex.row, squads: [{ id: 'squad-99', unitId: 'tagalog_warrior', soldiers: 8 }], movementAllowance: 4, remainingMovement: 4, refreshedTurn: g.turn };
       w.afterArmyChange(); w.selectArmy(a.id); const m = w.markerAt('army-99'); const ids = a.squads.map((q) => q.id); w.tapWorld(m); return { ids, pending: g.pendingBattle ? g.pendingBattle.type : null, armyId: a.id }; });

@@ -24,3 +24,9 @@
 | Tab 7, `army=tikbalang` | Tikbalang, walking the route | tikbalang |
 
 None of the views logged a console error.
+
+## Live campaign map
+- **Where:** the game's own map (`WorldScene`), not only the prototype. Each army is its silhouette on a ring: gold for yours, red for others, brighter when selected. The soldiers and squads counts sit beside it.
+- **Which figure:** the army's lead unit (its first squad that is not a commander).
+
+![The live campaign map, the Lusong army selected](bv102-live-map.png)

@@ -575,3 +575,10 @@ Director approved the seven prototypes and asked to mass-produce the rest (BV-95
 - **Battle pilot dropped:** the painted Lusong warrior parts were cut and assembled on the battle skeleton; the director judged the result wrong and chose to keep the silhouette style for all units (BV-102). No pilot code, parts or atlases were kept; the battle art is unchanged.
 - **World map (BV-102):** `ArmyMiniature` now draws each army as its unit's battle silhouette (`ARMY_BATTLER` in `src/render/campaign/ArmyPuppet.ts`: Lusong = tagalog_warrior, Pintado = pintado_warrior, Sultanates = moro_infantry, Highland = bontoc_warrior, the Aswang armies = their creature), 40 px tall, with the battle idle clip when standing and the battle walk while moving. The prototype preloads those atlases. The chess pieces stay in the manifest, unused.
 - **Manifest:** removed the two pilot entries (`battle_tagalog_warrior_ref`, `_parts`).
+
+## Session — Visual overhaul: silhouette armies on the live campaign map (visual session)
+- **Live map (BV-102, director: "merge all to main and ensure it will reflect"):** `WorldScene.drawArmies` now draws each army as its battle silhouette, standing on a ring (gold: yours, red: others; brighter when selected), with the soldiers and squads counts beside it (BV-90). Presentation only: positions, hit areas and rules are unchanged.
+  - **Which figure:** the unit of the army's first non-commander squad, otherwise the faction's basic warrior (`src/render/campaign/armyBattler.ts`).
+  - **Loading:** atlases load on demand, and the old faction shield stands in until a figure's atlas has loaded.
+  - **No double load:** the map's loading never adds an atlas that a battle's loader has already queued (`QUEUED_ATLASES` in `unitArt.ts`).
+- **Deploys:** the CI smoke test failed intermittently at 1640x720 because it tapped the map during the opening AI turn banner, while input is locked. Every deploy since `0f04578` was skipped, BV-102 included. The smoke test now waits for the player's turn before tapping.

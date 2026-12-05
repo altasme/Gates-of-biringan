@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { effectiveQuality } from '../../platform/settings';
 import { assetEntry, isDelivered, textureKey } from './assetRegistry';
 import { animKey, artPx, textureKey as unitTextureKey, UNIT_ART } from '../unitArt';
+import { BATTLER_H, battlerScale } from './armyBattler';
 
 /**
  * Director (BV-102): the world-map army is drawn as its unit's battle silhouette, the same figure and animations as in battle.
@@ -12,10 +13,7 @@ export const ARMY_BATTLER: Record<string, string> = {
   kapre: 'kapre', corrupted_soul: 'corrupted_soul', manananggal: 'manananggal', tikbalang: 'tikbalang', mangkukulam: 'mangkukulam',
 };
 export const battlerFor = (artId: string): string | undefined => ARMY_BATTLER[artId.replace(/^army_/, '').replace(/_(base|piece|walk|walk_up|walk_down)$/, '')];
-/** Height of a battler on the map in world px (head top to feet; all the same, like the pieces were, BV-99). */
-const BATTLER_H = 40;
-/** Art units from head top to feet of the drawn human figures. */
-const FIGURE_UNITS = 92;
+
 
 /**
  * Campaign army miniature as a cut-out puppet (visual overhaul, prototypes 3 and 7). The art is one part sheet (head, torso, arms, legs, shield,
@@ -165,7 +163,7 @@ export class ArmyMiniature extends Phaser.GameObjects.Container {
     // BV-102: the battle silhouette, when its atlas is loaded (the caller preloads it with preloadUnitArt and createUnitAnims).
     const bid = battlerFor(artId);
     if (bid && UNIT_ART[bid] && scene.textures.exists(unitTextureKey(bid))) {
-      this.battler = bid; this.ok = true; this.baseKey = unitTextureKey(bid); this.anchorStand = UNIT_ART[bid]!.origin; this.scaleStand = BATTLER_H / (FIGURE_UNITS * artPx(bid));
+      this.battler = bid; this.ok = true; this.baseKey = unitTextureKey(bid); this.anchorStand = UNIT_ART[bid]!.origin; this.scaleStand = battlerScale(bid, artPx(bid));
       this.battleSprite = scene.add.sprite(0, 0, this.baseKey, 'idle_0').setOrigin(...this.anchorStand);
       this.battleSprite.play({ key: animKey(bid, 'idle'), startFrame: Math.floor(Math.random() * UNIT_ART[bid]!.clips.idle!.frames) });
       this.add(this.battleSprite); this.setScale(this.scaleStand);

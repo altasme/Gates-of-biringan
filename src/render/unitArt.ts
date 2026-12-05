@@ -22,11 +22,13 @@ export const unitArtDir = (): string => (effectiveQuality() === 'low' ? 'art/uni
 export const textureKey = (artId: string): string => `unit-${artId}`;
 export const animKey = (artId: string, clip: Clip): string => `${artId}:${clip}`;
 
+/** Atlases a scene loader has queued (so the world map's own loading, armyBattler.ts, never adds the same texture twice). */
+export const QUEUED_ATLASES = new Set<string>();
 /** Queue the atlases for the given figures (skips ones already loaded). */
 export function preloadUnitArt(scene: Phaser.Scene, artIds: Iterable<string>): void {
   for (const id of new Set(artIds)) {
     if (!UNIT_ART[id]) throw new Error(`no unit art for ${id}`);
-    if (!scene.textures.exists(textureKey(id))) scene.load.atlas(textureKey(id), `${unitArtDir()}/${id}.webp`, `${unitArtDir()}/${id}.json`);
+    if (!scene.textures.exists(textureKey(id))) { QUEUED_ATLASES.add(textureKey(id)); scene.load.atlas(textureKey(id), `${unitArtDir()}/${id}.webp`, `${unitArtDir()}/${id}.json`); }
   }
 }
 
