@@ -9,7 +9,8 @@
  *    must not touch the image edges (cropped = rejected) and should keep about 8 % margin (warning); it is trimmed to its pixels and scaled so its
  *    target size (size.h or size.w, world px at zoom 1) is x`density` for HIGH (default 2) and half that for LOW.
  *  - parts: a character part sheet (cut-out animation). Needs real transparency; finds the separate pieces (connected areas over 200 px), sorts
- *    them left to right and names them from the manifest's `parts` list (the count must match); writes the whole sheet scaled by `sheetScale`
+ *    them left to right and names them from the manifest's `parts` list (the count must match; `mergePieces` joins the pieces of one icon,
+ *    `pieceAlpha` finds pieces whose soft shadows touch); writes the whole sheet scaled by `sheetScale`
  *    (default 0.3; LOW half) and records each piece's rectangle in SOURCE pixels in files.parts, so the engine cuts frames from one texture.
  *  --seamless (textures): fixes a tile that does not wrap by cross-fading its border with a half-offset copy of itself (recorded in the notes).
  * Nothing is written when a check fails. --check validates without writing. Statuses only go missing/placeholder -> prototype; approval is the director's.
@@ -46,7 +47,9 @@ const result = await page.evaluate(async ({ b64, entry, seamless }) => {
   const W = img.naturalWidth, H = img.naturalHeight;
   const cv = new OffscreenCanvas(W, H), g = cv.getContext('2d'); g.drawImage(img, 0, 0);
   const data = g.getImageData(0, 0, W, H), d = data.data;
-  if (Math.min(W, H) < 512) errors.push(`too small: ${W}x${H} (expected 1024 on the short side)`);
+  // Wide interface strips (a top bar, a list row) are briefed as long thin images: for them the long side counts.
+  const strip = entry.kind === 'ui' && Math.max(W, H) >= 1024 && Math.min(W, H) >= 128;
+  if (Math.min(W, H) < 512 && !strip) errors.push(`too small: ${W}x${H} (expected 1024 on the short side)`);
   if (entry.kind === 'concept') return { errors, notes, W, H };
   const px = (x, y) => (y * W + x) * 4;
   // Downscale in halving steps for quality, then to the exact size.
@@ -62,14 +65,27 @@ const result = await page.evaluate(async ({ b64, entry, seamless }) => {
   if (entry.kind === 'parts') {
     let clear = 0; for (let i = 3; i < d.length; i += 4) if (d[i] < 16) clear++;
     if (clear < W * H * 0.2) { errors.push('a part sheet needs a real transparent background'); return { errors, notes, W, H }; }
-    const seen = new Uint8Array(W * H), rects = [];
+    const seen = new Uint8Array(W * H), rects = [], cut = entry.pieceAlpha ?? 12;
     for (let k0 = 0; k0 < W * H; k0++) {
-      if (seen[k0] || d[k0 * 4 + 3] <= 12) continue;
+      if (seen[k0] || d[k0 * 4 + 3] <= cut) continue;
       let n = 0, x0 = W, y0 = H, x1 = 0, y1 = 0; const st = [k0]; seen[k0] = 1;
-      while (st.length) { const k = st.pop(), x = k % W, y = (k / W) | 0; n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; for (const nb of [x > 0 ? k - 1 : -1, x < W - 1 ? k + 1 : -1, y > 0 ? k - W : -1, y < H - 1 ? k + W : -1]) if (nb >= 0 && !seen[nb] && d[nb * 4 + 3] > 12) { seen[nb] = 1; st.push(nb); } }
+      while (st.length) { const k = st.pop(), x = k % W, y = (k / W) | 0; n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; for (const nb of [x > 0 ? k - 1 : -1, x < W - 1 ? k + 1 : -1, y > 0 ? k - W : -1, y < H - 1 ? k + W : -1]) if (nb >= 0 && !seen[nb] && d[nb * 4 + 3] > cut) { seen[nb] = 1; st.push(nb); } }
       if (n > 200) rects.push([x0, y0, x1 - x0 + 1, y1 - y0 + 1]);
     }
+    // mergePieces: an icon drawn in several pieces (a broken circle, a broken spear, a plus beside a head) is one cell. Pieces that share most of
+    // their width are merged first, until the count matches the names.
+    if (entry.mergePieces) while (rects.length > entry.parts.length) {
+      let best = [-Infinity, 0, 1];
+      for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
+        const A = rects[i], B = rects[j], ov = Math.min(A[0] + A[2], B[0] + B[2]) - Math.max(A[0], B[0]), r = ov / Math.min(A[2], B[2]);
+        if (r > best[0]) best = [r, i, j];
+      }
+      const A = rects[best[1]], B = rects[best[2]], x0 = Math.min(A[0], B[0]), y0 = Math.min(A[1], B[1]);
+      rects[best[1]] = [x0, y0, Math.max(A[0] + A[2], B[0] + B[2]) - x0, Math.max(A[1] + A[3], B[1] + B[3]) - y0]; rects.splice(best[2], 1);
+    }
     rects.sort((a, b) => a[0] - b[0]);
+    // pieceAlpha above 12 finds pieces whose soft shadows touch; each rectangle then grows back by `piecePad` source px to keep the shadow.
+    if (cut > 12 && entry.piecePad) for (const r of rects) { const p = entry.piecePad; r[0] = Math.max(0, r[0] - p); r[1] = Math.max(0, r[1] - p); r[2] = Math.min(W - r[0], r[2] + 2 * p); r[3] = Math.min(H - r[1], r[3] + 2 * p); }
     notes.push(`${rects.length} pieces found`);
     if (rects.length !== entry.parts.length) { errors.push(`found ${rects.length} pieces, the manifest names ${entry.parts.length}; pieces must not touch`); return { errors, notes, W, H }; }
     const sc = entry.sheetScale ?? 0.3, ow = Math.round(W * sc), oh = Math.round(H * sc);
@@ -186,7 +202,8 @@ const result = await page.evaluate(async ({ b64, entry, seamless }) => {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[px(x, y) + 3] > 12) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   if (x1 < 0) return { errors: ['the image is empty after removing the background'], notes, W, H };
   const m = Math.min(x0 / W, y0 / H, (W - 1 - x1) / W, (H - 1 - y1) / H);
-  if (m <= 0.002) errors.push('the object touches the image edge (cropped); regenerate with more empty margin');
+  if (m <= 0.002 && entry.allowEdge) notes.push('touches the image edge: accepted for a stretched strip (allowEdge)');
+  else if (m <= 0.002) errors.push('the object touches the image edge (cropped); regenerate with more empty margin');
   else if (m < 0.08) notes.push(`margin only ${Math.round(m * 100)} % (8 % asked); fine if nothing is cut off`);
   const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
   notes.push(`object ${bw}x${bh} px in a ${W}x${H} image`);

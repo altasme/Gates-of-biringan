@@ -17,6 +17,10 @@ export interface AssetEntry {
   nineSlice?: number;
   /** Part sheets: piece names left to right, and the scale of the HIGH sheet texture against the source image. */
   parts?: string[]; sheetScale?: number;
+  /** Part sheets (intake only): join the pieces of one icon; find pieces above this alpha; grow each piece by this many source px. */
+  mergePieces?: boolean; pieceAlpha?: number; piecePad?: number;
+  /** Intake only: a stretched strip may touch the image edge. */
+  allowEdge?: boolean;
   /** Animation strips: how many poses the delivered image holds (left to right). */
   frames?: number;
   /** Texels per world pixel of the HIGH texture (default 2; LOW is half). Higher for assets also shown large, e.g. buildings on the settlement screen. */

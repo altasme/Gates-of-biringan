@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { bake } from '../bake';
+import { assetEntry, isDelivered, textureKey } from '../../render/campaign/assetRegistry';
 import { TITLE_FONT, UI, UI_FONT } from '../theme';
 
 /**
@@ -38,9 +39,55 @@ export function hudText(scene: Phaser.Scene, x: number, y: number, text: string,
   return scene.add.text(x, y, text, { ...s[kind], ...(color ? { color } : {}), stroke: '#0a0910', strokeThickness: 3, wordWrap: wrap ? { width: wrap } : undefined });
 }
 
+
+/* ---------- Painted HUD kit (BV-108, briefs/batch-10-hud-kit.md). Each piece falls back to the drawn version until its art is loaded. ---------- */
+
+type Img = CanvasImageSource & { width: number; height: number };
+/** The loaded image of a delivered HUD asset, or undefined (the drawn fallback is used). */
+function art(scene: Phaser.Scene, id: string): Img | undefined {
+  if (!isDelivered(assetEntry(id)) || !scene.textures.exists(textureKey(id))) return undefined;
+  return scene.textures.get(textureKey(id)).getSourceImage() as unknown as Img;
+}
+/** Bake a canvas drawing into a texture once (like bake(), for painted pieces drawn with the 2D canvas). */
+function canvasKey(scene: Phaser.Scene, key: string, w: number, h: number, draw: (c: CanvasRenderingContext2D) => void): string {
+  if (scene.textures.exists(key)) return key;
+  const t = scene.textures.createCanvas(key, Math.max(1, Math.ceil(w)), Math.max(1, Math.ceil(h)));
+  if (!t) return key;
+  t.context.imageSmoothingQuality = 'high'; draw(t.context); t.refresh();
+  return key;
+}
+/** Nine-slice: corners of `c` source px drawn at `dc` px, edges and centre stretched. */
+function nine(ctx: CanvasRenderingContext2D, img: Img, c: number, x: number, y: number, w: number, h: number, dc: number): void {
+  const W = img.width, H = img.height, sx = [0, c, W - c, W], dx = [x, x + dc, x + w - dc, x + w], sy = [0, c, H - c, H], dy = [y, y + dc, y + h - dc, y + h];
+  const at = (a: number[], i: number): number => a[i] ?? 0;
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) ctx.drawImage(img, at(sx, i), at(sy, j), at(sx, i + 1) - at(sx, i), at(sy, j + 1) - at(sy, j), at(dx, i), at(dy, j), at(dx, i + 1) - at(dx, i), at(dy, j + 1) - at(dy, j));
+}
+/** Three-slice across: the end caps (`l` and `r` source px) keep their shape at the target height; the middle stretches. */
+function three(ctx: CanvasRenderingContext2D, img: Img, l: number, r: number, x: number, y: number, w: number, h: number): void {
+  const W = img.width, H = img.height, z = h / H, dl = Math.min(l * z, w / 2), dr = Math.min(r * z, w / 2);
+  ctx.drawImage(img, 0, 0, l, H, x, y, dl, h);
+  ctx.drawImage(img, l, 0, W - l - r, H, x + dl, y, w - dl - dr, h);
+  ctx.drawImage(img, W - r, 0, r, H, x + w - dr, y, dr, h);
+}
+/** A painted sheet frame fitted (aspect kept) into a w x h box. */
+function frameInto(ctx: CanvasRenderingContext2D, scene: Phaser.Scene, sheet: string, name: string, x: number, y: number, w: number, h: number): boolean {
+  const files = assetEntry(sheet).files, r = files?.parts?.[name], img = art(scene, sheet);
+  if (!files || !r || !img) return false;
+  // Part rectangles are in source-image px; the loaded texture is the sheet at sheetScale (LOW: half of HIGH).
+  const [rx, ry, rw, rh] = r, k = (files.sheetScale ?? 0.3) * (img.width / files.w), sx = rx * k, sy = ry * k, sw = rw * k, sh = rh * k, f = Math.min(w / sw, h / sh);
+  ctx.drawImage(img, sx, sy, sw, sh, x + (w - sw * f) / 2, y + (h - sh * f) / 2, sw * f, sh * f);
+  return true;
+}
+const hasFrame = (scene: Phaser.Scene, sheet: string, name: string): boolean => !!art(scene, sheet) && !!assetEntry(sheet).files?.parts?.[name];
+
 /** The HUD surface: navy-charcoal body, antique-gold rim, faint inner highlight. Baked once per size. */
 export function surfaceKey(scene: Phaser.Scene, w: number, h: number, r = 10): string {
   w = Math.round(w); h = Math.round(h);
+  const p = art(scene, 'hud_panel');
+  if (p) return canvasKey(scene, `hud:psurface:${w}x${h}`, w + 8, h + 10, (c) => {
+    c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(6, 9, w - 4, h - 4);
+    nine(c, p, Math.round(p.width * 0.075), 4, 4, w, h, Math.min(30, w / 3, h / 3));
+  });
   return bake(scene, `hud:surface:${w}x${h}:${r}`, w + 8, h + 10, (g) => {
     g.fillStyle(0x000000, 0.35).fillRoundedRect(4, 7, w, h, r);
     g.fillStyle(HUD.surface, HUD.surfaceAlpha).fillRoundedRect(4, 4, w, h, r);
@@ -55,6 +102,14 @@ export function surface(scene: Phaser.Scene, x: number, y: number, w: number, h:
 
 /** Square lacquer tile behind icon buttons (normal, selected, pressed). */
 export function tileKey(scene: Phaser.Scene, w: number, h: number, state: 'n' | 's' | 'p'): string {
+  const p = art(scene, 'hud_tile');
+  if (p) return canvasKey(scene, `hud:ptile:${w}x${h}:${state}`, w + 8, h + 10, (c) => {
+    const y = 4 + (state === 'p' ? 2 : 0);
+    c.fillStyle = 'rgba(0,0,0,0.4)'; c.fillRect(8, 10, w - 8, h - 4);
+    nine(c, p, Math.round(p.width * 0.15), 4, y, w, h, Math.min(22, w / 3, h / 3));
+    // Selected glows gold; pressed sinks and darkens. Only the tile's own pixels are tinted.
+    if (state !== 'n') { c.globalCompositeOperation = 'source-atop'; c.fillStyle = state === 's' ? 'rgba(255,205,110,0.26)' : 'rgba(0,0,0,0.28)'; c.fillRect(0, 0, w + 8, h + 10); c.globalCompositeOperation = 'source-over'; }
+  });
   return bake(scene, `hud:tile:${w}x${h}:${state}`, w + 8, h + 10, (g) => {
     const r = 12, y = 4 + (state === 'p' ? 2 : 0);
     g.fillStyle(0x000000, 0.4).fillRoundedRect(4, 8, w, h, r);
@@ -66,7 +121,7 @@ export function tileKey(scene: Phaser.Scene, w: number, h: number, state: 'n' | 
 }
 
 /** Gold line icons (40 px box), drawn once. Every HUD icon comes from here so the set stays consistent. */
-export type IconId = 'settlements' | 'armies' | 'recruit' | 'territory' | 'reports' | 'bell' | 'save' | 'menu' | 'zoomIn' | 'zoomOut' | 'merge' | 'transfer' | 'next' | 'close' | 'details' | 'manage' | 'sun' | 'moon' | 'center' | 'page';
+export type IconId = 'settlements' | 'armies' | 'recruit' | 'territory' | 'reports' | 'bell' | 'save' | 'menu' | 'zoomIn' | 'zoomOut' | 'merge' | 'transfer' | 'next' | 'close' | 'details' | 'manage' | 'sun' | 'moon' | 'center' | 'page' | 'deselect' | 'build' | 'hourglass' | 'victory' | 'defeat';
 const S = 40;
 const ICONS: Record<IconId, (g: Phaser.GameObjects.Graphics) => void> = {
   settlements: (g) => { g.strokeTriangle(6, 20, 20, 6, 34, 20); g.strokeRect(10, 20, 20, 14); g.strokeRect(17, 26, 6, 8); g.lineBetween(4, 36, 36, 36); },
@@ -89,8 +144,22 @@ const ICONS: Record<IconId, (g: Phaser.GameObjects.Graphics) => void> = {
   moon: (g) => { g.beginPath(); g.arc(20, 20, 13, Math.PI * 0.35, Math.PI * 1.65); g.arc(27, 20, 10, Math.PI * 1.45, Math.PI * 0.55, true); g.closePath(); g.strokePath(); },
   center: (g) => { g.strokeCircle(20, 20, 10); g.lineBetween(20, 4, 20, 12); g.lineBetween(20, 28, 20, 36); g.lineBetween(4, 20, 12, 20); g.lineBetween(28, 20, 36, 20); },
   page: (g) => { g.strokeTriangle(12, 8, 12, 32, 30, 20); },
+  deselect: (g) => { g.beginPath(); g.arc(20, 20, 13, 0.3, 1.3); g.strokePath(); g.beginPath(); g.arc(20, 20, 13, 1.87, 2.87); g.strokePath(); g.beginPath(); g.arc(20, 20, 13, 3.44, 4.44); g.strokePath(); g.beginPath(); g.arc(20, 20, 13, 5.01, 6.01); g.strokePath(); },
+  build: (g) => { g.strokeRect(10, 6, 6, 28); g.strokeRect(17, 6, 6, 28); g.strokeRect(24, 6, 6, 28); g.lineBetween(8, 20, 32, 20); },
+  hourglass: (g) => { g.lineBetween(10, 6, 30, 6); g.lineBetween(10, 34, 30, 34); g.lineBetween(12, 6, 28, 34); g.lineBetween(28, 6, 12, 34); },
+  victory: (g) => { g.beginPath(); g.arc(20, 18, 13, 0.6, Math.PI - 0.6); g.strokePath(); g.lineBetween(14, 30, 26, 34); g.lineBetween(26, 30, 14, 34); },
+  defeat: (g) => { g.lineBetween(8, 34, 18, 22); g.lineBetween(22, 18, 30, 8); g.strokeTriangle(30, 8, 26, 10, 29, 13); },
+};
+/** Which painted sheet and frame shows each icon. `center` has no painted version and stays drawn. */
+const PAINTED: Partial<Record<IconId, [string, string]>> = {
+  settlements: ['hud_icons_nav', 'towns'], armies: ['hud_icons_nav', 'armies'], recruit: ['hud_icons_nav', 'recruit'], territory: ['hud_icons_nav', 'lands'], reports: ['hud_icons_nav', 'reports'], bell: ['hud_icons_nav', 'alerts'],
+  zoomIn: ['hud_icons_controls', 'zoomIn'], zoomOut: ['hud_icons_controls', 'zoomOut'], save: ['hud_icons_controls', 'save'], menu: ['hud_icons_controls', 'menu'], close: ['hud_icons_controls', 'close'], details: ['hud_icons_controls', 'details'], page: ['hud_icons_controls', 'page'],
+  manage: ['hud_icons_actions', 'manage'], merge: ['hud_icons_actions', 'merge'], transfer: ['hud_icons_actions', 'transfer'], next: ['hud_icons_actions', 'next'], deselect: ['hud_icons_actions', 'deselect'], build: ['hud_icons_actions', 'build'],
+  sun: ['hud_icons_status', 'sun'], moon: ['hud_icons_status', 'moon'], hourglass: ['hud_icons_status', 'hourglass'], victory: ['hud_icons_status', 'victory'], defeat: ['hud_icons_status', 'defeat'],
 };
 export function iconKey(scene: Phaser.Scene, id: IconId, color: number = UI.goldBright): string {
+  const pf = PAINTED[id];
+  if (pf && hasFrame(scene, pf[0], pf[1])) return canvasKey(scene, `hud:picon:${id}`, S + 6, S + 6, (c) => { frameInto(c, scene, pf[0], pf[1], 0, 0, S + 6, S + 6); }); // painted icons keep their own colours
   return bake(scene, `hud:icon:${id}:${color.toString(16)}`, S + 6, S + 6, (g) => {
     g.translateCanvas(3, 3);
     g.lineStyle(6, 0x0a0910, 0.85); ICONS[id](g);
@@ -101,4 +170,42 @@ export function iconKey(scene: Phaser.Scene, id: IconId, color: number = UI.gold
 /** Faction colour chip (top bar and lists). */
 export function chipKey(scene: Phaser.Scene, color: number): string {
   return bake(scene, `hud:chip:${color.toString(16)}`, 26, 26, (g) => { g.fillStyle(color, 1).fillCircle(13, 13, 10); g.lineStyle(2, UI.goldBright, 1).strokeCircle(13, 13, 10); });
+}
+
+/** Faction crest (painted medallion), or undefined until the crest sheet is loaded. `size` is the on-screen diameter. */
+export function crestKey(scene: Phaser.Scene, faction: string, size: number): string | undefined {
+  if (!hasFrame(scene, 'hud_crests', faction)) return undefined;
+  return canvasKey(scene, `hud:crest:${faction}:${size}`, size, size, (c) => { frameInto(c, scene, 'hud_crests', faction, 0, 0, size, size); });
+}
+
+/** Notification priority medallion (painted), or undefined until loaded. */
+export function alertMarkKey(scene: Phaser.Scene, priority: keyof typeof HUD.priority, size: number): string | undefined {
+  if (!hasFrame(scene, 'hud_alert_marks', priority)) return undefined;
+  return canvasKey(scene, `hud:mark:${priority}:${size}`, size, size, (c) => { frameInto(c, scene, 'hud_alert_marks', priority, 0, 0, size, size); });
+}
+
+/** The top bar across the screen: painted band with sun ends, or the drawn one. */
+export function topBarKey(scene: Phaser.Scene, width: number): string {
+  const p = art(scene, 'hud_topbar'), h = HUD.topBarH;
+  if (p) return canvasKey(scene, `hud:ptopbar:${width}`, width, h + 8, (c) => { const cap = Math.round(p.height * 0.99); three(c, p, cap, cap, 0, 0, width, h + 6); });
+  return bake(scene, `hud:topbar:${width}`, width, h + 6, (g) => {
+    g.fillStyle(HUD.surface, 0.95).fillRect(0, 0, width, h); g.fillStyle(0x1b2036, 0.6).fillRect(0, 0, width, h * 0.45);
+    g.lineStyle(2, HUD.rim, 1).lineBetween(0, h - 1, width, h - 1); g.lineStyle(4, 0x000000, 0.3).lineBetween(0, h + 2, width, h + 2);
+  });
+}
+
+/** Where the painted list row's marker slot sits, as fractions of the row height (x, y, w, h). */
+export const ROW_SLOT = [0.22, 0.15, 0.26, 0.7] as const;
+/** A drawer list row: painted strip with a marker slot at the left, or the drawn one. `painted` tells the caller whether the slot exists. */
+export function rowKey(scene: Phaser.Scene, w: number, h: number): { key: string; painted: boolean } {
+  const p = art(scene, 'hud_row');
+  if (p) return { key: canvasKey(scene, `hud:prow:${w}x${h}`, w, h, (c) => { three(c, p, Math.round(p.height * 0.58), Math.round(p.height * 0.36), 0, 0, w, h); }), painted: true };
+  return { key: bake(scene, `hud:row:${w}x${h}`, w, h, (g) => { g.fillStyle(0x181c30, 0.92).fillRoundedRect(0, 0, w, h, 8); g.lineStyle(1, HUD.rim, 0.45).strokeRoundedRect(0.5, 0.5, w - 1, h - 1, 8); }), painted: false };
+}
+
+/** The message scroll behind a short notice (toast), or undefined until loaded. Text sits between the rollers. */
+export function scrollKey(scene: Phaser.Scene, w: number, h: number): string | undefined {
+  const p = art(scene, 'hud_message_scroll');
+  if (!p) return undefined;
+  return canvasKey(scene, `hud:scroll:${Math.round(w)}x${Math.round(h)}`, w, h, (c) => { const cap = Math.round(p.height * 0.3); three(c, p, cap, cap, 0, 0, w, h); });
 }

@@ -638,3 +638,8 @@ Director approved the seven prototypes and asked to mass-produce the rest (BV-95
 
 ## Session - Aswang/Human AI audit (BV-112)
 - Audit with seeded Conquest runs; fixed Portal self-destruction and the frozen AI (own-hex vision); Conquest display name; tests `aswangRework.test.ts`, `conquestName.test.ts`.
+
+## Session — Visual overhaul: painted HUD kit (visual session)
+- **BV-115:** the HUD kit (12 images) through intake and into the game; `hudStyle.ts` paints every surface, tile and icon with drawn fallbacks; crests and alert marks in rows, scroll behind notices, END TURN plaque via a new `Button` art option, DESELECT gets its own icon.
+- Intake: `mergePieces`, `pieceAlpha`/`piecePad` for part sheets; `allowEdge` and a long-side size rule for wide strips.
+- **Review:** `docs/visual-overhaul/reviews/bv115-hudkit-*.webp` (1280 and 1640).
