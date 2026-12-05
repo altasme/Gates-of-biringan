@@ -30,13 +30,15 @@ import { inBounds } from './world';
 export interface BattleRequest {
   id: string; type: BattleType; hex: Offset; round: number;
   attackerArmyId: string; attackerFaction: string; defenderFaction: string; defenderArmyIds: string[];
+  /** Where the attacking army stood before it entered the battle hex (optional: older saves lack it). A pre-battle withdrawal moves away from it. */
+  attackerFrom?: Offset;
   /** The committed armies, frozen at initiation (the defender's squads are those of all its armies on the hex). */
   attacker: ArmySnapshot; defender: ArmySnapshot;
   /** Which side the battle engine's player (the side with commands and deployment) is: the attacker, or the defender in a Siege Defense. */
   playerSide: 'attacker' | 'defender';
   settlementId?: string; portalId?: string;
 }
-export interface BattleLog { id: string; round: number; hex: Offset; winner: 'attacker' | 'defender'; attackerFaction: string; defenderFaction: string }
+export interface BattleLog { id: string; round: number; hex: Offset; winner: 'attacker' | 'defender'; attackerFaction: string; defenderFaction: string; /** What it cost (optional: older saves lack it). */ attackerLost?: number; defenderLost?: number; mode?: 'fought' | 'simulated' | 'auto'; destroyed?: number; retreated?: number }
 
 const ADJACENT = (state: OverworldState, h: Offset): Offset[] => { const a = toAxial(h), d = mapDims(state.setup.mapSize); return DIRECTIONS.map((x) => toOffset({ q: a.q + x.q, r: a.r + x.r })).filter((n) => inBounds(d, n)); };
 const settlementAt = (state: OverworldState, h: Offset) => Object.values(state.settlements).find((s) => s.col === h.col && s.row === h.row);
@@ -75,8 +77,8 @@ export function battleIdFor(state: OverworldState, armyId: string, hex: Offset):
  * movement) and the battle is recorded as pending on the state. Refused with a reason if it cannot (not in reach, nothing hostile, another battle
  * pending, the same encounter already fought this round). Nothing changes when refused.
  */
-export function startBattle(state: OverworldState, armyId: string, hex: Offset): { ok: true; request: BattleRequest } | { ok: false; reasons: string[] } {
-  const a = state.armies[armyId]; if (!a) return { ok: false, reasons: ['No such army.'] };
+/** Everything `startBattle` checks, with NOTHING changed: the validated encounter as a request (attackers and defenders, battle type, frozen snapshots), or the reasons it cannot happen. The preview of the pre-battle briefing is built from it. */
+export function planBattle(state: OverworldState, armyId: string, hex: Offset): { ok: true; request: BattleRequest } | { ok: false; reasons: string[] } {  const a = state.armies[armyId]; if (!a) return { ok: false, reasons: ['No such army.'] };
   if (state.pendingBattle) return { ok: false, reasons: ['A battle is already waiting to be resolved.'] };
   const id = battleIdFor(state, armyId, hex); if (state.resolvedBattles?.includes(id)) return { ok: false, reasons: ['That encounter was already fought this round.'] };
   const def = defendersAt(state, a, hex); if (!def) return { ok: false, reasons: ['Nothing hostile is on that hex.'] };
@@ -86,10 +88,20 @@ export function startBattle(state: OverworldState, armyId: string, hex: Offset):
   const playerDefends = def.faction === state.setup.playerFaction && a.faction !== state.setup.playerFaction; // the player's side is attacked: the player fights it (BV-70)
   const humanDefends = playerDefends && !!def.settlementId;
   const type: BattleType = def.settlementId || def.portalId ? (humanDefends ? 'SIEGE_DEFENSE' : 'SIEGE_ATTACK') : 'FIELD_BATTLE';
-  const request: BattleRequest = { id, type, hex: { col: hex.col, row: hex.row }, round: state.turn, attackerArmyId: a.id, attackerFaction: a.faction, defenderFaction: def.faction, defenderArmyIds: def.armies.map((x) => x.id), attacker: snapshotArmy(a), defender: defSnapshot, playerSide: type === 'SIEGE_DEFENSE' || playerDefends ? 'defender' : 'attacker', ...(def.settlementId ? { settlementId: def.settlementId } : {}), ...(def.portalId ? { portalId: def.portalId } : {}) };
-  // enter the battle hex: attackTargets already checked a start hex and the entry cost (the terrain of the battle hex); the attack is the army's one movement action this turn
-  a.remainingMovement = 0; a.col = hex.col; a.row = hex.row; state.pendingBattle = request; updateExploration(state, [a.faction]);
+  const request: BattleRequest = { id, type, hex: { col: hex.col, row: hex.row }, round: state.turn, attackerArmyId: a.id, attackerFrom: { col: a.col, row: a.row }, attackerFaction: a.faction, defenderFaction: def.faction, defenderArmyIds: def.armies.map((x) => x.id), attacker: snapshotArmy(a), defender: defSnapshot, playerSide: type === 'SIEGE_DEFENSE' || playerDefends ? 'defender' : 'attacker', ...(def.settlementId ? { settlementId: def.settlementId } : {}), ...(def.portalId ? { portalId: def.portalId } : {}) };
   return { ok: true, request };
+}
+
+
+/** Commit a planned battle: the army enters the battle hex (its one movement action this turn) and the battle becomes pending. Call only with a request that `planBattle` just returned for the current state. */
+export function commitRequest(state: OverworldState, request: BattleRequest): void {
+  const a = state.armies[request.attackerArmyId]!;
+  a.remainingMovement = 0; a.col = request.hex.col; a.row = request.hex.row; state.pendingBattle = request; updateExploration(state, [a.faction]);
+}
+
+export function startBattle(state: OverworldState, armyId: string, hex: Offset): { ok: true; request: BattleRequest } | { ok: false; reasons: string[] } {
+  const p = planBattle(state, armyId, hex); if (!p.ok) return p;
+  commitRequest(state, p.request); return p;
 }
 
 /** The engine setup for a request: the player-side army as deployable squads, the other side as the exact committed pool with its leader and, in a siege attack, the Portal or base. */
@@ -162,7 +174,7 @@ function finishBattle(state: OverworldState, request: BattleRequest, winner: 'at
   reviewOccupation(state, request.hex); // an occupier driven off its hex loses the occupation at once
   if (request.portalId && winner === 'attacker') { const portal = (state.portals ?? []).find((p) => p.id === request.portalId); if (portal) { portal.active = false; rec(state, { t: 'portalDestroyed', portal: portal.id, hex: { col: portal.col, row: portal.row }, by: request.attackerFaction, seen: seenByPlayer(state, request.hex, request.attackerFaction) }); } } // a destroyed Portal stops generating and spreading
   rec(state, { t: 'battle', id: request.id, hex: request.hex, battleType: request.type, attackerFaction: request.attackerFaction, defenderFaction: request.defenderFaction, winner, mode: outcome.mode, attackerLost: outcome.attackerLost, defenderLost: outcome.defenderLost, destroyed: outcome.destroyed, retreated, settlement: request.settlementId, portal: request.portalId, seen: seenByPlayer(state, request.hex) || request.attackerFaction === state.setup.playerFaction || request.defenderFaction === state.setup.playerFaction });
-  (state.resolvedBattles ??= []).push(request.id); delete state.pendingBattle; state.lastBattle = { id: request.id, round: request.round, hex: request.hex, winner, attackerFaction: request.attackerFaction, defenderFaction: request.defenderFaction };
+  (state.resolvedBattles ??= []).push(request.id); delete state.pendingBattle; state.lastBattle = { id: request.id, round: request.round, hex: request.hex, winner, attackerFaction: request.attackerFaction, defenderFaction: request.defenderFaction, attackerLost: outcome.attackerLost, defenderLost: outcome.defenderLost, mode: outcome.mode, destroyed: outcome.destroyed.length, retreated: retreated.length };
 }
 
 /** Resolve a battle without anyone playing it (computer-controlled battles): the engine runs headless with its battle AI, seeded from the battle id, then the result is written back. A battle the headless run cannot finish changes nothing and is cleared (flagged, rare). */

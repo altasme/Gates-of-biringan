@@ -231,3 +231,6 @@ Automated: `recruitment.test.ts` (full squad only, unit size, 40 Gold / 16 Food,
 
 ## Unit class system (BV-110)
 Automated: `matchups.test.ts` (all 25 pairings, no old ids in data, unit identity), `recruitment.test.ts` (old-save migration), `validate-data.test.ts`. Manual: open the recruit panel, classes read Melee / Ranged / Polearm / Tank / Magic with the same unit names; an old save with a recruitment in progress loads and the squad arrives.
+
+## End-of-Turn Report and pre-battle briefing (BV-111)
+Automated: `turnReport.test.ts` (reconciliation, fog filtering, once-only, save/load), `battlePrep.test.ts` (preview commits nothing, stale preview refused, commit once, simulate write-back, retreat legality, estimator). Smoke (`tools/smoke.mjs`, 1280x720 and 1640x720): briefing opens without committing, BACK TO MAP changes nothing, FIGHT/defence launch the Field, report shown once after the defence and cleared once read.

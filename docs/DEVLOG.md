@@ -627,3 +627,6 @@ Director approved the seven prototypes and asked to mass-produce the rest (BV-95
 
 ## Session - Unit Class System v2.0 (BV-110)
 - Class ids renamed (Infantry, Archer, Spearman, Heavy, Support to Melee, Ranged, Polearm, Tank, Magic) in data, code, tools and tests; unit names/ids/stats untouched. New matchup matrix in `matchups.json` (asymmetric, qualitative, multipliers still 1.0). Save migration for recruitment jobs. 766 tests; one golden-battle snapshot re-recorded (target preference now follows the new matrix); `defense-stress` results identical to before the rename.
+
+## Session - End-of-Turn Report and pre-battle preparation (BV-111)
+- Recorder, aggregator, selectors, overlays (report, briefing, result) and the preview/commit battle split; WorldScene wiring; smoke updated (taps wait for the map to unlock; FIGHT waits for the new Field start, since an earlier Field instance stays alive).

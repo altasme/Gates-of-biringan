@@ -12,6 +12,27 @@ const browser = await chromium.launch({ executablePath, args: ['--use-gl=swiftsh
 let failed = false;
 const fail = (msg) => { console.error('✗', msg); failed = true; };
 const scene = (page, fn, arg) => page.evaluate(fn, arg);
+// Tap the enemy army until the briefing shows: the map ignores taps while it is locked (turn banners, transitions), exactly as for a player.
+const tapEnemy = async (page, armyId) => {
+  for (let n = 0; n < 12; n++) {
+    await page.waitForFunction(() => { const w = window.__game.scene.getScene('World'); return w.game_state && !w.locked; }, null, { timeout: 20000 });
+    await scene(page, (id) => { const w = window.__game.scene.getScene('World'); if (w.selectedArmy !== id) w.selectArmy(id); w.tapWorld(w.markerAt('army-99')); }, armyId);
+    if (await page.waitForSelector('[data-testid="battle-briefing"]', { timeout: 1500 }).then(() => true, () => false)) return;
+  }
+};
+// FIGHT starts the Field scene asynchronously (autosave first); a Field from an earlier battle may still be live, so wait for the NEW start.
+const clickFight = async (page) => {
+  await scene(page, () => { const F = window.__game.scene.getScene('Field'); globalThis.__fieldStarts = 0; if (!F.__hooked) { const oi = F.init; F.init = function (d) { globalThis.__fieldStarts++; return oi.call(this, d); }; F.__hooked = true; } });
+  await page.click('[data-testid="briefing-fight"]');
+  await page.waitForFunction(() => globalThis.__fieldStarts > 0 && window.__game.scene.isActive('Field') && window.__game.scene.getScene('Field').hud, null, { timeout: 15000 });
+};
+// A player reads the end-of-turn report (it is shown once the map is free) before acting on.
+const readReports = async (page) => {
+  for (let quiet = 0, n = 0; quiet < 3 && n < 30; n++) {
+    const up = await page.evaluate(() => { const b = document.querySelector('[data-testid="report-continue"]'); if (b) b.click(); return !!b; });
+    quiet = up ? 0 : quiet + 1; await page.waitForTimeout(400);
+  }
+};
 const deployBtn = (page, id) => page.evaluate((i) => window.__game.scene.getScene('Field').deploy.button(i).emit('pointerup'), id);
 
 for (const [w, h] of [[1280, 720], [1640, 720]]) {
@@ -108,28 +129,49 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     await page.waitForFunction(() => { const w = window.__game.scene.getScene('World'); return w.game_state && !w.locked; }, null, { timeout: 20000 });
     const bt = await scene(page, () => { const w = window.__game.scene.getScene('World'); const g = w.game_state; const a = Object.values(g.armies).find((x) => x.faction === g.faction); const hex = { col: a.col + 1, row: a.row };
       g.armies['army-99'] = { id: 'army-99', faction: 'tagalog', col: hex.col, row: hex.row, squads: [{ id: 'squad-99', unitId: 'tagalog_warrior', soldiers: 8 }], movementAllowance: 4, remainingMovement: 4, refreshedTurn: g.turn };
-      w.afterArmyChange(); w.selectArmy(a.id); const m = w.markerAt('army-99'); const ids = a.squads.map((q) => q.id); w.tapWorld(m); return { ids, pending: g.pendingBattle ? g.pendingBattle.type : null, armyId: a.id }; });
-    if (bt.pending !== 'FIELD_BATTLE') fail(`${tag}: map battle not started ${JSON.stringify(bt)}`);
-    await page.waitForFunction(() => window.__game.scene.isActive('Field') && window.__game.scene.getScene('Field').hud, null, { timeout: 15000 });
-    await scene(page, () => { const f = window.__game.scene.getScene('Field'); f.state.phase = 'victory'; });
+      w.afterArmyChange(); const ids = a.squads.map((q) => q.id); return { ids, armyId: a.id }; });
+    await tapEnemy(page, bt.armyId); bt.pending = await scene(page, () => { const g = window.__game.scene.getScene('World').game_state; return g.pendingBattle ? g.pendingBattle.type : null; });
+    // Pre-battle preparation: tapping the enemy opens a briefing and commits NOTHING; BACK TO MAP changes nothing; FIGHT commits and launches the battle.
+    if (bt.pending !== null) fail(`${tag}: the battle was committed before the briefing ${JSON.stringify(bt)}`);
+    await page.waitForSelector('[data-testid="battle-briefing"]', { timeout: 5000 }).catch(() => fail(`${tag}: no briefing appeared`));
+    const brief = await page.evaluate(() => { const b = document.querySelector('[data-testid="battle-briefing"]'); return { text: b ? b.innerText : '', buttons: [...document.querySelectorAll('[data-testid^="briefing-"]')].map((x) => x.dataset.testid) }; });
+    if (!/ESTIMATED OUTCOME - NOT GUARANTEED/.test(brief.text) || !/Kill the enemy Commander/.test(brief.text) || !['briefing-fight', 'briefing-simulate', 'briefing-retreat', 'briefing-cancel'].every((x) => brief.buttons.includes(x))) fail(`${tag}: briefing content wrong ${JSON.stringify(brief)}`);
+    await page.click('[data-testid="briefing-cancel"]');
+    const cn = await scene(page, (b) => { const g = window.__game.scene.getScene('World').game_state; const a = g.armies[b.armyId]; return { pending: !!g.pendingBattle, moved: a.remainingMovement === 0, resolved: (g.resolvedBattles || []).length, open: !!document.querySelector('[data-testid="battle-briefing"]') }; }, bt);
+    if (cn.pending || cn.moved || cn.open) fail(`${tag}: cancelling the briefing changed something ${JSON.stringify(cn)}`);
+    await page.waitForFunction(() => !window.__game.scene.getScene('World').locked, null, { timeout: 10000 });
+    await tapEnemy(page, bt.armyId);
+    await page.waitForSelector('[data-testid="briefing-fight"]', { timeout: 5000 }).catch(() => fail(`${tag}: briefing did not reopen`)); await clickFight(page);
+    await scene(page, () => { window.__game.scene.getScene('Field').state.phase = 'victory'; });
     await page.waitForFunction(() => window.__game.scene.getScene('Field').continueBtn, null, { timeout: 10000 });
     await scene(page, () => window.__game.scene.getScene('Field').continueBtn.emit('pointerup'));
     await page.waitForFunction(() => window.__game.scene.isActive('World') && window.__game.scene.getScene('World').game_state, null, { timeout: 15000 });
     const bd = await scene(page, (b) => { const g = window.__game.scene.getScene('World').game_state; const a = g.armies[b.armyId]; return { pending: !!g.pendingBattle, resolved: (g.resolvedBattles || []).length, same: !!a && a.squads.map((q) => q.id).join() === b.ids.join(), foe: !!g.armies['army-99'], last: g.lastBattle && g.lastBattle.winner }; }, bt);
     if (bd.pending || bd.resolved !== 1 || !bd.same || bd.last !== 'attacker') fail(`${tag}: map battle write-back wrong ${JSON.stringify(bd)}`);
+    await readReports(page);
     // Defence: when an AI faction attacks the player, the turn stops at a battle the player fights as the defender; its result is written back and the turns resume.
     const df = await scene(page, () => { const w = window.__game.scene.getScene('World'); const g = w.game_state; delete g.armies['army-99']; const a = Object.values(g.armies).find((x) => x.faction === g.faction); const taken = new Set(Object.values(g.armies).map((x) => x.col + ',' + x.row));
       const hex = [{ col: a.col - 1, row: a.row }, { col: a.col + 1, row: a.row }, { col: a.col, row: a.row + 1 }, { col: a.col, row: a.row - 1 }].find((h) => h.col >= 0 && h.row >= 0 && !taken.has(h.col + ',' + h.row));
       g.armies['army-98'] = { id: 'army-98', faction: 'tagalog', col: hex.col, row: hex.row, squads: [1, 2, 3, 4, 5, 6].map((n) => ({ id: 'squad-98' + n, unitId: 'tagalog_warrior', soldiers: 8 })), movementAllowance: 4, remainingMovement: 4, refreshedTurn: 0 };
       w.instantTurns = true; w.endTurn(); return { pending: g.pendingBattle ? { side: g.pendingBattle.playerSide, def: g.pendingBattle.defenderFaction, id: g.pendingBattle.id } : null, player: g.faction }; });
     if (!df.pending || df.pending.side !== 'defender' || df.pending.def !== df.player) fail(`${tag}: defence not started ${JSON.stringify(df)}`);
-    await page.waitForFunction(() => window.__game.scene.isActive('Field') && window.__game.scene.getScene('Field').hud, null, { timeout: 15000 });
+    await page.waitForSelector('[data-testid="briefing-fight"]', { timeout: 8000 }).catch(() => fail(`${tag}: no defence briefing`));
+    const noReport = await page.evaluate(() => { const r = document.querySelector('[data-testid="turn-report"]'); return r ? r.innerText.slice(0, 300) : ''; }); if (noReport) fail(`${tag}: the report appeared during an unresolved defence: ${noReport} ${JSON.stringify(await scene(page, () => { const g = window.__game.scene.getScene('World').game_state; return { shown: g.turnReport.shown, pend: g.turnReport.pending && g.turnReport.pending.cycleId, pb: !!g.pendingBattle, turn: g.turn }; }))}`);
+    await clickFight(page);
     await scene(page, () => { window.__game.scene.getScene('Field').state.phase = 'victory'; });
     await page.waitForFunction(() => window.__game.scene.getScene('Field').continueBtn, null, { timeout: 10000 });
     await scene(page, () => window.__game.scene.getScene('Field').continueBtn.emit('pointerup'));
     await page.waitForFunction(() => window.__game.scene.isActive('World') && window.__game.scene.getScene('World').game_state && !window.__game.scene.getScene('World').game_state.pendingBattle, null, { timeout: 15000 }).catch(async (e) => { fail(`${tag}: defence resume stuck ${JSON.stringify(await scene(page, () => { const g = window.__game.scene.getScene('World').game_state; return { world: window.__game.scene.isActive('World'), field: window.__game.scene.isActive('Field'), pb: g?.pendingBattle && { id: g.pendingBattle.id, side: g.pendingBattle.playerSide, att: g.pendingBattle.attackerArmyId }, order: g?.setup.turnOrder[g.turnState.index], phase: g?.turnState.phase }; }))} errors: ${errors.join(" | ")}`); throw e; });
     const dd = await scene(page, () => { const g = window.__game.scene.getScene('World').game_state; return { pending: !!g.pendingBattle, resolved: (g.resolvedBattles || []).length, active: g.setup.turnOrder[g.turnState.index], phase: g.turnState.phase }; });
     if (dd.pending || dd.resolved < 2 || dd.active !== 'moro') fail(`${tag}: defence write-back/resume wrong ${JSON.stringify(dd)}`);
+    // The end-of-turn report: it appears once the whole cycle is done, can be read, and is shown once.
+    await page.waitForSelector('[data-testid="turn-report"]', { timeout: 8000 }).catch(() => fail(`${tag}: the end-of-turn report did not appear after the defence`));
+    const rtx = await page.evaluate(() => { const r = document.querySelector('[data-testid="turn-report"]'); return r ? r.innerText : ''; });
+    if (!/END OF TURN REPORT/.test(rtx) || !/Resources/.test(rtx) || !/Military/.test(rtx)) fail(`${tag}: report content wrong ${rtx.slice(0, 200)}`);
+    await page.click('[data-testid="report-continue"]');
+    const ra = await scene(page, () => { const g = window.__game.scene.getScene('World').game_state; return { pending: !!(g.turnReport && g.turnReport.pending), open: !!document.querySelector('[data-testid="turn-report"]'), shown: g.turnReport ? g.turnReport.shown.length : 0 }; });
+    if (ra.pending || ra.open || ra.shown < 1) fail(`${tag}: report not cleared once read ${JSON.stringify(ra)}`);
+    await page.waitForFunction(() => { const w = window.__game.scene.getScene('World'); return !w.locked && !w.saving; }, null, { timeout: 20000 });
     // Game over: when every faction is gone the Aswang win, the screen appears once, and nothing can be played afterwards; the manual save works.
     const go = await scene(page, async () => { const w = window.__game.scene.getScene('World'); const g = w.game_state; w.instantTurns = true; const saved = await w.saveGame(); const t0 = g.turn;
       for (const s of Object.values(g.settlements)) delete g.settlements[s.id]; for (const a of Object.values(g.armies)) delete g.armies[a.id]; w.endTurn();
@@ -140,7 +182,7 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     await page.waitForFunction(() => window.__game.scene.isActive('MainMenu'), null, { timeout: 10000 });
     await scene(page, () => window.__game.scene.getScene('MainMenu').campaignBtn.emit('pointerup'));
     await page.waitForFunction(() => window.__game.scene.isActive('World') && window.__game.scene.getScene('World').world, null, { timeout: 15000 });
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(0);
     const wv = await scene(page, () => { const w = window.__game.scene.getScene('World'); const z0 = w.cameras.main.zoom; w.zoomTo(0.6); const z1 = w.cameras.main.zoom; w.select({ col: 10, row: 10 }); return { hexes: w.world.terrain.length, chunks: w.terrainView.chunksDrawn, z0, z1, sel: w.selected, start: w.world.playerStart }; });
     if (wv.hexes !== 900 || wv.chunks < 1 || !(wv.z1 < wv.z0) || wv.sel.col !== 10) fail(`${tag}: overworld wrong ${JSON.stringify(wv)}`);
     // Armies: the start army is selectable by tapping its marker, shows its squads and range, moves by tapping a reachable hex, and a tap on the village centre still opens the settlement.
@@ -219,7 +261,7 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     await page.waitForFunction(() => window.__game.scene.isActive('MainMenu'), null, { timeout: 10000 });
     console.log(`✓ ${tag}: boots, empty start, deploy left, advance right, Aswang from the right, Rally, RETREAT runs back, RESET, battle played to ${end.phase}, campaign, silhouette screen, back to menu`);
   } catch (e) {
-    fail(`${tag}: ${e.message}`);
+    fail(`${tag}: ${e.stack.split("\n").slice(0,4).join(" | ")}`);
   }
   if (errors.length) fail(`${tag}: console errors: ${errors.join(' | ')}`);
   await page.close();

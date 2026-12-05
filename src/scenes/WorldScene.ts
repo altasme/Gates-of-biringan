@@ -14,7 +14,12 @@ import { SettlementPanel } from '../ui/SettlementPanel';
 import { IndexedDbSaveStorage } from '../platform/IndexedDbSaveStorage';
 import { SaveManager } from '../platform/SaveManager';
 import { advanceTurn } from '../sim/campaign/turns';
-import { activeFaction, isNight, isPlayerTurn, resumeTurns, type TurnEvent } from '../sim/campaign/turnManager';
+import { activeFaction, ensureReportCycle, isNight, isPlayerTurn, resumeTurns, type TurnEvent } from '../sim/campaign/turnManager';
+import { acknowledgeReport, reportToShow } from '../sim/campaign/turnReport/recorder';
+import { REPORT_ID, showTurnReport } from '../ui/overlay/turnReportView';
+import { BRIEFING_ID, RESULT_ID, showBattleResult, showBriefing } from '../ui/overlay/battleBriefingView';
+import { briefingForPending, commitBattle, type BattleBriefing, createBattlePreview, simulateBattle, withdrawBeforeBattle } from '../sim/campaign/battlePrep';
+import { closeOverlay, overlayOpen } from '../ui/overlay/overlay';
 import { SETUP_RULES } from '../sim/campaign/gameSetup';
 import { GAME_OVER_TEXT, markGameOverShown } from '../sim/campaign/gameOver';
 import { FACTIONS } from '../sim/battle/defs';
@@ -42,7 +47,7 @@ const NAV: { id: NavId; icon: IconId; label: string }[] = [
 import { settlementTexture } from '../render/SettlementArt';
 import { detailFor, labelsVisible, markerScale } from '../render/settlementVisual';
 import { playerMayManage, populationCapacity } from '../sim/campaign/buildings';
-import { applyBattleResult, attackTargets, battleSetupFor, startBattle } from '../sim/campaign/battles';
+import { applyBattleResult, attackTargets, battleSetupFor } from '../sim/campaign/battles';
 import { armiesAt, armiesList, armyMarkerLabel, MAX_SQUADS, moveArmy, reachable, totalSoldiers } from '../sim/campaign/armies';
 import { ArmyPanel } from '../ui/ArmyPanel';
 import { ART_H, improvementTexture } from '../render/ImprovementArt';
@@ -136,7 +141,7 @@ export class WorldScene extends Phaser.Scene {
     // Phaser reuses this scene object when it is started again: forget everything of the previous run (its display objects are already destroyed).
     this.worldObjects = []; this.recoverBtns = []; this.uiObjects = []; this.settleImgs = []; this.settleView = { detail: '', zoom: 0 }; this.armyMarkers = []; this.regionLabels = []; this.labelZoom = 0; this.reachImgs = []; this.corruptImgs = []; this.improvImgs = []; this.terrImgs = []; this.fogImgs = []; this.fogVis = new Set(); this.territoryBtns = []; this.btns = []; this.hudObjs = []; this.navBtns = {}; this.bell = undefined; this.status = {}; this.reports = []; this.regionAt = new Map();
     this.selectedArmy = undefined; this.selected = undefined; this.armyMsg = ''; this.locked = false; this.nightNow = false; this.settlementPanel = undefined; this.drag = undefined; this.pinch = undefined; this.playbackTimer = undefined;
-    this.alive = true; this.events.once('shutdown', () => { this.alive = false; this.world = undefined as unknown as World; this.game_state = undefined as unknown as OverworldState; }); void this.start(); }
+    this.alive = true; this.events.once('shutdown', () => { closeOverlay(REPORT_ID); closeOverlay(BRIEFING_ID); closeOverlay(RESULT_ID); this.alive = false; this.world = undefined as unknown as World; this.game_state = undefined as unknown as OverworldState; }); void this.start(); }
 
   /** This session's overworld for the chosen mode, else that mode's newest overworld save (old 12-hex saves are ignored, never deleted), else a new Campaign game. */
   private async start(): Promise<void> {
@@ -149,13 +154,57 @@ export class WorldScene extends Phaser.Scene {
     if (st && mode === 'campaign' && st.setup.mode === 'conquer') st.setup = { ...st.setup, mode: 'campaign' }; // saves from before the mode split were made by the Campaign button, in the original slots
     st = st ?? createOverworld((this.registry.get('worldSeed') as number | undefined) ?? (Date.now() % 100000));
     this.game_state = st; this.registry.set('overworld', st); this.registry.set('worldSeed', st.seed);
-    const pb = st.pendingBattle; let wroteBack = false;
+    const pb = st.pendingBattle; let wroteBack = false, briefAfterBuild = false;
     if (pb) {
       if (this.incoming && this.incoming.id === pb.id) { wroteBack = applyBattleResult(st, pb, this.incoming.field).applied; this.incoming = undefined; }
-      else { this.scene.start('Field', { setup: battleSetupFor(st, pb), overworld: { id: pb.id } }); return; } // a saved game that was left in the middle of a battle resumes it
+      else briefAfterBuild = true; // a saved game left at a battle: it is briefed again once the map is up
     }
     const pending = isPlayerTurn(st) ? [] : resumeTurns(st); // a save made between turns or during an AI turn is completed once, repeating nothing
-    this.build(); if (pending.length || wroteBack || this.registry.get('newGame')) void this.autosave(); this.registry.set('newGame', false); this.applyNight(isNight(st), true); this.checkGameOver();
+    this.build(); if (pending.length || wroteBack || this.registry.get('newGame')) void this.autosave(); this.registry.set('newGame', false); this.applyNight(isNight(st), true); this.checkGameOver(); ensureReportCycle(st); this.maybeShowReport(); if (briefAfterBuild) this.briefPending();
+  }
+
+  /** The briefing of a battle that is already committed (a defence the AI started, or a saved game left at one). */
+  private briefPending(): void {
+    const b = briefingForPending(this.game_state); if (!b) return;
+    this.openBriefing(b, undefined);
+  }
+  /** The shared pre-battle briefing. `previewId` is set for the player's own attack (not committed yet); a defence is already committed. */
+  private openBriefing(b: BattleBriefing, previewId: string | undefined): void {
+    const g = this.game_state;
+    showBriefing(b, {
+      onFight: () => { if (previewId && !this.commitPreview(previewId)) return; this.launchField(); },
+      onSimulate: () => { if (previewId && !this.commitPreview(previewId)) return; const pb = g.pendingBattle; if (!pb) return; simulateBattle(g, pb); this.afterBattleResolved(true); },
+      onRetreat: (to) => { const r = withdrawBeforeBattle(g, to); if (!r.ok) { this.say(r.reasons.join(' ')); this.briefPending(); return; } this.afterBattleResolved(false); },
+      ...(previewId ? { onCancel: () => { /* nothing was committed: back to the map */ } } : {}),
+    });
+  }
+  private commitPreview(previewId: string): boolean {
+    const c = commitBattle(this.game_state, previewId);
+    if (!c.ok) { this.say(c.reasons.join(' ')); this.refreshView(); return false; }
+    return true;
+  }
+  private launchField(): void {
+    const pb = this.game_state.pendingBattle; if (!pb) return;
+    void this.autosave().then(() => { if (this.alive) this.scene.start('Field', { setup: battleSetupFor(this.game_state, pb), overworld: { id: pb.id } }); });
+  }
+  /** A battle was simulated or avoided: show the result, then let the interrupted turns resume exactly where they stopped. */
+  private afterBattleResolved(showResult: boolean): void {
+    const g = this.game_state, go = (): void => this.resumeAfterBattle();
+    if (showResult) showBattleResult(g.lastBattle, g.setup.playerFaction, go); else go();
+  }
+  private resumeAfterBattle(): void {
+    const g = this.game_state; const events = isPlayerTurn(g) ? [] : resumeTurns(g);
+    this.world = worldFor(g);
+    if (g.pendingBattle) { void this.autosave().then(() => { if (this.alive) this.briefPending(); }); return; } // another defence is waiting
+    this.drawFog(); this.drawImprovements(); this.drawArmies(); this.drawReach(); this.drawTerritory(); this.drawCorruption(); this.drawSettlements(); if (this.selected) this.select(this.selected); void this.autosave();
+    this.playTurns(events);
+  }
+
+  /** The end-of-turn report: once, on the player's own turn, never while a defensive battle is waiting, never over the game-over screen. */
+  private maybeShowReport(): void {
+    const g = this.game_state; if (!g || overlayOpen(REPORT_ID) || g.finalResult) return;
+    const r = reportToShow(g, isPlayerTurn(g)); if (!r) return;
+    showTurnReport(r, () => { acknowledgeReport(g); void this.autosave(); });
   }
 
   private async autosave(): Promise<void> { try { await this.saves.autosave(this.game_state.seed, this.game_state); } catch { /* the next action saves again */ } }
@@ -344,8 +393,8 @@ export class WorldScene extends Phaser.Scene {
     const sel = this.selectedArmy ? this.game_state.armies[this.selectedArmy] : undefined;
     // 0. a tap on a hostile hex the selected army can attack starts a battle
     if (sel && sel.faction === this.game_state.faction && seen && attackTargets(this.game_state, sel).some((x) => x.col === h.col && x.row === h.row)) {
-      const r = startBattle(this.game_state, sel.id, h);
-      if (r.ok) { void this.autosave(); this.scene.start('Field', { setup: battleSetupFor(this.game_state, r.request), overworld: { id: r.request.id } }); return; }
+      const r = createBattlePreview(this.game_state, sel.id, h); // the encounter is only briefed here: nothing is committed until FIGHT or SIMULATE
+      if (r.ok) { this.openBriefing(r.preview.briefing, r.preview.id); return; }
       this.armyMsg = r.reasons.join(' '); this.armyPanel.show(sel.id); return;
     }
     // 1. a tap on an army marker (or on an army hex with no settlement) selects that army
@@ -602,7 +651,7 @@ export class WorldScene extends Phaser.Scene {
     this.settlementPanel?.destroy(); this.settlementPanel = undefined; this.drawer.close(); this.armyPanel.hide(); this.selectedArmy = undefined; this.armyMsg = '';
     const events = advanceTurn(this.game_state);
     for (const e of events) if (e.message && (e.type === 'aiAction' || e.type === 'aiFailed')) this.report(e.round, FACTIONS[e.faction]?.name ?? e.faction, e.message); this.world = worldFor(this.game_state);
-    const pb = this.game_state.pendingBattle; if (pb) { void this.autosave().then(() => { if (this.alive) this.scene.start('Field', { setup: battleSetupFor(this.game_state, pb), overworld: { id: pb.id } }); }); return; } // an enemy attacked the player: the player fights the defence
+    if (this.game_state.pendingBattle) { void this.autosave().then(() => { if (this.alive) this.briefPending(); }); return; } // an enemy attacked the player: the turns are paused and the player is briefed on the defence
     this.drawFog(); this.drawImprovements(); this.drawArmies(); this.drawReach(); this.drawTerritory(); this.drawCorruption(); this.drawSettlements(); if (this.selected) this.select(this.selected); void this.autosave();
     this.playTurns(events);
   }
@@ -620,9 +669,9 @@ export class WorldScene extends Phaser.Scene {
   /** Play the turn sequence: a banner per other faction's turn (the Aswang turn at night), then the player's turn. Always ends unlocked, even if a timer is lost. */
   private playTurns(events: TurnEvent[]): void {
     const steps = events.filter((e) => e.type === 'turnStart'), g = this.game_state, v = SETUP_RULES.visual;
-    if (this.instantTurns || !steps.length) { this.applyNight(isNight(g), true); this.afterArmyChange(); this.checkGameOver(); return; }
+    if (this.instantTurns || !steps.length) { this.applyNight(isNight(g), true); this.afterArmyChange(); this.checkGameOver(); this.maybeShowReport(); return; }
     this.locked = true; this.endBtn.setEnabled(false);
-    const done = (): void => { this.playbackTimer?.remove(); this.banner.setVisible(false); this.bannerIcon?.destroy(); this.bannerIcon = undefined; this.locked = false; this.applyNight(isNight(g), true); this.refreshView(); this.checkGameOver(); };
+    const done = (): void => { this.playbackTimer?.remove(); this.banner.setVisible(false); this.bannerIcon?.destroy(); this.bannerIcon = undefined; this.locked = false; this.applyNight(isNight(g), true); this.refreshView(); this.checkGameOver(); this.maybeShowReport(); };
     this.playbackTimer = this.time.delayedCall(steps.length * (v.bannerMs + v.transitionMs) + 1500, done); // failsafe: never stuck locked
     let i = 0;
     const next = (): void => {
