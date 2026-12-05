@@ -179,6 +179,13 @@ export function treasuryOf(state: OverworldState, faction: string): Stock { retu
  * Save migration. v1 (first settlement build) kept one global `treasury` that belonged to the player faction; v2 keys Treasury storage by
  * faction. Returns undefined for anything that is not an overworld state (old 12-hex saves), which the caller ignores and never deletes.
  */
+/** The old class ids and the classes that replaced them (Unit Class System v2.0). Display names of units are unchanged. */
+export const LEGACY_CLASS: Record<string, string> = { infantry: 'melee', archer: 'ranged', spearman: 'polearm', heavy: 'tank', support: 'magic' };
+/** Rewrites old class ids in saved recruitment jobs, in place and idempotently. Saved squads hold unit ids, so they need nothing. */
+export function migrateLegacyClasses(raw: unknown): void {
+  const settlements = (raw as { settlements?: Record<string, { recruiting?: { cls?: string }[] }> }).settlements; if (!settlements || typeof settlements !== 'object') return;
+  for (const s of Object.values(settlements)) for (const j of s?.recruiting ?? []) if (j && typeof j.cls === 'string' && LEGACY_CLASS[j.cls]) j.cls = LEGACY_CLASS[j.cls]!;
+}
 export function migrateOverworld(raw: unknown): OverworldState | undefined {
   if (typeof raw !== 'object' || raw === null || (raw as { kind?: unknown }).kind !== 'overworld') return undefined;
   let r = raw as Record<string, unknown> & { v?: unknown; faction?: string };
@@ -195,6 +202,7 @@ export function migrateOverworld(raw: unknown): OverworldState | undefined {
     if (!setup.ok) return undefined;
     r = { ...r, v: 4, setup: setup.setup, turnState: { index: 0, phase: 'action', night: false, economyRound: { [s3.faction]: s3.turn } } };
   }
+  migrateLegacyClasses(r); // Unit Class System v2.0: saved recruitment jobs may hold the old class ids
   if (r.v === 4) { // older corruption forms: a list of hex indices, or a map of hex to level, become hex to { level, age }
     const c = (r as { corruption?: unknown }).corruption;
     if (Array.isArray(c)) r = { ...r, corruption: Object.fromEntries((c as number[]).map((i) => [i, { level: 'corrupted', age: 0 }])) };

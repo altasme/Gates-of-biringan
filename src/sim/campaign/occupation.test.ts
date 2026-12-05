@@ -15,7 +15,7 @@ import { rosterOf } from '../battle/defs';
 
 beforeEach(() => setAiEnabled(false)); afterEach(() => setAiEnabled(false));
 const grid = { cols: MAP.cols, rows: MAP.rows };
-const inf = (f: string) => rosterOf(f).find((u) => u.classId === 'infantry')!.id;
+const inf = (f: string) => rosterOf(f).find((u) => u.classId === 'melee')!.id;
 const game = (): OverworldState => createOverworld(7, { mode: 'conquer', humanFactions: ['pintado', 'tagalog'], playerFaction: 'pintado' });
 const village = (s: OverworldState): Settlement => Object.values(s.settlements).find((x) => x.faction === 'pintado')!;
 /** The Tagalog army wins a siege of the (undefended) Pintado village and stands on it. */
@@ -63,7 +63,7 @@ describe('settlement capture and occupation', () => {
   });
   it('transfer moves territory, improvements, buildings and unlocks; the old owner\'s recruitment stops; production is the new owner\'s from its next turn only', () => {
     const s = game(), v = village(s); v.inventory = { gold: 500, lumber: 500, iron: 0, food: 500 }; v.buildings[0] = { id: 'barracks', level: 1 };
-    const hex = placeImprovementNear(s, v, 'island_gardens', 1)!; expect(queueRecruit(s, v.id, 'infantry', 5).ok).toBe(true); v.garrison = [{ id: 'g1', unitId: inf('pintado'), soldiers: 5 }];
+    const hex = placeImprovementNear(s, v, 'island_gardens', 1)!; expect(queueRecruit(s, v.id, 'melee').ok).toBe(true); v.garrison = [{ id: 'g1', unitId: inf('pintado'), soldiers: 5 }];
     const food = Object.values(s.settlements).filter((x) => x.faction === 'tagalog').reduce((n, x) => n + x.inventory.food, 0), stock = v.inventory.food;
     transferSettlement(s, v.id, 'tagalog'); expect(v.faction).toBe('tagalog'); expect(territoryOwner(s, hex)?.faction).toBe('tagalog'); expect(s.improvements![hex]!.level).toBe(1); expect(v.buildings[0]).toEqual({ id: 'barracks', level: 1 });
     expect(v.recruiting).toBeUndefined(); expect(v.garrison).toBeUndefined(); expect(v.status).toBe('normal');
@@ -86,18 +86,18 @@ describe('settlement capture and occupation', () => {
 describe('occupation side effects (approved)', () => {
   it('while occupied, the settlement produces nothing, cannot queue recruitment and its recruitment does not progress', () => {
     const s = game(), v = village(s); v.inventory = { gold: 500, lumber: 500, iron: 0, food: 500 };
-    const q = queueRecruit(s, v.id, 'infantry', 1); expect(q.ok).toBe(true);
+    const q = queueRecruit(s, v.id, 'melee'); expect(q.ok).toBe(true);
     const left = v.recruiting![0]!.turnsLeft; const stock = { ...v.inventory };
     s.occupations = { [v.id]: { faction: 'tagalog', turns: 0, since: s.turn } };
     delete s.turnState.economyRound.pintado; processFactionEconomy(s, 'pintado');
     expect(v.inventory).toEqual(stock); expect(v.recruiting![0]!.turnsLeft).toBe(left);
-    expect(queueRecruit(s, v.id, 'infantry', 1).ok).toBe(false);
+    expect(queueRecruit(s, v.id, 'melee').ok).toBe(false);
     delete s.occupations[v.id]; delete s.turnState.economyRound.pintado; processFactionEconomy(s, 'pintado');
     expect(v.recruiting?.[0]?.turnsLeft ?? 0).toBeLessThan(left); // resumes once the occupation is gone
   });
   it('on transfer queues are cancelled without a refund and the new owner gets the production', () => {
     const s = game(), v = village(s); v.inventory = { gold: 500, lumber: 500, iron: 0, food: 500 };
-    queueRecruit(s, v.id, 'infantry', 1); const gold = v.inventory.gold;
+    queueRecruit(s, v.id, 'melee'); const gold = v.inventory.gold;
     transferSettlement(s, v.id, 'tagalog'); expect(v.recruiting).toBeUndefined(); expect(v.inventory.gold).toBe(gold); expect(v.faction).toBe('tagalog');
   });
 });

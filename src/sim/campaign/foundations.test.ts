@@ -134,7 +134,7 @@ describe('starting configurations', () => {
     const humans = ['tagalog', 'pintado', 'moro', 'cordillera'], s = conquer(humans, 'moro');
     expect(Object.keys(s.settlements)).toHaveLength(4); expect(Object.keys(s.armies)).toHaveLength(4);
     for (const f of humans) {
-      const v = homeOf(s, f), armies = Object.values(s.armies).filter((a) => a.faction === f), inf = rosterOf(f).find((u) => u.classId === 'infantry')!;
+      const v = homeOf(s, f), armies = Object.values(s.armies).filter((a) => a.faction === f), inf = rosterOf(f).find((u) => u.classId === 'melee')!;
       expect(v.tier).toBe('smallVillage'); expect(v.population).toBe(20); expect(v.inventory).toEqual({ gold: 100, lumber: 100, iron: 0, food: 50 });
       expect(armies).toHaveLength(1); expect(armies[0]!.squads).toHaveLength(3); expect(armies[0]!.squads.every((q) => q.unitId === inf.id && q.soldiers === maxSoldiers(inf.id))).toBe(true);
       expect(armies[0]!.squads.length).toBeLessThanOrEqual(10); expect([armies[0]!.col, armies[0]!.row]).toEqual([v.col, v.row]);

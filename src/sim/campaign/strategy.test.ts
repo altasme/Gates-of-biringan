@@ -15,7 +15,7 @@ import { ASWANG } from './gameSetup';
 
 beforeEach(() => setAiEnabled(true)); afterEach(() => setAiEnabled(false));
 const grid = { cols: MAP.cols, rows: MAP.rows };
-const inf = (f: string) => rosterOf(f).find((u) => u.classId === 'infantry')!.id;
+const inf = (f: string) => rosterOf(f).find((u) => u.classId === 'melee')!.id;
 const squads = (f: string, n: number[]) => n.map((soldiers) => ({ unitId: inf(f), soldiers }));
 type D = 'easy' | 'normal' | 'hard';
 const game = (difficulty: D = 'normal', humans = ['pintado', 'tagalog', 'moro']): OverworldState => createOverworld(7, { mode: 'conquer', humanFactions: humans, playerFaction: 'pintado', difficulty });

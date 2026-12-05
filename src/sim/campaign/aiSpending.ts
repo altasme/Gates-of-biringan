@@ -35,14 +35,14 @@ export interface SpendingConfig { priorities: Priority[]; minimumSquadsPerSettle
 export const SPENDING = behaviourJson.spending as unknown as SpendingConfig;
 export const spendingProfileFor = (difficulty: string): SpendingProfile => (behaviourJson.difficulty as unknown as Record<string, { spending: SpendingProfile }>)[difficulty]?.spending ?? (behaviourJson.difficulty as unknown as Record<string, { spending: SpendingProfile }>).normal!.spending;
 
-const CLASS_ORDER: UnitClass[] = ['heavy', 'spearman', 'archer', 'support', 'infantry'];
+const CLASS_ORDER: UnitClass[] = ['tank', 'polearm', 'ranged', 'magic', 'melee'];
 const byId = <T extends { id: string }>(a: T, b: T): number => (a.id < b.id ? -1 : 1);
 const addCost = (a: Cost, b: Cost): Cost => { const o: Cost = { ...a }; for (const [r, n] of Object.entries(b)) o[r as 'gold'] = (o[r as 'gold'] ?? 0) + (n ?? 0); return o; };
 
 /** The strongest class the settlement can legally queue right now (building unlocks, free queue, not occupied). Affordability is NOT part of legality. */
 export function legalRecruit(state: OverworldState, s: Settlement, faction: string): { cls: UnitClass; soldiers: number; cost: Cost } | undefined {
   if (!managed(s) || s.faction !== faction) return undefined;
-  const opt = recruitOptions(s).filter((o) => o.available).sort((a, c) => CLASS_ORDER.indexOf(a.cls) - CLASS_ORDER.indexOf(c.cls)).find((o) => canRecruit(state, s.id, o.cls, o.maxSoldiers, faction).ok);
+  const opt = recruitOptions(s).filter((o) => o.available).sort((a, c) => CLASS_ORDER.indexOf(a.cls) - CLASS_ORDER.indexOf(c.cls)).find((o) => canRecruit(state, s.id, o.cls, faction).ok);
   return opt ? { cls: opt.cls, soldiers: opt.maxSoldiers, cost: recruitCost(opt.cls, opt.maxSoldiers) } : undefined;
 }
 /** Soldiers of the faction's armies standing on the settlement, its waiting garrison and what is in training: the force that holds it. */
@@ -123,7 +123,7 @@ function doNeeds(state: OverworldState, input: SpendInput, needs: RecruitNeed[],
       emergency = true;
       if (gold < cost) continue;
     }
-    if (!queueRecruit(state, x.recruiterId, x.cls, x.soldiers, faction).ok) continue;
+    if (!queueRecruit(state, x.recruiterId, x.cls, faction).ok) continue;
     out.done++;
     if (emergency) {
       const s = state.settlements[x.settlementId]!; out.emergencies++;

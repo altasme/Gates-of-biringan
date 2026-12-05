@@ -619,6 +619,15 @@ Director approved the seven prototypes and asked to mass-produce the rest (BV-95
 - **BV-108:** HUD and UI art brief (P18, 12 images) and the map-edge art brief (P19, 7 images) added to the production plan.
 - **Review:** `docs/visual-overhaul/reviews/bv107-*.png`.
 
+## Session - Full-squad recruitment (BV-109)
+- `queueRecruit`/`canRecruit` lost the soldier argument; a recruitment is one full squad (unit `troops`). Gold per squad = per-soldier Gold value once (Infantry 40); Food = per-soldier x soldiers (16). Panel: RECRUIT SQUAD per class, 'Squad = N Soldiers' wording.
+- Old saved partial jobs/squads finish unchanged (tested). AI logic unchanged.
+- Defence stress (seeds 1-3, 4 factions, 12 runs each), previous vs now: control, ordinary, late and lateNear all defended 12/12 (previous also 12/12); overwhelming 0/12 both; lateOverwhelming 0/12 both; prolonged 84/96 both; multi 48/72 both, enemy armies eliminated 20/44 -> 11/34 and settlements lost 24 -> 24. Progression unchanged (Large 9 / Town 34 / City 81, Capitol not reached). Recruitment Gold spent is far lower (lateNear 320 -> 80). Emergency overrides now fire only when Gold is within one 40-Gold squad of the floor (lateNear 12 -> 0 because the cheap squads fit above the floor).
+- Not built: Available Recruits / Military Personnel / replenishment / transfer back (no such model in the code; see BV-109).
+
+## Session - Unit Class System v2.0 (BV-110)
+- Class ids renamed (Infantry, Archer, Spearman, Heavy, Support to Melee, Ranged, Polearm, Tank, Magic) in data, code, tools and tests; unit names/ids/stats untouched. New matchup matrix in `matchups.json` (asymmetric, qualitative, multipliers still 1.0). Save migration for recruitment jobs. 766 tests; one golden-battle snapshot re-recorded (target preference now follows the new matrix); `defense-stress` results identical to before the rename.
+
 ## Session — Visual overhaul: briefs for all remaining art (visual session)
-- **BV-109:** briefs `batch-12` to `batch-24` written; every production batch now has a brief. Buildings 74 images at level 1 plus 154 level images (on hold, BV-100); 91 images outside the buildings (P12 to P19) ready to generate.
+- **BV-111:** briefs `batch-12` to `batch-24` written; every production batch now has a brief. Buildings 74 images at level 1 plus 154 level images (on hold, BV-100); 91 images outside the buildings (P12 to P19) ready to generate.
 - `PRODUCTION_PLAN.md` rows point at the briefs; B1 marked excluded (BV-102).

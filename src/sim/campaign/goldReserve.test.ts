@@ -23,7 +23,7 @@ import { factionStock } from './inventory';
 beforeEach(() => setAiEnabled(true)); afterEach(() => setAiEnabled(false));
 const grid = { cols: MAP.cols, rows: MAP.rows };
 type D = 'easy' | 'normal' | 'hard';
-const inf = (f: string) => rosterOf(f).find((u) => u.classId === 'infantry')!.id;
+const inf = (f: string) => rosterOf(f).find((u) => u.classId === 'melee')!.id;
 const game = (difficulty: D = 'normal'): OverworldState => createOverworld(7, { mode: 'conquer', humanFactions: ['pintado', 'tagalog'], playerFaction: 'pintado', difficulty });
 const clear = (s: OverworldState, ...fs: string[]) => { for (const a of armiesList(s)) if (fs.includes(a.faction)) delete s.armies[a.id]; };
 const input = (s: OverworldState, d: D, over: Partial<SpendInput> = {}, profile?: Partial<SpendingProfile>): SpendInput => ({ faction: 'tagalog', know: aiContext(s, 'tagalog').know, profile: { ...spendingProfileFor(d), ...profile }, attackMargin: 1, recruitPerSettlementPerTurn: 1, develop: true, ...over });
@@ -147,8 +147,10 @@ describe('BV-89 the emergency override in a real simulation', () => {
     const run = (distance: number): OverworldState => {
       const w = mkWorld(1, { mode: 'conquer', humanFactions: ['pintado'], playerFaction: 'pintado', difficulty: 'normal' });
       for (let t = 1; t <= 72; t++) { campaignAi(w, 'pintado'); endPlayerTurn(w); settleBattles(w); }
-      const home = Object.values(w.settlements).find((x) => x.faction === 'pintado')!, unit = rosterOf('aswang').find((u) => u.classId === 'infantry')!.id;
+      const home = Object.values(w.settlements).find((x) => x.faction === 'pintado')!, unit = rosterOf('aswang').find((u) => u.classId === 'melee')!.id;
       const ring = Array.from({ length: MAP.rows * MAP.cols }, (_, i) => ({ col: i % MAP.cols, row: Math.floor(i / MAP.cols) })).filter((h) => hexDistance(h, home) === distance), at = ring[0]!;
+      // BV-109: a full squad now costs 40 Gold, so Gold is set just above the urgent-defence floor and a squad can only be paid by going below it
+      home.inventory.gold = Math.floor(goldReserve(w, 'pintado').floor) + 20; for (const o of Object.values(w.settlements)) if (o.faction === 'pintado' && o !== home) o.inventory.gold = 0;
       createArmy(w, 'aswang', at, Array.from({ length: 4 }, () => ({ unitId: unit }))); campaignAi(w, 'pintado'); return w;
     };
     const near = run(2), far = run(3);

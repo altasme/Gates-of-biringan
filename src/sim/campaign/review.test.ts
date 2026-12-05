@@ -131,16 +131,16 @@ describe('the 20 catalog entries and the five recruitment unlocks', () => {
   it('each building can be placed and described', () => {
     for (const b of BUILDINGS) { const v = createSettlement('x', 'x', 'pintado', 0, 0, 'capitol'); set(v, 0, b.id); expect(describeBuilding(v, 0)).toBeDefined(); }
   });
-  it('unlocks Infantry, Archer, Spearman, Heavy and Support only from active buildings', () => {
+  it('unlocks Melee, Ranged, Polearm, Tank and Magic only from active buildings', () => {
     const v = createSettlement('x', 'x', 'pintado', 0, 0, 'capitol');
-    set(v, 0, 'barracks'); expect(unlockedClasses(v)).toEqual(['infantry']);
-    set(v, 1, 'archery_range'); expect(unlockedClasses(v)).toContain('archer');
-    set(v, 2, 'armory', 1); expect(unlockedClasses(v)).toContain('spearman'); expect(unlockedClasses(v)).not.toContain('heavy');
-    v.buildings[2] = { id: 'armory', level: 2 }; expect(unlockedClasses(v)).toContain('heavy');
-    set(v, 3, 'training_grounds'); set(v, 4, 'warrior_academy'); expect(unlockedClasses(v)).toContain('support');
-    expect(unlockedClasses(v).sort()).toEqual(['archer', 'heavy', 'infantry', 'spearman', 'support']);
+    set(v, 0, 'barracks'); expect(unlockedClasses(v)).toEqual(['melee']);
+    set(v, 1, 'archery_range'); expect(unlockedClasses(v)).toContain('ranged');
+    set(v, 2, 'armory', 1); expect(unlockedClasses(v)).toContain('polearm'); expect(unlockedClasses(v)).not.toContain('tank');
+    v.buildings[2] = { id: 'armory', level: 2 }; expect(unlockedClasses(v)).toContain('tank');
+    set(v, 3, 'training_grounds'); set(v, 4, 'warrior_academy'); expect(unlockedClasses(v)).toContain('magic');
+    expect(unlockedClasses(v).sort()).toEqual(['magic', 'melee', 'polearm', 'ranged', 'tank']);
     expect(recruitableUnits(v).length).toBeGreaterThanOrEqual(1);
-    v.buildings[0] = null; expect(unlockedClasses(v)).not.toContain('infantry'); expect(unlockedClasses(v)).not.toContain('spearman'); // armory depends on barracks
+    v.buildings[0] = null; expect(unlockedClasses(v)).not.toContain('melee'); expect(unlockedClasses(v)).not.toContain('polearm'); // armory depends on barracks
   });
 });
 

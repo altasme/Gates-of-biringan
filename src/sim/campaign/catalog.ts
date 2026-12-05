@@ -10,7 +10,7 @@ export const TIER_IDS = ['smallVillage', 'largeVillage', 'town', 'city', 'capito
 export type TierId = (typeof TIER_IDS)[number];
 export const CATEGORIES = ['military', 'training', 'economy', 'agriculture', 'infrastructure', 'defense'] as const;
 export type Category = (typeof CATEGORIES)[number];
-export type UnitClass = 'infantry' | 'archer' | 'spearman' | 'heavy' | 'support';
+export type UnitClass = 'melee' | 'ranged' | 'polearm' | 'tank' | 'magic';
 
 export type EffectStatus = 'active' | 'pending';
 export interface Effect { type: string; status: EffectStatus; resource?: Resource; resources?: Resource[]; amount?: number; capacity?: number; capacities?: Partial<Record<Resource, number>>; value?: number; class?: UnitClass; tier?: string; baseHpBonusPct?: number; gold?: number; note?: string }

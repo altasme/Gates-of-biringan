@@ -11,7 +11,7 @@ import { terrainGrid } from './terrainCache';
 
 beforeEach(() => { setFogEnabled(true); setAiEnabled(false); }); afterEach(() => { setFogEnabled(false); setAiEnabled(false); });
 const game = (): OverworldState => createOverworld(7, { mode: 'conquer', humanFactions: ['pintado', 'tagalog'], playerFaction: 'pintado' });
-const units = (f: string, n: number) => Array.from({ length: n }, () => ({ unitId: rosterOf(f).find((u) => u.classId === 'infantry')!.id }));
+const units = (f: string, n: number) => Array.from({ length: n }, () => ({ unitId: rosterOf(f).find((u) => u.classId === 'melee')!.id }));
 const idx = (s: OverworldState, h: { col: number; row: number }) => h.row * mapDims(s.setup.mapSize).cols + h.col;
 const home = (s: OverworldState, f: string) => Object.values(s.settlements).find((x) => x.faction === f)!;
 /** A hex far from every settlement of the faction: guaranteed unexplored at the start. */

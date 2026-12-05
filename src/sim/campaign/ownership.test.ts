@@ -16,12 +16,12 @@ const rich = (v: Settlement): void => { v.inventory = { gold: 5000, lumber: 5000
 describe('settlement ownership enforcement', () => {
   it('the player manages their own settlement', () => {
     const s = game(), v = own(s); rich(v); expect(playerMayManage(s, v.id).ok).toBe(true);
-    expect(queueBuild(s, v.id, 'housing', 0, 'pintado').ok).toBe(true); expect(queueRecruit(s, v.id, 'infantry', 2, 'pintado').ok).toBe(true); expect(renameSettlement(s, v.id, 'Mine Now', 'pintado')).toBe(true);
+    expect(queueBuild(s, v.id, 'housing', 0, 'pintado').ok).toBe(true); expect(queueRecruit(s, v.id, 'melee', 'pintado').ok).toBe(true); expect(renameSettlement(s, v.id, 'Mine Now', 'pintado')).toBe(true);
   });
   it('the player cannot build, upgrade, demolish, recruit, rename, upgrade the tier or manage projects in another faction\'s settlement', () => {
     const s = game(), v = foe(s); rich(v); const me = 'pintado', before = JSON.stringify(v);
     expect(queueBuild(s, v.id, 'housing', 0, me).ok).toBe(false); expect(queueUpgrade(s, v.id, 0, me).ok).toBe(false); expect(demolish(s, v.id, 0, me).ok).toBe(false);
-    expect(queueRecruit(s, v.id, 'infantry', 2, me).ok).toBe(false); expect(upgradeTier(s, v.id, me).ok).toBe(false); expect(renameSettlement(s, v.id, 'Stolen', me)).toBe(false);
+    expect(queueRecruit(s, v.id, 'melee', me).ok).toBe(false); expect(upgradeTier(s, v.id, me).ok).toBe(false); expect(renameSettlement(s, v.id, 'Stolen', me)).toBe(false);
     queueBuild(s, v.id, 'housing', 0); const p = v.projects[0]!; // the owner starts a project; the player cannot touch it
     expect(pauseProject(v, p.id, me).ok).toBe(false); expect(resumeProject(v, p.id, me).ok).toBe(false); expect(moveProject(v, p.id, 1, me).ok).toBe(false); expect(cancelProject(s, v.id, p.id, me).ok).toBe(false);
     expect(v.projects).toHaveLength(1); expect(v.name).not.toBe('Stolen'); expect(JSON.stringify(v)).not.toBe(before); // only the owner's own project start changed it
@@ -42,7 +42,7 @@ describe('settlement ownership enforcement', () => {
   });
   it('the AI still manages its own settlements', () => {
     setAiEnabled(true); const s = game(), v = foe(s); rich(v); const r = campaignAi(s, 'tagalog'); expect(r.recruited + r.developed).toBeGreaterThan(0);
-    expect(queueRecruit(s, v.id, 'infantry', 1, 'tagalog').ok).toBe(true);
+    expect(queueRecruit(s, v.id, 'melee', 'tagalog').ok).toBe(true);
   });
   it('a captured settlement becomes manageable by its new owner and not by the old one', () => {
     const s = game(), v = own(s); rich(v); transferSettlement(s, v.id, 'tagalog');

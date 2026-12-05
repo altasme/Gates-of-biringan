@@ -4,5 +4,5 @@
   "movement": [ { "maxSquads": 5, "hexes": 3 }, { "maxSquads": 8, "hexes": 2 }, { "maxSquads": 10, "hexes": 1 } ],
   "terrain": { "impassable": ["river"], "extraCost": { "mountains": 1 }, "mountainExempt": ["aswang", "cordillera"] },
   "vision": { "settlementRings": 2, "armyRings": 2, "highGroundBonusRings": 1, "highGroundTerrain": "mountains" },
-  "start": { "unitClass": "infantry", "squads": 3 }
+  "start": { "unitClass": "melee", "squads": 3 }
 }

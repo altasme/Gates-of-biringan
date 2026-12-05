@@ -11,7 +11,7 @@ import { SIEGE_TEST } from '../field/testBattles';
 import type { FieldState } from '../field/types';
 
 const grid = { cols: MAP.cols, rows: MAP.rows };
-const inf = (f: string) => rosterOf(f).find((u) => u.classId === 'infantry')!.id;
+const inf = (f: string) => rosterOf(f).find((u) => u.classId === 'melee')!.id;
 const squadsOf = (f: string, sizes: number[]) => sizes.map((soldiers) => ({ unitId: inf(f), soldiers }));
 const game = (): OverworldState => createOverworld(7, { mode: 'conquer', humanFactions: ['pintado', 'tagalog'], playerFaction: 'pintado' });
 const mine = (s: OverworldState) => Object.values(s.armies).find((a) => a.faction === 'pintado')!;
