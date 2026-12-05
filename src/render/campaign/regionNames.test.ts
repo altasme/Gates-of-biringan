@@ -22,3 +22,10 @@ describe('region names', () => {
     expect(w).toMatch(/^[A-Z][a-z]{2,}$/);
   });
 });
+
+describe('region names never start with "The" (director)', () => {
+  it('holds for many worlds', async () => {
+    const { createOverworld, worldFor } = await import('../../sim/campaign/state');
+    for (const seed of [1, 2, 3, 7, 42, 99, 1234]) for (const r of regionsOf(worldFor(createOverworld(seed)))) expect(r.name.startsWith('The ')).toBe(false);
+  });
+});

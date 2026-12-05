@@ -21,12 +21,14 @@ The director approved the visual direction on 2026-12-05 (BV-95). The seven prot
 | P15 | Tile improvements: 8 types (rice paddies to iron diggings), level 1 | 8 | to write | |
 | P16 | Iron deposit markers, Aswang messenger, building-category icons | about 10 | to write | |
 | P17 | Event illustrations (capture, destruction, Portal discovery, corruption, war, elimination and others) | about 11 | to write | |
+| P18 | **Full HUD and UI kit** (director, BV-108): top bar, panel, button tile, END TURN plaque, list row, 4 icon sheets (navigation, controls, actions, status), alert marks, faction crests, message scroll | 12 | `briefs/batch-10-hud-kit.md` | brief ready: next to generate |
+| P19 | **Ancient-map edge of the overworld** (director, BV-107): parchment, sea pattern, torn edge, border band and corner, compass rose, cartouche | 7 | `briefs/batch-11-ancient-map-border.md` | brief ready; procedural version in the game now |
 | B0 | Battle pilot: the Lusong warrior as a painted cut-out on the existing skeleton (reference figure plus parts sheet) | 2 | `briefs/batch-09-battle-pilot-lusong-warrior.md` | dropped (BV-102: silhouettes stay) |
 | B1 onward | Battle units as painted cut-outs (one parts sheet per unit: 25 units and 5 commanders), and a painted battlefield | about 35 | after the pilot | |
 
 **BV-102:** armies on the map are now their battle silhouettes, so armies need no images; the chess pieces (P3b, P4) are kept but unused.
 
-About 190 images in total for the campaign, in about 16 batches. Since BV-98 armies move like chess pieces, so an army needs only one image: since BV-99 that is its chess piece (a painted figurine on a carved base). The standing figures and walk strips already delivered are kept as fallbacks but are not the target look.
+About 210 images in total for the campaign, in about 16 batches. Since BV-98 armies move like chess pieces, so an army needs only one image: since BV-99 that is its chess piece (a painted figurine on a carved base). The standing figures and walk strips already delivered are kept as fallbacks but are not the target look.
 
 ## Decisions for the director (answered 2026-12-05, BV-100)
 The director chose a version per faction for every shared building, and new images for levels 2 and 3. **Building batches are on hold** until the building system is settled; their image counts grow accordingly (about 3x for levels).

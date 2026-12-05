@@ -6,6 +6,7 @@ import { TERRAIN_ASSETS, TerrainLayer } from '../render/campaign/TerrainLayer';
 import { hasSettlementArt, SETTLEMENT_ASSETS, SettlementLayer } from '../render/campaign/SettlementLayer';
 import { assetEntry, isDelivered, partFrame, preloadArt, texelsOf, textureKey } from '../render/campaign/assetRegistry';
 import { regionsOf } from '../render/campaign/regionNames';
+import { BORDER_MARGIN, createMapBorder } from '../render/campaign/MapBorder';
 import { bake } from '../ui/bake';
 import { Button } from '../ui/Button';
 import { TITLE_FONT, UI, UI_FONT } from '../ui/theme';
@@ -163,8 +164,10 @@ export class WorldScene extends Phaser.Scene {
     const { width, height } = this.scale.gameSize;
     this.world = worldFor(this.game_state);
     const cam = this.cameras.main;
-    cam.setBackgroundColor(0x1a2430);
-    cam.setBounds(-120, -120, WORLD_W + 240, WORLD_H + 240);
+    // The world's edge is an old chart (director): a torn parchment sheet with an engraved sea and border, lying on a dark table.
+    cam.setBackgroundColor(0x1d140c);
+    const edge = BORDER_MARGIN - 40; cam.setBounds(-edge, -edge, WORLD_W + 2 * edge, WORLD_H + 2 * edge);
+    const sheet = createMapBorder(this, this.game_state.seed, 'Kapuluan ng Biringan'); this.worldObjects.push(sheet);
     // Visual overhaul (director: bring the painted world into the game): painted terrain, baked lazily around the view. No trees on settlement hexes.
     const clear = new Set(Object.values(this.game_state.settlements).map((s) => `${s.col},${s.row}`));
     this.terrainView = new TerrainLayer(this, this.world, { col0: 0, row0: 0, cols: this.world.cols, rows: this.world.rows }, clear);

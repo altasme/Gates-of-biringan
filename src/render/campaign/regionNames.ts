@@ -17,14 +17,14 @@ const START = ['Ba', 'Ka', 'La', 'Ma', 'Na', 'Pa', 'Ta', 'Sa', 'Ya', 'Lu', 'Bu',
 const MID = ['la', 'ya', 'ka', 'ma', 'ta', 'ri', 'li', 'na', 'ba', 'gu', 'lo', 'mi', 'si', 'du', 'wa', 'ha'];
 const END = ['ngan', 'yan', 'wan', 'lon', 'bay', 'tog', 'nin', 'sig', 'bok', 'lum', 'ding', 'had', 'gut', 'yaw', 'rib', 'ran', 'mon', 'kas', 'pay', 'nag'];
 /** How a kind is named: `{}` is the made-up word. */
-const PATTERNS: Record<RegionKind, string[]> = {
-  mountains: ['Mount {}', 'The {} Peaks', '{} Range', 'The {} Crags'],
-  forest: ['{} Forest', 'The {} Woods', '{} Wildwood', 'The Deep {}'],
-  swamp: ['{} Marsh', 'The {} Mire', '{} Fen', 'The {} Bog'],
-  hills: ['The {} Hills', '{} Downs', '{} Heights', '{} Knolls'],
-  plains: ['The {} Plains', '{} Fields', 'The {} Grasslands', '{} Meadows'],
-  river: ['{} River', 'The {}', '{} Stream', '{} Creek'],
-  lake: ['Lake {}', '{} Lake', '{} Waters', 'The {} Lagoon'],
+const PATTERNS: Record<RegionKind, string[]> = { // never "The ..." (director): every name starts with its own word or a plain noun
+  mountains: ['Mount {}', '{} Peaks', '{} Range', '{} Crags'],
+  forest: ['{} Forest', '{} Woods', '{} Wildwood', '{} Deepwood'],
+  swamp: ['{} Marsh', '{} Mire', '{} Fen', '{} Bog'],
+  hills: ['{} Hills', '{} Downs', '{} Heights', '{} Knolls'],
+  plains: ['{} Plains', '{} Fields', '{} Grasslands', '{} Meadows'],
+  river: ['{} River', 'River {}', '{} Stream', '{} Creek'],
+  lake: ['Lake {}', '{} Lake', '{} Waters', '{} Lagoon'],
 };
 
 /** Generated words that are real (or rude) words are skipped, so every name stays made up and clean. */

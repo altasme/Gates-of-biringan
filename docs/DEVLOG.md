@@ -612,3 +612,9 @@ Director approved the seven prototypes and asked to mass-produce the rest (BV-95
   - **SettlementPanel** can open straight into recruitment. `Button` gains a `plain` option.
   - **Test hooks kept:** the hidden `topBar` and `turnInfo` text and `btns[3]` = END TURN. `territoryBtns` and `armyPanel.btns` now come from the context panel.
 - **Review:** `docs/visual-overhaul/reviews/bv106-*.png` (1280 and 1640 wide).
+
+## Session — Visual overhaul: ancient-map edge, plain names, HUD art brief (visual session)
+- **BV-107 ancient-map edge:** `MapBorder.ts` paints a parchment sheet around the world on one half-resolution canvas under the terrain. It has a torn, scorched rim, engraved coast lines and inked waves, a graduated border, a compass rose and a cartouche. The camera's background is a dark table, and its bounds now reach the sheet's border.
+- **Region names:** no pattern starts with "The"; a test checks seven worlds.
+- **BV-108:** HUD and UI art brief (P18, 12 images) and the map-edge art brief (P19, 7 images) added to the production plan.
+- **Review:** `docs/visual-overhaul/reviews/bv107-*.png`.
