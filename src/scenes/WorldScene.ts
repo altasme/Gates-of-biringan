@@ -130,6 +130,7 @@ export class WorldScene extends Phaser.Scene {
   private bell?: IconButton;
   private turnDial: { round?: Phaser.GameObjects.Text; label?: Phaser.GameObjects.Text; day?: Phaser.GameObjects.Image } = {};
   private minimap?: Minimap;
+  private minimapQueued = false;
   private endGlow?: Phaser.GameObjects.Image;
   private ribbon: { bg?: Phaser.GameObjects.Image; text?: Phaser.GameObjects.Text } = {};
   private status: { crest?: Phaser.GameObjects.Image; chip?: Phaser.GameObjects.Arc; name?: Phaser.GameObjects.Text; round?: Phaser.GameObjects.Text; day?: Phaser.GameObjects.Image; pill?: Phaser.GameObjects.Text; plate?: Phaser.GameObjects.Image } = {};
@@ -152,7 +153,7 @@ export class WorldScene extends Phaser.Scene {
 
   create(): void {
     // Phaser reuses this scene object when it is started again: forget everything of the previous run (its display objects are already destroyed).
-    this.worldObjects = []; this.recoverBtns = []; this.uiObjects = []; this.settleImgs = []; this.settleView = { detail: '', zoom: 0 }; this.armyMarkers = []; this.regionLabels = []; this.labelZoom = 0; this.reachImgs = []; this.corruptImgs = []; this.improvImgs = []; this.terrImgs = []; this.fogImgs = []; this.fogVis = new Set(); this.territoryBtns = []; this.btns = []; this.hudObjs = []; this.navBtns = {}; this.bell = undefined; this.status = {}; this.reports = []; this.regionAt = new Map();
+    this.worldObjects = []; this.recoverBtns = []; this.uiObjects = []; this.settleImgs = []; this.settleView = { detail: '', zoom: 0 }; this.armyMarkers = []; this.regionLabels = []; this.labelZoom = 0; this.reachImgs = []; this.corruptImgs = []; this.improvImgs = []; this.terrImgs = []; this.fogImgs = []; this.fogVis = new Set(); this.territoryBtns = []; this.btns = []; this.hudObjs = []; this.navBtns = {}; this.bell = undefined; this.status = {}; this.minimapQueued = false; this.reports = []; this.regionAt = new Map();
     this.selectedArmy = undefined; this.selected = undefined; this.armyMsg = ''; this.locked = false; this.nightNow = false; this.settlementPanel = undefined; this.drag = undefined; this.pinch = undefined; this.playbackTimer = undefined;
     this.alive = true; this.events.once('shutdown', () => { closeOverlay(REPORT_ID); closeOverlay(BRIEFING_ID); closeOverlay(RESULT_ID); this.alive = false; this.world = undefined as unknown as World; this.game_state = undefined as unknown as OverworldState; }); void this.start(); }
 
@@ -397,7 +398,12 @@ export class WorldScene extends Phaser.Scene {
 
   /** Repaint the minimap from what the map shows: explored terrain, known territory, seen settlements and armies, discovered Portals. */
   private drawMinimap(): void {
-    const g = this.game_state, mm = this.minimap; if (!mm || !g || !this.world) return;
+    // Many redraws can land in one frame (a turn moves every army): repaint once, on the next frame.
+    if (this.minimapQueued || !this.minimap) return; this.minimapQueued = true;
+    this.time.delayedCall(0, () => { this.minimapQueued = false; this.paintMinimap(); });
+  }
+  private paintMinimap(): void {
+    const g = this.game_state, mm = this.minimap; if (!mm || !g || !this.world || !this.alive) return;
     const { cols, rows } = this.world, color = (f: string): number => factionColor(f), cells: MiniCell[] = [], dots: MiniDot[] = [];
     for (let i = 0; i < cols * rows; i++) {
       const h = { col: i % cols, row: Math.floor(i / cols) }, fog = this.fogOf(h), own = fog === 'unexplored' ? undefined : territoryOwner(g, i);
