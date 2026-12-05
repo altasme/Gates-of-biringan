@@ -10,9 +10,12 @@ import { assetEntry, isDelivered, texelsOf, textureKey } from './assetRegistry';
  */
 export interface SettlementView { faction: string; tier: TierId; x: number; y: number; seed: number }
 
-/** Art ids per faction (only The Kingdom of Lusong is delivered so far; others fall back to labelled placeholders). */
+/** Art ids per faction (parts not yet delivered fall back to labelled placeholders). */
 const PARTS: Record<string, { hall: string; houses: string[] }> = {
   tagalog: { hall: 'settle_lusong_hall', houses: ['settle_lusong_house_a', 'settle_lusong_house_b'] },
+  pintado: { hall: 'settle_pintado_hall', houses: ['settle_pintado_house_a', 'settle_pintado_house_b'] },
+  moro: { hall: 'settle_sultanates_hall', houses: ['settle_sultanates_house_a', 'settle_sultanates_house_b'] },
+  cordillera: { hall: 'settle_highland_hall', houses: ['settle_highland_house_a', 'settle_highland_house_b'] },
 };
 const GROUND: Partial<Record<TierId, string>> = { smallVillage: 'settle_ground_small' };
 /** Building slots per tier, world px from the settlement centre: [x, y, house index or -1 for the hall]. Small Village: hall plus four homes. */

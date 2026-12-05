@@ -1303,6 +1303,402 @@
         "sha256": "6d61e5a739857d041c121bebbfdaa7da5335e145e9c443897dbb15103bf56f59",
         "intake": "2026-12-04"
       }
+    },
+    {
+      "status": "missing",
+      "id": "settle_pintado_hall",
+      "category": "settlement",
+      "kind": "object",
+      "brief": "prod-pintado-faction-set.md",
+      "faction": "pintado",
+      "size": {
+        "w": 40
+      },
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "settle_pintado_house_a",
+      "category": "settlement",
+      "kind": "object",
+      "brief": "prod-pintado-faction-set.md",
+      "faction": "pintado",
+      "size": {
+        "w": 24
+      },
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "settle_pintado_house_b",
+      "category": "settlement",
+      "kind": "object",
+      "brief": "prod-pintado-faction-set.md",
+      "faction": "pintado",
+      "size": {
+        "w": 22
+      },
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "army_pintado_base",
+      "category": "army",
+      "kind": "sprite",
+      "brief": "prod-pintado-faction-set.md",
+      "faction": "pintado",
+      "size": {
+        "h": 34
+      },
+      "anchor": [
+        0.5,
+        0.97
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "army_pintado_walk",
+      "category": "army",
+      "kind": "sprite",
+      "brief": "prod-pintado-faction-set.md",
+      "faction": "pintado",
+      "frames": 8,
+      "size": {
+        "h": 34
+      },
+      "anchor": [
+        0.5,
+        0.97
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "army_pintado_walk_up",
+      "category": "army",
+      "kind": "sprite",
+      "brief": "prod-pintado-faction-set.md",
+      "faction": "pintado",
+      "frames": 8,
+      "size": {
+        "h": 34
+      },
+      "anchor": [
+        0.5,
+        0.97
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "army_pintado_walk_down",
+      "category": "army",
+      "kind": "sprite",
+      "brief": "prod-pintado-faction-set.md",
+      "faction": "pintado",
+      "frames": 8,
+      "size": {
+        "h": 34
+      },
+      "anchor": [
+        0.5,
+        0.97
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "portrait_messenger_pintado",
+      "category": "portrait",
+      "kind": "portrait",
+      "brief": "prod-pintado-faction-set.md",
+      "faction": "pintado",
+      "size": {
+        "w": 128,
+        "h": 128
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "settle_sultanates_hall",
+      "category": "settlement",
+      "kind": "object",
+      "brief": "prod-sultanates-faction-set.md",
+      "faction": "moro",
+      "size": {
+        "w": 40
+      },
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "settle_sultanates_house_a",
+      "category": "settlement",
+      "kind": "object",
+      "brief": "prod-sultanates-faction-set.md",
+      "faction": "moro",
+      "size": {
+        "w": 24
+      },
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "settle_sultanates_house_b",
+      "category": "settlement",
+      "kind": "object",
+      "brief": "prod-sultanates-faction-set.md",
+      "faction": "moro",
+      "size": {
+        "w": 22
+      },
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "army_sultanates_base",
+      "category": "army",
+      "kind": "sprite",
+      "brief": "prod-sultanates-faction-set.md",
+      "faction": "moro",
+      "size": {
+        "h": 34
+      },
+      "anchor": [
+        0.5,
+        0.97
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "army_sultanates_walk",
+      "category": "army",
+      "kind": "sprite",
+      "brief": "prod-sultanates-faction-set.md",
+      "faction": "moro",
+      "frames": 8,
+      "size": {
+        "h": 34
+      },
+      "anchor": [
+        0.5,
+        0.97
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "army_sultanates_walk_up",
+      "category": "army",
+      "kind": "sprite",
+      "brief": "prod-sultanates-faction-set.md",
+      "faction": "moro",
+      "frames": 8,
+      "size": {
+        "h": 34
+      },
+      "anchor": [
+        0.5,
+        0.97
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "army_sultanates_walk_down",
+      "category": "army",
+      "kind": "sprite",
+      "brief": "prod-sultanates-faction-set.md",
+      "faction": "moro",
+      "frames": 8,
+      "size": {
+        "h": 34
+      },
+      "anchor": [
+        0.5,
+        0.97
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "portrait_messenger_sultanates",
+      "category": "portrait",
+      "kind": "portrait",
+      "brief": "prod-sultanates-faction-set.md",
+      "faction": "moro",
+      "size": {
+        "w": 128,
+        "h": 128
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "settle_highland_hall",
+      "category": "settlement",
+      "kind": "object",
+      "brief": "prod-highland-faction-set.md",
+      "faction": "cordillera",
+      "size": {
+        "w": 40
+      },
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "settle_highland_house_a",
+      "category": "settlement",
+      "kind": "object",
+      "brief": "prod-highland-faction-set.md",
+      "faction": "cordillera",
+      "size": {
+        "w": 24
+      },
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "settle_highland_house_b",
+      "category": "settlement",
+      "kind": "object",
+      "brief": "prod-highland-faction-set.md",
+      "faction": "cordillera",
+      "size": {
+        "w": 22
+      },
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "army_highland_base",
+      "category": "army",
+      "kind": "sprite",
+      "brief": "prod-highland-faction-set.md",
+      "faction": "cordillera",
+      "size": {
+        "h": 34
+      },
+      "anchor": [
+        0.5,
+        0.97
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "army_highland_walk",
+      "category": "army",
+      "kind": "sprite",
+      "brief": "prod-highland-faction-set.md",
+      "faction": "cordillera",
+      "frames": 8,
+      "size": {
+        "h": 34
+      },
+      "anchor": [
+        0.5,
+        0.97
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "army_highland_walk_up",
+      "category": "army",
+      "kind": "sprite",
+      "brief": "prod-highland-faction-set.md",
+      "faction": "cordillera",
+      "frames": 8,
+      "size": {
+        "h": 34
+      },
+      "anchor": [
+        0.5,
+        0.97
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "army_highland_walk_down",
+      "category": "army",
+      "kind": "sprite",
+      "brief": "prod-highland-faction-set.md",
+      "faction": "cordillera",
+      "frames": 8,
+      "size": {
+        "h": 34
+      },
+      "anchor": [
+        0.5,
+        0.97
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "portrait_messenger_highland",
+      "category": "portrait",
+      "kind": "portrait",
+      "brief": "prod-highland-faction-set.md",
+      "faction": "cordillera",
+      "size": {
+        "w": 128,
+        "h": 128
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "density": 4
     }
   ]
 }

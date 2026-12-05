@@ -526,3 +526,6 @@ Director asked for walk-up and walk-down animations and a smoother walk. `ArmyMi
 
 ## Session — Visual overhaul: batch 6, prototypes 5 and 6 (visual session)
 Nine images (buildings, scaffold, panel, button, icon sheet, messenger). Intake: opaque portraits; `partFrame` for icon sheets. New `src/prototype/uiKit.ts` (nine-slice panel, three-slice button, icons, art boxes) and `src/prototype/screens.ts` (construction screen from `buildings.json` and the tier data; landscape HUD). All seven prototype tabs now show integrated art. Review: `docs/visual-overhaul/reviews/batch-06-construction-and-hud.md`.
+
+## Session — Visual overhaul: direction approved, production started (visual session)
+Director approved the seven prototypes and asked to mass-produce the rest (BV-95). Wrote `docs/visual-overhaul/PRODUCTION_PLAN.md` and the first three production briefs (Pintado, Sultanates and Highland faction sets: village parts, army figure with three walks, messenger), added their 24 manifest entries, and mapped their settlement parts in `SettlementLayer`.

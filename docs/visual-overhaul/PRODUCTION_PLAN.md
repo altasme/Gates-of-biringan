@@ -1,0 +1,35 @@
+# Visual overhaul: production plan (after the approval gate)
+
+The director approved the visual direction on 2026-12-05 (BV-95). The seven prototypes are the standard every new asset is checked against: perspective, light, palette, scale and the Warband-style army figures. Production runs in batches of about 8 to 12 images. The director generates each batch in ChatGPT from its brief, sends it as one zip, and this session checks every image, runs intake, integrates and screenshots. Each brief is written when its turn comes, so it can carry the lessons of the batch before.
+
+## Batches
+| # | Batch | Images | Brief | Status |
+|---|---|---|---|---|
+| P1 | The Pintado Confederacy: village parts, army figure and 3 walks, messenger | 8 | `briefs/prod-pintado-faction-set.md` | ready |
+| P2 | The Sultanates of the South: same set | 8 | `briefs/prod-sultanates-faction-set.md` | ready |
+| P3 | The Highland Clans: same set | 8 | `briefs/prod-highland-faction-set.md` | ready |
+| P4 | Aswang A: Corrupted Soul and Tikbalang (standing plus 3 walks each) | 8 | to write | next |
+| P5 | Aswang B: Mangkukulam (walk) and Manananggal (flight strips) | 8 | to write | |
+| P6 | Lusong shared buildings A: Housing, Warehouse, Watchtower, Archery Range, Training Grounds, Fortifications, Garrison, Armory | 8 | to write | |
+| P7 | Lusong shared buildings B and exclusives: Warrior Academy, Marketplace, Transport Hub, Administrative Hall, Treasury, Royal Guardhouse, Royal Military Council, Royal Mint, Royal Palace | 9 | to write | |
+| P8 | Other faction exclusives: War Tattoo Hall, War Council, Great War Hall, Sultanate Court, Mountain Forge | 5 | to write | |
+| P9 to P11 | Shared buildings in Pintado, Sultanates and Highland architecture (16 each; can be split per faction) | 48 | to write | decision below |
+| P12 | Settlement tiers: per faction, extra house variants, a wall piece and the Capitol landmark (Large Village to Capitol) | about 16 | to write | |
+| P13 | Terrain variants: 2 more per terrain, 2 mountain variants, coast and riverbank edge pieces | about 20 | to write | |
+| P14 | Aswang world: Corrupted and Blighted ground, dead vegetation, Portal damaged and destroyed | about 8 | to write | |
+| P15 | Tile improvements: 8 types (rice paddies to iron diggings), level 1 | 8 | to write | |
+| P16 | Iron deposit markers, Aswang messenger, building-category icons | about 10 | to write | |
+| P17 | Event illustrations (capture, destruction, Portal discovery, corruption, war, elimination and others) | about 11 | to write | |
+| B1 onward | Battle units in the approved style (25 units and 5 commanders, side view) | large | separate plan | after the campaign |
+
+About 200 images in total for the campaign, in about 17 batches.
+
+## Decisions for the director (they change the image count; asked once each, when their batch comes up)
+1. **Shared buildings per faction (P9 to P11):** each faction gets its own version of the 16 shared buildings (48 more images, most faithful to the spec), or the Lusong versions are reused with a faction banner and roof colour added by the engine (no extra images).
+2. **Building levels 2 and 3:** generated variants of each building (twice the building count), or the engine shows levels with extensions, banners and a level badge on the level 1 art.
+
+## Engine work running alongside (visual session)
+- **Factions:** each faction set renders as soon as it is delivered. Settlement parts are already mapped for all four factions; armies are drawn by art id.
+- **Settlement tiers:** layouts for Large Village to Capitol, so P12 drops straight in.
+- **Buildings:** building art and placeholders in the construction screen are tracked from the manifest.
+- **Integration into the real game:** waits on the campaign session (requests R1 to R7 in `PHASE0_AUDIT.md`). Until then the prototype app remains the place where art is reviewed.
