@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { MIN_TOUCH } from '../platform/screen';
 import { bake } from './bake';
+import { assetEntry, isDelivered, textureKey } from '../render/campaign/assetRegistry';
 import { UI_FONT, UI } from './theme';
 
 export interface ButtonOptions { width?: number; height?: number; fontSize?: number }
@@ -12,6 +13,8 @@ export interface ButtonOptions { width?: number; height?: number; fontSize?: num
  */
 export class Button extends Phaser.GameObjects.Container {
   private readonly bg: Phaser.GameObjects.Image;
+  /** The painted plaque (ui_button art), when loaded; stretched by three-slice so the sun ornaments at the ends keep their shape. */
+  private art?: Phaser.GameObjects.NineSlice;
   private readonly text: Phaser.GameObjects.Text;
   private icon?: Phaser.GameObjects.Image;
   private highlighted = false;
@@ -28,6 +31,7 @@ export class Button extends Phaser.GameObjects.Container {
     this.text = scene.add.text(0, 0, label, { fontFamily: UI_FONT, fontSize: `${opts.fontSize ?? 34}px`, fontStyle: 'bold', color: UI.text, align: 'center', stroke: '#0c0a12', strokeThickness: 3 }).setOrigin(0.5);
     this.text.setShadow(0, 2, '#000000', 3, false, true);
     this.add([this.bg, this.text]);
+    if (isDelivered(assetEntry('ui_button')) && scene.textures.exists(textureKey('ui_button'))) { this.art = scene.add.nineslice(0, 0, textureKey('ui_button'), undefined, 10, 10, 1, 1, 0, 0); this.addAt(this.art, 1); }
     this.setSize(this.boxW, this.boxH);
     this.setInteractive({ useHandCursor: true });
     this.on('pointerdown', () => { if (this.enabled) { this.pressed = true; this.paint(); } });
@@ -51,10 +55,24 @@ export class Button extends Phaser.GameObjects.Container {
       g.lineStyle(1, 0xffffff, hi ? 0.22 : 0.1).strokeRoundedRect(x + 3.5, y + 3.5, w - 7, h - 7, Math.max(2, r - 3));
     });
     this.bg.setTexture(key);
+    // Painted plaque over the lacquer body, drawn at the button's height. Its sun ends may be squeezed a little to leave room for the label;
+    // a button too square for that (the ends would meet) keeps the lacquer body. Labels shrink to fit between the suns.
+    const src = this.art ? this.scene.textures.get(textureKey('ui_button')).getSourceImage() : undefined;
+    const th = src?.height ?? 1, z = h / th, end = src ? Math.round(src.width * 0.16) : 0, sx = Math.max(z * 0.75, Math.min(z, (w * 0.3) / Math.max(1, end)));
+    const plaque = !!this.art && 2 * end * sx <= w * 0.66;
+    if (this.art) {
+      this.art.setVisible(plaque);
+      if (plaque) this.art.setSize(w / sx, th).setSlices(w / sx, th, end, end, 0, 0).setScale(sx, z).setY(pressed ? 2 : 0).setTint(hi ? 0xc8f0a8 : pressed ? 0xb0a890 : 0xffffff);
+    }
+    this.bg.setVisible(!plaque);
+    if (!this.icon) { this.text.setScale(1); const room = plaque ? w - 2 * end * sx * 0.7 - 6 : w - 16; if (this.text.width > room) this.text.setScale(room / this.text.width); }
     this.text.setY(pressed ? 2 : 0);
     if (this.icon) this.icon.setY(h / 2 - 6 + (pressed ? 2 : 0));
     this.setAlpha(this.enabled ? 1 : 0.5);
   }
+
+  /** The label's text (tests read it). */
+  get labelText(): string { return this.text.text; }
 
   /** Resize the button box (used by panels that stretch buttons to the screen width). */
   setBoxWidth(w: number): this { this.boxW = w; this.setSize(w, this.boxH); this.placeIcon(); this.paint(); return this; }

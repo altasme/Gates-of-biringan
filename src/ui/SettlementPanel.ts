@@ -13,6 +13,8 @@ import { renameProblem, renameSettlement } from '../sim/campaign/state';
 import { promptText, closePrompt } from './textPrompt';
 import { Button } from './Button';
 import { UI, UI_FONT } from './theme';
+import { buildingArt, panelFrame } from '../render/gameArt';
+import { textureKey } from '../render/campaign/assetRegistry';
 
 type Mode = 'main' | 'pick' | 'tier' | 'projects' | 'recruit';
 const PER_PAGE = 4;
@@ -35,6 +37,13 @@ export class SettlementPanel {
 
   private get s(): Settlement { return this.state.settlements[this.id]!; }
   destroy(): void { for (const o of this.objs) o.destroy(); this.objs = []; this.btns = []; closePrompt(); }
+  /** The painted frame around the whole panel (ui_panel_frame), over the dark backdrop. */
+  private frame(width: number, height: number): void { const f = panelFrame(this.scene, 0, 0, width, height); if (f) this.add(f.setDepth(40.5)); }
+  /** The painted building (or scaffold) at the right of the slot view, if there is art for it; returns the width it takes. */
+  private art(id: string | undefined, width: number): number {
+    if (!id || !this.scene.textures.exists(textureKey(id))) return 0;
+    const im = this.add(this.scene.add.image(width - 40, 318, textureKey(id)).setOrigin(1, 1).setDepth(41)); im.setScale(Math.min(150 / im.width, 150 / im.height)); return im.displayWidth + 24;
+  }
   private add<T extends Phaser.GameObjects.GameObject>(o: T): T { this.objs.push(o); this.reg(o); return o; }
   private text(x: number, y: number, t: string, size = 20, color: string = UI.text, wrap = 0): Phaser.GameObjects.Text {
     return this.add(this.scene.add.text(x, y, t, { fontFamily: UI_FONT, fontSize: `${size}px`, color, stroke: '#0c0a12', strokeThickness: 3, lineSpacing: 3, wordWrap: wrap ? { width: wrap } : undefined }).setDepth(41));
@@ -50,11 +59,11 @@ export class SettlementPanel {
     this.destroy();
     const { width, height } = this.scene.scale.gameSize, s = this.s, tier = tierDef(s.tier);
     if (s.faction !== this.state.faction) { // read-only: another faction's settlement offers no management at all (the simulation refuses these actions too)
-      this.add(this.scene.add.rectangle(0, 0, width, height, 0x07050d, 1).setOrigin(0, 0).setDepth(40).setInteractive());
+      this.add(this.scene.add.rectangle(0, 0, width, height, 0x07050d, 1).setOrigin(0, 0).setDepth(40).setInteractive()); this.frame(width, height);
       this.text(24, 14, `${s.name} - ${tier.name}`, 26, UI.goldText); this.text(24, 60, 'This settlement belongs to another faction. You cannot manage it.', 22);
       this.button(width - 24 - 134, 12, 'CLOSE', () => { this.destroy(); this.onClose(); }, 134, false, 20); return;
     }
-    this.add(this.scene.add.rectangle(0, 0, width, height, 0x07050d, 1).setOrigin(0, 0).setDepth(40).setInteractive());
+    this.add(this.scene.add.rectangle(0, 0, width, height, 0x07050d, 1).setOrigin(0, 0).setDepth(40).setInteractive()); this.frame(width, height);
     this.text(24, 14, `${s.name} - ${tier.name}`, 26, UI.goldText);
     this.text(24, 54, `Population ${s.population}/${populationCapacity(s)}  Construction ${s.projects.filter((p) => p.state !== 'queued').length}/${constructionCapacity(s)}  ${s.status}`, 17);
     const res = RESOURCES.map((r) => `${r[0]!.toUpperCase()}${r.slice(1)} ${s.inventory[r]}/${localCapacity(s, r)}${overCapacity(s, r) ? '!' : ''}`).join('  ');
@@ -80,6 +89,7 @@ export class SettlementPanel {
 
   private renderSlot(width: number): void {
     const s = this.s, i = this.slot, b = s.buildings[i], x = 680, p = s.projects.find((q) => q.slot === i);
+    const room = this.art(buildingArt(b?.id ?? p?.building, !!p), width);
     if (b) {
       const def = buildingDef(b.id), lv = def.levels[b.level - 1]!, flag = lv.mapping ? ' [mapping from SPEC 5.4]' : lv.placeholder ? ' [placeholder]' : '';
       const chosen = branchesFor(b.id, s.faction).find((q) => q.id === b.branch);
@@ -89,7 +99,7 @@ export class SettlementPanel {
       const head = r.operational ? (r.inEffect.length && r.pending.length ? 'ACTIVE - some effects work now, others are PENDING' : r.pending.length ? 'ACTIVE - but its effect is PENDING (not implemented yet)' : 'ACTIVE - effect in use') : `INACTIVE - NOT OPERATING. Missing: ${r.missing.map((m) => `${buildingDef(m.building).name} L${m.level}`).join(', ')}`;
       const lines = [head, ...r.inEffect.map((e) => `IN EFFECT: ${effectText(e)}`), ...r.idle.map((e) => `NOT APPLIED (inactive): ${effectText(e)}`), ...r.pending.map((e) => `PENDING${r.operational ? '' : ' and inactive'}: ${effectText(e)}`)];
       lines.unshift(displayDescription(b.id, s.faction));
-      this.text(x, 176, lines.join('\n'), 19, r.operational ? UI.text : '#f0b080', width - x - 24);
+      this.text(x, 176, lines.join('\n'), 19, r.operational ? UI.text : '#f0b080', width - x - 24 - room);
       if (!p) {
         const next = def.levels[b.level], need = branchNeed(s, i);
         if (need.required && next) {

@@ -4,7 +4,7 @@ import { hexesWithin, index, inBounds, MAP, TERRAIN_IDS, type World } from '../s
 import { HEX_W, WORLD_H, WORLD_W } from '../render/WorldRenderer';
 import { TERRAIN_ASSETS, TerrainLayer } from '../render/campaign/TerrainLayer';
 import { hasSettlementArt, SETTLEMENT_ASSETS, SettlementLayer } from '../render/campaign/SettlementLayer';
-import { preloadArt } from '../render/campaign/assetRegistry';
+import { assetEntry, isDelivered, partFrame, preloadArt, texelsOf, textureKey } from '../render/campaign/assetRegistry';
 import { regionsOf } from '../render/campaign/regionNames';
 import { bake } from '../ui/bake';
 import { Button } from '../ui/Button';
@@ -19,6 +19,8 @@ import { GAME_OVER_TEXT, markGameOverShown } from '../sim/campaign/gameOver';
 import { FACTIONS } from '../sim/battle/defs';
 import { createOverworld, migrateOverworld, worldFor, type OverworldState } from '../sim/campaign/state';
 import { factionStock } from '../sim/campaign/inventory';
+import { activePortals } from '../sim/campaign/corruption';
+import { MESSENGER } from '../render/gameArt';
 import { settlementTexture } from '../render/SettlementArt';
 import { detailFor, labelsVisible, markerScale } from '../render/settlementVisual';
 import { playerMayManage, populationCapacity } from '../sim/campaign/buildings';
@@ -53,7 +55,7 @@ export class WorldScene extends Phaser.Scene {
   armyPanel!: ArmyPanel;
   private armyMarkers: Phaser.GameObjects.GameObject[] = [];
   private reachImgs: Phaser.GameObjects.Image[] = [];
-  private corruptImgs: Phaser.GameObjects.Image[] = [];
+  private corruptImgs: Phaser.GameObjects.GameObject[] = [];
   private improvImgs: Phaser.GameObjects.Image[] = [];
   private terrImgs: Phaser.GameObjects.Image[] = [];
   /** The one build / upgrade button of the selected hex (each terrain has exactly one improvement), if any. */
@@ -70,12 +72,15 @@ export class WorldScene extends Phaser.Scene {
   private nightFog!: Phaser.GameObjects.Rectangle;
   private endBtn!: Button;
   private toast?: Phaser.GameObjects.Text;
+  private toastIcon?: Phaser.GameObjects.Image;
+  private bannerIcon?: Phaser.GameObjects.Image;
   private overObjs: Phaser.GameObjects.GameObject[] = [];
   private saving = false;
   private playbackTimer?: Phaser.Time.TimerEvent;
   selected?: { col: number; row: number };
   private terrainView!: TerrainLayer;
   private settleLayer?: SettlementLayer;
+  private resRow: { icon: Phaser.GameObjects.Image; text: Phaser.GameObjects.Text }[] = [];
   /** Names of the land's regions (made up from the world seed), each shown once its label hex has been explored. */
   regionLabels: { at: { col: number; row: number }; text: Phaser.GameObjects.Text; known: boolean }[] = [];
   private ui!: Phaser.Cameras.Scene2D.Camera;
@@ -168,6 +173,17 @@ export class WorldScene extends Phaser.Scene {
   private buildInterface(width: number, height: number): void {
     const bar = this.addUi(this.add.rectangle(0, 0, width, 54, 0x0b0816, 0.82).setOrigin(0, 0).setDepth(10));
     this.topBar = this.addUi(this.add.text(18, 14, '', { fontFamily: UI_FONT, fontSize: '22px', fontStyle: 'bold', color: UI.text, stroke: '#0c0a12', strokeThickness: 4 }).setDepth(11));
+    // Painted resource icons (icon_resources) with their amounts; the plain text line above stays as the fallback when the icons are not loaded.
+    this.resRow = [];
+    if (partFrame(this, 'icon_resources', 'gold')) {
+      this.topBar.setVisible(false);
+      for (const r of ['gold', 'food', 'lumber', 'iron', 'population']) {
+        const icon = this.addUi(this.add.image(0, 27, textureKey('icon_resources'), partFrame(this, 'icon_resources', r)).setDepth(11));
+        icon.setScale(34 / icon.height);
+        const text = this.addUi(this.add.text(0, 27, '', { fontFamily: UI_FONT, fontSize: '22px', fontStyle: 'bold', color: UI.text, stroke: '#0c0a12', strokeThickness: 4 }).setOrigin(0, 0.5).setDepth(11));
+        this.resRow.push({ icon, text });
+      }
+    }
     this.panel = this.addUi(this.add.text(18, height - 196, '', { fontFamily: UI_FONT, fontSize: '19px', color: UI.text, stroke: '#0c0a12', strokeThickness: 4, lineSpacing: 4, backgroundColor: '#0b0816cc', padding: { x: 12, y: 8 } }).setDepth(11));
     const back = this.addUi(new Button(this, width - 110, height - 56, 'MENU', () => this.scene.start('MainMenu'), { width: 180, fontSize: 26 }).setDepth(12));
     const zin = this.addUi(new Button(this, width - 60, 130, '+', () => this.zoomTo(this.cameras.main.zoom * 1.25), { width: 96, fontSize: 40 }).setDepth(12));
@@ -198,6 +214,9 @@ export class WorldScene extends Phaser.Scene {
     this.turnInfo.setText(g.finalResult ? `GAME OVER  |  ${g.finalResult.kind === 'victory' ? 'VICTORY' : 'DEFEAT'}  |  Round ${g.finalResult.round}` : `Round ${g.turn}  |  ${name} (${mine ? 'you' : 'AI'})  |  ${isNight(g) ? 'Night' : 'Day'}`).setColor(g.finalResult ? (g.finalResult.kind === 'victory' ? '#9ee08a' : '#f08a8a') : af === 'aswang' ? '#c9a0ff' : UI.goldText);
     this.endBtn.setEnabled(!this.locked && isPlayerTurn(g));
     this.topBar.setText(`Gold ${factionStock(g, f, 'gold')}  Food ${factionStock(g, f, 'food')}  Lumber ${factionStock(g, f, 'lumber')}  Iron ${factionStock(g, f, 'iron')}  Pop ${pop.reduce((n, s) => n + s.population, 0)}/${pop.reduce((n, s) => n + populationCapacity(s), 0)}`);
+    const amounts = [factionStock(g, f, 'gold'), factionStock(g, f, 'food'), factionStock(g, f, 'lumber'), factionStock(g, f, 'iron'), `${pop.reduce((n, s) => n + s.population, 0)}/${pop.reduce((n, s) => n + populationCapacity(s), 0)}`];
+    let rx = 18;
+    this.resRow.forEach((e, i) => { e.icon.setX(rx + e.icon.displayWidth / 2); rx += e.icon.displayWidth + 5; e.text.setText(String(amounts[i])).setX(rx); rx += e.text.width + 18; });
   }
 
   zoomTo(z: number, around?: { x: number; y: number }): void {
@@ -386,7 +405,7 @@ export class WorldScene extends Phaser.Scene {
 
   /** Corrupted and Blighted hexes get a distinct look: a translucent purple wash with cracks (Corrupted) or a darker, spiked wash (Blighted), under the settlements and armies. Only these hexes get an image; rebuilt when turns change them. */
   private drawCorruption(): void {
-    for (const im of this.corruptImgs) im.destroy(); this.corruptImgs = [];
+    for (const im of this.corruptImgs) { this.tweens.killTweensOf(im); im.destroy(); } this.corruptImgs = [];
     const cor = this.game_state.corruption; if (!cor) return;
     const tex = (kind: 'corrupted' | 'blighted'): string => bake(this, `corrupt:${kind}`, HEX_W + 8, 2 * MAP.hexSize + 8, (g) => {
       const pts = Array.from({ length: 6 }, (_, i) => { const r = (Math.PI / 180) * (60 * i - 30); return new Phaser.Math.Vector2(HEX_W / 2 + 4 + MAP.hexSize * Math.cos(r), MAP.hexSize + 4 + MAP.hexSize * Math.sin(r)); });
@@ -395,6 +414,15 @@ export class WorldScene extends Phaser.Scene {
       const c = { x: HEX_W / 2 + 4, y: MAP.hexSize + 4 }; for (let i = 0; i < (kind === 'blighted' ? 7 : 4); i++) { const a = i * 1.7 + 0.4; g.lineBetween(c.x + Math.cos(a) * 6, c.y + Math.sin(a) * 6, c.x + Math.cos(a + 0.3) * (kind === 'blighted' ? 30 : 22), c.y + Math.sin(a + 0.3) * (kind === 'blighted' ? 30 : 22)); }
     });
     for (const [k, level] of Object.entries(cor)) { const i = Number(k); if (!this.visibleHex({ col: i % MAP.cols, row: Math.floor(i / MAP.cols) })) continue; const p = hexToPixel({ col: i % MAP.cols, row: Math.floor(i / MAP.cols) }, MAP.hexSize), im = this.add.image(p.x, p.y, tex(level.level)).setDepth(2); this.ui.ignore(im); this.worldObjects.push(im); this.corruptImgs.push(im); }
+    // Active Portals (painted portal_active art with a pulsing glow), only where the player can see them.
+    const pe = assetEntry('portal_active');
+    if (isDelivered(pe) && this.textures.exists(textureKey(pe.id))) for (const portal of activePortals(this.game_state)) {
+      if (!this.visibleHex(portal)) continue;
+      const p = hexToPixel(portal, MAP.hexSize), keep = <T extends Phaser.GameObjects.GameObject>(o: T): T => { this.ui.ignore(o); this.worldObjects.push(o); this.corruptImgs.push(o); return o; };
+      const glow = keep(this.add.ellipse(p.x, p.y - 22, 96, 72, 0xc04fb5, 0.2).setDepth(3.6).setBlendMode(Phaser.BlendModes.ADD));
+      this.tweens.add({ targets: glow, alpha: 0.4, scaleX: 1.12, scaleY: 1.12, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      keep(this.add.image(p.x, p.y + 8, textureKey(pe.id)).setOrigin(0.5, 1).setScale(1 / texelsOf(pe)).setDepth(3.7));
+    }
   }
 
   /**
@@ -473,7 +501,7 @@ export class WorldScene extends Phaser.Scene {
     const steps = events.filter((e) => e.type === 'turnStart'), g = this.game_state, v = SETUP_RULES.visual;
     if (this.instantTurns || !steps.length) { this.applyNight(isNight(g), true); this.afterArmyChange(); this.checkGameOver(); return; }
     this.locked = true; this.endBtn.setEnabled(false);
-    const done = (): void => { this.playbackTimer?.remove(); this.banner.setVisible(false); this.locked = false; this.applyNight(isNight(g), true); this.refreshView(); this.checkGameOver(); };
+    const done = (): void => { this.playbackTimer?.remove(); this.banner.setVisible(false); this.bannerIcon?.destroy(); this.bannerIcon = undefined; this.locked = false; this.applyNight(isNight(g), true); this.refreshView(); this.checkGameOver(); };
     this.playbackTimer = this.time.delayedCall(steps.length * (v.bannerMs + v.transitionMs) + 1500, done); // failsafe: never stuck locked
     let i = 0;
     const next = (): void => {
@@ -481,6 +509,7 @@ export class WorldScene extends Phaser.Scene {
       const mine = e.faction === g.setup.playerFaction, name = FACTIONS[e.faction]?.name ?? e.faction;
       this.turnInfo.setText(`Round ${e.round}  |  ${name} (${mine ? 'you' : 'AI'})  |  ${e.night ? 'Night' : 'Day'}`).setColor(e.faction === 'aswang' ? '#c9a0ff' : UI.goldText);
       this.applyNight(e.night); this.banner.setText(mine ? `Your turn - Round ${e.round}` : `${name.toUpperCase()}${e.faction === 'aswang' ? ' - NIGHT' : ''}`).setColor(e.faction === 'aswang' ? '#c9a0ff' : '#f2e9d0').setVisible(true);
+      this.bannerIcon?.destroy(); this.bannerIcon = this.messengerImage(e.faction, 110); this.bannerIcon?.setPosition(this.banner.x - this.banner.width / 2 - 62, this.banner.y).setDepth(20);
       this.time.delayedCall(mine ? v.bannerMs * 0.7 : v.bannerMs, () => (mine ? done() : next()));
     };
     next();
@@ -495,9 +524,18 @@ export class WorldScene extends Phaser.Scene {
     finally { this.saving = false; }
   }
   private say(text: string): void {
-    const { width, height } = this.scale.gameSize; this.toast?.destroy();
+    const { width, height } = this.scale.gameSize; this.toast?.destroy(); this.toastIcon?.destroy(); this.toastIcon = undefined;
     this.toast = this.addUi(this.add.text(width / 2, height - 150, text, { fontFamily: UI_FONT, fontSize: '22px', color: UI.text, stroke: '#0c0a12', strokeThickness: 4, backgroundColor: '#0b0816dd', padding: { x: 14, y: 8 } }).setOrigin(0.5).setDepth(30));
-    this.time.delayedCall(2500, () => { this.toast?.destroy(); this.toast = undefined; });
+    // The player's messenger delivers the message (painted portrait beside the toast).
+    this.toastIcon = this.messengerImage(this.game_state?.faction, 64);
+    if (this.toastIcon) { this.toast.setX(width / 2 + 34); this.toastIcon.setPosition(this.toast.x - this.toast.width / 2 - 36, this.toast.y).setDepth(30); }
+    const t = this.toast, ti = this.toastIcon;
+    this.time.delayedCall(2500, () => { if (this.toast === t) { t.destroy(); ti?.destroy(); this.toast = undefined; this.toastIcon = undefined; } });
+  }
+  /** A faction's painted messenger portrait (UI camera); undefined if the faction has none or it is not loaded. */
+  private messengerImage(faction: string | undefined, size: number): Phaser.GameObjects.Image | undefined {
+    const id = faction ? MESSENGER[faction] : undefined; if (!id || !this.textures.exists(textureKey(id))) return undefined;
+    const im = this.addUi(this.add.image(0, 0, textureKey(id))); im.setScale(size / im.height); return im;
   }
 
   /** The game-over screen: once per completed game, with the result kept on the state. Also saves the completed game (autosave and a separate manual slot) so a new game cannot lose it. */

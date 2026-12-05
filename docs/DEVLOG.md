@@ -596,3 +596,10 @@ Director approved the seven prototypes and asked to mass-produce the rest (BV-95
   - **Generator:** syllables with a name pattern per kind (`regionNames.ts`, with a unit test). The names come from the world seed and are unique on the map. A blocklist keeps real and rude words out.
   - **Display:** labels sit over the land and villages, under the armies and the fog. They show once explored, scale with the zoom, and drop out where they would overlap.
 - **Review:** `docs/visual-overhaul/reviews/live-map-region-names.png`.
+
+## Session — Visual overhaul: the rest of the art in the game (visual session)
+- **BV-105 (director: "apply all art to the game except for the army"):** every delivered piece of art outside the army now shows in the game, loaded at boot (`src/render/gameArt.ts`).
+  - **Buttons:** the painted plaque (`ui_button`) is three-sliced so the sun ends keep their shape. The ends may squeeze to 75 %. A button too square for the plaque keeps the lacquer body, and labels shrink to fit. `Button.labelText` replaces the index-based label lookup in the smoke test.
+  - **Settlement panel:** the painted frame, plus building art at the right of the slot view (barracks, granary, palisade; the scaffold while under construction).
+  - **Campaign map:** resource icons in the top bar (the plain text line stays as the fallback and the test hook), messenger portraits beside toasts and turn banners, and active Portals with a pulsing glow on visible hexes.
+- **Review:** `docs/visual-overhaul/reviews/bv105-*.png`.
