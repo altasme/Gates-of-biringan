@@ -659,3 +659,8 @@ Director approved the seven prototypes and asked to mass-produce the rest (BV-95
 - Recruitment costs 1 Population per soldier; replenishment, transfer back, derived Available Recruits and Military Personnel; the turn report shows the population that became Military Personnel.
 - Class multipliers 1.25 / 0.8 active (4 FieldSim tests and 2 golden snapshots updated on purpose); attacker WITHDRAW in committed field battles; improvement construction can no longer advance for the Aswang.
 - Numbering: BV-115 was the HUD kit already, so the art entries are now BV-119 (briefs) and BV-117 (set pieces); BV-116 went to the HUD fit and finish pass in parallel.
+
+## Session — Visual overhaul: premium campaign HUD (visual session)
+- **BV-120:** faction medallion, resource sockets with real gain per turn, faction ribbon, navigation spine, minimap, turn medallion and END TURN pulse, framed selection-card picture, vignette, hover lift, restyled pop-ups (`premium.ts`, `Minimap.ts`).
+- 27 new art slots with labelled placeholders; brief `briefs/batch-26-premium-hud.md` (P20), manifest entries status missing.
+- **Review:** `docs/visual-overhaul/reviews/bv120-*.webp`.

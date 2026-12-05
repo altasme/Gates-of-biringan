@@ -129,3 +129,22 @@ Not covered: the End-of-Turn Report and battle briefing pop-ups (`src/ui/overlay
 - **Context panel.** 8 px more room above the bottom rim; long text shrinks to fit when the panel reaches its height limit.
 - **Settlement screen.** A header of icon tiles from the right (CLOSE, TIER or SLOTS, PROJECTS with a count badge, RENAME, RECRUIT), the title and stats, then two painted resource rows (this settlement, and the faction's stores with the Treasury). Below a gold rule, two columns in a flow layout: each block starts under the one before, so lists and buttons never overlap. Building art sits at the top right of the right column.
 - **Merge and transfer dialogs** use the same stage: navy vignette, painted frame, gold rule under the header and between the columns, serif title.
+
+## 8. Premium layer (BV-120)
+Pieces in `src/ui/hud/premium.ts` (drawn; each takes its painted art from batch 26 once delivered) and `src/ui/hud/Minimap.ts`.
+
+| Piece | Where | Asset (batch 26) | Notes |
+|---|---|---|---|
+| Faction medallion | top left, 104 px, hangs from the bar | `hud_medallion_ring`, `portrait_ruler_<faction>` (1:1) | the faction crest sits on its rim; the rail starts under it |
+| Resource sockets | top bar | (drawn) | icon, stock, gain per turn after storage limits: green, amber when capped, FULL |
+| Faction ribbon | under the bar's centre | `hud_ribbon` (6:1, three-sliced) | the message scroll now sits below it |
+| Navigation spine | behind the rail | (drawn) | lacquer column with gold edges and a finial |
+| Minimap | right, above the controls, 232 x 194 | `hud_minimap_frame` (6:5) | unexplored hexes dark, explored dimmed, territory tinted, squares = settlements, dots = armies, magenta = Portals; tap or drag to move the camera |
+| Turn medallion | left end of END TURN | `hud_turn_medallion` (1:1) | round number, sun or moon on its crown; not a button (taps reach END TURN) |
+| END TURN pulse | behind END TURN | (drawn glow) | slow gold pulse while it is the player's move |
+| Selection card picture | left of the context panel, 116 x 145, breaks out above its top | `hud_portrait_frame`, `portrait_general_*`, `card_settlement_*`, `card_portal`, `card_terrain_*` (4:5) | gold rule under the heading |
+| Vignette | over the map, under the HUD | (drawn) | darkens the screen edges |
+| Hover | every Button and IconButton | | lifts 3 % / 6 % on hover |
+| Pop-ups | End-of-Turn Report, battle briefing and result | (CSS) | crimson header, double gold frame, serif titles, metal buttons |
+
+**Placeholders:** `slotKey()` shows a delivered painting cover-fitted into its slot; until then it draws a hatched slot with "IMAGE NEEDED", the asset id and the aspect ratio, so the slot itself is the brief.
