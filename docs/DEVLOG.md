@@ -643,3 +643,8 @@ Director approved the seven prototypes and asked to mass-produce the rest (BV-95
 - **BV-115:** the HUD kit (12 images) through intake and into the game; `hudStyle.ts` paints every surface, tile and icon with drawn fallbacks; crests and alert marks in rows, scroll behind notices, END TURN plaque via a new `Button` art option, DESELECT gets its own icon.
 - Intake: `mergePieces`, `pieceAlpha`/`piecePad` for part sheets; `allowEdge` and a long-side size rule for wide strips.
 - **Review:** `docs/visual-overhaul/reviews/bv115-hudkit-*.webp` (1280 and 1640).
+
+## Session — Visual overhaul: HUD fit and finish (visual session)
+- **BV-116:** every HUD text fits its painted piece (`fitText`), drawer rows and headings, tile captions, status plate, gold-rimmed badges, painted tiles for square buttons, the message slip moves with drawers, more room in the context panel.
+- Settlement screen rebuilt: icon-tile header, painted resource rows, two-column flow layout (fixes branch buttons over DEMOLISH). Merge and transfer dialogs share the stage.
+- **Review:** `docs/visual-overhaul/reviews/bv116-*.webp`.

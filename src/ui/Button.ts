@@ -3,6 +3,7 @@ import { MIN_TOUCH } from '../platform/screen';
 import { bake } from './bake';
 import { assetEntry, isDelivered, textureKey } from '../render/campaign/assetRegistry';
 import { UI_FONT, UI } from './theme';
+import { hasPaintedTile, tileKey } from './hud/hudStyle';
 
 export interface ButtonOptions { width?: number; height?: number; fontSize?: number; /** the lacquer body only, no painted plaque (dense HUD rows) */ plain?: boolean; /** a different painted plaque (asset id) and its end-cap width as a fraction of the image width, e.g. the END TURN plaque */ art?: string; artEnd?: number }
 
@@ -23,6 +24,7 @@ export class Button extends Phaser.GameObjects.Container {
   private boxW: number;
   private boxH: number;
   private readonly artId: string;
+  private readonly plainBody: boolean;
   private readonly artEnd: number;
 
   constructor(scene: Phaser.Scene, x: number, y: number, label: string, onPress: () => void, opts: ButtonOptions = {}) {
@@ -34,7 +36,7 @@ export class Button extends Phaser.GameObjects.Container {
     this.text.setShadow(0, 2, '#000000', 3, false, true);
     this.add([this.bg, this.text]);
     const wanted = opts.art && isDelivered(assetEntry(opts.art)) && scene.textures.exists(textureKey(opts.art)) ? opts.art : 'ui_button';
-    this.artId = wanted; this.artEnd = wanted === opts.art ? (opts.artEnd ?? 0.16) : 0.16;
+    this.plainBody = !!opts.plain; this.artId = wanted; this.artEnd = wanted === opts.art ? (opts.artEnd ?? 0.16) : 0.16;
     if (!opts.plain && isDelivered(assetEntry(wanted)) && scene.textures.exists(textureKey(wanted))) { this.art = scene.add.nineslice(0, 0, textureKey(wanted), undefined, 10, 10, 1, 1, 0, 0); this.addAt(this.art, 1); }
     this.setSize(this.boxW, this.boxH);
     this.setInteractive({ useHandCursor: true });
@@ -68,6 +70,8 @@ export class Button extends Phaser.GameObjects.Container {
       this.art.setVisible(plaque);
       if (plaque) this.art.setSize(w / sx, th).setSlices(w / sx, th, end, end, 0, 0).setScale(sx, z).setY(pressed ? 2 : 0).setTint(hi ? 0xc8f0a8 : pressed ? 0xb0a890 : 0xffffff);
     }
+    // A button too square for the plaque uses the painted HUD tile (same look as the icon buttons) when it is loaded.
+    if (!plaque && !this.plainBody && hasPaintedTile(this.scene)) this.bg.setTexture(tileKey(this.scene, w, h, pressed ? 'p' : hi ? 's' : 'n'));
     this.bg.setVisible(!plaque);
     if (!this.icon) { this.text.setScale(1); const room = plaque ? w - 2 * end * sx * 0.7 - 6 : w - 16, fit = Math.min(room / this.text.width, (h - 10) / this.text.height); if (fit < 1) this.text.setScale(fit); }
     this.text.setY(pressed ? 2 : 0);

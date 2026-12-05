@@ -121,3 +121,11 @@ Intake (`tools/art/intake.mjs`) gained three part-sheet options for these sheets
 
 Not covered: the End-of-Turn Report and battle briefing pop-ups (`src/ui/overlay/`, BV-111) are web-page overlays, so they keep their own styling for now.
 
+## 7. Fit and finish (BV-116)
+- **Text fits its piece.** `fitText(text, maxW, maxH, minSize)` in `hudStyle.ts` shrinks a text a pixel at a time down to its minimum, then cuts whole words and ends with an ellipsis. Drawer rows: a title with a detail is one line (15 px minimum) and the detail takes the rest of the row (11 px minimum); a title alone may take two lines. Drawer headings and subtitles fit beside MORE and CLOSE; the context-panel title fits beside its crest.
+- **Tiles.** Captions sit inside the rim and shrink to the tile's width; the icon moves up when there is a caption. Shadows are rounded. Count badges are a dark disc with a gold rim.
+- **Status.** The top-bar status sits on a painted plate; the words are coloured by state (your turn gold, other factions grey, Aswang violet, victory green, defeat red).
+- **Message slip.** It stays in the free strip between an open drawer and the right-hand controls, and slides over when a drawer opens or closes.
+- **Context panel.** 8 px more room above the bottom rim; long text shrinks to fit when the panel reaches its height limit.
+- **Settlement screen.** A header of icon tiles from the right (CLOSE, TIER or SLOTS, PROJECTS with a count badge, RENAME, RECRUIT), the title and stats, then two painted resource rows (this settlement, and the faction's stores with the Treasury). Below a gold rule, two columns in a flow layout: each block starts under the one before, so lists and buttons never overlap. Building art sits at the top right of the right column.
+- **Merge and transfer dialogs** use the same stage: navy vignette, painted frame, gold rule under the header and between the columns, serif title.

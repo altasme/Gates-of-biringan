@@ -27,7 +27,7 @@ import { createOverworld, migrateOverworld, worldFor, type OverworldState } from
 import { factionStock } from '../sim/campaign/inventory';
 import { activePortals } from '../sim/campaign/corruption';
 import { MESSENGER } from '../render/gameArt';
-import { crestKey, HUD, hudText, iconKey, scrollKey, topBarKey, type IconId } from '../ui/hud/hudStyle';
+import { crestKey, HUD, hudText, iconKey, plateKey, scrollKey, topBarKey, type IconId } from '../ui/hud/hudStyle';
 import { IconButton } from '../ui/hud/IconButton';
 import { ContextPanel, type CtxAction, type CtxSpec } from '../ui/hud/ContextPanel';
 import { Drawer, type DrawerRow, type DrawerSpec } from '../ui/hud/Drawer';
@@ -97,6 +97,7 @@ export class WorldScene extends Phaser.Scene {
   private toast?: Phaser.GameObjects.Text;
   private toastIcon?: Phaser.GameObjects.Image;
   private toastBg?: Phaser.GameObjects.Image;
+  private toastCx = 0;
   private bannerIcon?: Phaser.GameObjects.Image;
   private overObjs: Phaser.GameObjects.GameObject[] = [];
   private saving = false;
@@ -120,7 +121,7 @@ export class WorldScene extends Phaser.Scene {
   private drawer!: Drawer;
   private navBtns: Partial<Record<NavId, IconButton>> = {};
   private bell?: IconButton;
-  private status: { crest?: Phaser.GameObjects.Image; chip?: Phaser.GameObjects.Arc; name?: Phaser.GameObjects.Text; round?: Phaser.GameObjects.Text; day?: Phaser.GameObjects.Image; pill?: Phaser.GameObjects.Text } = {};
+  private status: { crest?: Phaser.GameObjects.Image; chip?: Phaser.GameObjects.Arc; name?: Phaser.GameObjects.Text; round?: Phaser.GameObjects.Text; day?: Phaser.GameObjects.Image; pill?: Phaser.GameObjects.Text; plate?: Phaser.GameObjects.Image } = {};
   /** Region name by hex index (context panel titles). */
   private regionAt = new Map<number, string>();
   /** Reports: this session's campaign history, newest last (turns, AI messages, battles, your messages). Presentation only, not saved. */
@@ -262,7 +263,7 @@ export class WorldScene extends Phaser.Scene {
     this.turnInfo = this.addUi(this.add.text(width - 18, 15, '', { fontFamily: UI_FONT, fontSize: '19px' }).setOrigin(1, 0).setVisible(false));
     const reg = <T extends Phaser.GameObjects.GameObject>(o: T): T => this.addUi(o);
     this.ctx = new ContextPanel(this, reg, () => { const { width: w } = this.scale.gameSize, l = this.layout(w); return { x: l.ctxX, bottom: l.bottom, w: l.ctxW, top: l.top }; });
-    this.drawer = new Drawer(this, reg, (side) => { const { width: w } = this.scale.gameSize, l = this.layout(w); return side === 'left' ? { x: l.ctxX, y: l.top, w: HUD.drawerW, h: l.bottom - l.top } : { x: w - HUD.space - HUD.drawerW, y: l.top, w: HUD.drawerW, h: l.bottom - l.top }; }, () => { this.markNav(); this.ctx.visible = true; this.renderContext(); });
+    this.drawer = new Drawer(this, reg, (side) => { const { width: w } = this.scale.gameSize, l = this.layout(w); return side === 'left' ? { x: l.ctxX, y: l.top, w: HUD.drawerW, h: l.bottom - l.top } : { x: w - HUD.space - HUD.drawerW, y: l.top, w: HUD.drawerW, h: l.bottom - l.top }; }, () => { this.markNav(); this.ctx.visible = true; this.renderContext(); this.placeToast(); });
     this.input.keyboard?.on('keydown-ESC', () => this.escape());
     this.buildChrome(width, height);
     this.cursor = this.add.image(0, 0, bake(this, 'world:cursor', HEX_W + 16, 2 * MAP.hexSize + 16, (g) => {
@@ -298,7 +299,8 @@ export class WorldScene extends Phaser.Scene {
       name: keep(hudText(this, 0, 28, '', 'title').setOrigin(0, 0.5).setDepth(d.bar + 1)),
       round: keep(hudText(this, 0, 28, '', 'number', 0, HUD.gold).setOrigin(0, 0.5).setDepth(d.bar + 1)),
       day: keep(this.add.image(0, 28, iconKey(this, 'sun')).setScale(0.8).setDepth(d.bar + 1)),
-      pill: keep(this.add.text(0, 28, '', { fontFamily: UI_FONT, fontSize: '15px', fontStyle: 'bold', color: '#140f1c', backgroundColor: '#e9cf8a', padding: { x: 10, y: 5 } }).setOrigin(1, 0.5).setDepth(d.bar + 1)),
+      plate: keep(this.add.image(0, 28, '__DEFAULT').setOrigin(1, 0.5).setDepth(d.bar + 1)),
+      pill: keep(this.add.text(0, 28, '', { fontFamily: UI_FONT, fontSize: '15px', fontStyle: 'bold', color: HUD.gold, stroke: '#0a0910', strokeThickness: 3, padding: { x: 14, y: 6 } }).setOrigin(1, 0.5).setDepth(d.bar + 2)),
     };
     // B. Navigation rail: empire management views (each opens one drawer).
     NAV.forEach((n, i) => { this.navBtns[n.id] = keep(new IconButton(this, L.railX + HUD.touch / 2, L.top + HUD.touch / 2 + i * (HUD.touch + HUD.space), n.icon, n.label, () => this.toggleNav(n.id)).setDepth(d.control)); });
@@ -343,7 +345,9 @@ export class WorldScene extends Phaser.Scene {
     this.turnInfo.setText(over ? `GAME OVER  |  ${over.kind === 'victory' ? 'VICTORY' : 'DEFEAT'}  |  Round ${over.round}` : `Round ${round}  |  ${name} (${mine ? 'you' : 'AI'})  |  ${night ? 'Night' : 'Day'}`);
     const st = this.status; if (!st.pill) return;
     st.pill.setText(over ? (over.kind === 'victory' ? 'VICTORY' : 'DEFEAT') : this.locked && !mine ? 'AI TURN' : mine ? 'YOUR TURN' : 'AI TURN')
-      .setBackgroundColor(over ? (over.kind === 'victory' ? '#9ee08a' : '#f08a8a') : faction === 'aswang' ? '#c9a0ff' : mine ? '#e9cf8a' : '#9aa0b0').setX(W - HUD.space - HUD.touch - HUD.space * 2);
+      .setColor(over ? (over.kind === 'victory' ? '#a8ec90' : '#ff9a8a') : faction === 'aswang' ? '#d6b0ff' : mine ? '#f4d78a' : '#b8bfd0').setX(W - HUD.space - HUD.touch - HUD.space * 2);
+    // The turn state sits on a small lacquered plate with a gold rim (painted kit), its colour carried by the lettering.
+    st.plate!.setTexture(plateKey(this, st.pill.width, 34)).setPosition(st.pill.x + 2, 28);
     // Status icon: the result when the game is over, the hourglass while the other factions move, otherwise day or night.
     const statusIcon: IconId = over ? (over.kind === 'victory' ? 'victory' : 'defeat') : !mine ? 'hourglass' : night ? 'moon' : 'sun';
     st.day!.setTexture(iconKey(this, statusIcon, statusIcon === 'moon' ? 0xc9d4ff : UI.goldBright)).setX(st.pill.x - st.pill.width - 26);
@@ -527,7 +531,7 @@ export class WorldScene extends Phaser.Scene {
     else if (id === 'recruit') spec = { id, title: 'Population & recruitment', rows: mine.map((s) => ({ title: s.name, chip: color, crest: me, text: `population ${s.population}/${populationCapacity(s)}  -  ${(s.recruiting ?? []).length} in training  -  ${(s.garrison ?? []).length} squads waiting`, fn: () => { this.drawer.close(); go(s); this.select(s); if (this.openSettlement(s.id)) this.settlementPanel?.setMode('recruit'); } })), empty: 'You hold no settlement.' };
     else if (id === 'territory') spec = { id, title: 'Territory', rows: mine.map((s) => { const hexes = Object.entries(g.territory ?? {}).filter(([, v]) => v === s.id).map(([k]) => Number(k)), ims = hexes.filter((k) => g.improvements?.[k]), bad = hexes.filter((k) => g.corruption?.[k]); return { title: s.name, chip: color, crest: me, text: `${hexes.length} hexes  -  ${ims.length} improvement${ims.length === 1 ? '' : 's'}${bad.length ? `  -  ${bad.length} corrupted` : ''}`, fn: () => { this.drawer.close(); go(s); this.select(s); } }; }), empty: 'You hold no territory.' };
     else spec = { id, title: 'Reports', subtitle: 'This session, newest first', rows: [...this.reports].reverse().map((r) => ({ title: `Round ${r.round}: ${r.title}`, text: r.text, fn: r.at ? () => { this.drawer.close(); go(r.at!); this.select(r.at!); } : undefined })), empty: 'Nothing has happened yet this session.' };
-    this.drawer.open('left', spec, keepPage); this.ctx.visible = false; this.ctx.render(undefined); this.markNav();
+    this.drawer.open('left', spec, keepPage); this.ctx.visible = false; this.ctx.render(undefined); this.markNav(); this.placeToast();
   }
   private markNav(): void { for (const n of NAV) this.navBtns[n.id]?.setHighlighted(this.drawer.id === n.id); this.bell?.setHighlighted(this.drawer.id === 'alerts'); }
 
@@ -540,7 +544,7 @@ export class WorldScene extends Phaser.Scene {
   }
   private toggleAlerts(): void {
     if (this.drawer.id === 'alerts') { this.drawer.close(); return; }
-    this.drawer.open('right', { id: 'alerts', title: 'Alerts', rows: this.alertList(), empty: 'All is quiet.' }); this.ctx.visible = false; this.ctx.render(undefined); this.markNav();
+    this.drawer.open('right', { id: 'alerts', title: 'Alerts', rows: this.alertList(), empty: 'All is quiet.' }); this.ctx.visible = false; this.ctx.render(undefined); this.markNav(); this.placeToast();
   }
   private refreshAlerts(): void {
     if (!this.bell || !this.game_state) return;
@@ -696,11 +700,23 @@ export class WorldScene extends Phaser.Scene {
     catch { this.say('Save failed. Your game is unchanged; try again.'); return false; }
     finally { this.saving = false; }
   }
+  /** The free strip under the top bar for the message slip: between the open drawer (if any) and the right-hand controls. */
+  private toastLane(): { left: number; right: number } {
+    const { width } = this.scale.gameSize, L = this.layout(width);
+    const left = this.drawer.isOpen && this.drawer.side === 'left' ? L.ctxX + HUD.drawerW + HUD.space : L.ctxX;
+    const right = this.drawer.isOpen && this.drawer.side === 'right' ? width - HUD.drawerW - HUD.space * 2 : width - HUD.touch - HUD.space * 2;
+    return { left, right };
+  }
+  /** Keep a showing message slip clear of a drawer that opened or closed after it appeared. */
+  private placeToast(): void {
+    if (!this.toast) return; const { left, right } = this.toastLane(), dx = (left + right) / 2 - this.toastCx; if (Math.abs(dx) < 1) return;
+    this.toastCx += dx; for (const o of [this.toast, this.toastIcon, this.toastBg]) if (o) this.tweens.add({ targets: o, x: o.x + dx, duration: HUD.ms, ease: 'Cubic.easeOut' });
+  }
   /** A routine message: a slip under the top bar for 2.5 s (with your messenger), kept in Reports and this round's alerts. */
   private say(text: string): void {
-    const { width } = this.scale.gameSize; this.toast?.destroy(); this.toastIcon?.destroy(); this.toastIcon = undefined; this.toastBg?.destroy(); this.toastBg = undefined;
+    this.toast?.destroy(); this.toastIcon?.destroy(); this.toastIcon = undefined; this.toastBg?.destroy(); this.toastBg = undefined;
     if (this.game_state) this.report(this.game_state.turn, 'Message', text);
-    const L = this.layout(width), left = this.drawer.isOpen && this.drawer.side === 'left' ? L.ctxX + HUD.drawerW + HUD.space : L.ctxX, right = this.drawer.isOpen && this.drawer.side === 'right' ? width - HUD.drawerW - HUD.space * 2 : width - HUD.touch - HUD.space * 2, cx = (left + right) / 2;
+    const { left, right } = this.toastLane(), cx = (left + right) / 2; this.toastCx = cx;
     this.toast = this.addUi(this.add.text(cx, HUD.topBarH + 40, text, { fontFamily: UI_FONT, fontSize: '20px', color: HUD.text, stroke: '#0a0910', strokeThickness: 3, backgroundColor: '#0e1120f0', padding: { x: 16, y: 10 }, wordWrap: { width: Math.max(240, right - left - 80) } }).setOrigin(0.5, 0.5).setDepth(HUD.depth.toast));
     this.toastIcon = this.messengerImage(this.game_state?.faction, 56);
     if (this.toastIcon) { this.toast.setX(cx + 30); this.toastIcon.setPosition(this.toast.x - this.toast.width / 2 - 30, this.toast.y).setDepth(HUD.depth.toast); }

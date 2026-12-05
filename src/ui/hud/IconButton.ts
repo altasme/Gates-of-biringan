@@ -15,9 +15,10 @@ export class IconButton extends Phaser.GameObjects.Container {
   constructor(scene: Phaser.Scene, x: number, y: number, iconId: IconId, label: string, onPress: () => void, private readonly boxW: number = HUD.touch, private readonly boxH: number = HUD.touch) {
     super(scene, x, y);
     this.tile = scene.add.image(0, 0, tileKey(scene, boxW, boxH, 'n'));
-    this.icon = scene.add.image(0, label ? -12 : 0, iconKey(scene, iconId));
-    this.caption = hudText(scene, 0, boxH / 2 - 27, label, 'caption', 0, HUD.parchment).setOrigin(0.5, 0);
-    if (this.caption.width > boxW - 10) this.caption.setScale((boxW - 10) / this.caption.width);
+    this.icon = scene.add.image(0, label ? -11 : 0, iconKey(scene, iconId)); if (label) this.icon.setScale(0.9);
+    this.caption = hudText(scene, 0, boxH / 2 - 33, label, 'caption', 0, HUD.parchment).setOrigin(0.5, 0);
+    // The caption stays inside the tile's gold rim (about 13 px each side).
+    if (this.caption.width > boxW - 26) this.caption.setScale((boxW - 26) / this.caption.width);
     this.add([this.tile, this.icon, this.caption]);
     this.setSize(boxW, boxH).setInteractive({ useHandCursor: true });
     this.on('pointerdown', () => { if (this.enabled) { this.pressed = true; this.paint(); } });
@@ -29,7 +30,7 @@ export class IconButton extends Phaser.GameObjects.Container {
 
   private paint(): void {
     this.tile.setTexture(tileKey(this.scene, this.boxW, this.boxH, this.pressed ? 'p' : this.highlighted ? 's' : 'n'));
-    const dy = this.pressed ? 2 : 0; this.icon.setY((this.caption.text ? -12 : 0) + dy); this.caption.setY(this.boxH / 2 - 27 + dy); // the caption sits above the tile's bottom rim
+    const dy = this.pressed ? 2 : 0; this.icon.setY((this.caption.text ? -11 : 0) + dy); this.caption.setY(this.boxH / 2 - 33 + dy); // the caption sits above the tile's bottom rim
     this.setAlpha(this.enabled ? 1 : 0.45);
   }
   get labelText(): string { return this.caption.text; }
@@ -39,7 +40,7 @@ export class IconButton extends Phaser.GameObjects.Container {
   setBadge(n: number, color: number = HUD.priority.event): this {
     this.badge?.destroy(); this.badge = undefined; if (n <= 0) return this;
     const c = this.scene.add.container(this.boxW / 2 - 12, -this.boxH / 2 + 12), r = 14;
-    c.add(this.scene.add.circle(0, 0, r, color, 1).setStrokeStyle(2, 0x0a0910, 1));
+    c.add(this.scene.add.circle(0, 2, r + 1, 0x000000, 0.45)); c.add(this.scene.add.circle(0, 0, r, color, 1).setStrokeStyle(2.5, HUD.rimBright, 1));
     c.add(this.scene.add.text(0, 0, n > 9 ? '9+' : String(n), { fontFamily: 'Trebuchet MS, sans-serif', fontSize: '15px', fontStyle: 'bold', color: '#140f1c' }).setOrigin(0.5));
     this.add(c); this.badge = c; return this;
   }

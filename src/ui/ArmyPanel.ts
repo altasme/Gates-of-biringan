@@ -6,7 +6,9 @@ import type { CtxAction, CtxSpec } from './hud/ContextPanel';
 import { panelFrame } from '../render/gameArt';
 import type { Army, OverworldState } from '../sim/campaign/state';
 import { Button } from './Button';
-import { UI, UI_FONT } from './theme';
+import { TITLE_FONT, UI, UI_FONT } from './theme';
+import { bake } from './bake';
+import { HUD } from './hud/hudStyle';
 
 export const armyName = (a: Army): string => `Army ${a.id.replace('army-', '')}`;
 const PER_PAGE = 4;
@@ -60,10 +62,17 @@ export class ArmyPanel {
     this.clearDialog(); const a = this.state.armies[armyId]; if (!a) { this.hide(); return; }
     const { width, height } = this.scene.scale.gameSize, friends = friendsHere(this.state, a), T = (x: number, y: number, t: string, size = 20, color: string = UI.text, wrap = 0) => this.track(this.dialog, this.scene.add.text(x, y, t, { fontFamily: UI_FONT, fontSize: `${size}px`, color, stroke: '#0c0a12', strokeThickness: 3, lineSpacing: 3, wordWrap: wrap ? { width: wrap } : undefined }).setDepth(41));
     const B = (x: number, y: number, label: string, fn: () => void, w: number, hi = false, on = true, size = 20): void => { const b = this.track(this.dialog, new Button(this.scene, x + w / 2, y + 48, label, fn, { width: w, height: 96, fontSize: size }).setDepth(42).setHighlighted(hi).setEnabled(on)); this.dialogBtns.push(b); };
-    this.track(this.dialog, this.scene.add.rectangle(0, 0, width, height, 0x07050d, 1).setOrigin(0, 0).setDepth(40).setInteractive());
+    // The same stage as the settlement screen: a navy vignette, the painted frame, a gold rule under the header and between the columns.
+    const bg = bake(this.scene, `army:bg:${width}x${height}`, width, height, (g) => {
+      g.fillStyle(0x07050d, 1).fillRect(0, 0, width, height);
+      for (let i = 0; i < 14; i++) g.fillStyle(0x141a30, 0.07).fillEllipse(width / 2, height * 0.46, width * (1.15 - i * 0.06), height * (1.1 - i * 0.055));
+    });
+    this.track(this.dialog, this.scene.add.image(0, 0, bg).setOrigin(0, 0).setDepth(40).setInteractive());
     const frame = panelFrame(this.scene, 0, 0, width, height); if (frame) this.track(this.dialog, frame.setDepth(40.5));
     const merge = this.mode === 'merge', other = this.pick ? this.state.armies[this.pick] : undefined;
-    T(24, 14, `${merge ? 'Merge armies' : 'Transfer squads'} - hex (${a.col}, ${a.row})`, 30, UI.goldText);
+    const rule = (x: number, y: number, w: number, h: number): void => { this.track(this.dialog, this.scene.add.rectangle(x, y, w, h, HUD.rim, 0.55).setOrigin(0, 0).setDepth(40.6)); };
+    rule(24, 138, width - 48, 1.5); if (!merge) rule(642, 150, 1.5, height - 190);
+    T(24, 14, `${merge ? 'Merge armies' : 'Transfer squads'} - hex (${a.col}, ${a.row})`, 30, UI.goldText).setFontFamily(TITLE_FONT).setFontStyle('bold');
     T(24, 54, `${armyName(a)}: ${a.squads.length}/${MAX_SQUADS} squads   Movement ${a.remainingMovement}/${a.movementAllowance}`, 20, UI.textDim);
     // The check for the current choice, shown before anything is confirmed.
     let check: Result | undefined; let line = merge ? 'Choose the army to absorb.' : 'Choose a squad, then the army that receives it.';
