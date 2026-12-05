@@ -16,7 +16,7 @@ export interface CorruptionCell { level: 'corrupted' | 'blighted'; /** Aswang tu
 export const CORRUPTION = corruptionJson as unknown as { neighborsPerPortal: number; blightAfterAswangTurns: number; ineligibleTerrains: string[] };
 
 /** An Aswang Portal on the map (the force generator and corruption source). How many exist at the start is an undecided design value, so none are created by default. */
-export interface Portal { id: string; col: number; row: number; active: boolean; /** The campaign round of this Portal's last horde (its own spawn state; absent = never). */ lastSpawnRound?: number; /** How many hordes this Portal has spawned. */ hordes?: number }
+export interface Portal { id: string; col: number; row: number; active: boolean; /** The campaign round of this Portal's last horde (its own spawn state; absent = never). */ /** Remaining health after earlier assaults (absent = full health, `siegeTest.json` portalHp). Persists between assaults; 0 when destroyed. */ hp?: number; lastSpawnRound?: number; /** How many hordes this Portal has spawned. */ hordes?: number }
 export const activePortals = (state: OverworldState): Portal[] => (state.portals ?? []).filter((p) => p.active).sort((a, b) => (a.id < b.id ? -1 : 1));
 export function addPortal(state: OverworldState, col: number, row: number): Portal {
   const list = (state.portals ??= []), p: Portal = { id: `portal-${list.length + 1}`, col, row, active: true }; list.push(p); return p;

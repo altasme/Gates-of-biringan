@@ -80,7 +80,7 @@ export function createField(setup: FieldSetup, seed = 1, recordEvents = false): 
     reserve: [], disabled: setup.player.filter((p) => p.enabled === false).map((p) => p.unit), soldiers: [], spawning: [], deployCount: 0,
     night: setup.enemy.night,
     brood: { pool: setup.enemy.pool.map((p) => ({ unit: p.unit, left: p.soldiers ?? (p.regiments ?? 0) * getDef(p.unit).troops })), waveIndex: 0, nextWaveAt: setup.enemy.firstWaveAt, waveInterval: setup.enemy.waveInterval, waveIntervalJitter: setup.enemy.waveIntervalJitter, baseWaveSize: setup.enemy.baseWaveSize, waveJitter: setup.enemy.waveJitter },
-    committed: poolTotal(setup.enemy.pool), baseObjective: setup.baseObjective ? { kind: setup.baseObjective.kind, hp: setup.baseObjective.hp, maxHp: setup.baseObjective.hp, x: setup.baseObjective.x ?? objectiveX() } : undefined,
+    committed: poolTotal(setup.enemy.pool), baseObjective: setup.baseObjective ? { kind: setup.baseObjective.kind, hp: setup.baseObjective.hp, maxHp: setup.baseObjective.maxHp ?? setup.baseObjective.hp, x: setup.baseObjective.x ?? objectiveX() } : undefined,
     defenseTimer: setup.defense?.durationSecs, defenseDuration: setup.defense?.durationSecs,
     seed, rngState: seed >>> 0, frenzy: setup.enemy.night ? B.frenzy.startNight : B.frenzy.start, killed: { player: 0, enemy: 0 }, recordEvents, events: [],
   };
@@ -151,7 +151,9 @@ export type RallyResult = 'ok' | 'battle-over' | 'on-cooldown' | 'no-commander';
 
 export type FieldCommand =
   | { type: 'order'; order: BattleOrder }
-  | { type: 'rally' };
+  | { type: 'rally' }
+  /** Leave the battle (SPEC §4.2 Withdraw): only offered to the attacker of a committed campaign field battle. */
+  | { type: 'withdraw' };
 
 /** The Rally ability: the commander steadies the army (+morale), then needs the cooldown (SPEC §5.5, §5.10). */
 export function rally(s: FieldState): RallyResult {
@@ -171,6 +173,7 @@ export function applyFieldCommand(s: FieldState, cmd: FieldCommand): boolean {
     case 'order':
       s.order = cmd.order;
       return true;
+    case 'withdraw': withdraw(s); return s.phase === 'withdrawn';
   }
 }
 
@@ -191,11 +194,12 @@ export function loseSoldiers(s: FieldState, side: FieldSide, count: number): num
 export function withdraw(s: FieldState): void {
   if (isOver(s) || s.phase === 'resetting') return;
   const rng = createRng(s.seed, s.rngState);
+  const byGroup: Record<string, number> = {}; for (const j of s.spawning) if (j.side === 'player' && j.left > 0) byGroup[j.group] = (byGroup[j.group] ?? 0) + j.left;
   let escaped = s.spawning.filter((j) => j.side === 'player').reduce((n, j) => n + j.left, 0), lost = 0;
   for (const u of [...s.soldiers]) {
     if (u.side !== 'player') continue;
     const safe = u.x - F.playerSpawnX <= B.withdrawSafeRadius;
-    if (safe || !rng.chance(0.5)) { escaped++; continue; }
+    if (safe || !rng.chance(0.5)) { escaped++; byGroup[u.group] = (byGroup[u.group] ?? 0) + 1; continue; }
     lost++; s.killed.player++;
     if (isCommanderDef(u.defId)) s.commanderDied = true;
     s.soldiers = s.soldiers.filter((o) => o.id !== u.id);
@@ -204,7 +208,7 @@ export function withdraw(s: FieldState): void {
   s.soldiers = s.soldiers.filter((o) => o.side !== 'player'); // the surviving army leaves the field
   s.spawning = s.spawning.filter((j) => j.side !== 'player');
   s.rngState = rng.getState();
-  s.withdrawal = { escaped, lost };
+  s.withdrawal = { escaped, lost, byGroup };
   s.phase = 'withdrawn';
 }
 

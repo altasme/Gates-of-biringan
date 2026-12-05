@@ -87,7 +87,7 @@ export function withdrawalHexes(state: OverworldState, request: BattleRequest): 
 /** May the player withdraw from this engagement before the battle, and where to? */
 export function retreatInfo(state: OverworldState, request: BattleRequest, committed: boolean): BattleBriefing['retreat'] {
   const role = playerRole(state, request);
-  if (role === 'attacker') return { available: false, reason: committed ? 'Your army is already committed to this attack.' : 'You have not committed your army yet: BACK TO MAP leaves it where it is, at no cost.', options: [] };
+  if (role === 'attacker') return { available: false, reason: committed ? (request.type === 'FIELD_BATTLE' && !request.settlementId && !request.portalId ? 'Your army is committed to this attack. Once the battle is under way you can WITHDRAW from it, at the cost of casualties.' : 'Your army is already committed to this attack.') : 'You have not committed your army yet: BACK TO MAP leaves it where it is, at no cost.', options: [] };
   if (request.settlementId || request.portalId) return { available: false, reason: 'Withdrawing from a besieged settlement would abandon it, and the consequences of that are not decided yet.', options: [] };
   if (!committed) return { available: false, reason: 'Nothing to withdraw from yet.', options: [] };
   const options = withdrawalHexes(state, request); return options.length ? { available: true, options } : { available: false, reason: 'There is no legal hex to withdraw to (water, enemy armies or the map edge).', options: [] };

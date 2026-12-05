@@ -72,7 +72,7 @@ describe('recruitment reserve', () => {
     v.recruiting = []; s.occupations = { [v.id]: { faction: 'pintado', turns: 0, since: 1 } }; expect(recruitmentReserve(s, input(s, 'normal'), 2)).toEqual({}); // occupied: recruitment is suspended
   });
   it('6. a settlement that cannot recruit reserves nothing, but a distant allocation (Hard) uses another legal settlement', () => {
-    const { s, v } = ready('hard'); giveForce(s, v, 1); threaten(s, v, 8); const w = addSettlement(s, 'village-10', 'tagalog', v.col - 9, v.row); w.population = 0; giveForce(s, w, 1); stock(v, 500); stock(w, 500);
+    const { s, v } = ready('hard'); giveForce(s, v, 1); threaten(s, v, 8); const w = addSettlement(s, 'village-10', 'tagalog', v.col - 9, v.row); w.population = 8; giveForce(s, w, 1); stock(v, 500); stock(w, 500);
     s.occupations = { [v.id]: { faction: 'pintado', turns: 0, since: 1 } }; // v is occupied: it cannot recruit
     expect(recruitmentReserve(s, input(s, 'normal'), 2).gold ?? 0).toBe(0); // Normal: no allocation
     expect(recruitmentReserve(s, input(s, 'hard'), 2).gold ?? 0).toBeGreaterThan(0); // Hard: the nearest legal settlement trains it

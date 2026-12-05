@@ -1,5 +1,5 @@
 {
-  "_comment": "Class matchup and counter system v2.0 (director's Unit Class System): Melee, Ranged, Polearm, Tank, Magic. Rows of the matrix are the ATTACKING class. Every faction unit inherits these relations through its class; nothing is duplicated per unit. Special (the commander, class null) stays outside the matrix and is always neutral. Qualitative only: the multipliers below are still neutral until approved.",
+  "_comment": "Class matchup and counter system v2.0 (director's Unit Class System): Melee, Ranged, Polearm, Tank, Magic. Rows of the matrix are the ATTACKING class. Every faction unit inherits these relations through its class; nothing is duplicated per unit. Special (the commander, class null) stays outside the matrix and is always neutral. The multipliers are ACTIVE (director-approved, BV-110): advantage 1.25, disadvantage 0.8.",
   "classes": [
     "melee",
     "ranged",
@@ -53,14 +53,9 @@
     }
   },
   "multipliers": {
-    "strong": 1.0,
-    "weak": 1.0,
-    "_note": "ACTIVE values. Neutral (1.0) until the director approves numbers: no balance change ships with the system."
-  },
-  "proposed": {
     "strong": 1.25,
     "weak": 0.8,
-    "_note": "PROPOSED, NOT ACTIVE. Awaiting director approval; see docs/DEVLOG.md for simulated effects."
+    "_note": "ACTIVE, director-approved (decision register, BV-110): advantage x1.25, disadvantage x0.8. Applied once, in damageBetween; target preference only orders targets and adds no damage."
   },
   "targeting": {
     "preferAdvantaged": true

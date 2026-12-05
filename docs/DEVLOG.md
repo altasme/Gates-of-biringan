@@ -632,13 +632,12 @@ Director approved the seven prototypes and asked to mass-produce the rest (BV-95
 - Recorder, aggregator, selectors, overlays (report, briefing, result) and the preview/commit battle split; WorldScene wiring; smoke updated (taps wait for the map to unlock; FIGHT waits for the new Field start, since an earlier Field instance stays alive).
 
 ## Session — Visual overhaul: briefs for all remaining art (visual session)
-- **BV-113:** briefs `batch-12` to `batch-24` written; every production batch now has a brief. Buildings 74 images at level 1 plus 154 level images (on hold, BV-100); 91 images outside the buildings (P12 to P19) ready to generate.
+- **BV-116:** briefs `batch-12` to `batch-24` written; every production batch now has a brief. Buildings 74 images at level 1 plus 154 level images (on hold, BV-100); 91 images outside the buildings (P12 to P19) ready to generate.
 - `PRODUCTION_PLAN.md` rows point at the briefs; B1 marked excluded (BV-102).
-- **BV-114:** battle set-piece brief (B2, 10 images): fortress and camp per faction, Gate to Biringan, summoning circle, chosen by battle type. Backdrop (B3) deferred until the battlefield length is settled.
+- **BV-117:** battle set-piece brief (B2, 10 images): fortress and camp per faction, Gate to Biringan, summoning circle, chosen by battle type. Backdrop (B3) deferred until the battlefield length is settled.
 
 ## Session - Aswang/Human AI audit (BV-112)
 - Audit with seeded Conquest runs; fixed Portal self-destruction and the frozen AI (own-hex vision); Conquest display name; tests `aswangRework.test.ts`, `conquestName.test.ts`.
-- **BV-113:** battle set-piece brief (B2, 10 images): fortress and camp per faction, Gate to Biringan, summoning circle, chosen by battle type. Backdrop (B3) deferred until the battlefield length is settled.
 
 ## Session - Horde spawning and settlement founding (BV-113)
 - Per-Portal horde spawning with the approved size table; founding rules, AI founding and the FOUND SETTLEMENT action. Cost and population left unapproved.
@@ -650,3 +649,9 @@ Director approved the seven prototypes and asked to mass-produce the rest (BV-95
 
 ## Session - Intelligence and Portal targeting (BV-114)
 - intel.ts, Aswang hunting from memory, human Portal targeting, Portal map presentation and panel; tests `intel.test.ts`.
+
+## Session - Decision register round 2 (BV-118)
+- Hordes start at round 6 (`firstSpawnRound`); Portal health persists between assaults (`Portal.hp`, saved); founding needs an own army on the hex (fixed), values still unapproved and founding disabled; the AI keeps one squad per settlement plus threat-based reserve before founding.
+- Recruitment costs 1 Population per soldier; replenishment, transfer back, derived Available Recruits and Military Personnel; the turn report shows the population that became Military Personnel.
+- Class multipliers 1.25 / 0.8 active (4 FieldSim tests and 2 golden snapshots updated on purpose); attacker WITHDRAW in committed field battles; improvement construction can no longer advance for the Aswang.
+- Numbering: BV-115 was the HUD kit already, so the art entries are now BV-116 and BV-117.

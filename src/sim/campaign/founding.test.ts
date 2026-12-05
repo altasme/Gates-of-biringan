@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setAiEnabled } from './ai';
-import { bestSite } from './aiFounding';
+import { bestSite, reserveRequired, reserveSquads } from './aiFounding';
+import { BEHAVIOUR } from './ai';
+import { knowledgeFor as buildKnowledge } from './fog';
 import { createArmy, armiesList, isWater } from './armies';
 import { addPortal, markCorrupted } from './corruption';
 import { canFound, foundSettlement, foundingConfigured, resetFoundingConfig, setFoundingConfig, siteProblems } from './founding';
@@ -80,10 +82,23 @@ describe('human AI founding is a deliberate decision', () => {
     for (const v of mine) { expect(Math.min(...Object.values(s.settlements).filter((o) => o.id !== v.id).map((o) => hexDistance(o, v)))).toBeGreaterThanOrEqual(3); expect(isWater(s, v)).toBe(false); }
     expect(settlementsOf(s, ASWANG)).toHaveLength(0);
   });
-  it('it does not found while the cost and population are unapproved, nor with too few squads, nor when it cannot pay', () => {
+  it('it does not found while the cost and population are unapproved, nor without a spare squad beyond the reserve, nor when it cannot pay', () => {
     resetFoundingConfig(); let s = prepared(); rounds(s, 8); expect(settlementsOf(s, 'pintado')).toHaveLength(1);
-    configure(); s = game(); for (const a of armiesList(s).filter((x) => x.faction === 'pintado')) a.squads.splice(2); rounds(s, 1); expect(settlementsOf(s, 'pintado')).toHaveLength(1); // too few squads for its settlement: military first
+    configure(); s = game(); const mineA = armiesList(s).filter((x) => x.faction === 'pintado'); for (const a of mineA.slice(1)) delete s.armies[a.id]; mineA[0]!.squads.splice(1); rounds(s, 1); expect(settlementsOf(s, 'pintado')).toHaveLength(1); // one squad in all: the founder would leave the settlement with no reserve
     s = prepared(); setFoundingConfig({ cost: { gold: 100000, lumber: 10, food: 10 } }); rounds(s, 8); expect(settlementsOf(s, 'pintado')).toHaveLength(1);
+  });
+  it('the fixed three-squads-per-settlement rule is gone: the reserve is one squad per settlement', () => {
+    const s = game(); const mine = armiesList(s).filter((x) => x.faction === 'pintado'); for (const a of mine.slice(1)) delete s.armies[a.id]; mine[0]!.squads.splice(1);
+    const home = settlementsOf(s, 'pintado')[0]!; const spare = createArmy(s, 'pintado', home, [{ unitId: mine[0]!.squads[0]!.unitId }]); // two squads in all, one per army
+    expect(reserveSquads(s, 'pintado', spare.id)).toBe(1); expect(reserveRequired(s, 'pintado', buildKnowledge(s, 'pintado'), BEHAVIOUR.threatRadius)).toBe(1);
+    rounds(s, 12); expect(settlementsOf(s, 'pintado').length).toBeGreaterThan(1); // two squads were enough to found: the old rule asked for three per settlement
+  });
+  it('a nearby threat raises the reserve it wants and stops founding; Aswang and human threats count alike, unseen ones do not', () => {
+    for (const enemy of [ASWANG, 'tagalog']) {
+      const s = game(); const home = settlementsOf(s, 'pintado')[0]!; const near = { col: home.col + 2, row: home.row }; const k = () => buildKnowledge(s, 'pintado');
+      const before = reserveRequired(s, 'pintado', k(), BEHAVIOUR.threatRadius); createArmy(s, enemy, near, [{ unitId: enemy === ASWANG ? 'corrupted_soul' : 'tagalog_warrior' }, { unitId: enemy === ASWANG ? 'corrupted_soul' : 'tagalog_warrior' }]);
+      expect(reserveRequired(s, 'pintado', k(), BEHAVIOUR.threatRadius)).toBeGreaterThan(before); // fog off: everything is seen
+    }
   });
   it('it is not automatic every turn: at most one founding per faction per turn', () => {
     const s = prepared(); let prev = 1; for (let i = 0; i < 20 && !s.pendingBattle; i++) { endPlayerTurn(s); const n = settlementsOf(s, 'pintado').length; expect(n - prev).toBeLessThanOrEqual(1); prev = n; }

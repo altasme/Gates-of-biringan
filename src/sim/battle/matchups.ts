@@ -7,7 +7,6 @@ interface MatchupData {
   classes: ClassId[];
   relations: Record<ClassId, { strong: ClassId[]; weak: ClassId[] }>;
   multipliers: { strong: number; weak: number };
-  proposed: { strong: number; weak: number };
   targeting: { preferAdvantaged: boolean };
 }
 

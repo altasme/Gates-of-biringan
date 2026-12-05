@@ -38,7 +38,7 @@ describe('turn report: cycles and resources', () => {
     expect(names).toEqual(expect.arrayContaining(['construction', 'recruitment'])); expect(built).toBe(1); expect(recruited).toBe(1); expect(growth).toBeGreaterThan(0);
   });
   it('population: start + growth + captures in - captures out = end', () => {
-    const s = game(); for (let i = 0; i < 6; i++) { endPlayerTurn(s); const p = s.turnReport!.pending!.population; expect(p.start + p.growth + p.capturedIn - p.lostByCapture).toBe(p.end); acknowledgeReport(s); }
+    const s = game(); for (let i = 0; i < 6; i++) { endPlayerTurn(s); const p = s.turnReport!.pending!.population; expect(p.start + p.growth + p.capturedIn - p.lostByCapture - p.toMilitary - p.foundingCost).toBe(p.end); acknowledgeReport(s); }
   });
 });
 

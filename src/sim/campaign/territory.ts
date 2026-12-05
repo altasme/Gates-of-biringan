@@ -125,6 +125,7 @@ export function buildImprovement(state: OverworldState, hex: number, id: string,
 export function canUpgradeImprovement(state: OverworldState, hex: number, byFaction?: string): Result {
   const im = state.improvements?.[hex], owner = territoryOwner(state, hex);
   if (!im || !owner) return fail('There is no improvement on that hex.');
+  if (!managedFaction(owner.faction)) return fail('Only human settlements develop territory.');
   if (byFaction && owner.faction !== byFaction) return fail('That hex belongs to another faction.');
   const def = improvementDef(im.id);
   if (isCorrupted(state, hex)) return fail(`That improvement is inactive: its hex is ${corruptionAt(state, hex)}.`);
@@ -142,7 +143,7 @@ export function upgradeImprovement(state: OverworldState, hex: number, byFaction
 /** Improvements of the current owner's faction advance one turn (construction uses no settlement building slot or capacity). Finished work starts producing next turn. */
 export function progressImprovements(state: OverworldState, faction: string): void {
   for (const k of Object.keys(state.improvements ?? {}).map(Number).sort((a, b) => a - b)) {
-    const im = state.improvements![k]!; if (!im.build || territoryOwner(state, k)?.faction !== faction) continue;
+    const im = state.improvements![k]!; const owner = territoryOwner(state, k); if (!im.build || owner?.faction !== faction || !managedFaction(faction)) continue; // the Aswang never construct (an improvement left under a captured hex stays frozen)
     im.build.turnsLeft -= 1; if (im.build.turnsLeft <= 0) { im.level = im.build.toLevel; delete im.build; const h = { col: k % grid(state).cols, row: Math.floor(k / grid(state).cols) }; rec(state, { t: 'improvement', faction, hex: h, improvement: im.id, level: im.level, seen: seenByPlayer(state, h, faction) }); }
   }
 }

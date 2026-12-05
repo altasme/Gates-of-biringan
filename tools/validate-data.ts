@@ -129,7 +129,7 @@ export function validateMatchups(data: unknown): Issue[] {
     for (const t of [...(r.strong as unknown[]), ...(r.weak as unknown[])]) if (!CLASSES.includes(t as string) || t === c) out.push(`matchups ${c}: invalid target ${String(t)}`);
     for (const t of r.strong as string[]) if ((r.weak as string[]).includes(t)) out.push(`matchups ${c}: ${t} is both strong and weak`);
   }
-  for (const key of ['multipliers', 'proposed'] as const) { num(data, `${key}.strong`, 0.5, 3, out); num(data, `${key}.weak`, 0.1, 1.5, out); }
+  for (const key of ['multipliers'] as const) { num(data, `${key}.strong`, 0.5, 3, out); num(data, `${key}.weak`, 0.1, 1.5, out); }
   return out;
 }
 

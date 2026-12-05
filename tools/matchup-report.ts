@@ -30,6 +30,7 @@ function table(label: string): string {
 }
 
 const active = { ...MATCHUPS.multipliers };
-console.log(table(`Active multipliers (strong ${active.strong}, weak ${active.weak})`));
-MATCHUPS.multipliers.strong = MATCHUPS.proposed.strong; MATCHUPS.multipliers.weak = MATCHUPS.proposed.weak;
-console.log(table(`Proposed multipliers (strong ${MATCHUPS.proposed.strong}, weak ${MATCHUPS.proposed.weak})`));
+MATCHUPS.multipliers.strong = 1; MATCHUPS.multipliers.weak = 1;
+console.log(table('Neutral multipliers (1.0 / 1.0), for comparison'));
+MATCHUPS.multipliers.strong = active.strong; MATCHUPS.multipliers.weak = active.weak;
+console.log(table(`Active multipliers (strong ${MATCHUPS.multipliers.strong}, weak ${MATCHUPS.multipliers.weak})`));

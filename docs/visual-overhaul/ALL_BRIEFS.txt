@@ -26,7 +26,7 @@ PRODUCTION PLAN
 | P19 | **Ancient-map edge of the overworld** (director, BV-107): parchment, sea pattern, torn edge, border band and corner, compass rose, cartouche | 7 | `briefs/batch-11-ancient-map-border.md` | brief ready; procedural version in the game now |
 | B0 | Battle pilot: the Lusong warrior as a painted cut-out on the existing skeleton (reference figure plus parts sheet) | 2 | `briefs/batch-09-battle-pilot-lusong-warrior.md` | dropped (BV-102: silhouettes stay) |
 | B1 onward | Battle units as painted cut-outs | — | | excluded (BV-102: silhouettes stay) |
-| B2 | **Battle set pieces** (director, BV-114): a fortress and a camp per faction, the Gate to Biringan, the summoning circle; chosen by battle type | 10 | `briefs/batch-25-battle-set-pieces.md` | brief ready |
+| B2 | **Battle set pieces** (director, BV-117): a fortress and a camp per faction, the Gate to Biringan, the summoning circle; chosen by battle type | 10 | `briefs/batch-25-battle-set-pieces.md` | brief ready |
 | B3 | Painted battlefield backdrop | — | to write | waits until the longer battlefield is settled (director) |
 
 CONTENTS
@@ -348,7 +348,7 @@ FILE: briefs/batch-25-battle-set-pieces.md
 # Batch 25 (B2): battle set pieces at the ends of the battlefield
 
 Each end of the battlefield shows a base. Today it is one flat drawing per faction (`public/art/battlefield/base-*.svg`), the same in every
-battle. The director (BV-114) wants the base to tell what kind of battle it is:
+battle. The director (BV-117) wants the base to tell what kind of battle it is:
 
 | Battle (already in the game) | Left end: the player | Right end: the enemy |
 |---|---|---|

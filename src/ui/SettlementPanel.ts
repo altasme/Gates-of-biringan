@@ -6,7 +6,7 @@ import { factionCeiling, factionOverCapacity, factionStock, localCapacity, overC
 import type { OverworldState, Settlement } from '../sim/campaign/state';
 import { devSetPopulation } from '../sim/campaign/dev';
 import { NAME_MAX } from '../sim/campaign/names';
-import { assignSquad, formArmy, garrisonOf, jobsOf, queueRecruit, recruitOptions, RECRUIT } from '../sim/campaign/recruitment';
+import { assignSquad, availableRecruits, formArmy, garrisonOf, jobsOf, militaryPersonnel, queueRecruit, recruitOptions, replenishCost, replenishSquad, returnToRecruits, RECRUIT } from '../sim/campaign/recruitment';
 import { armiesAt } from '../sim/campaign/armies';
 import { armyName } from './ArmyPanel';
 import { renameProblem, renameSettlement } from '../sim/campaign/state';
@@ -23,6 +23,8 @@ const PER_PAGE = 4;
 export class SettlementPanel {
   private objs: Phaser.GameObjects.GameObject[] = [];
   private mode: Mode = 'main';
+  /** Recruit view: false = recruit new squads, true = top up or stand down squads standing here (BV-109). */
+  private reinforce = false;
   private projPage = 0;
   private recCls: string | undefined;
   private garPage = 0;
@@ -67,7 +69,7 @@ export class SettlementPanel {
     }
     this.add(this.scene.add.rectangle(0, 0, width, height, 0x07050d, 1).setOrigin(0, 0).setDepth(40).setInteractive()); this.frame(width, height);
     this.text(24, 14, `${s.name} - ${tier.name}`, 26, UI.goldText);
-    this.text(24, 54, `Population ${s.population}/${populationCapacity(s)}  Construction ${s.projects.filter((p) => p.state !== 'queued').length}/${constructionCapacity(s)}  ${s.status}`, 17);
+    this.text(24, 54, `Population ${s.population}/${populationCapacity(s)} (Available Recruits ${availableRecruits(s)}, Military Personnel ${militaryPersonnel(this.state, s.faction)})  Construction ${s.projects.filter((p) => p.state !== 'queued').length}/${constructionCapacity(s)}  ${s.status}`, 17);
     const res = RESOURCES.map((r) => `${r[0]!.toUpperCase()}${r.slice(1)} ${s.inventory[r]}/${localCapacity(s, r)}${overCapacity(s, r) ? '!' : ''}`).join('  ');
     this.text(24, 82, `Here: ${res}${RESOURCES.some((r) => overCapacity(s, r)) ? '  (! = over capacity)' : ''}`, 17);
     this.text(24, 108, `Faction (all stores + Treasury): ${RESOURCES.map((r) => `${r} ${factionStock(this.state, s.faction, r)}/${factionCeiling(this.state, s.faction, r)}${factionOverCapacity(this.state, s.faction, r) ? " OVER" : ""}`).join('   ')}`, 20, UI.textDim);
@@ -76,7 +78,7 @@ export class SettlementPanel {
     this.button(place(134), 12, this.mode === 'tier' ? 'SLOTS' : 'TIER', () => { this.mode = this.mode === 'tier' ? 'main' : 'tier'; this.msg = ''; this.render(); }, 134, this.mode === 'tier', 20);
     this.button(place(170), 12, `PROJECTS ${s.projects.length}`, () => { this.mode = this.mode === 'projects' ? 'main' : 'projects'; this.projPage = 0; this.msg = ''; this.render(); }, 170, this.mode === 'projects', 18);
     this.button(place(134), 12, 'RENAME', () => this.startRename(), 134, false, 20);
-    this.button(place(148), 12, 'RECRUIT', () => { this.mode = this.mode === 'recruit' ? 'main' : 'recruit'; this.garPage = 0; this.msg = ''; this.render(); }, 148, this.mode === 'recruit', 20);
+    this.button(place(148), 12, 'RECRUIT', () => { this.mode = this.mode === 'recruit' ? 'main' : 'recruit'; this.reinforce = false; this.garPage = 0; this.msg = ''; this.render(); }, 148, this.mode === 'recruit', 20);
     // Slot strip (touch buttons are at least 96 px, so slots are rows of numbered buttons; the list below names them). Carried buildings (kept after a tier upgrade) have a button too but use no slot.
     if (this.mode !== 'projects' && this.mode !== 'recruit') { // the slot strip belongs to the slot, build and tier views; the projects and recruitment views use the whole panel
       const used = slotsUsed(s), capSlots = tier.buildingSlots, carried = carriedCount(s), per = 6, rows = Math.ceil(s.buildings.length / per);
@@ -136,16 +138,34 @@ export class SettlementPanel {
     });
   }
 
+  /** Optional top-up and stand-down of the squads standing at this settlement (waiting squads and armies on its hex). Each replacement soldier costs 1 Available Recruit (= 1 Population) plus the per-soldier Gold and Food; stand-down returns soldiers to the recruits, never automatically. */
+  private renderReinforce(width: number): void {
+    const s = this.s, rows: { id: string; army?: string; unitId: string; soldiers: number }[] = [...garrisonOf(s).map((q) => ({ id: q.id, unitId: q.unitId, soldiers: q.soldiers })), ...armiesAt(this.state, s).filter((a) => a.faction === s.faction).flatMap((a) => a.squads.map((q) => ({ id: q.id, army: a.id, unitId: q.unitId, soldiers: q.soldiers })))];
+    const per = 4, pages = Math.max(1, Math.ceil(rows.length / per)); if (this.garPage >= pages) this.garPage = 0;
+    this.text(24, 140, `Squads here: ${rows.length}. Top up: 1 Available Recruit and 1 Population per soldier, plus Gold and Food per soldier. Stand down: soldiers go back to the recruits (no refund).${pages > 1 ? `  (page ${this.garPage + 1}/${pages})` : ''}`, 17, UI.goldText, width - 340);
+    if (pages > 1) this.button(width - 24 - 140, 170, 'PAGE', () => { this.garPage = (this.garPage + 1) % pages; this.render(); }, 140, false, 18);
+    if (!rows.length) this.text(24, 200, 'No squads are standing here.', 20, UI.textDim);
+    rows.slice(this.garPage * per, this.garPage * per + per).forEach((q, k) => {
+      const y = 200 + k * 100, max = getDef(q.unitId).troops, room = max - q.soldiers, c = replenishCost(q.unitId, Math.max(1, room));
+      this.text(24, y + 8, `${getDef(q.unitId).name}${q.army ? ` (in ${armyName(this.state.armies[q.army]!)})` : ' (waiting)'}\n${q.soldiers}/${max} soldiers${room > 0 ? `  - full top-up: Gold ${c.gold ?? 0}, Food ${c.food ?? 0}, Population ${room}` : '  - full'}`, 18, UI.text, 560);
+      this.button(600, y, '+1', () => this.act(() => replenishSquad(this.state, this.id, q.id, 1, this.state.faction), 'Soldier added.'), 110, false, 20).setEnabled(room > 0);
+      this.button(720, y, 'FILL', () => this.act(() => replenishSquad(this.state, this.id, q.id, room, this.state.faction), 'Squad topped up.'), 130, true, 20).setEnabled(room > 0);
+      this.button(860, y, '-1', () => this.act(() => returnToRecruits(this.state, this.id, q.id, 1, this.state.faction), 'Soldier returned to the recruits.'), 110, false, 20);
+    });
+  }
+
   /** Recruitment: only the classes this settlement can recruit are offered; the others are explained in words. Finished squads wait here until assigned. */
   private renderRecruit(width: number): void {
     const s = this.s, opts = recruitOptions(s), ok = opts.filter((o) => o.available), x = 680;
+    this.button(width - 24 - 260, 128, this.reinforce ? 'RECRUIT NEW' : 'TOP UP / STAND DOWN', () => { this.reinforce = !this.reinforce; this.garPage = 0; this.msg = ''; this.render(); }, 260, this.reinforce, 17);
+    if (this.reinforce) { this.renderReinforce(width); return; }
     if (!ok.some((o) => o.cls === this.recCls)) this.recCls = ok[0]?.cls;
     const sel = ok.find((o) => o.cls === this.recCls);
     this.text(24, 140, `Recruit one full squad (queue ${jobsOf(s).length}/${RECRUIT.queueLimit}, ${RECRUIT.simultaneous} at a time; times are placeholders)`, 18, UI.goldText, 640);
     ok.forEach((o, k) => this.button(24, 170 + k * 100, `${o.name} (${o.cls})  Squad = ${o.maxSoldiers} Soldiers`, () => { this.recCls = o.cls; this.msg = ''; this.render(); }, 620, this.recCls === o.cls, 20));
     if (sel) {
       const cost = sel.squadCost, full = jobsOf(s).length >= RECRUIT.queueLimit;
-      this.text(x, 140, `${sel.name}: Squad = ${sel.maxSoldiers} Soldiers\nGold ${cost.gold ?? 0}  Food ${cost.food ?? 0}  ${sel.turns} turns\n${full ? 'Queue full' : `Queue ${jobsOf(s).length}/${RECRUIT.queueLimit}: a place is free`}`, 20, UI.text, width - x - 24);
+      this.text(x, 140, `${sel.name}: Squad = ${sel.maxSoldiers} Soldiers\nGold ${cost.gold ?? 0}  Food ${cost.food ?? 0}  Population ${sel.maxSoldiers}  ${sel.turns} turns\n${full ? 'Queue full' : `Queue ${jobsOf(s).length}/${RECRUIT.queueLimit}: a place is free`}`, 20, UI.text, width - x - 24);
       this.button(x, 220, 'RECRUIT SQUAD', () => this.act(() => queueRecruit(this.state, this.id, sel.cls as never, this.state.faction), 'Squad recruitment started.'), Math.min(360, width - x - 24), true, 24);
     }
     const jobs = jobsOf(s); this.text(x, 290, jobs.length ? `In training:\n${jobs.map((j) => `${getDef(j.unitId).name} (Squad = ${j.soldiers} Soldiers) - ${j.state === 'active' ? `${j.turnsLeft} turns left` : 'waiting'}`).join('\n')}` : 'Nothing in training.', 18, UI.textDim, width - x - 24);

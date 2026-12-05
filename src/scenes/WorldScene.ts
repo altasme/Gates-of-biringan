@@ -25,7 +25,6 @@ import { GAME_OVER_TEXT, markGameOverShown } from '../sim/campaign/gameOver';
 import { FACTIONS } from '../sim/battle/defs';
 import { createOverworld, migrateOverworld, worldFor, type OverworldState } from '../sim/campaign/state';
 import { factionStock } from '../sim/campaign/inventory';
-import { SIEGE_TEST } from '../sim/field/testBattles';
 import { portalStatusFor } from '../sim/campaign/intel';
 import { MESSENGER } from '../render/gameArt';
 import { crestKey, HUD, hudText, iconKey, scrollKey, topBarKey, type IconId } from '../ui/hud/hudStyle';
@@ -49,7 +48,7 @@ const NAV: { id: NavId; icon: IconId; label: string }[] = [
 import { settlementTexture } from '../render/SettlementArt';
 import { detailFor, labelsVisible, markerScale } from '../render/settlementVisual';
 import { playerMayManage, populationCapacity } from '../sim/campaign/buildings';
-import { applyBattleResult, attackTargets, battleSetupFor } from '../sim/campaign/battles';
+import { applyBattleResult, attackTargets, battleSetupFor, portalHealth, portalMaxHp } from '../sim/campaign/battles';
 import { armiesAt, armiesList, armyMarkerLabel, MAX_SQUADS, moveArmy, reachable, totalSoldiers } from '../sim/campaign/armies';
 import { ArmyPanel } from '../ui/ArmyPanel';
 import { ART_H, improvementTexture } from '../render/ImprovementArt';
@@ -188,7 +187,7 @@ export class WorldScene extends Phaser.Scene {
   }
   private launchField(): void {
     const pb = this.game_state.pendingBattle; if (!pb) return;
-    void this.autosave().then(() => { if (this.alive) this.scene.start('Field', { setup: battleSetupFor(this.game_state, pb), overworld: { id: pb.id } }); });
+    void this.autosave().then(() => { if (this.alive) this.scene.start('Field', { setup: battleSetupFor(this.game_state, pb), overworld: { id: pb.id, canWithdraw: pb.type === 'FIELD_BATTLE' && pb.playerSide === 'attacker' } }); });
   }
   /** A battle was simulated or avoided: show the result, then let the interrupted turns resume exactly where they stopped. */
   private afterBattleResolved(showResult: boolean): void {
@@ -849,7 +848,7 @@ export class WorldScene extends Phaser.Scene {
     }
     if (portal) {
       const st2 = this.portalShown(portal.id, portal)!, live = this.visibleHex(portal); title = `Aswang Portal (${portal.id.replace('portal-', 'No. ')})`; subtitle = `${st2 === 'active' ? 'ACTIVE' : 'DESTROYED'}${live ? '' : ' - as last seen'}`;
-      lines.push(st2 === 'active' ? `Health ${SIEGE_TEST.portalHp}/${SIEGE_TEST.portalHp} (an assault that fails does not wear it down).  Raises one Aswang horde each Aswang turn and spreads corruption.` : 'Destroyed: it raises no more hordes and spreads no more corruption.');
+      lines.push(st2 === 'active' ? `Health ${live ? `${portalHealth(portal)}/${portalMaxHp()}` : 'unknown (not in view)'} (damage from failed assaults stays).  Raises one Aswang horde each Aswang turn and spreads corruption.` : 'Destroyed: it raises no more hordes and spreads no more corruption.');
     }
     if (cor) lines.push(`Corruption: ${cor}${im ? ' - the improvement here produces nothing' : ''}`);
     if (im) lines.push(`Improvement: ${improvementDef(im.id).name} L${im.level}${im.build ? ` (building to L${im.build.toLevel}, ${im.build.turnsLeft} turns left)` : ''}${improvementActive(g, i) ? '' : ' - INACTIVE'}`);

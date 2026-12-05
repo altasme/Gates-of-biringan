@@ -14,7 +14,7 @@ import type { OverworldState } from './state';
  * neither repeat a spawn (the round is recorded per Portal) nor change what a spawn would have been. Config: src/data/horde.json.
  */
 export interface HordeBand { fromRound: number; min: number; max: number }
-export interface HordeConfig { generationIntervalTurns: number | null; sizeByRound: HordeBand[]; composition: string[] | null; portalsRebuildable?: boolean; additionalSources?: unknown }
+export interface HordeConfig { generationIntervalTurns: number | null; /** First campaign round in which Portals spawn (6); nothing spawns before it. */ firstSpawnRound: number; sizeByRound: HordeBand[]; composition: string[] | null; portalsRebuildable?: boolean; additionalSources?: unknown }
 const DEFAULT = hordeJson as unknown as HordeConfig & { status: string };
 export let HORDE: HordeConfig = structuredClone(DEFAULT);
 /** For tests and for tuning: replace some parameters, or restore the data file's values. */
@@ -76,6 +76,7 @@ export function generateHorde(state: OverworldState): number {
   if (activePortals(state).length || armiesList(state).some((a) => a.faction === ASWANG)) state.aswangEverPresent = true;
   if (!hordeConfigured()) return 0;
   const interval = HORDE.generationIntervalTurns ?? 1; let made = 0;
+  if (state.turn < HORDE.firstSpawnRound) return 0; // rounds 1 to 5: no horde spawns
   for (const p of activePortals(state)) if (state.turn - (p.lastSpawnRound ?? 0) >= interval) made += spawnHorde(state, p);
   const cursor = { i: Math.max(0, state.nextSquadId - 1) };
   for (const src of HORDE_SOURCES) for (const s of src(state)) made += deploy(state, s, s.squads, cursor);

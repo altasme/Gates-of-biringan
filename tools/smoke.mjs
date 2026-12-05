@@ -2,6 +2,7 @@
  * Browser smoke test (SPEC §6.5, Build Spec v4.0 §22): the game boots, the battle screen works (empty start, deploy, orders, Rally,
  * RETREAT = run back to base, RESET), a battle can be played to its end by the battle AI, and the console stays clean,
  * at 1280x720 and 1640x720. Runs against `npm run preview` on port 4173 (the CI job and `npm run smoke` start it).
+ * Note: actions that only press a button use `void`, so the page never returns a Phaser object (Playwright would try to serialise the whole game graph and can die with ERR_STRING_TOO_LONG).
  */
 import { chromium } from 'playwright';
 
@@ -33,9 +34,10 @@ const readReports = async (page) => {
     quiet = up ? 0 : quiet + 1; await page.waitForTimeout(400);
   }
 };
-const deployBtn = (page, id) => page.evaluate((i) => window.__game.scene.getScene('Field').deploy.button(i).emit('pointerup'), id);
+const deployBtn = (page, id) => page.evaluate((i) => void window.__game.scene.getScene('Field').deploy.button(i).emit('pointerup'), id);
 
-for (const [w, h] of [[1280, 720], [1640, 720]]) {
+const SIZES = process.env.SMOKE_SIZES ? process.env.SMOKE_SIZES.split(',').map((x) => x.split('x').map(Number)) : [[1280, 720], [1640, 720]]; // SMOKE_SIZES=1640x720 runs one size
+for (const [w, h] of SIZES) {
   const page = await browser.newPage({ viewport: { width: w, height: h } });
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -46,7 +48,7 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     await page.waitForFunction(() => window.__game?.scene.isActive('MainMenu'), null, { timeout: 20000 });
     const size = await scene(page, () => [window.__game.scale.gameSize.width, window.__game.scale.gameSize.height]);
     if (size[1] !== 720 || size[0] < 1280 || size[0] > 1640) fail(`${tag}: logical size ${size}`);
-    await scene(page, () => window.__game.scene.getScene('MainMenu').battleBtn.emit('pointerup'));
+    await scene(page, () => void window.__game.scene.getScene('MainMenu').battleBtn.emit('pointerup'));
     await page.waitForFunction(() => window.__game.scene.isActive('Field'), null, { timeout: 10000 });
     const ui = () => scene(page, () => { const sc = window.__game.scene.getScene('Field'); const s = sc.state;
       return { phase: s.phase, command: s.command, morale: s.morale, soldiers: s.soldiers.filter((o) => o.id !== s.leaderId).length + s.spawning.reduce((n, j) => n + j.left, 0), order: s.order, cooldown: s.rallyCooldown, buttons: ['commander', 'pintado_warrior', 'pintado_marksman', 'pintado_spearman', 'pintado_berserker', 'pintado_shaman'].map((id) => !!sc.deploy.button(id)) }; });
@@ -57,25 +59,25 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
 
     // Deploy from the LEFT (one soldier per tap), ADVANCE to the RIGHT; the Aswang then walk out of the RIGHT-hand base.
     await deployBtn(page, 'commander'); await deployBtn(page, 'pintado_warrior'); // one tap = the whole group of 8 Warriors
-    await scene(page, () => window.__game.scene.getScene('Field').tactical.button('charge').emit('pointerup'));
+    await scene(page, () => void window.__game.scene.getScene('Field').tactical.button('charge').emit('pointerup'));
     await page.waitForFunction(() => { const s = window.__game.scene.getScene('Field').state; const p = s.soldiers.filter((o) => o.side === 'player'); const e = s.soldiers.filter((o) => o.side === 'enemy');
       return p.length >= 9 && Math.max(...p.map((o) => o.x)) > 220 && e.length > 0 && Math.min(...e.map((o) => o.x)) < 3300; }, null, { timeout: 150000 }); // the Aswang gate is at x 3480 on the 3600-unit lane: 3300 means they have walked out
     const f = await ui();
     if (f.command < 1.9 || f.command > 6 || f.soldiers < 9 || f.order !== 'charge' || f.phase !== 'active') fail(`${tag}: deploy/order wrong ${JSON.stringify(f)}`);
 
     // Rally (the commander is on the field): cooldown starts.
-    await scene(page, () => window.__game.scene.getScene('Field').tactical.rallyBtn.emit('pointerup'));
+    await scene(page, () => void window.__game.scene.getScene('Field').tactical.rallyBtn.emit('pointerup'));
     if ((await ui()).cooldown < 40) fail(`${tag}: RALLY did not start its cooldown`);
 
     // RETREAT is an ordinary order: the army turns back and runs to its base, and the battle goes on (it does not end or withdraw).
     const frontBefore = await scene(page, () => Math.max(...window.__game.scene.getScene('Field').state.soldiers.filter((o) => o.side === 'player').map((o) => o.x)));
-    await scene(page, () => window.__game.scene.getScene('Field').tactical.button('retreat').emit('pointerup'));
+    await scene(page, () => void window.__game.scene.getScene('Field').tactical.button('retreat').emit('pointerup'));
     await page.waitForTimeout(2500);
     const rt = await scene(page, () => { const s = window.__game.scene.getScene('Field').state; return { phase: s.phase, order: s.order, front: Math.max(...s.soldiers.filter((o) => o.side === 'player').map((o) => o.x)) }; });
     if (rt.phase !== 'active' || rt.order !== 'retreat' || !(rt.front < frontBefore)) fail(`${tag}: RETREAT did not turn the army back ${JSON.stringify({ frontBefore, ...rt })}`);
 
     // RESET restores the initial test.
-    await scene(page, () => window.__game.scene.getScene('Field').debug.reset.emit('pointerup'));
+    await scene(page, () => void window.__game.scene.getScene('Field').debug.reset.emit('pointerup'));
     await page.waitForTimeout(600);
     const reset = await ui();
     if (reset.phase !== 'ready' || reset.command !== 3 || reset.soldiers !== 0 || reset.order !== 'hold' || reset.morale !== 100) fail(`${tag}: RESET did not restore the test ${JSON.stringify(reset)}`);
@@ -85,42 +87,42 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     await page.waitForFunction(() => ['victory', 'defeat'].includes(window.__game.scene.getScene('Field').state.phase), null, { timeout: 240000 });
     const end = await scene(page, () => { const s = window.__game.scene.getScene('Field').state; return { phase: s.phase, killed: s.killed }; });
     if (end.killed.player + end.killed.enemy === 0) fail(`${tag}: battle ended with no combat`);
-    await scene(page, () => window.__game.scene.getScene('Field').hud.back.emit('pointerup'));
+    await scene(page, () => void window.__game.scene.getScene('Field').hud.back.emit('pointerup'));
     await page.waitForFunction(() => window.__game.scene.isActive('MainMenu'), null, { timeout: 10000 });
     // Settings and the device test: open Settings, run a very short device test, check it reports numbers and a recommendation, apply nothing, go back.
-    await scene(page, () => window.__game.scene.getScene('MainMenu').settingsBtn.emit('pointerup'));
+    await scene(page, () => void window.__game.scene.getScene('MainMenu').settingsBtn.emit('pointerup'));
     await page.waitForFunction(() => window.__game.scene.isActive('Settings'), null, { timeout: 15000 });
-    await scene(page, () => window.__game.scene.start('DeviceTest', { ms: 400 }));
+    await scene(page, () => void window.__game.scene.start('DeviceTest', { ms: 400 }));
     await page.waitForFunction(() => window.__game.scene.getScene('DeviceTest')?.result, null, { timeout: 90000 });
     const bench = await scene(page, () => window.__game.scene.getScene('DeviceTest').result);
     if (bench.stages.length !== 4 || bench.stages.some((s) => !(s.fps > 0)) || !['high', 'low'].includes(bench.recommended)) fail(`${tag}: device test result wrong ${JSON.stringify(bench)}`);
-    await scene(page, () => window.__game.scene.start('MainMenu'));
+    await scene(page, () => void window.__game.scene.start('MainMenu'));
     await page.waitForFunction(() => window.__game.scene.isActive('MainMenu'), null, { timeout: 10000 });
 
     // The campaign map (Phase 3): 12 hexes, move an army, end the turn, attack a defended hex, play the battle at speed, write the result back.
     // The overworld: the world has 900 hexes, the view draws chunks, a tap selects a hex, zoom and pan move the camera.
     // Battle types: the three siege battles start with the right objective HUD and objects (Portal, Walls, timer, committed army).
-    await scene(page, () => window.__game.scene.getScene('MainMenu').battleTypesBtn.emit('pointerup'));
+    await scene(page, () => void window.__game.scene.getScene('MainMenu').battleTypesBtn.emit('pointerup'));
     await page.waitForFunction(() => window.__game.scene.isActive('BattleSelect'), null, { timeout: 10000 });
     for (const [type, enemy, text] of [['SIEGE_ATTACK', 'ASWANG', 'DESTROY THE PORTAL'], ['SIEGE_ATTACK', 'HUMAN', 'DESTROY THE BASE'], ['SIEGE_DEFENSE', 'ASWANG', 'SURVIVE'], ['SIEGE_DEFENSE', 'HUMAN', 'COMMITTED: 38']]) {
-      await scene(page, (a) => window.__game.scene.getScene('BattleSelect').start(a[0], a[1]), [type, enemy]);
+      await scene(page, (a) => void window.__game.scene.getScene('BattleSelect').start(a[0], a[1]), [type, enemy]);
       await page.waitForFunction(() => window.__game.scene.isActive('Field') && window.__game.scene.getScene('Field').hud, null, { timeout: 15000 });
       await page.waitForTimeout(300);
       const bt = await scene(page, () => { const f = window.__game.scene.getScene('Field'); f.deploy.button('pintado_warrior').emit('pointerup'); return { type: f.state.battle.type, obj: !!f.state.baseObjective, timer: f.state.defenseTimer, committed: f.state.committed, hud: f.hud.soldiers.text }; });
       if (bt.type !== type || !bt.hud.includes(text)) fail(`${tag}: ${type} vs ${enemy} wrong ${JSON.stringify(bt)}`);
       if (type === 'SIEGE_ATTACK' && !bt.obj) fail(`${tag}: ${type} has no objective`);
-      await scene(page, () => window.__game.scene.start('BattleSelect'));
+      await scene(page, () => void window.__game.scene.start('BattleSelect'));
       await page.waitForFunction(() => window.__game.scene.isActive('BattleSelect'), null, { timeout: 10000 });
     }
-    await scene(page, () => window.__game.scene.start('MainMenu'));
+    await scene(page, () => void window.__game.scene.start('MainMenu'));
     await page.waitForFunction(() => window.__game.scene.isActive('MainMenu'), null, { timeout: 10000 });
     // Conquest Mode setup: pick factions and the player, an invalid choice blocks the start, a valid one starts a new Conquest game with its own saves; Campaign afterwards is untouched.
-    await scene(page, () => window.__game.scene.getScene('MainMenu').conquerBtn.emit('pointerup'));
+    await scene(page, () => void window.__game.scene.getScene('MainMenu').conquerBtn.emit('pointerup'));
     await page.waitForFunction(() => window.__game.scene.isActive('ConquerSetup'), null, { timeout: 10000 });
     const cs = await scene(page, () => { const s = window.__game.scene.getScene('ConquerSetup'); const a = s.btns.length; s.toggle('tagalog'); s.toggle('moro'); s.toggle('pintado'); const noPlayer = s.result; const blocked = s.start(); s.setPlayer('moro');
       const r = s.result; return { a, noPlayerOk: noPlayer.ok, blocked: blocked.length, active: window.__game.scene.isActive('ConquerSetup'), ok: r.ok, order: r.ok ? r.setup.turnOrder : null, ai: r.ok ? r.setup.aiFactions : null }; });
     if (cs.a < 8 || cs.noPlayerOk || !cs.blocked || !cs.active || !cs.ok || cs.order.join() !== 'tagalog,moro,aswang' || cs.ai.join() !== 'tagalog') fail(`${tag}: conquer setup wrong ${JSON.stringify(cs)}`);
-    await scene(page, () => window.__game.scene.getScene('ConquerSetup').start());
+    await scene(page, () => void window.__game.scene.getScene('ConquerSetup').start());
     await page.waitForFunction(() => window.__game.scene.isActive('World') && window.__game.scene.getScene('World').game_state, null, { timeout: 15000 });
     const cw = await scene(page, () => { const w = window.__game.scene.getScene('World'); const g = w.game_state; return { mode: g.setup.mode, player: g.faction, order: g.setup.turnOrder.join(), armies: Object.keys(g.armies).length, info: w.turnInfo.text }; });
     if (cw.mode !== 'conquer' || cw.player !== 'moro' || cw.order !== 'tagalog,moro,aswang' || cw.armies !== 3) fail(`${tag}: conquer game wrong ${JSON.stringify(cw)}`);
@@ -144,7 +146,7 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     await page.waitForSelector('[data-testid="briefing-fight"]', { timeout: 5000 }).catch(() => fail(`${tag}: briefing did not reopen`)); await clickFight(page);
     await scene(page, () => { window.__game.scene.getScene('Field').state.phase = 'victory'; });
     await page.waitForFunction(() => window.__game.scene.getScene('Field').continueBtn, null, { timeout: 10000 });
-    await scene(page, () => window.__game.scene.getScene('Field').continueBtn.emit('pointerup'));
+    await scene(page, () => void window.__game.scene.getScene('Field').continueBtn.emit('pointerup'));
     await page.waitForFunction(() => window.__game.scene.isActive('World') && window.__game.scene.getScene('World').game_state, null, { timeout: 15000 });
     const bd = await scene(page, (b) => { const g = window.__game.scene.getScene('World').game_state; const a = g.armies[b.armyId]; return { pending: !!g.pendingBattle, resolved: (g.resolvedBattles || []).length, same: !!a && a.squads.map((q) => q.id).join() === b.ids.join(), foe: !!g.armies['army-99'], last: g.lastBattle && g.lastBattle.winner }; }, bt);
     if (bd.pending || bd.resolved !== 1 || !bd.same || bd.last !== 'attacker') fail(`${tag}: map battle write-back wrong ${JSON.stringify(bd)}`);
@@ -161,7 +163,7 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     await clickFight(page);
     await scene(page, () => { window.__game.scene.getScene('Field').state.phase = 'victory'; });
     await page.waitForFunction(() => window.__game.scene.getScene('Field').continueBtn, null, { timeout: 10000 });
-    await scene(page, () => window.__game.scene.getScene('Field').continueBtn.emit('pointerup'));
+    await scene(page, () => void window.__game.scene.getScene('Field').continueBtn.emit('pointerup'));
     await page.waitForFunction(() => window.__game.scene.isActive('World') && window.__game.scene.getScene('World').game_state && !window.__game.scene.getScene('World').game_state.pendingBattle, null, { timeout: 15000 }).catch(async (e) => { fail(`${tag}: defence resume stuck ${JSON.stringify(await scene(page, () => { const g = window.__game.scene.getScene('World').game_state; return { world: window.__game.scene.isActive('World'), field: window.__game.scene.isActive('Field'), pb: g?.pendingBattle && { id: g.pendingBattle.id, side: g.pendingBattle.playerSide, att: g.pendingBattle.attackerArmyId }, order: g?.setup.turnOrder[g.turnState.index], phase: g?.turnState.phase }; }))} errors: ${errors.join(" | ")}`); throw e; });
     const dd = await scene(page, () => { const g = window.__game.scene.getScene('World').game_state; return { pending: !!g.pendingBattle, resolved: (g.resolvedBattles || []).length, active: g.setup.turnOrder[g.turnState.index], phase: g.turnState.phase }; });
     if (dd.pending || dd.resolved < 2 || dd.active !== 'moro') fail(`${tag}: defence write-back/resume wrong ${JSON.stringify(dd)}`);
@@ -180,9 +182,9 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
       const first = { kind: g.finalResult && g.finalResult.kind, shown: g.finalResult && g.finalResult.shown, over: w.overObjs.length, saved, t0 }; const n = w.overObjs.length; w.checkGameOver(); w.endTurn(); w.tapWorld({ x: 100, y: 100 });
       return { ...first, again: w.overObjs.length === n, turn: g.turn, ended: g.turn === t0 + 1 || g.turn === t0, info: w.turnInfo.text }; });
     if (go.kind !== 'defeat' || !go.shown || go.over < 4 || !go.saved || !go.again || !go.info.includes('GAME OVER')) fail(`${tag}: game over wrong ${JSON.stringify(go)}`);
-    await scene(page, () => window.__game.scene.start('MainMenu'));
+    await scene(page, () => void window.__game.scene.start('MainMenu'));
     await page.waitForFunction(() => window.__game.scene.isActive('MainMenu'), null, { timeout: 10000 });
-    await scene(page, () => window.__game.scene.getScene('MainMenu').campaignBtn.emit('pointerup'));
+    await scene(page, () => void window.__game.scene.getScene('MainMenu').campaignBtn.emit('pointerup'));
     await page.waitForFunction(() => window.__game.scene.isActive('World') && window.__game.scene.getScene('World').world, null, { timeout: 15000 });
     await page.waitForTimeout(0);
     const wv = await scene(page, () => { const w = window.__game.scene.getScene('World'); const z0 = w.cameras.main.zoom; w.zoomTo(0.6); const z1 = w.cameras.main.zoom; w.select({ col: 10, row: 10 }); return { hexes: w.world.terrain.length, chunks: w.terrainView.chunksDrawn, z0, z1, sel: w.selected, start: w.world.playerStart }; });
@@ -237,26 +239,26 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
       return { offered, queued, spent, hadArmy, joined: a.squads.some((q) => q.id === 'squad-777'), left: (v.garrison || []).length }; });
     if (rc.offered !== 1 || rc.queued !== 1 || rc.spent <= 0 || !rc.hadArmy || !rc.joined || rc.left !== 0) fail(`${tag}: recruitment wrong ${JSON.stringify(rc)}`);
     // (The earlier 12-hex campaign slice stays reachable until the new battle integration replaces it.)
-    await scene(page, () => window.__game.scene.start('Campaign'));
+    await scene(page, () => void window.__game.scene.start('Campaign'));
     await page.waitForFunction(() => window.__game.scene.isActive('Campaign') && window.__game.scene.getScene('Campaign').state, null, { timeout: 45000 });
     const camp = () => scene(page, () => { const c = window.__game.scene.getScene('Campaign'); return { turn: c.state.turn, hexes: Object.keys(c.state.hexes).length, armyHex: c.state.armies[0]?.hex, mine: Object.values(c.state.hexes).filter((h) => h.owner === 'player').length, last: c.state.lastBattle, phase: c.state.phase }; });
     const c0 = await camp(); if (c0.hexes !== 12 || c0.armyHex !== 'home' || c0.turn !== 1) fail(`${tag}: campaign start wrong ${JSON.stringify(c0)}`);
     await scene(page, () => { const c = window.__game.scene.getScene('Campaign'); c.tap('home'); c.tap('rice-fields'); c.actionBtn.emit('pointerup'); });
     const c1 = await camp(); if (c1.armyHex !== 'rice-fields' || c1.mine !== 2) fail(`${tag}: campaign move/capture wrong ${JSON.stringify(c1)}`);
-    await scene(page, () => window.__game.scene.getScene('Campaign').endBtn.emit('pointerup'));
+    await scene(page, () => void window.__game.scene.getScene('Campaign').endBtn.emit('pointerup'));
     if ((await camp()).turn !== 2) fail(`${tag}: END TURN did not advance`);
     await scene(page, () => { const c = window.__game.scene.getScene('Campaign'); c.tap('rice-fields'); c.tap('haunted-plain'); c.actionBtn.emit('pointerup'); });
     await page.waitForFunction(() => window.__game.scene.isActive('Field'), null, { timeout: 15000 });
     await scene(page, () => { const sc = window.__game.scene.getScene('Field'); sc.auto = true; sc.speed = 16; });
     await page.waitForFunction(() => ['victory', 'defeat'].includes(window.__game.scene.getScene('Field').state.phase), null, { timeout: 240000 });
-    await scene(page, () => window.__game.scene.getScene('Field').continueBtn.emit('pointerup'));
+    await scene(page, () => void window.__game.scene.getScene('Field').continueBtn.emit('pointerup'));
     await page.waitForFunction(() => window.__game.scene.isActive('Campaign') && window.__game.scene.getScene('Campaign').state?.lastBattle, null, { timeout: 15000 });
     const c2 = await camp(); if (!c2.last || (c2.last.result === 'victory' && c2.armyHex !== 'haunted-plain') || (c2.last.result === 'defeat' && c2.phase !== 'lost')) fail(`${tag}: campaign battle write-back wrong ${JSON.stringify(c2)}`);
-    await scene(page, () => window.__game.scene.start('MainMenu'));
+    await scene(page, () => void window.__game.scene.start('MainMenu'));
     await page.waitForFunction(() => window.__game.scene.isActive('MainMenu'), null, { timeout: 10000 });
 
     // The silhouette approval screen loads all 32 silhouettes and its zoom buttons work.
-    await scene(page, () => window.__game.scene.getScene('MainMenu').silhouetteBtn.emit('pointerup'));
+    await scene(page, () => void window.__game.scene.getScene('MainMenu').silhouetteBtn.emit('pointerup'));
     await page.waitForFunction(() => window.__game.scene.isActive('Silhouettes'), null, { timeout: 15000 });
     await page.waitForFunction(() => Object.keys(window.__game.textures.list).filter((k) => k.startsWith('sil-')).length === 32, null, { timeout: 15000 });
     await scene(page, () => { const sc = window.__game.scene.getScene('Silhouettes'); sc.btns[2].emit('pointerup'); sc.btns[4].emit('pointerup'); sc.btns[0].emit('pointerup'); });

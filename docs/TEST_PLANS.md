@@ -234,3 +234,6 @@ Automated: `matchups.test.ts` (all 25 pairings, no old ids in data, unit identit
 
 ## End-of-Turn Report and pre-battle briefing (BV-111)
 Automated: `turnReport.test.ts` (reconciliation, fog filtering, once-only, save/load), `battlePrep.test.ts` (preview commits nothing, stale preview refused, commit once, simulate write-back, retreat legality, estimator). Smoke (`tools/smoke.mjs`, 1280x720 and 1640x720): briefing opens without committing, BACK TO MAP changes nothing, FIGHT/defence launch the Field, report shown once after the defence and cleared once read.
+
+## Decision register round 2 (BV-118)
+Automated: `horde.test.ts` (round 6 start), `portalHp.test.ts`, `founding.test.ts` (reserve rule), `aswangExempt.test.ts`, `recruitPools.test.ts`, `attackerWithdraw.test.ts`, `matchups.test.ts`, `FieldSim.test.ts`. Manual: recruit an Infantry squad (Population falls by 8, shown in the settlement header as Available Recruits and Military Personnel); RECRUIT > TOP UP / STAND DOWN lists squads standing at the settlement; attack an enemy army, deploy, press WITHDRAW twice (second press within four seconds), CONTINUE returns to the map with the survivors.

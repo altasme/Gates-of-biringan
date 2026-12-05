@@ -6,7 +6,7 @@ import { SIEGE_TEST } from '../field/testBattles';
 import type { BattleType, FieldSetup, FieldState } from '../field/types';
 import { hash01 } from '../core/hash';
 import { activeEffects } from './buildings';
-import { activePortals } from './corruption';
+import { activePortals, type Portal } from './corruption';
 import { beginOccupation, reviewOccupation } from './occupation';
 import { DIRECTIONS, toAxial, toOffset, hexKey, type Offset } from './hex';
 import { updateExploration } from './fog';
@@ -104,6 +104,10 @@ export function startBattle(state: OverworldState, armyId: string, hex: Offset):
   commitRequest(state, p.request); return p;
 }
 
+/** A Portal's full health (src/data/siegeTest.json) and its remaining health: damage from earlier assaults persists, and a destroyed Portal has none. */
+export const portalMaxHp = (): number => SIEGE_TEST.portalHp;
+export const portalHealth = (p: Portal): number => !p.active ? 0 : Math.max(1, Math.min(portalMaxHp(), Math.ceil(typeof p.hp === 'number' && Number.isFinite(p.hp) ? p.hp : portalMaxHp())));
+
 /** The engine setup for a request: the player-side army as deployable squads, the other side as the exact committed pool with its leader and, in a siege attack, the Portal or base. */
 export function battleSetupFor(state: OverworldState, request: BattleRequest): FieldSetup & { faction: string } {
   const base = structuredClone(FIELD_TEST), playerSnap = request.playerSide === 'attacker' ? request.attacker : request.defender, enemySnap = request.playerSide === 'attacker' ? request.defender : request.attacker;
@@ -113,7 +117,7 @@ export function battleSetupFor(state: OverworldState, request: BattleRequest): F
     ...(aswang ? {} : { enemyFaction }),
   };
   if (request.type === 'SIEGE_ATTACK') {
-    if (aswang) setup.baseObjective = { kind: 'portal', hp: SIEGE_TEST.portalHp };
+    if (aswang) { const portal = request.portalId ? (state.portals ?? []).find((x) => x.id === request.portalId) : undefined; setup.baseObjective = { kind: 'portal', hp: portal ? portalHealth(portal) : SIEGE_TEST.portalHp, maxHp: SIEGE_TEST.portalHp }; } // an assault starts with the Portal's REMAINING health
     else { const s = request.settlementId ? state.settlements[request.settlementId] : undefined, pct = s ? activeEffects(s).filter((e) => e.effect.type === 'defense').reduce((n, e) => n + (e.effect.baseHpBonusPct ?? 0), 0) : 0; setup.baseObjective = { kind: 'base', hp: Math.round(SIEGE_TEST.wallHp * (1 + pct / 100)) }; } // Fortifications raise the base's health (the approved SPEC 5.4 percentages)
   }
   if (request.type === 'SIEGE_DEFENSE' && aswang) setup.defense = { durationSecs: SIEGE_TEST.defenseSecs };
@@ -137,7 +141,7 @@ function retreatAll(state: OverworldState, faction: string, armyIds: string[], f
   return moved;
 }
 /** What a battle cost each side, for the report and the result screen. */
-export interface BattleOutcome { attackerLost: number; defenderLost: number; destroyed: { faction: string; armyId: string }[]; mode: 'fought' | 'simulated' | 'auto' }
+export interface BattleOutcome { /** The attacker left the battle (Withdraw): recorded as a defender's win. */ withdrew?: boolean; /** The Portal's health after a Siege Attack on it (written back so damage persists). */ portalHp?: number; attackerLost: number; defenderLost: number; destroyed: { faction: string; armyId: string }[]; mode: 'fought' | 'simulated' | 'auto' }
 
 /**
  * Write a finished battle back to the campaign armies, exactly once. Returns what happened (applied false if it was already applied, belongs to no
@@ -146,12 +150,13 @@ export interface BattleOutcome { attackerLost: number; defenderLost: number; des
 export function applyBattleResult(state: OverworldState, request: BattleRequest, field: FieldState, mode: BattleOutcome['mode'] = 'fought'): { applied: boolean; reason?: string; winner?: 'attacker' | 'defender' } {
   if (state.resolvedBattles?.includes(request.id)) return { applied: false, reason: 'already applied' };
   if (!state.pendingBattle || state.pendingBattle.id !== request.id) return { applied: false, reason: 'no such pending battle' };
-  if (field.phase !== 'victory' && field.phase !== 'defeat') return { applied: false, reason: 'the battle is not over' };
+  const withdrew = field.phase === 'withdrawn'; if (withdrew && !(request.type === 'FIELD_BATTLE' && request.playerSide === 'attacker')) return { applied: false, reason: 'only the attacker of a field battle may withdraw' };
+  if (field.phase !== 'victory' && field.phase !== 'defeat' && !withdrew) return { applied: false, reason: 'the battle is not over' };
   const playerWon = field.phase === 'victory', winner: 'attacker' | 'defender' = (request.playerSide === 'attacker') === playerWon ? 'attacker' : 'defender';
   const playerSnap = request.playerSide === 'attacker' ? request.attacker : request.defender, enemySnap = request.playerSide === 'attacker' ? request.defender : request.attacker;
   const playerArmyIds = request.playerSide === 'attacker' ? [request.attackerArmyId] : request.defenderArmyIds, enemyArmyIds = request.playerSide === 'attacker' ? request.defenderArmyIds : [request.attackerArmyId];
   // 1. the engine player's squads: exact survivors per squad (deployment p1, p2, ... in squad order)
-  const playerSurvivors = new Map<string, number>(); playerSnap.squads.forEach((q, i) => playerSurvivors.set(q.squadId, Math.min(q.soldiers, groupAlive(field, `p${i + 1}`))));
+  const playerSurvivors = new Map<string, number>(); playerSnap.squads.forEach((q, i) => playerSurvivors.set(q.squadId, Math.min(q.soldiers, groupAlive(field, `p${i + 1}`) + (field.withdrawal?.byGroup?.[`p${i + 1}`] ?? 0)))); // a withdrawal: the soldiers who got away, per squad (random losses were rolled by the engine)
   // 2. the other side: survivors by unit type, handed to its squads in ascending squad id, never above the committed number
   const left = enemyAliveByUnit(field), enemySurvivors = new Map<string, number>();
   for (const q of [...enemySnap.squads].sort((a, b) => (a.squadId < b.squadId ? -1 : 1))) { const give = Math.min(q.soldiers, left[q.unitId] ?? 0); left[q.unitId] = (left[q.unitId] ?? 0) - give; enemySurvivors.set(q.squadId, give); }
@@ -162,7 +167,7 @@ export function applyBattleResult(state: OverworldState, request: BattleRequest,
   const sum = (m: Map<string, number>): number => [...m.values()].reduce((n, x) => n + x, 0), lost = (snap: ArmySnapshot, m: Map<string, number>): number => committedTroops(snap) - sum(m);
   const attackerSide = request.playerSide === 'attacker', aLost = attackerSide ? lost(playerSnap, playerSurvivors) : lost(enemySnap, enemySurvivors), dLost = attackerSide ? lost(enemySnap, enemySurvivors) : lost(playerSnap, playerSurvivors);
   const gone = (ids: string[], faction: string) => ids.filter((id) => !state.armies[id]).map((armyId) => ({ faction, armyId }));
-  finishBattle(state, request, winner, { attackerLost: aLost, defenderLost: dLost, destroyed: [...gone([request.attackerArmyId], request.attackerFaction), ...gone(request.defenderArmyIds, request.defenderFaction)], mode }); return { applied: true, winner };
+  finishBattle(state, request, winner, { ...(withdrew ? { withdrew: true } : {}), ...(field.baseObjective?.kind === 'portal' ? { portalHp: field.baseObjective.hp } : {}), attackerLost: aLost, defenderLost: dLost, destroyed: [...gone([request.attackerArmyId], request.attackerFaction), ...gone(request.defenderArmyIds, request.defenderFaction)], mode }); return { applied: true, winner };
 }
 
 /** The shared end of every battle: the loser's surviving armies retreat, a destroyed Portal stops, the battle is recorded as resolved exactly once. */
@@ -172,8 +177,9 @@ function finishBattle(state: OverworldState, request: BattleRequest, winner: 'at
   const retreated = retreatAll(state, loserFaction, loserIds, request.hex).map((armyId) => ({ faction: loserFaction, armyId }));
   if (request.settlementId && winner === 'attacker') beginOccupation(state, request.settlementId, request.attackerFaction); // a won siege: the occupation begins (three turns to hold)
   reviewOccupation(state, request.hex); // an occupier driven off its hex loses the occupation at once
-  if (request.portalId && winner === 'attacker' && request.attackerFaction !== ASWANG) { const portal = (state.portals ?? []).find((p) => p.id === request.portalId); if (portal) { portal.active = false; rec(state, { t: 'portalDestroyed', portal: portal.id, hex: { col: portal.col, row: portal.row }, by: request.attackerFaction, seen: seenByPlayer(state, request.hex, request.attackerFaction) }); } } // a destroyed Portal stops generating and spreading
-  rec(state, { t: 'battle', id: request.id, hex: request.hex, battleType: request.type, attackerFaction: request.attackerFaction, defenderFaction: request.defenderFaction, winner, mode: outcome.mode, attackerLost: outcome.attackerLost, defenderLost: outcome.defenderLost, destroyed: outcome.destroyed, retreated, settlement: request.settlementId, portal: request.portalId, seen: seenByPlayer(state, request.hex) || request.attackerFaction === state.setup.playerFaction || request.defenderFaction === state.setup.playerFaction });
+  if (request.portalId && winner === 'attacker' && request.attackerFaction !== ASWANG) { const portal = (state.portals ?? []).find((p) => p.id === request.portalId); if (portal) { portal.active = false; portal.hp = 0; rec(state, { t: 'portalDestroyed', portal: portal.id, hex: { col: portal.col, row: portal.row }, by: request.attackerFaction, seen: seenByPlayer(state, request.hex, request.attackerFaction) }); } } // a destroyed Portal stops generating and spreading
+  else if (request.portalId && request.attackerFaction !== ASWANG && outcome.portalHp !== undefined) { const portal = (state.portals ?? []).find((p) => p.id === request.portalId); if (portal?.active) portal.hp = Math.max(1, Math.min(portalMaxHp(), Math.ceil(outcome.portalHp))); } // a failed assault leaves the Portal worn down: its remaining health persists (player and AI attackers alike)
+  rec(state, { t: 'battle', id: request.id, hex: request.hex, battleType: request.type, attackerFaction: request.attackerFaction, defenderFaction: request.defenderFaction, winner, mode: outcome.mode, ...(outcome.withdrew ? { withdrew: true } : {}), attackerLost: outcome.attackerLost, defenderLost: outcome.defenderLost, destroyed: outcome.destroyed, retreated, settlement: request.settlementId, portal: request.portalId, seen: seenByPlayer(state, request.hex) || request.attackerFaction === state.setup.playerFaction || request.defenderFaction === state.setup.playerFaction });
   (state.resolvedBattles ??= []).push(request.id); delete state.pendingBattle; state.lastBattle = { id: request.id, round: request.round, hex: request.hex, winner, attackerFaction: request.attackerFaction, defenderFaction: request.defenderFaction, attackerLost: outcome.attackerLost, defenderLost: outcome.defenderLost, mode: outcome.mode, destroyed: outcome.destroyed.length, retreated: retreated.length };
 }
 

@@ -71,7 +71,7 @@ export interface BroodConfig {
 
 /** A destructible siege objective at the enemy base: the Aswang Portal (against the Aswang) or the Walls (against a human faction). Its health is damaged by the player's soldiers through the ordinary combat step. */
 export type ObjectiveKind = 'portal' | 'base';
-export interface BaseObjectiveConfig { kind: ObjectiveKind; hp: number; /** Position on the lane; default per kind (see FieldSim). */ x?: number }
+export interface BaseObjectiveConfig { kind: ObjectiveKind; hp: number; /** Full health when `hp` starts below it (a Portal worn down by earlier assaults); default `hp`. */ maxHp?: number; /** Position on the lane; default per kind (see FieldSim). */ x?: number }
 export interface BaseObjectiveState { kind: ObjectiveKind; hp: number; maxHp: number; x: number }
 
 export interface BroodState {
@@ -85,7 +85,7 @@ export interface BroodState {
   waveJitter: number;
 }
 
-export interface Withdrawal { escaped: number; lost: number }
+export interface Withdrawal { escaped: number; lost: number; /** Soldiers that escaped, by deployment group (so a campaign army's squads keep exactly their survivors). */ byGroup?: Record<string, number> }
 
 export interface FieldState {
   time: number;

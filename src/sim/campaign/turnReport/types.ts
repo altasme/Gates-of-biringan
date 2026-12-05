@@ -9,13 +9,13 @@ import type { Offset } from '../hex';
  */
 export type ReportEvent =
   | { t: 'resource'; faction: string; resource: Resource; amount: number; kind: 'income' | 'spend'; tag: string }
-  | { t: 'population'; faction: string; settlement: string; delta: number; cause: 'growth' | 'capture' }
+  | { t: 'population'; faction: string; settlement: string; delta: number; cause: 'growth' | 'capture' | 'recruitment' | 'replenishment' | 'standdown' | 'founding' }
   | { t: 'built'; faction: string; settlement: string; name: string; building: string; level: number; upgrade: boolean; seen: boolean }
   | { t: 'improvement'; faction: string; hex: Offset; improvement: string; level: number; seen: boolean }
   | { t: 'tier'; faction: string; settlement: string; name: string; from: string; to: string; seen: boolean }
   | { t: 'recruitStarted'; faction: string; settlement: string; unitId: string; soldiers: number; seen: boolean }
   | { t: 'recruited'; faction: string; settlement: string; name: string; unitId: string; soldiers: number; seen: boolean }
-  | { t: 'battle'; id: string; hex: Offset; battleType: string; attackerFaction: string; defenderFaction: string; winner: 'attacker' | 'defender'; mode: 'fought' | 'simulated' | 'auto'; attackerLost: number; defenderLost: number; destroyed: { faction: string; armyId: string }[]; retreated: { faction: string; armyId: string }[]; settlement?: string; portal?: string; seen: boolean }
+  | { t: 'battle'; id: string; hex: Offset; battleType: string; attackerFaction: string; defenderFaction: string; winner: 'attacker' | 'defender'; /** The attacker left the battle with the Withdraw rule. */ withdrew?: boolean; mode: 'fought' | 'simulated' | 'auto'; attackerLost: number; defenderLost: number; destroyed: { faction: string; armyId: string }[]; retreated: { faction: string; armyId: string }[]; settlement?: string; portal?: string; seen: boolean }
   | { t: 'preRetreat'; faction: string; armyIds: string[]; from: Offset; to: Offset; seen: boolean }
   | { t: 'founded'; faction: string; settlement: string; name: string; hex: Offset; seen: boolean }
   | { t: 'captured'; settlement: string; name: string; from: string; to: string; seen: boolean }
@@ -35,7 +35,7 @@ export interface ResourceLine { resource: Resource; start: number; gained: numbe
 export interface TurnReport {
   cycleId: number; fromRound: number; toRound: number; faction: string;
   resources: ResourceLine[];
-  population: { start: number; growth: number; capturedIn: number; lostByCapture: number; end: number; soldiersStart: number; soldiersEnd: number };
+  population: { start: number; growth: number; capturedIn: number; lostByCapture: number; /** Net population that became Military Personnel (recruitment and replenishment) minus soldiers returned to Available Recruits. */ toMilitary: number; /** Population taken by founding a settlement. */ foundingCost: number; end: number; soldiersStart: number; soldiersEnd: number };
   development: { built: ReportEvent[]; upgraded: ReportEvent[]; improvements: ReportEvent[]; tiers: ReportEvent[]; recruited: ReportEvent[]; recruitStarted: ReportEvent[]; inProgress: { label: string; turnsLeft: number }[] };
   military: { battles: Extract<ReportEvent, { t: 'battle' }>[]; won: number; lost: number; friendlyCasualties: number; enemyCasualties: number; destroyed: { faction: string; armyId: string; own: boolean }[]; retreated: { faction: string; armyId: string; own: boolean }[]; preRetreats: Extract<ReportEvent, { t: 'preRetreat' }>[]; armiesCreated: Extract<ReportEvent, { t: 'armyCreated' }>[] };
   territory: { founded: Extract<ReportEvent, { t: 'founded' }>[]; captured: Extract<ReportEvent, { t: 'captured' }>[]; occupations: Extract<ReportEvent, { t: 'occupation' }>[]; spotted: Extract<ReportEvent, { t: 'spotted' }>[]; blightHexes: number; newlyCorrupted: number; newlyBlighted: number; portalsDestroyed: Extract<ReportEvent, { t: 'portalDestroyed' }>[] };

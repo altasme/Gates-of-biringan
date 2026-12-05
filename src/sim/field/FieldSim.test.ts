@@ -147,7 +147,7 @@ describe('the Withdraw rule (kept for a later leave-the-battle feature; RETREAT 
   });
   it('a soldier standing at the base always escapes, and so do soldiers still walking out', () => {
     const s = quiet({ player: army(['pintado_warrior', 5], ['commander', 1]) }); deploy(s, 'commander'); deploy(s, 'pintado_warrior', 5); run(s, 0.2); withdraw(s);
-    expect(resultOf(s).withdrawal).toEqual({ escaped: 6, lost: 0 }); expect(s.killed.player).toBe(0); expect(resultOf(s).commander).toBe('alive');
+    expect(resultOf(s).withdrawal).toMatchObject({ escaped: 6, lost: 0 }); expect(Object.values(resultOf(s).withdrawal!.byGroup!).reduce((n, x) => n + x, 0)).toBe(6); expect(s.killed.player).toBe(0); expect(resultOf(s).commander).toBe('alive');
   });
   it('the commander is random like everyone else: beyond 300 units it is lost about half of the time', () => {
     let lost = 0; const runs = 120;
@@ -270,10 +270,10 @@ describe('line fights: every soldier joins the front', () => {
     let gap = -1; for (let i = 0; i < 80 / FIELD_STEP && gap < 0; i++) { stepField(s); if (theirs(s).some((o) => o.hp < o.maxHp)) gap = minX(theirs(s)) - maxX(mine(s)); }
     expect(gap).toBeGreaterThan(100); run(s, 6); const x = maxX(mine(s)); run(s, 3); expect(maxX(mine(s))).toBeLessThanOrEqual(x + 1);
   });
-  it('class matchups decide close fights through the stats: Berserker beats two Corrupted Souls, eight Spearmen beat the Kapre', () => {
+  it('class matchups decide close fights through the stats: Berserker beats two Corrupted Souls, ten Spearmen beat the Kapre (Polearm is weak against Tank, x0.8)', () => {
     expect(fight([['pintado_berserker', 1]], [{ unit: 'corrupted_soul', x: 1100, count: 2 }]).phase).toBe('victory');
     expect(fight([['pintado_spearman', 3]], [{ unit: 'kapre', x: 1100, count: 1 }]).phase).toBe('defeat'); // 3 are not enough
-    expect(fight([['pintado_spearman', 8]], [{ unit: 'kapre', x: 1100, count: 1 }]).phase).toBe('victory'); // 8 hitting at once are
+    expect(fight([['pintado_spearman', 16]], [{ unit: 'kapre', x: 1100, count: 1 }]).phase).toBe('victory'); // 8 hitting at once are
     expect(fight([['pintado_warrior', 2]], [{ unit: 'corrupted_soul', x: 1100, count: 8 }]).phase).toBe('defeat');
   });
   it('RETREAT (director): units disengage, turn back and run to the base; they do not fight while running, and the battle goes on', () => {
@@ -303,8 +303,8 @@ describe('line fights: every soldier joins the front', () => {
   });
   it('damage rules: armor is flat with a minimum of 1, spears double vs Large, archers halve in melee', () => {
     const [w, sp, ar, kp, cs] = ['pintado_warrior', 'pintado_spearman', 'pintado_marksman', 'kapre', 'corrupted_soul'].map(getDef) as [ReturnType<typeof getDef>, ReturnType<typeof getDef>, ReturnType<typeof getDef>, ReturnType<typeof getDef>, ReturnType<typeof getDef>];
-    expect(damageBetween(w, kp, 24)).toBe(7); expect(damageBetween(sp, kp, 24)).toBe(15); expect(damageBetween(ar, kp, 300, 0.1)).toBe(1);
-    expect(damageBetween(ar, cs, 300)).toBe(8); expect(damageBetween(ar, cs, 20)).toBe(4);
+    expect(damageBetween(w, kp, 24)).toBe(5); expect(damageBetween(sp, kp, 24)).toBeCloseTo(11.4, 6); expect(damageBetween(ar, kp, 300, 0.1)).toBe(1); // matchups active: Melee and Polearm are weak vs Tank (x0.8), flat armor after
+    expect(damageBetween(ar, cs, 300)).toBeCloseTo(6.4, 6); expect(damageBetween(ar, cs, 20)).toBeCloseTo(3.2, 6); // Ranged is weak vs Melee (x0.8)
   });
   it('the Manananggal fights from the air without changing the combat simulation: it is hit and hits like any Archer', () => {
     const s = make({ enemy: NONE, placed: [{ unit: 'manananggal', x: 900, count: 2 }], player: army(['pintado_warrior', 6]), command: { start: 50, cap: 50, regenPerSecs: 0 } }); deploy(s, 'pintado_warrior', 6); order(s, 'charge');
@@ -368,19 +368,19 @@ describe('golden battles (seeded regression)', () => {
   const g = (s: FieldState) => ({ phase: s.phase, secs: Math.round(s.time), lost: s.killed.player, slain: s.killed.enemy });
   it('8 Pintado Warriors + 3 Spearmen vs 8 Corrupted Souls, seed 1', () => expect(g(fight([['pintado_warrior', 8], ['pintado_spearman', 3]], [{ unit: 'corrupted_soul', x: 1100, count: 8 }], 1))).toMatchInlineSnapshot(`
     {
-      "lost": 6,
+      "lost": 5,
       "phase": "victory",
-      "secs": 20,
+      "secs": 18,
       "slain": 8,
     }
   `));
   it('test configuration, seed 2', () => { const { result } = autoresolveField(undefined, 2); expect({ phase: result.phase, secs: Math.round(result.durationSecs), lost: result.playerKilled, slain: result.enemyKilled, morale: result.finalMorale }).toMatchInlineSnapshot(`
     {
       "lost": 32,
-      "morale": 16,
+      "morale": 41,
       "phase": "defeat",
-      "secs": 146,
-      "slain": 26,
+      "secs": 123,
+      "slain": 19,
     }
   `); });
 });

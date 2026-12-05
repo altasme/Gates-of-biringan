@@ -20,7 +20,7 @@ export function reportSections(r: TurnReport): ReportSection[] {
     r.resources.flatMap((l) => Object.entries(l.spentBy).map(([k, n]) => ({ text: `  ${cap(l.resource)} spent on ${k}: ${n}`, tone: 'dim' as const })))) });
   const p = r.population;
   out.push({ id: 'population', title: 'Population', rows: [
-    { text: `Population: ${p.start}, grew ${p.growth}${p.capturedIn ? `, +${p.capturedIn} from captured settlements` : ''}${p.lostByCapture ? `, -${p.lostByCapture} from settlements lost` : ''}, now ${p.end}` },
+    { text: `Population: ${p.start}, grew ${p.growth}${p.capturedIn ? `, +${p.capturedIn} from captured settlements` : ''}${p.lostByCapture ? `, -${p.lostByCapture} from settlements lost` : ''}${p.toMilitary > 0 ? `, -${p.toMilitary} became Military Personnel` : p.toMilitary < 0 ? `, +${-p.toMilitary} returned from Military Personnel` : ''}${p.foundingCost ? `, -${p.foundingCost} to found a settlement` : ''}, now ${p.end}` },
     { text: 'Population losses: none tracked (the game has no rule that removes people).', tone: 'dim' },
     { text: `Soldiers in armies and garrisons: ${p.soldiersStart} to ${p.soldiersEnd} (soldiers are not extra population; a separate recruit pool does not exist yet).`, tone: 'dim' },
   ] });
@@ -37,7 +37,7 @@ export function reportSections(r: TurnReport): ReportSection[] {
   const m = r.military, mil: ReportRow[] = [];
   if (!m.battles.length) mil.push({ text: 'No battles were fought.', tone: 'dim' });
   else { mil.push({ text: `Battles: ${m.battles.length} (${m.won} won, ${m.lost} lost). Friendly casualties ${m.friendlyCasualties}, enemy casualties ${m.enemyCasualties}.` });
-    for (const b of m.battles) mil.push({ text: `${BATTLE[b.battleType] ?? b.battleType} at (${b.hex.col}, ${b.hex.row}): ${fname(b.attackerFaction)} against ${fname(b.defenderFaction)}, ${(b.winner === 'attacker') === (b.attackerFaction === me) ? 'victory' : 'defeat'} (${b.mode === 'fought' ? 'fought' : b.mode === 'simulated' ? 'simulated' : 'resolved'}); lost ${b.attackerFaction === me ? b.attackerLost : b.defenderLost}, killed ${b.attackerFaction === me ? b.defenderLost : b.attackerLost}`, tone: (b.winner === 'attacker') === (b.attackerFaction === me) ? 'good' : 'bad' }); }
+    for (const b of m.battles) mil.push({ text: `${BATTLE[b.battleType] ?? b.battleType} at (${b.hex.col}, ${b.hex.row}): ${fname(b.attackerFaction)} against ${fname(b.defenderFaction)}, ${(b.winner === 'attacker') === (b.attackerFaction === me) ? 'victory' : b.withdrew ? 'attacker withdrew' : 'defeat'} (${b.mode === 'fought' ? 'fought' : b.mode === 'simulated' ? 'simulated' : 'resolved'}); lost ${b.attackerFaction === me ? b.attackerLost : b.defenderLost}, killed ${b.attackerFaction === me ? b.defenderLost : b.attackerLost}`, tone: (b.winner === 'attacker') === (b.attackerFaction === me) ? 'good' : 'bad' }); }
   if (m.destroyed.length) mil.push({ text: `Armies destroyed: ${m.destroyed.map((x) => `${x.own ? 'yours' : fname(x.faction)} (${x.armyId.replace('army-', 'Army ')})`).join(', ')}`, tone: m.destroyed.some((x) => x.own) ? 'bad' : 'good' });
   if (m.retreated.length) mil.push({ text: `Armies that retreated after losing: ${m.retreated.map((x) => `${x.own ? 'yours' : fname(x.faction)} (${x.armyId.replace('army-', 'Army ')})`).join(', ')}`, tone: 'warn' });
   for (const x of m.preRetreats) mil.push({ text: `Withdrew before battle: ${x.armyIds.map((i) => i.replace('army-', 'Army ')).join(', ')} from (${x.from.col}, ${x.from.row}) to (${x.to.col}, ${x.to.row})`, tone: 'warn' });

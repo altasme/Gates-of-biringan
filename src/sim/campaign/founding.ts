@@ -64,7 +64,7 @@ const nextId = (state: OverworldState): string => { let n = Object.keys(state.se
 export function foundSettlement(state: OverworldState, faction: string, hex: Offset): FoundResult {
   const r = canFound(state, faction, hex); if (!r.ok) return r;
   const src = nearestOwn(state, faction, hex)!, paid = spend(state, src.id, foundingCost(), 'founding'); if (!paid.ok) return { ok: false, reasons: [`Not enough ${paid.short.join(', ')}.`] };
-  src.population -= FOUNDING.populationCost ?? 0;
+  src.population -= FOUNDING.populationCost ?? 0; if (FOUNDING.populationCost) rec(state, { t: 'population', faction, settlement: src.id, delta: -FOUNDING.populationCost, cause: 'founding' });
   const s = addSettlement(state, nextId(state), faction, hex.col, hex.row); ensureDeposits(state); // the new territory's resource deposits, as at a game's start
   rec(state, { t: 'founded', faction, settlement: s.id, name: s.name, hex: { col: hex.col, row: hex.row }, seen: seenByPlayer(state, hex, faction) });
   return { ok: true, reasons: [], settlement: s };

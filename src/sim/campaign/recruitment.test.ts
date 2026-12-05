@@ -46,7 +46,7 @@ describe('recruiting', () => {
   it('spends the cost atomically, never goes negative, and rejects when short, taking nothing', () => {
     const s = game(), v = home(s); v.inventory = { gold: 30, lumber: 0, iron: 0, food: 50 }; const cost = recruitCost('melee', 8); expect(cost.gold).toBe(40); expect(cost.food).toBe(16);
     const before = JSON.stringify(s); const r = queueRecruit(s, v.id, 'melee'); expect(r.ok).toBe(false); expect(r.reasons.join()).toMatch(/Not enough/); expect(JSON.stringify(s)).toBe(before);
-    v.inventory.gold = 100; expect(queueRecruit(s, v.id, 'melee').ok).toBe(true); for (const k of ['gold', 'lumber', 'iron', 'food'] as const) expect(v.inventory[k]).toBeGreaterThanOrEqual(0); expect(v.inventory.gold).toBe(60); expect(v.inventory.food).toBe(34); expect(v.population).toBe(20); // BV-109: 40 Gold + 16 Food per full squad; Population untouched (recruit pool not modelled yet)
+    v.inventory.gold = 100; expect(queueRecruit(s, v.id, 'melee').ok).toBe(true); for (const k of ['gold', 'lumber', 'iron', 'food'] as const) expect(v.inventory[k]).toBeGreaterThanOrEqual(0); expect(v.inventory.gold).toBe(60); expect(v.inventory.food).toBe(34); expect(v.population).toBe(12); // BV-109: 40 Gold + 16 Food per full squad, and 1 Population per soldier (8 of the 20)
   });
   it('BV-109: every recruitment is exactly one full squad, with the unit-specific size and the flat Gold price; there is no soldier-count argument', () => {
     const s = game(), v = home(s); rich(v); expect(queueRecruit.length).toBeLessThanOrEqual(4); expect(queueRecruit(s, v.id, 'melee').ok).toBe(true);
@@ -59,7 +59,7 @@ describe('recruiting', () => {
     const total = factionStock(s, 'pintado', 'gold'); expect(queueRecruit(s, v.id, 'melee').ok).toBe(true); expect(v.inventory.gold).toBe(0); expect(factionStock(s, 'pintado', 'gold')).toBe(total - (recruitCost('melee', 8).gold ?? 0));
   });
   it('the queue holds at most 3 squads and refuses more', () => {
-    const s = game(), v = home(s); rich(v); expect(RECRUIT.placeholder).toBe(true); expect(RECRUIT.queueLimit).toBe(3);
+    const s = game(), v = home(s); rich(v); v.population = 40; expect(RECRUIT.placeholder).toBe(true); expect(RECRUIT.queueLimit).toBe(3);
     for (let i = 0; i < RECRUIT.queueLimit; i++) expect(queueRecruit(s, v.id, 'melee').ok).toBe(true); expect(queueRecruit(s, v.id, 'melee').reasons.join()).toMatch(/queue is full/); expect(jobsOf(v)).toHaveLength(3);
   });
   it('trains for the configured turns, only the configured number at once, once per owner turn, and the squad keeps its faction identity', () => {

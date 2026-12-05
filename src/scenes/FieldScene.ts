@@ -68,16 +68,25 @@ export class FieldScene extends Phaser.Scene {
   private setup: FieldSetup & { faction: string } = FIELD_TEST;
   private campaign?: { request: BattleRequest };
   /** A battle started from the overworld: its id, so the finished field goes back to the right pending battle. */
-  private overworld?: { id: string };
+  private overworld?: { id: string; canWithdraw?: boolean };
+  private withdrawArmed = 0;
   private continueBtn?: Button;
 
-  init(data?: { setup?: FieldSetup & { faction: string }; request?: BattleRequest; overworld?: { id: string } }): void {
-    this.overworld = data?.overworld; this.setup = data?.setup ?? FIELD_TEST; this.campaign = data?.request ? { request: data.request } : undefined; this.continueBtn = undefined;
+  init(data?: { setup?: FieldSetup & { faction: string }; request?: BattleRequest; overworld?: { id: string; canWithdraw?: boolean } }): void {
+    this.overworld = data?.overworld; this.setup = data?.setup ?? FIELD_TEST; this.campaign = data?.request ? { request: data.request } : undefined; this.continueBtn = undefined; this.withdrawArmed = 0;
     const q = new URLSearchParams(location.search);
     this.state = createField(this.setup, q.has('seed') ? Number(q.get('seed')) : Date.now() % 100000, true);
     this.speed = Math.max(1, Math.min(16, Number(q.get('speed') ?? 1) || 1)); this.auto = q.get('auto') === '1';
     this.initial = initialQuantities(this.state);
     this.acc = 0; this.rigs.clear(); this.pending = []; this.floaters = 0; this.endHandled = false; this.lastPan = -Infinity; this.focusX = undefined; this.scenery = [];
+  }
+
+  /** WITHDRAW (the attacker of a committed campaign field battle only): two presses within four seconds, so it is never an accident. The engine's Withdraw rule (SPEC 4.2) decides who gets away. */
+  private pressWithdraw(): void {
+    if (!this.overworld?.canWithdraw || isOver(this.state)) return;
+    if (this.withdrawArmed && Date.now() - this.withdrawArmed < 4000) { this.withdrawArmed = 0; if (applyFieldCommand(this.state, { type: 'withdraw' })) { sfx.play('defeat'); haptic('heavy'); this.hud.back.setEnabled(false); } return; }
+    const armed = Date.now(); this.withdrawArmed = armed; this.hud.back.setLabel('SURE?');
+    this.time.delayedCall(4000, () => { if (this.withdrawArmed === armed) { this.withdrawArmed = 0; this.hud.back.setLabel('WITHDRAW'); } });
   }
 
   /** Every figure this battle can show: the player's regiments (the commander in the army's faction) and the Aswang pool. */
@@ -94,8 +103,9 @@ export class FieldScene extends Phaser.Scene {
     createUnitAnims(this, this.artIds());
     this.cameras.main.setBackgroundColor(0x0d1218);
     this.line = this.add.image(0, 0, bake(this, 'frontline:thin', 6, 134, (g) => this.dashes(g, 2)) ).setOrigin(0.5, 0).setDepth(4).setVisible(false);
-    this.hud = new BattleHUD(this, () => { if (this.overworld) return; if (this.campaign) this.scene.start('Campaign'); else this.scene.start('MainMenu'); }); // a battle from the map cannot be left: it ends with its result
-    if (this.overworld) this.hud.back.setEnabled(false);
+    this.hud = new BattleHUD(this, () => { if (this.overworld) { this.pressWithdraw(); return; } if (this.campaign) this.scene.start('Campaign'); else this.scene.start('MainMenu'); }); // a battle from the map cannot be left: it ends with its result
+    if (this.overworld && !this.overworld.canWithdraw) this.hud.back.setEnabled(false); // a battle from the map cannot be left, except the attacker of a field battle, who may withdraw
+    if (this.overworld?.canWithdraw) this.hud.back.setLabel('WITHDRAW');
     this.deploy = new DeploymentPanel(this, [...new Set(this.setup.player.map((p) => p.unit))], (id) => deployRegiment(this.state, id), (id) => { const a = artIdFor(id, this.setup.faction); return [textureKey(a), 'idle_0', UNIT_ART[a]?.origin ?? [0.5, 1]]; });
     this.tactical = new TacticalCommandPanel(this, (order: BattleOrder) => applyFieldCommand(this.state, { type: 'order', order }), () => { if (applyFieldCommand(this.state, { type: 'rally' })) sfx.play('ui'); });
     this.debug = new DebugPanel(this, () => { this.state.phase = 'resetting'; this.scene.restart(); });
@@ -387,7 +397,7 @@ export class FieldScene extends Phaser.Scene {
       const { width, height } = this.scale.gameSize, request = this.campaign.request;
       this.continueBtn = new Button(this, width / 2, height * 0.5 + 40, 'CONTINUE', () => this.scene.start('Campaign', { result: { request, field: this.state } }), { width: 360, height: 96, fontSize: 38 }).setDepth(2600).setScrollFactor(0);
     }
-    if (this.overworld && !this.continueBtn && (s.phase === 'victory' || s.phase === 'defeat')) {
+    if (this.overworld && !this.continueBtn && (s.phase === 'victory' || s.phase === 'defeat' || s.phase === 'withdrawn')) {
       const { width, height } = this.scale.gameSize, id = this.overworld.id;
       this.continueBtn = new Button(this, width / 2, height * 0.5 + 40, 'CONTINUE', () => this.scene.start('World', { overworldResult: { id, field: this.state } }), { width: 360, height: 96, fontSize: 38 }).setDepth(2600).setScrollFactor(0);
     }

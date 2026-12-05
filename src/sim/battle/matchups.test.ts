@@ -41,7 +41,7 @@ describe('class matchups: the Unit Class System v2.0 matrix', () => {
   });
   it('units carry no matchup logic: it lives only in matchups.json, and units only have a class', () => {
     expect(JSON.stringify(unitsJson)).not.toMatch(/strong|weak|counter|matchup/i);
-    expect(Object.keys(matchupsJson)).toEqual(expect.arrayContaining(['relations', 'multipliers', 'proposed', 'targeting']));
+    expect(Object.keys(matchupsJson)).toEqual(expect.arrayContaining(['relations', 'multipliers', 'targeting']));
   });
   it('every faction unit, the Aswang included, inherits its class matchups: same class, same result against any unit', () => {
     const units = Object.values(UNIT_DEFS).filter((u) => u.classId);
@@ -57,11 +57,12 @@ describe('class matchups: the Unit Class System v2.0 matrix', () => {
 describe('class matchups: effect on combat', () => {
   const warrior = getDef('tagalog_warrior'), bowman = getDef('tagalog_bowman'), spearman = getDef('tagalog_spearman'), champion = getDef('tagalog_champion');
   const withValues = (strong: number, weak: number): MatchupData => ({ ...(MATCHUPS as MatchupData), multipliers: { strong, weak } });
-  it('the active multipliers are neutral until the director approves numbers (no silent balance change)', () => {
-    expect(MATCHUPS.multipliers).toMatchObject({ strong: 1, weak: 1 });
-    expect(matchupMultiplier(warrior, getDef('tagalog_conjurer'))).toBe(1);
-    const before = damageBetween(warrior, getDef('tagalog_conjurer'), 24);
-    expect(before).toBe(10); // Melee 10 dmg, Magic armor 0, unchanged
+  it('the director-approved multipliers are active: advantage 1.25, disadvantage 0.8, applied once in damageBetween', () => {
+    expect(MATCHUPS.multipliers).toMatchObject({ strong: 1.25, weak: 0.8 });
+    expect(matchupMultiplier(warrior, getDef('tagalog_conjurer'))).toBe(1.25); // Melee strong vs Magic (confirmed)
+    expect(matchupMultiplier(warrior, spearman)).toBe(0.8);
+    expect(matchupMultiplier(warrior, warrior)).toBe(1);
+    expect(damageBetween(warrior, getDef('tagalog_conjurer'), 24)).toBeCloseTo(12.5, 6); // once, not squared: 10 x 1.25, Magic armor 0
   });
   it('the multipliers are configurable data: strong attacks hit harder, weak attacks softer, neutral unchanged', () => {
     const d = withValues(1.25, 0.8);
