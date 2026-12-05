@@ -618,3 +618,7 @@ Director approved the seven prototypes and asked to mass-produce the rest (BV-95
 - **Region names:** no pattern starts with "The"; a test checks seven worlds.
 - **BV-108:** HUD and UI art brief (P18, 12 images) and the map-edge art brief (P19, 7 images) added to the production plan.
 - **Review:** `docs/visual-overhaul/reviews/bv107-*.png`.
+
+## Session — Visual overhaul: briefs for all remaining art (visual session)
+- **BV-109:** briefs `batch-12` to `batch-24` written; every production batch now has a brief. Buildings 74 images at level 1 plus 154 level images (on hold, BV-100); 91 images outside the buildings (P12 to P19) ready to generate.
+- `PRODUCTION_PLAN.md` rows point at the briefs; B1 marked excluded (BV-102).

@@ -1,0 +1,32 @@
+# Batch 18: building levels 2 and 3 (BV-100)
+
+> **Status:** building batches are on hold until the building system is settled (BV-100). This brief is ready to generate as soon as the director lifts the hold.
+
+The director chose new images for levels 2 and 3 of every building (BV-100). That is 77 buildings (16 shared per faction x 4 plus 13 exclusives) x 2 levels = **154 images**. Make them faction by faction, in groups of about ten, **after** that faction's level 1 set is delivered: each upgrade is drawn from its own level 1 image, so the building stays recognisably the same.
+
+**Rules:** one image per chat; attach both style keys **and the building's own level 1 image** (and level 2 when making level 3). Transparent background, 1024 x 1024, same view, light and scale. Id: the level 1 id with `_l2` or `_l3` instead of `_l1`.
+
+**Prompt for level 2:**
+> Match the painting style, light direction and colour palette of the attached reference images exactly. The same building as the attached level 1 image, upgraded to level 2: [LEVEL 2 CHANGE]. Keep the same architecture, materials, colours, banner, view and light; the footprint about 20 % larger. Seen from an elevated three-quarter view looking down at about 55 degrees, lit from the upper left. One isolated building, whole and centred with wide empty margin, fully transparent background, no ground, no shadow, no people, no text.
+
+**Prompt for level 3:** the same, with "upgraded to level 3: [LEVEL 3 CHANGE]", attaching the level 2 image too, footprint about 40 % larger than level 1.
+
+| Category | [LEVEL 2 CHANGE] | [LEVEL 3 CHANGE] |
+|---|---|---|
+| military | an added side wing, more weapon racks and a second banner | a larger walled compound: the hall grown taller, a fenced yard, carved guardian posts and several banners |
+| training | extra training equipment and a shaded viewing platform | a walled compound with a second hall and a ceremonial gate |
+| economy | an extra stall or workshop and more goods on display | a bustling larger complex with storage huts and a carved entrance arch |
+| agriculture | a second storehouse or house and more baskets and bundles | a cluster of three buildings around a fenced yard |
+| infrastructure | an added wing or wider veranda and richer carving | the grand version: a taller roof, more carved posts and rich hangings |
+| defense | taller and reinforced, with a second lookout or a thicker wall | fortified: higher, doubled, with a strong tower; stone foundations only where the culture uses stone (Highland) |
+
+## Checklist (id of level 1; make `_l2` and `_l3` of each)
+
+| Faction | Buildings |
+|---|---|
+| The Kingdom of Lusong | `building_barracks_l1` (military), `building_archery_range_l1` (military), `building_armory_l1` (military), `building_training_grounds_l1` (training), `building_warrior_academy_l1` (training), `building_marketplace_l1` (economy), `building_granary_l1` (agriculture), `building_housing_l1` (agriculture), `building_warehouse_l1` (infrastructure), `building_treasury_l1` (infrastructure), `building_transport_hub_l1` (infrastructure), `building_administrative_hall_l1` (infrastructure), `building_palisade_l1` (defense), `building_fortifications_l1` (defense), `building_watchtower_l1` (defense), `building_garrison_l1` (defense), `building_barangay_hall_l1` (infrastructure), `building_royal_guardhouse_l1` (defense), `building_royal_military_council_l1` (military), `building_royal_mint_l1` (economy), `building_royal_palace_l1` (infrastructure) |
+| The Pintado Confederacy | `building_barracks_pintado_l1` (military), `building_archery_range_pintado_l1` (military), `building_armory_pintado_l1` (military), `building_training_grounds_pintado_l1` (training), `building_warrior_academy_pintado_l1` (training), `building_marketplace_pintado_l1` (economy), `building_granary_pintado_l1` (agriculture), `building_housing_pintado_l1` (agriculture), `building_warehouse_pintado_l1` (infrastructure), `building_treasury_pintado_l1` (infrastructure), `building_transport_hub_pintado_l1` (infrastructure), `building_administrative_hall_pintado_l1` (infrastructure), `building_palisade_pintado_l1` (defense), `building_fortifications_pintado_l1` (defense), `building_watchtower_pintado_l1` (defense), `building_garrison_pintado_l1` (defense), `building_warrior_lodge_l1` (military), `building_war_tattoo_hall_l1` (military), `building_war_council_l1` (military), `building_great_war_hall_l1` (military) |
+| The Sultanates of the South | `building_barracks_sultanates_l1` (military), `building_archery_range_sultanates_l1` (military), `building_armory_sultanates_l1` (military), `building_training_grounds_sultanates_l1` (training), `building_warrior_academy_sultanates_l1` (training), `building_marketplace_sultanates_l1` (economy), `building_granary_sultanates_l1` (agriculture), `building_housing_sultanates_l1` (agriculture), `building_warehouse_sultanates_l1` (infrastructure), `building_treasury_sultanates_l1` (infrastructure), `building_transport_hub_sultanates_l1` (infrastructure), `building_administrative_hall_sultanates_l1` (infrastructure), `building_palisade_sultanates_l1` (defense), `building_fortifications_sultanates_l1` (defense), `building_watchtower_sultanates_l1` (defense), `building_garrison_sultanates_l1` (defense), `building_river_market_l1` (economy), `building_sultanate_court_l1` (infrastructure) |
+| The Highland Clans | `building_barracks_highland_l1` (military), `building_archery_range_highland_l1` (military), `building_armory_highland_l1` (military), `building_training_grounds_highland_l1` (training), `building_warrior_academy_highland_l1` (training), `building_marketplace_highland_l1` (economy), `building_granary_highland_l1` (agriculture), `building_housing_highland_l1` (agriculture), `building_warehouse_highland_l1` (infrastructure), `building_treasury_highland_l1` (infrastructure), `building_transport_hub_highland_l1` (infrastructure), `building_administrative_hall_highland_l1` (infrastructure), `building_palisade_highland_l1` (defense), `building_fortifications_highland_l1` (defense), `building_watchtower_highland_l1` (defense), `building_garrison_highland_l1` (defense), `building_clan_assembly_hall_l1` (infrastructure), `building_mountain_forge_l1` (military) |
+
+**Acceptance:** each level is unmistakably the same building grown larger and richer, level 3 clearly the grandest; nothing cut off; transparent background.
