@@ -529,3 +529,9 @@ Nine images (buildings, scaffold, panel, button, icon sheet, messenger). Intake:
 
 ## Session — Visual overhaul: direction approved, production started (visual session)
 Director approved the seven prototypes and asked to mass-produce the rest (BV-95). Wrote `docs/visual-overhaul/PRODUCTION_PLAN.md` and the first three production briefs (Pintado, Sultanates and Highland faction sets: village parts, army figure with three walks, messenger), added their 24 manifest entries, and mapped their settlement parts in `SettlementLayer`.
+
+## Session — Visual overhaul: faction sets P1 to P3 integrated (visual session)
+- **Delivered:** 23 of the 24 images for the Pintado, Sultanates and Highland sets: village hall and two houses, army figure with three walk strips, and messenger. Only `army_pintado_base` is still missing; a walk pose stands in for it.
+- **Intake:** removed the white backgrounds and padded three images that sat at the canvas edge. File names were mapped to the manifest ids.
+- **Prototype:** takes `?faction=` (tabs 2, 3 and 7), so every faction's village and army can be reviewed.
+- **Review:** `docs/visual-overhaul/reviews/prod-faction-sets.md`.

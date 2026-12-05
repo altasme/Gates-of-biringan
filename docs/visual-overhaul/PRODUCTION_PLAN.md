@@ -5,9 +5,9 @@ The director approved the visual direction on 2026-12-05 (BV-95). The seven prot
 ## Batches
 | # | Batch | Images | Brief | Status |
 |---|---|---|---|---|
-| P1 | The Pintado Confederacy: village parts, army figure and 3 walks, messenger | 8 | `briefs/prod-pintado-faction-set.md` | ready |
-| P2 | The Sultanates of the South: same set | 8 | `briefs/prod-sultanates-faction-set.md` | ready |
-| P3 | The Highland Clans: same set | 8 | `briefs/prod-highland-faction-set.md` | ready |
+| P1 | The Pintado Confederacy: village parts, army figure and 3 walks, messenger | 8 | `briefs/prod-pintado-faction-set.md` | integrated; standing figure still to come |
+| P2 | The Sultanates of the South: same set | 8 | `briefs/prod-sultanates-faction-set.md` | integrated |
+| P3 | The Highland Clans: same set | 8 | `briefs/prod-highland-faction-set.md` | integrated |
 | P4 | Aswang A: Corrupted Soul and Tikbalang (standing plus 3 walks each) | 8 | to write | next |
 | P5 | Aswang B: Mangkukulam (walk) and Manananggal (flight strips) | 8 | to write | |
 | P6 | Lusong shared buildings A: Housing, Warehouse, Watchtower, Archery Range, Training Grounds, Fortifications, Garrison, Armory | 8 | to write | |

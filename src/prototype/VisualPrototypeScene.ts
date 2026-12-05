@@ -113,7 +113,7 @@ export class VisualPrototypeScene extends Phaser.Scene {
     this.placePortal(); this.placeVillage();
     if (this.mode === 2 && this.villageHex) { const v = hexToPixel(this.villageHex, R); cam.setZoom(2.1); cam.centerOn(v.x, v.y - 8); }
     if (this.mode === 3) this.showMiniature();
-    if (this.mode === 7) this.startWalk('army_lusong_base');
+    if (this.mode === 7) this.startWalk(this.faction.army);
     if (this.mode === 4) this.startWalk('army_kapre_base', true);
     if (this.mode === 5 || this.mode === 6) {
       const v = this.villageHex ? hexToPixel(this.villageHex, R) : { x: 0, y: 0 };
@@ -182,14 +182,21 @@ export class VisualPrototypeScene extends Phaser.Scene {
     return best;
   }
 
-  /** A Small Village of The Kingdom of Lusong, composed from its parts by the settlement layer (review only: the prototype has no campaign state). */
+  /** Review faction from `?faction=` (tagalog, pintado, moro, cordillera; default tagalog): its village, army art id and display name. */
+  private get faction(): { key: string; army: string; name: string } {
+    const all: Record<string, { army: string; name: string }> = { tagalog: { army: 'army_lusong_base', name: 'Lusong' }, pintado: { army: 'army_pintado_base', name: 'Pintado' }, moro: { army: 'army_sultanates_base', name: 'Sultanates' }, cordillera: { army: 'army_highland_base', name: 'Highland' } };
+    const k = new URLSearchParams(location.search).get('faction') ?? 'tagalog', f = all[k] ?? all.tagalog!;
+    return { key: all[k] ? k : 'tagalog', ...f };
+  }
+
+  /** A Small Village of the review faction, composed from its parts by the settlement layer (review only: the prototype has no campaign state). */
   private placeVillage(): void {
     this.settlements?.destroy(); this.settlements = new SettlementLayer(this);
     if (!this.villageHex) return;
     const p = hexToPixel(this.villageHex, R);
-    this.settlements.add({ faction: 'tagalog', tier: 'smallVillage', x: p.x, y: p.y, seed: 0, terrain: this.world.terrain[index(this.world, this.villageHex)] as TerrainId, ground: !new URLSearchParams(location.search).has('noground') });
+    this.settlements.add({ faction: this.faction.key, tier: 'smallVillage', x: p.x, y: p.y, seed: 0, terrain: this.world.terrain[index(this.world, this.villageHex)] as TerrainId, ground: !new URLSearchParams(location.search).has('noground') });
     for (const o of this.settlements.objects) this.addWorld(o);
-    this.addWorld(this.add.text(p.x, p.y + 30, 'Small Village (Lusong): placed for the prototype only', { fontFamily: B_FONT, fontSize: '7px', color: '#f4ecd8', stroke: '#140f1c', strokeThickness: 3 }).setOrigin(0.5, 0).setDepth(9));
+    this.addWorld(this.add.text(p.x, p.y + 30, `Small Village (${this.faction.name}): placed for the prototype only`, { fontFamily: B_FONT, fontSize: '7px', color: '#f4ecd8', stroke: '#140f1c', strokeThickness: 3 }).setOrigin(0.5, 0).setDepth(9));
   }
 
   puppets: ArmyMiniature[] = [];
@@ -223,10 +230,15 @@ export class VisualPrototypeScene extends Phaser.Scene {
     const p = hexToPixel(hex, R), cam = this.cameras.main;
     const shadow = (x: number, y: number): void => { this.addWorld(this.add.image(x + 3, y - 2, 'proto:softShadow').setDisplaySize(18, 6).setDepth(6)); };
     this.softShadowTexture(); shadow(p.x, p.y + 10);
-    const pup = this.addWorld(new ArmyMiniature(this, p.x, p.y + 10, 'army_lusong_base').setDepth(7)); this.puppets.push(pup);
+    const pup = this.addWorld(new ArmyMiniature(this, p.x, p.y + 10, this.faction.army).setDepth(7)); this.puppets.push(pup); this.standInNote(pup, this.faction.army);
     this.plate(p.x + 7, p.y - 30, 24, 3);
     this.addWorld(this.add.text(p.x, p.y + 14, 'sample counts', { fontFamily: B_FONT, fontSize: '5px', color: C.cream, stroke: '#140f1c', strokeThickness: 2 }).setOrigin(0.5, 0).setDepth(9));
     cam.setZoom(1.6); cam.centerOn(p.x - 20, p.y - 10);
+  }
+
+  /** Review views say so when a figure's standing art is not delivered and a walk pose stands in for it. */
+  private standInNote(pup: ArmyMiniature, artId: string): void {
+    if (pup.standIn) this.addUi(this.add.text(16, 100, `Standing pose is a STAND-IN (a walk pose) until ${artId} is delivered.`, { fontFamily: B_FONT, fontSize: '13px', color: '#e0a0a0', backgroundColor: '#0b0816cc', padding: { x: 8, y: 4 } }).setDepth(100), true);
   }
 
   private softShadowTexture(): void {
@@ -277,8 +289,8 @@ export class VisualPrototypeScene extends Phaser.Scene {
       const ref = this.addWorld(new ArmyMiniature(this, p0.x - 22, p0.y + 12, 'army_lusong_base').setDepth(7.0001));
       this.addWorld(this.add.image(ref.x + 3, ref.y - 2, 'proto:softShadow').setDisplaySize(18, 6).setDepth(6));
       this.refFigure = ref;
-      if (pup.standIn) this.addUi(this.add.text(16, 100, 'Standing pose is a STAND-IN (a walk pose) until army_kapre_base is delivered.', { fontFamily: B_FONT, fontSize: '13px', color: '#e0a0a0', backgroundColor: '#0b0816cc', padding: { x: 8, y: 4 } }).setDepth(100), true);
     }
+    this.standInNote(pup, artId);
     const plate = this.plate(p0.x + 7, p0.y - 30, 24, 3);
     this.walk = { route, i: 0, t: 0, dir: 1, pause: 900, plate };
     this.walkShadow = sh;

@@ -1305,7 +1305,7 @@
       }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "settle_pintado_hall",
       "category": "settlement",
       "kind": "object",
@@ -1318,10 +1318,26 @@
         0.5,
         0.92
       ],
-      "density": 4
+      "density": 4,
+      "files": {
+        "high": "art/campaign/settlement/settle_pintado_hall.webp",
+        "low": "art/campaign-low/settlement/settle_pintado_hall.webp",
+        "w": 161,
+        "h": 157,
+        "density": 4
+      },
+      "source": {
+        "file": "art-source/settle_pintado_hall.png",
+        "sha256": "0fb8fe794b50ff373f34b7f95bfae079af02d66296ff437437a5d6cb1de5101a",
+        "intake": "2026-12-05",
+        "notes": [
+          "margin only 0 % (8 % asked); fine if nothing is cut off",
+          "object 1015x995 px in a 1024x1024 image"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "settle_pintado_house_a",
       "category": "settlement",
       "kind": "object",
@@ -1334,10 +1350,26 @@
         0.5,
         0.92
       ],
-      "density": 4
+      "density": 4,
+      "files": {
+        "high": "art/campaign/settlement/settle_pintado_house_a.webp",
+        "low": "art/campaign-low/settlement/settle_pintado_house_a.webp",
+        "w": 96,
+        "h": 112,
+        "density": 4
+      },
+      "source": {
+        "file": "art-source/settle_pintado_house_a.png",
+        "sha256": "724ede334da75034ccd519f44a4509ab0bd89a0dabbf7d81d8d28ae95a0cfd86",
+        "intake": "2026-12-05",
+        "notes": [
+          "margin only 0 % (8 % asked); fine if nothing is cut off",
+          "object 868x1007 px in a 1024x1024 image"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "settle_pintado_house_b",
       "category": "settlement",
       "kind": "object",
@@ -1350,7 +1382,23 @@
         0.5,
         0.92
       ],
-      "density": 4
+      "density": 4,
+      "files": {
+        "high": "art/campaign/settlement/settle_pintado_house_b.webp",
+        "low": "art/campaign-low/settlement/settle_pintado_house_b.webp",
+        "w": 88,
+        "h": 92,
+        "density": 4
+      },
+      "source": {
+        "file": "art-source/settle_pintado_house_b.png",
+        "sha256": "e15517698521d10f9eb344e375094f9a0a8cf06df64f8857e9cf45107b0f77b7",
+        "intake": "2026-12-05",
+        "notes": [
+          "margin only 1 % (8 % asked); fine if nothing is cut off",
+          "object 966x1009 px in a 1024x1024 image"
+        ]
+      }
     },
     {
       "status": "missing",
@@ -1369,7 +1417,7 @@
       "density": 4
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "army_pintado_walk",
       "category": "army",
       "kind": "sprite",
@@ -1383,10 +1431,36 @@
         0.5,
         0.97
       ],
-      "density": 4
+      "density": 4,
+      "files": {
+        "high": "art/campaign/army/army_pintado_walk.webp",
+        "low": "art/campaign-low/army/army_pintado_walk.webp",
+        "w": 512,
+        "h": 138,
+        "density": 4,
+        "frames": {
+          "count": 8,
+          "cellW": 64,
+          "cellH": 138,
+          "anchor": [
+            0.5563392338416018,
+            0.9937759336099585
+          ]
+        }
+      },
+      "source": {
+        "file": "art-source/army_pintado_walk.png",
+        "sha256": "b7515977d041f3e2ed9f0c71e7c6319320b1fa2d334a3f8887141edc85065ab6",
+        "intake": "2026-12-05",
+        "notes": [
+          "flat background removed (82 % of the image); check the edges by eye",
+          "8 poses found",
+          "cells 64x138 at density 4; poses aligned on foot and body centre"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "army_pintado_walk_up",
       "category": "army",
       "kind": "sprite",
@@ -1400,10 +1474,37 @@
         0.5,
         0.97
       ],
-      "density": 4
+      "density": 4,
+      "files": {
+        "high": "art/campaign/army/army_pintado_walk_up.webp",
+        "low": "art/campaign-low/army/army_pintado_walk_up.webp",
+        "w": 400,
+        "h": 138,
+        "density": 4,
+        "frames": {
+          "count": 8,
+          "cellW": 50,
+          "cellH": 138,
+          "anchor": [
+            0.40171900351157624,
+            0.994059405940594
+          ]
+        }
+      },
+      "source": {
+        "file": "art-source/army_pintado_walk_up.png",
+        "sha256": "5d3b00401a56bf2eacad0cfb56386ce43019a6bdb3ca223f78fe7fc8be10d31c",
+        "intake": "2026-12-05",
+        "notes": [
+          "1 enclosed background pockets removed (918 px)",
+          "flat background removed (81 % of the image); check the edges by eye",
+          "8 poses found",
+          "cells 50x138 at density 4; poses aligned on foot and body centre"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "army_pintado_walk_down",
       "category": "army",
       "kind": "sprite",
@@ -1417,10 +1518,37 @@
         0.5,
         0.97
       ],
-      "density": 4
+      "density": 4,
+      "files": {
+        "high": "art/campaign/army/army_pintado_walk_down.webp",
+        "low": "art/campaign-low/army/army_pintado_walk_down.webp",
+        "w": 408,
+        "h": 138,
+        "density": 4,
+        "frames": {
+          "count": 8,
+          "cellW": 51,
+          "cellH": 138,
+          "anchor": [
+            0.627912498219186,
+            0.9946332737030411
+          ]
+        }
+      },
+      "source": {
+        "file": "art-source/army_pintado_walk_down.png",
+        "sha256": "aac186c8eb8438d0e28a161db42ed1bd90c30a84d0da33fce23c8aa63843edc2",
+        "intake": "2026-12-05",
+        "notes": [
+          "2 enclosed background pockets removed (378 px)",
+          "flat background removed (77 % of the image); check the edges by eye",
+          "8 poses found",
+          "cells 51x138 at density 4; poses aligned on foot and body centre"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "portrait_messenger_pintado",
       "category": "portrait",
       "kind": "portrait",
@@ -1434,10 +1562,22 @@
         0.5,
         0.5
       ],
-      "density": 4
+      "density": 4,
+      "files": {
+        "high": "art/campaign/portrait/portrait_messenger_pintado.webp",
+        "low": "art/campaign-low/portrait/portrait_messenger_pintado.webp",
+        "w": 512,
+        "h": 512,
+        "density": 4
+      },
+      "source": {
+        "file": "art-source/portrait_messenger_pintado.png",
+        "sha256": "044be771592eed8b2b46686ccdcf12478685d2557fe6cba6bc8a529c47cb1c39",
+        "intake": "2026-12-05"
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "settle_sultanates_hall",
       "category": "settlement",
       "kind": "object",
@@ -1450,10 +1590,28 @@
         0.5,
         0.92
       ],
-      "density": 4
+      "density": 4,
+      "files": {
+        "high": "art/campaign/settlement/settle_sultanates_hall.webp",
+        "low": "art/campaign-low/settlement/settle_sultanates_hall.webp",
+        "w": 161,
+        "h": 163,
+        "density": 4
+      },
+      "source": {
+        "file": "art-source/settle_sultanates_hall.png",
+        "sha256": "6e7eb1aef5d1f6da1822d0bbdc38b6d2b4da137b30124ea05a943f58ebce1e60",
+        "intake": "2026-12-05",
+        "notes": [
+          "18 enclosed background pockets removed (14865 px)",
+          "flat background removed (49 % of the image); check the edges by eye",
+          "margin only 3 % (8 % asked); fine if nothing is cut off",
+          "object 1005x1019 px in a 1088x1088 image"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "settle_sultanates_house_a",
       "category": "settlement",
       "kind": "object",
@@ -1466,10 +1624,28 @@
         0.5,
         0.92
       ],
-      "density": 4
+      "density": 4,
+      "files": {
+        "high": "art/campaign/settlement/settle_sultanates_house_a.webp",
+        "low": "art/campaign-low/settlement/settle_sultanates_house_a.webp",
+        "w": 96,
+        "h": 103,
+        "density": 4
+      },
+      "source": {
+        "file": "art-source/settle_sultanates_house_a.png",
+        "sha256": "d15ba1ff5a2405f251fffb560baf86f4745f27eff21f356e47ac946523222f87",
+        "intake": "2026-12-05",
+        "notes": [
+          "7 enclosed background pockets removed (9431 px)",
+          "flat background removed (58 % of the image); check the edges by eye",
+          "margin only 3 % (8 % asked); fine if nothing is cut off",
+          "object 954x1015 px in a 1088x1088 image"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "settle_sultanates_house_b",
       "category": "settlement",
       "kind": "object",
@@ -1482,10 +1658,28 @@
         0.5,
         0.92
       ],
-      "density": 4
+      "density": 4,
+      "files": {
+        "high": "art/campaign/settlement/settle_sultanates_house_b.webp",
+        "low": "art/campaign-low/settlement/settle_sultanates_house_b.webp",
+        "w": 88,
+        "h": 95,
+        "density": 4
+      },
+      "source": {
+        "file": "art-source/settle_sultanates_house_b.png",
+        "sha256": "a4f33b078f8f5046379b2a100ddccb6b11ba36b0cafe3797d50e5b21ec42507b",
+        "intake": "2026-12-05",
+        "notes": [
+          "5 enclosed background pockets removed (7907 px)",
+          "flat background removed (55 % of the image); check the edges by eye",
+          "margin only 1 % (8 % asked); fine if nothing is cut off",
+          "object 920x993 px in a 1024x1024 image"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "army_sultanates_base",
       "category": "army",
       "kind": "sprite",
@@ -1498,10 +1692,26 @@
         0.5,
         0.97
       ],
-      "density": 4
+      "density": 4,
+      "files": {
+        "high": "art/campaign/army/army_sultanates_base.webp",
+        "low": "art/campaign-low/army/army_sultanates_base.webp",
+        "w": 53,
+        "h": 137,
+        "density": 4
+      },
+      "source": {
+        "file": "art-source/army_sultanates_base.png",
+        "sha256": "27f9ab8cbda4ec0def85512c304eeb2723a096617f9766394dcfbbd88bd7e4b5",
+        "intake": "2026-12-05",
+        "notes": [
+          "margin only 1 % (8 % asked); fine if nothing is cut off",
+          "object 381x993 px in a 1024x1024 image"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "army_sultanates_walk",
       "category": "army",
       "kind": "sprite",
@@ -1515,10 +1725,36 @@
         0.5,
         0.97
       ],
-      "density": 4
+      "density": 4,
+      "files": {
+        "high": "art/campaign/army/army_sultanates_walk.webp",
+        "low": "art/campaign-low/army/army_sultanates_walk.webp",
+        "w": 472,
+        "h": 138,
+        "density": 4,
+        "frames": {
+          "count": 8,
+          "cellW": 59,
+          "cellH": 138,
+          "anchor": [
+            0.5699078430515149,
+            0.9940119760479041
+          ]
+        }
+      },
+      "source": {
+        "file": "art-source/army_sultanates_walk.png",
+        "sha256": "7c8aec9564a317b4af9fe28e494fec33cc5d002f2e0906d232e331b45ad22bbe",
+        "intake": "2026-12-05",
+        "notes": [
+          "flat background removed (80 % of the image); check the edges by eye",
+          "8 poses found",
+          "cells 59x138 at density 4; poses aligned on foot and body centre"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "army_sultanates_walk_up",
       "category": "army",
       "kind": "sprite",
@@ -1532,10 +1768,37 @@
         0.5,
         0.97
       ],
-      "density": 4
+      "density": 4,
+      "files": {
+        "high": "art/campaign/army/army_sultanates_walk_up.webp",
+        "low": "art/campaign-low/army/army_sultanates_walk_up.webp",
+        "w": 328,
+        "h": 138,
+        "density": 4,
+        "frames": {
+          "count": 8,
+          "cellW": 41,
+          "cellH": 138,
+          "anchor": [
+            0.4684559437923573,
+            0.9944954128440366
+          ]
+        }
+      },
+      "source": {
+        "file": "art-source/army_sultanates_walk_up.png",
+        "sha256": "ced2fed52aacbb631dd775b14cc268fe073a9eda510d471ed455c9691f43a117",
+        "intake": "2026-12-05",
+        "notes": [
+          "2 enclosed background pockets removed (2976 px)",
+          "flat background removed (81 % of the image); check the edges by eye",
+          "8 poses found",
+          "cells 41x138 at density 4; poses aligned on foot and body centre"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "army_sultanates_walk_down",
       "category": "army",
       "kind": "sprite",
@@ -1549,10 +1812,37 @@
         0.5,
         0.97
       ],
-      "density": 4
+      "density": 4,
+      "files": {
+        "high": "art/campaign/army/army_sultanates_walk_down.webp",
+        "low": "art/campaign-low/army/army_sultanates_walk_down.webp",
+        "w": 408,
+        "h": 138,
+        "density": 4,
+        "frames": {
+          "count": 8,
+          "cellW": 51,
+          "cellH": 138,
+          "anchor": [
+            0.6201169086791216,
+            0.9945454545454545
+          ]
+        }
+      },
+      "source": {
+        "file": "art-source/army_sultanates_walk_down.png",
+        "sha256": "51391ecf23398b3e6cdea8c9bff8011055e694f52adca0400d7121f51a05d7be",
+        "intake": "2026-12-05",
+        "notes": [
+          "16 enclosed background pockets removed (5124 px)",
+          "flat background removed (79 % of the image); check the edges by eye",
+          "8 poses found",
+          "cells 51x138 at density 4; poses aligned on foot and body centre"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "portrait_messenger_sultanates",
       "category": "portrait",
       "kind": "portrait",
@@ -1566,10 +1856,22 @@
         0.5,
         0.5
       ],
-      "density": 4
+      "density": 4,
+      "files": {
+        "high": "art/campaign/portrait/portrait_messenger_sultanates.webp",
+        "low": "art/campaign-low/portrait/portrait_messenger_sultanates.webp",
+        "w": 512,
+        "h": 512,
+        "density": 4
+      },
+      "source": {
+        "file": "art-source/portrait_messenger_sultanates.png",
+        "sha256": "d9c070695c8c83852b3e505d9708496a830afe0c029e3e34baa07713892e8e49",
+        "intake": "2026-12-05"
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "settle_highland_hall",
       "category": "settlement",
       "kind": "object",
@@ -1582,10 +1884,26 @@
         0.5,
         0.92
       ],
-      "density": 4
+      "density": 4,
+      "files": {
+        "high": "art/campaign/settlement/settle_highland_hall.webp",
+        "low": "art/campaign-low/settlement/settle_highland_hall.webp",
+        "w": 161,
+        "h": 166,
+        "density": 4
+      },
+      "source": {
+        "file": "art-source/settle_highland_hall.png",
+        "sha256": "94710e0bf39a5d52b038321e7bdc8232b98f7f2d289ca4ba8a725f1f32b6cdc8",
+        "intake": "2026-12-05",
+        "notes": [
+          "margin only 1 % (8 % asked); fine if nothing is cut off",
+          "object 962x995 px in a 1024x1024 image"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "settle_highland_house_a",
       "category": "settlement",
       "kind": "object",
@@ -1598,10 +1916,26 @@
         0.5,
         0.92
       ],
-      "density": 4
+      "density": 4,
+      "files": {
+        "high": "art/campaign/settlement/settle_highland_house_a.webp",
+        "low": "art/campaign-low/settlement/settle_highland_house_a.webp",
+        "w": 96,
+        "h": 127,
+        "density": 4
+      },
+      "source": {
+        "file": "art-source/settle_highland_house_a.png",
+        "sha256": "9ce3c37b62663707d15a90d443ce4481c8ef1ed90aebbdecbbb8196831bf344a",
+        "intake": "2026-12-05",
+        "notes": [
+          "margin only 0 % (8 % asked); fine if nothing is cut off",
+          "object 769x1011 px in a 1024x1024 image"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "settle_highland_house_b",
       "category": "settlement",
       "kind": "object",
@@ -1614,10 +1948,26 @@
         0.5,
         0.92
       ],
-      "density": 4
+      "density": 4,
+      "files": {
+        "high": "art/campaign/settlement/settle_highland_house_b.webp",
+        "low": "art/campaign-low/settlement/settle_highland_house_b.webp",
+        "w": 88,
+        "h": 94,
+        "density": 4
+      },
+      "source": {
+        "file": "art-source/settle_highland_house_b.png",
+        "sha256": "a94d2e38fd1fa0d15d94b8214d932fd6b6f5751e706472e9e684a37169a16ce1",
+        "intake": "2026-12-05",
+        "notes": [
+          "margin only 4 % (8 % asked); fine if nothing is cut off",
+          "object 882x935 px in a 1024x1024 image"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "army_highland_base",
       "category": "army",
       "kind": "sprite",
@@ -1630,10 +1980,26 @@
         0.5,
         0.97
       ],
-      "density": 4
+      "density": 4,
+      "files": {
+        "high": "art/campaign/army/army_highland_base.webp",
+        "low": "art/campaign-low/army/army_highland_base.webp",
+        "w": 68,
+        "h": 137,
+        "density": 4
+      },
+      "source": {
+        "file": "art-source/army_highland_base.png",
+        "sha256": "a3bfe75c00d8def1d2999cd22084088206c53062a625672895cf3689a23855c2",
+        "intake": "2026-12-05",
+        "notes": [
+          "margin only 1 % (8 % asked); fine if nothing is cut off",
+          "object 499x1000 px in a 1024x1024 image"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "army_highland_walk",
       "category": "army",
       "kind": "sprite",
@@ -1647,10 +2013,35 @@
         0.5,
         0.97
       ],
-      "density": 4
+      "density": 4,
+      "files": {
+        "high": "art/campaign/army/army_highland_walk.webp",
+        "low": "art/campaign-low/army/army_highland_walk.webp",
+        "w": 456,
+        "h": 138,
+        "density": 4,
+        "frames": {
+          "count": 8,
+          "cellW": 57,
+          "cellH": 138,
+          "anchor": [
+            0.5109084874544071,
+            0.9942084942084942
+          ]
+        }
+      },
+      "source": {
+        "file": "art-source/army_highland_walk.png",
+        "sha256": "f4243c394b6f90e9e22f35b8a2c3f7170fbf340f48c9224945be142447528eb9",
+        "intake": "2026-12-05",
+        "notes": [
+          "8 poses found",
+          "cells 57x138 at density 4; poses aligned on foot and body centre"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "army_highland_walk_up",
       "category": "army",
       "kind": "sprite",
@@ -1664,10 +2055,35 @@
         0.5,
         0.97
       ],
-      "density": 4
+      "density": 4,
+      "files": {
+        "high": "art/campaign/army/army_highland_walk_up.webp",
+        "low": "art/campaign-low/army/army_highland_walk_up.webp",
+        "w": 384,
+        "h": 138,
+        "density": 4,
+        "frames": {
+          "count": 8,
+          "cellW": 48,
+          "cellH": 138,
+          "anchor": [
+            0.4633582171867094,
+            0.9942528735632183
+          ]
+        }
+      },
+      "source": {
+        "file": "art-source/army_highland_walk_up.png",
+        "sha256": "5842226d02ca0b76150f139abeb7c174860282815fd666eb37c37faa1a9d6e1c",
+        "intake": "2026-12-05",
+        "notes": [
+          "8 poses found",
+          "cells 48x138 at density 4; poses aligned on foot and body centre"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "army_highland_walk_down",
       "category": "army",
       "kind": "sprite",
@@ -1681,10 +2097,35 @@
         0.5,
         0.97
       ],
-      "density": 4
+      "density": 4,
+      "files": {
+        "high": "art/campaign/army/army_highland_walk_down.webp",
+        "low": "art/campaign-low/army/army_highland_walk_down.webp",
+        "w": 400,
+        "h": 138,
+        "density": 4,
+        "frames": {
+          "count": 8,
+          "cellW": 50,
+          "cellH": 138,
+          "anchor": [
+            0.5559718637828793,
+            0.994413407821229
+          ]
+        }
+      },
+      "source": {
+        "file": "art-source/army_highland_walk_down.png",
+        "sha256": "cd015a0d8fcf54eaa5adf8431b17032180aa3f888d81181da5bf5f6e53babc60",
+        "intake": "2026-12-05",
+        "notes": [
+          "8 poses found",
+          "cells 50x138 at density 4; poses aligned on foot and body centre"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "portrait_messenger_highland",
       "category": "portrait",
       "kind": "portrait",
@@ -1698,7 +2139,19 @@
         0.5,
         0.5
       ],
-      "density": 4
+      "density": 4,
+      "files": {
+        "high": "art/campaign/portrait/portrait_messenger_highland.webp",
+        "low": "art/campaign-low/portrait/portrait_messenger_highland.webp",
+        "w": 512,
+        "h": 512,
+        "density": 4
+      },
+      "source": {
+        "file": "art-source/portrait_messenger_highland.png",
+        "sha256": "f6cae448eed0045982741d4ae0af87c328f7554607ff6d2b19bc66362081a80b",
+        "intake": "2026-12-05"
+      }
     }
   ]
 }
