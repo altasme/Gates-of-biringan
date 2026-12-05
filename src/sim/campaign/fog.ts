@@ -25,13 +25,14 @@ const indexOf = (state: OverworldState, h: Offset): number => h.row * dims(state
 /** The hexes a faction currently sees (hex indices). */
 export function visibleSet(state: OverworldState, faction: string): Set<number> {
   const out = new Set<number>(), d = dims(state);
-  for (const s of Object.values(state.settlements)) if (s.faction === faction) for (const n of hexesWithin(d, s, armiesJson.vision.settlementRings)) out.add(indexOf(state, n)); // at least 2 rings around every settlement
+  for (const s of Object.values(state.settlements)) if (s.faction === faction) { out.add(indexOf(state, s)); for (const n of hexesWithin(d, s, armiesJson.vision.settlementRings)) out.add(indexOf(state, n)); } // at least 2 rings around every settlement
   for (const [k, sid] of Object.entries(state.territory ?? {})) if (state.settlements[sid]?.faction === faction) out.add(Number(k));
   const ter = terrainGrid(state);
   const v = armiesJson.vision;
   for (const a of Object.values(state.armies)) if (a.faction === faction) { // own hex plus the army's rings; high ground (Mountains) adds more while it stands there
     const rings = v.armyRings + (ter[indexOf(state, a)] === v.highGroundTerrain ? v.highGroundBonusRings : 0);
     for (const n of hexesWithin(d, a, rings)) out.add(indexOf(state, n));
+    out.add(indexOf(state, a)); // hexesWithin leaves out the centre: an army always sees the hex it stands on (without this an AI faction's nearest 'unexplored' hex was its own, and it never moved)
   }
   for (const p of state.portals ?? []) if (p.active && faction === state.setup.aswang) out.add(indexOf(state, p));
   return out;

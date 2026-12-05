@@ -1,8 +1,8 @@
 /**
  * `npx tsx tools/ai-sim.ts --scenario=recruit|aivai [--seeds=1,2,3] [--turns=100]`
  * Separate from the development-only report (tools/progression-report.ts):
- *  recruit: ONE faction per run plays like the Normal human AI (campaignAi: recruitment AND development with the spending priorities) in Conquer Mode against one AI opponent (Campaign Mode has no recruiting AI); reports squads recruited, tier and Iron.
- *  aivai:   Conquer Mode, all four human factions at once, every faction AI-controlled (the player faction through campaignAi, the others through the turn engine), Aswang start undecided; reports per-faction outcome.
+ *  recruit: ONE faction per run plays like the Normal human AI (campaignAi: recruitment AND development with the spending priorities) in Conquest Mode against one AI opponent (Campaign Mode has no recruiting AI); reports squads recruited, tier and Iron.
+ *  aivai:   Conquest Mode, all four human factions at once, every faction AI-controlled (the player faction through campaignAi, the others through the turn engine), Aswang start undecided; reports per-faction outcome.
  * Same rules for every side; no bonuses.
  */
 import { campaignAi, setAiEnabled } from '../src/sim/campaign/ai';

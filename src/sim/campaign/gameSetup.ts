@@ -23,7 +23,7 @@ export interface GameSetup {
   turnOrder: string[];
 }
 
-/** Which strategic mechanics a mode runs. Conquer runs all; Campaign none until its configuration enables them (data: gameSetup.json). */
+/** Which strategic mechanics a mode runs. Conquest runs all; Campaign none until its configuration enables them (data: gameSetup.json). */
 export interface ModeRules { populationGrowth: boolean; corruption: boolean; elimination: boolean; aiStarts: boolean; ai: boolean; /** Fog of war on the campaign map (visible / explored / unexplored). */ fog: boolean }
 /** What a difficulty means for AI decision-making: qualitative only, no numbers (approved direction; no modifiers, bonuses or hidden penalties). */
 export interface DifficultyProfile { posture: string; aggression: string; decisions: string; attacks: string }
@@ -65,7 +65,7 @@ export function buildGameSetup(opts: SetupOptions = {}): { ok: true; setup: Game
   if (mode === 'campaign' && opts.turnOrder && (opts.turnOrder.indexOf(ASWANG) !== opts.turnOrder.length - 1 || opts.turnOrder.filter((f) => f === ASWANG).length !== 1)) return { ok: false, issues: ['the turn order must end with the Aswang, once'] };
   const issues = validateGameSetup(setup); return issues.length ? { ok: false, issues } : { ok: true, setup };
 }
-/** Conquer Mode setup from the setup screen's choices: the participants are put in registry order (deterministic, independent of the order they were ticked). */
+/** Conquest Mode setup from the setup screen's choices: the participants are put in registry order (deterministic, independent of the order they were ticked). */
 export function buildConquerSetup(o: { participants: string[]; playerFaction: string | undefined; difficulty: string; mapSize: string }): { ok: true; setup: GameSetup } | { ok: false; issues: string[] } {
   if (!o.playerFaction) return { ok: false, issues: ['No player faction is selected.'] };
   const pool = humanFactionPool(), ordered = [...new Set(o.participants)].sort((a, b) => (pool.indexOf(a) < 0 ? 99 : pool.indexOf(a)) - (pool.indexOf(b) < 0 ? 99 : pool.indexOf(b)));

@@ -8,7 +8,7 @@ import { SaveManager } from '../platform/SaveManager';
 import { IndexedDbSaveStorage } from '../platform/IndexedDbSaveStorage';
 
 /**
- * Conquer Mode setup: which human factions take part, which one the player controls (the rest are AI-controlled), difficulty and map size.
+ * Conquest Mode setup: which human factions take part, which one the player controls (the rest are AI-controlled), difficulty and map size.
  * It only builds a validated setup (sim/campaign/gameSetup.ts) and starts a NEW game from it; Campaign Mode's saves and settings are never touched.
  * Honest labels: difficulty has no gameplay effect yet and the AI factions only pass their turn.
  */
@@ -17,7 +17,7 @@ export class ConquerSetupScene extends Phaser.Scene {
   player: string | undefined = this.participants[0];
   difficultyIndex = Math.max(0, SETUP_RULES.difficulties.indexOf(SETUP_RULES.defaults.difficulty));
   btns: Button[] = [];
-  /** The newest saved Conquer game, if any (a finished game cannot be continued; its result is shown instead). */
+  /** The newest saved Conquest game, if any (a finished game cannot be continued; its result is shown instead). */
   saved?: OverworldState;
   private objs: Phaser.GameObjects.GameObject[] = [];
 
@@ -51,7 +51,7 @@ export class ConquerSetupScene extends Phaser.Scene {
   }
   cycleDifficulty(): void { this.difficultyIndex = (this.difficultyIndex + 1) % SETUP_RULES.difficulties.length; this.render(); }
 
-  /** Validate, create a brand-new Conquer game with the chosen setup, and enter the overworld. Returns the problems instead if the setup is invalid. */
+  /** Validate, create a brand-new Conquest game with the chosen setup, and enter the overworld. Returns the problems instead if the setup is invalid. */
   start(): string[] {
     const r = this.result; if (!r.ok) return r.issues;
     const seed = (this.registry.get('worldSeed') as number | undefined) ?? (Date.now() % 100000);
@@ -60,7 +60,7 @@ export class ConquerSetupScene extends Phaser.Scene {
     this.scene.start('World'); return [];
   }
 
-  /** Continue the saved Conquer game (its own save slots; Campaign saves are never touched). */
+  /** Continue the saved Conquest game (its own save slots; Campaign saves are never touched). */
   continueGame(): void { this.registry.set('gameMode', 'conquer'); this.registry.set('overworld', undefined); this.registry.set('newGame', false); this.scene.start('World'); }
 
   private render(): void {
@@ -68,7 +68,7 @@ export class ConquerSetupScene extends Phaser.Scene {
     const { width, height } = this.scale.gameSize, r = this.result, pool = humanFactionPool();
     const T = (x: number, y: number, s: string, size = 20, color: string = UI.text, wrap = 0, font = UI_FONT) => { const o = this.add.text(x, y, s, { fontFamily: font, fontSize: `${size}px`, color, stroke: '#0c0a12', strokeThickness: 3, lineSpacing: 4, wordWrap: wrap ? { width: wrap } : undefined }); this.objs.push(o); return o; };
     const B = (x: number, y: number, label: string, fn: () => void, w: number, hi = false, on = true, size = 22) => { const b = new Button(this, x + w / 2, y + 48, label, fn, { width: w, height: 96, fontSize: size }).setHighlighted(hi).setEnabled(on); this.objs.push(b); this.btns.push(b); return b; };
-    T(24, 14, 'CONQUER MODE - NEW GAME', 34, UI.goldText, 0, TITLE_FONT);
+    T(24, 14, 'CONQUEST MODE - NEW GAME', 34, UI.goldText, 0, TITLE_FONT);
     T(24, 62, 'Tap a faction to include or exclude it. Choose YOU on the one you play; the others take AI turns.', 18, UI.textDim, width - 48);
     pool.forEach((f, i) => {
       const inGame = this.participants.includes(f), y = 100 + i * 100, name = FACTIONS[f]!.name;

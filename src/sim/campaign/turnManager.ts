@@ -73,7 +73,7 @@ export function endFactionTurn(state: OverworldState, hooks: TurnHooks = {}, eve
   const t = state.turnState, f = activeFaction(state); if (t.phase !== 'action') return events; // a turn that has not started cannot end (no skipped or duplicate turns)
   hooks.onFactionTurnEnd?.(state, f); events.push(ev(state, 'turnEnd', f));
   noteSightings(state); // hostile armies the player can see now that it was not told about
-  if (rulesFor(state.setup).elimination) { updateEliminations(state); concludeGame(state); } // after the turn's ownership and army changes: eliminations, then Conquer victory, then the player's final result (once)
+  if (rulesFor(state.setup).elimination) { updateEliminations(state); concludeGame(state); } // after the turn's ownership and army changes: eliminations, then Conquest victory, then the player's final result (once)
   if (t.index + 1 >= state.setup.turnOrder.length) {
     hooks.onRoundEnd?.(state); events.push(ev(state, 'roundEnd', f));
     state.turn += 1; t.index = 0; hooks.onRoundStart?.(state);

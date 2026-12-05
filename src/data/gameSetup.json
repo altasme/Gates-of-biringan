@@ -1,5 +1,5 @@
 {
- "_note": "Game setup for both modes and the turn visuals. The human factions come from the faction registry (units.json). Difficulty (easy, normal, hard) is an approved direction: it shapes AI decision-making only and carries NO numeric modifiers; its effect is pending until AI behaviour exists. `modeRules` says which strategic mechanics a mode runs: Conquer runs all of them, Campaign none unless its configuration enables them here. Only map sizes the generator and renderer truly support may be listed (validate-data checks). The Aswang always take their turn last.",
+ "_note": "Game setup for both modes and the turn visuals. The human factions come from the faction registry (units.json). Difficulty (easy, normal, hard) is an approved direction: it shapes AI decision-making only and carries NO numeric modifiers; its effect is pending until AI behaviour exists. `modeRules` says which strategic mechanics a mode runs: Conquest runs all of them, Campaign none unless its configuration enables them here. Only map sizes the generator and renderer truly support may be listed (validate-data checks). The Aswang always take their turn last.",
  "modes": [
   "conquer",
   "campaign"

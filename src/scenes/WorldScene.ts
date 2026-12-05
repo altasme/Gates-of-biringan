@@ -68,7 +68,7 @@ export class WorldScene extends Phaser.Scene {
   world!: World;
   game_state!: OverworldState;
   settlementPanel?: SettlementPanel;
-  /** Campaign Mode keeps the original save slots; Conquer Mode has its own, so neither can overwrite the other. */
+  /** Campaign Mode keeps the original save slots; Conquest Mode has its own, so neither can overwrite the other. */
   private saves = new SaveManager(new IndexedDbSaveStorage());
   private settleImgs: { id: string; img?: Phaser.GameObjects.Image; label: Phaser.GameObjects.Text }[] = [];
   private settleView = { detail: '' as string, zoom: 0 };
@@ -720,7 +720,7 @@ export class WorldScene extends Phaser.Scene {
     add(this.add.text(width / 2, height * 0.26, text.title, { fontFamily: TITLE_FONT, fontSize: '88px', fontStyle: 'bold', color: win ? '#f0d48a' : '#e08080', stroke: '#140f1c', strokeThickness: 10 }).setOrigin(0.5).setDepth(61));
     add(this.add.text(width / 2, height * 0.42, `${text.message}\nRound ${r.round}`, { fontFamily: UI_FONT, fontSize: '26px', color: UI.text, stroke: '#0c0a12', strokeThickness: 4, align: 'center', wordWrap: { width: width - 200 } }).setOrigin(0.5, 0).setDepth(61));
     add(new Button(this, width / 2 - 200, height * 0.72, 'MAIN MENU', () => this.scene.start('MainMenu'), { width: 360, height: 96, fontSize: 28 }).setDepth(62));
-    add(new Button(this, width / 2 + 200, height * 0.72, 'NEW CONQUER GAME', () => this.scene.start('ConquerSetup'), { width: 360, height: 96, fontSize: 26 }).setDepth(62));
+    add(new Button(this, width / 2 + 200, height * 0.72, 'NEW CONQUEST GAME', () => this.scene.start('ConquerSetup'), { width: 360, height: 96, fontSize: 26 }).setDepth(62));
     void this.autosave(); void this.saves.manualSave(1, g.seed, g, true).catch(() => undefined);
     this.refreshView();
   }
