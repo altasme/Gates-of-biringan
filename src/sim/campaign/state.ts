@@ -97,6 +97,9 @@ export interface OverworldState {
   /** Fog of war: hex indices each faction has explored (visible is derived each time, never saved). Optional: absent means nothing explored yet. */
   explored?: Record<string, number[]>;
   /** What the player last saw of other factions' settlements, by hex index (fog of war memory). */
+  /** Per-faction intelligence (intel.ts): what each faction last saw of enemy armies and which Portals it has discovered. Optional: older saves have none. */
+  intel?: Record<string, Record<string, import('./intel').Sighting>>;
+  portalsKnown?: Record<string, Record<string, 'active' | 'destroyed'>>;
   fogMemory?: Record<number, { id: string; faction: string; tier: string; name: string }>;
   /** The human AI's current objective per army (strategy.ts), revised each AI turn. Optional: absent means none. */
   objectives?: Record<string, Objective>;

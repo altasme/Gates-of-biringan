@@ -33,3 +33,6 @@ Method: read the code and ran seeded Conquest games (4 humans, player Tagalog, f
 
 ## Update (BV-113)
 Proposals 1, 2, 3 (spawn size, escalation, per-Portal state) and 5 (founding rules) are now implemented per the director addendum; see BV-113. Still open: last-known-enemy memory, Portals as human targets, destroyed-Portal marker and Portal HP panel, and the founding cost and population values.
+
+## Update (BV-114)
+Last-known-enemy memory, Portals as human targets and the destroyed-Portal marker / Portal panel are implemented (BV-114). Open: founding cost and population, horde balance.

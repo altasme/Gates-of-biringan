@@ -27,7 +27,7 @@ import type { Army, OverworldState, Settlement } from './state';
 export type Role = 'attack' | 'defend' | 'reinforce' | 'reserve';
 export interface ObjectiveTarget { kind: 'settlement' | 'army' | 'hex'; id: string; col: number; row: number }
 export interface Objective { role: Role; target?: ObjectiveTarget; since: number }
-export interface PlanSettings { threatRadius: number; weakArmyFraction: number; attackMargin: number; reinforceAllies: boolean; retreatWeak: boolean; /** What the faction may know under fog of war (default: everything). */ know?: Knowledge; targetSelection: 'nearest' | 'weakest' }
+export interface PlanSettings { threatRadius: number; weakArmyFraction: number; attackMargin: number; reinforceAllies: boolean; retreatWeak: boolean; /** What the faction may know under fog of war (default: everything). */ know?: Knowledge; /** Discovered, still-active Aswang Portals (the faction's own intelligence). */ portals?: { id: string; col: number; row: number }[]; targetSelection: 'nearest' | 'weakest' }
 
 export const strengthOf = (a: Army): number => a.squads.reduce((n, q) => n + q.soldiers, 0);
 const fullStrength = (a: Army): number => a.squads.reduce((n, q) => n + getDef(q.unitId).troops, 0);
@@ -58,7 +58,10 @@ export function planObjectives(state: OverworldState, faction: string, cfg: Plan
   const targets = fromSettlements.length ? fromSettlements : armiesList(state).filter((a) => a.faction !== faction && sees(a)).map((a) => ({ id: a.id, kind: 'army' as const, ...hex(a) }));
   const dist = (t: Offset): number => Math.min(...mine.map((a) => hexDistance(a, t)), Infinity);
   const need = (t: Offset & { kind: string }): number => Math.max(1, Math.ceil(foeStrength(t) * cfg.attackMargin));
-  const ordered = targets.map((t) => ({ t, need: need(t), d: dist(t) })).sort((x, y) => (cfg.targetSelection === 'weakest' ? x.need - y.need : 0) || x.d - y.d || byId(x.t, y.t));
+  // Aswang Portals the faction has discovered come first (survival and the Aswang threat outrank rivalry): they are attacked like any siege target
+  const portalTargets = (cfg.portals ?? []).map((p) => ({ id: `portal:${p.id}`, kind: 'hex' as const, ...hex(p) }));
+  const rank = (t: { id: string }): number => (t.id.startsWith('portal:') ? 0 : 1);
+  const ordered = [...portalTargets, ...targets].map((t) => ({ t, need: need(t), d: dist(t) })).sort((x, y) => rank(x.t) - rank(y.t) || (cfg.targetSelection === 'weakest' ? x.need - y.need : 0) || x.d - y.d || byId(x.t, y.t));
   for (const { t, need: required } of ordered) {
     const avail = freeArmies().reduce((n, a) => n + strengthOf(a), 0); if (avail < required) continue; // not worth it yet (and no piecemeal duplicate effort)
     let assigned = 0; const target: ObjectiveTarget = { kind: t.kind, id: t.id, col: t.col, row: t.row };

@@ -647,3 +647,6 @@ Director approved the seven prototypes and asked to mass-produce the rest (BV-95
 - **BV-115:** the HUD kit (12 images) through intake and into the game; `hudStyle.ts` paints every surface, tile and icon with drawn fallbacks; crests and alert marks in rows, scroll behind notices, END TURN plaque via a new `Button` art option, DESELECT gets its own icon.
 - Intake: `mergePieces`, `pieceAlpha`/`piecePad` for part sheets; `allowEdge` and a long-side size rule for wide strips.
 - **Review:** `docs/visual-overhaul/reviews/bv115-hudkit-*.webp` (1280 and 1640).
+
+## Session - Intelligence and Portal targeting (BV-114)
+- intel.ts, Aswang hunting from memory, human Portal targeting, Portal map presentation and panel; tests `intel.test.ts`.
