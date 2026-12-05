@@ -183,6 +183,8 @@ export class ArmyMiniature extends Phaser.GameObjects.Container {
     this.dir = this.strips[want] ? want : 'side';
   }
   get hasWalkFrames(): boolean { return !!this.strips.side; }
+  /** Drawn size in world px (width and height of the standing art or piece), so overlays such as the count plate can sit beside it. */
+  get artSize(): { w: number; h: number } { return this.img ? { w: this.img.width * this.scaleStand, h: this.img.height * this.scaleStand } : { w: 18, h: 40 }; }
 
   tick(dtMs: number): void {
     if (!this.img || !this.blend) return;

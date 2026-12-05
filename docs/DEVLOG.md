@@ -546,3 +546,9 @@ Director approved the seven prototypes and asked to mass-produce the rest (BV-95
 - **Brief:** `briefs/batch-07-army-chess-pieces.md` covers 5 images: the four human factions and the Kapre, all on one shared narra base with faction-colour bands; the Kapre stands on a stone base.
 - **Manifest:** five `army_*_piece` entries, status missing.
 - **Engine:** `ArmyMiniature` draws the piece as soon as it is delivered and moves it as in BV-98; until then it falls back to the standing figure.
+
+## Session — Visual overhaul: batch 7 army chess pieces integrated (visual session)
+- **Delivered:** the Lusong, Pintado, Sultanates, Highland and Kapre pieces passed intake (white removed; four padded at the edge).
+- **Size:** the director asked for all pieces to be the same size, so every piece is 40 px tall, the Kapre included.
+- **Count plate:** positioned from the piece's size (`ArmyMiniature.artSize`).
+- **Review:** `docs/visual-overhaul/reviews/batch-07-army-pieces.md`.

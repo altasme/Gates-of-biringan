@@ -16,7 +16,7 @@ Each army on the overworld map is now a **custom army chess piece**: the faction
 | 2 | `army_pintado_piece` | The Pintado Confederacy | orange band, gold zigzag | about 40 px tall |
 | 3 | `army_sultanates_piece` | The Sultanates of the South | green band, gold crescent and star | about 40 px tall |
 | 4 | `army_highland_piece` | The Highland Clans | red band, gold and black woven stripes | about 40 px tall |
-| 5 | `army_kapre_piece` | Aswang: the Kapre, **a terrifying monster** | black cracked stone, violet veins, roots and bones (larger base) | about 70 px tall |
+| 5 | `army_kapre_piece` | Aswang: the Kapre, **a terrifying monster** | black cracked stone, violet veins, roots and bones (larger base) | about 40 px tall (director: all pieces the same size) |
 
 ---
 

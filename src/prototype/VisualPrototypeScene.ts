@@ -231,7 +231,7 @@ export class VisualPrototypeScene extends Phaser.Scene {
     const shadow = (x: number, y: number): void => { this.addWorld(this.add.image(x + 3, y - 2, 'proto:softShadow').setDisplaySize(18, 6).setDepth(6)); };
     this.softShadowTexture(); shadow(p.x, p.y + 10);
     const pup = this.addWorld(new ArmyMiniature(this, p.x, p.y + 10, this.faction.army).setDepth(7)); this.puppets.push(pup); this.standInNote(pup, this.faction.army);
-    this.plate(p.x + 7, p.y - 30, 24, 3);
+    const sz = pup.artSize; this.plate(p.x + sz.w * 0.35 + 2, p.y + 10 - sz.h * 0.9, 24, 3);
     this.addWorld(this.add.text(p.x, p.y + 14, 'sample counts', { fontFamily: B_FONT, fontSize: '5px', color: C.cream, stroke: '#140f1c', strokeThickness: 2 }).setOrigin(0.5, 0).setDepth(9));
     cam.setZoom(1.6); cam.centerOn(p.x - 20, p.y - 10);
   }
@@ -285,13 +285,13 @@ export class VisualPrototypeScene extends Phaser.Scene {
     const p0 = hexToPixel(route[0]!, R), sh = this.addWorld(this.add.image(p0.x, p0.y, 'proto:softShadow').setDisplaySize(18, 6).setDepth(6));
     const pup = this.addWorld(new ArmyMiniature(this, p0.x, p0.y + 10, artId).setDepth(7)); this.puppets.push(pup);
     if (scaleRef) {
-      // The Lusong soldier standing at the start of the route, for scale (the Kapre is about twice his height).
-      const ref = this.addWorld(new ArmyMiniature(this, p0.x - 22, p0.y + 12, 'army_lusong_base').setDepth(7.0001));
+      // The Lusong piece standing at the start of the route, for comparison (all army pieces are drawn the same size, BV-99).
+      const ref = this.addWorld(new ArmyMiniature(this, p0.x - 28, p0.y + 12, 'army_lusong_base').setDepth(7.0001));
       this.addWorld(this.add.image(ref.x + 3, ref.y - 2, 'proto:softShadow').setDisplaySize(18, 6).setDepth(6));
       this.refFigure = ref;
     }
     this.standInNote(pup, artId);
-    const plate = this.plate(p0.x + 7, p0.y - 30, 24, 3);
+    const plate = this.plate(p0.x + pup.artSize.w * 0.35 + 2, p0.y + 10 - pup.artSize.h * 0.9, 24, 3);
     this.walk = { route, i: 0, t: 0, dir: 1, pause: 900, plate };
     this.walkShadow = sh;
     const cam = this.cameras.main; cam.setZoom(1.9); cam.startFollow(pup, true, 0.08, 0.08, 0, 20);
@@ -315,7 +315,8 @@ export class VisualPrototypeScene extends Phaser.Scene {
     const t = Math.min(1, w.t), e = t * t * (3 - 2 * t), x = pa.x + (pb.x - pa.x) * e, y = pa.y + (pb.y - pa.y) * e;
     pup.stepT = t;
     pup.setPosition(x, y + 10).setDepth(7 + y * 0.0001); this.walkShadow?.setPosition(x + 3, y + 8).setDisplaySize(18 * (1 - 0.2 * pup.lift), 6 * (1 - 0.2 * pup.lift));
-    w.plate.setPosition(x + 7 * pup.facingDir - (pup.facingDir < 0 ? 34 : 0), y - 30);
+    const sz = pup.artSize, off = sz.w * 0.35 + 2; // beside the piece's upper body, on the side it faces
+    w.plate.setPosition(x + off * pup.facingDir - (pup.facingDir < 0 ? 34 : 0), y + 10 - sz.h * 0.9);
     if (t >= 1) { w.t = 0; w.i += w.dir; }
   }
 

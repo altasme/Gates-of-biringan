@@ -8,8 +8,8 @@ The director approved the visual direction on 2026-12-05 (BV-95). The seven prot
 | P1 | The Pintado Confederacy: village parts, army figure and 3 walks, messenger | 8 | `briefs/prod-pintado-faction-set.md` | integrated; standing figure still to come |
 | P2 | The Sultanates of the South: same set | 8 | `briefs/prod-sultanates-faction-set.md` | integrated |
 | P3 | The Highland Clans: same set | 8 | `briefs/prod-highland-faction-set.md` | integrated |
-| P3b | Army chess pieces: Lusong, Pintado, Sultanates, Highland and the Kapre (BV-99) | 5 | `briefs/batch-07-army-chess-pieces.md` | ready, next |
-| P4 | Aswang chess pieces: Corrupted Soul, Tikbalang, Mangkukulam, Manananggal, on the stone base (BV-99) | 4 | to write | after P3b |
+| P3b | Army chess pieces: Lusong, Pintado, Sultanates, Highland and the Kapre (BV-99) | 5 | `briefs/batch-07-army-chess-pieces.md` | integrated |
+| P4 | Aswang chess pieces: Corrupted Soul, Tikbalang, Mangkukulam, Manananggal, on the stone base (BV-99) | 4 | to write | next |
 | P5 | (merged into P4: armies no longer need walk or flight strips) | 0 | | |
 | P6 | Lusong shared buildings A: Housing, Warehouse, Watchtower, Archery Range, Training Grounds, Fortifications, Garrison, Armory | 8 | to write | |
 | P7 | Lusong shared buildings B and exclusives: Warrior Academy, Marketplace, Transport Hub, Administrative Hall, Treasury, Royal Guardhouse, Royal Military Council, Royal Mint, Royal Palace | 9 | to write | |

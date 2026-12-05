@@ -2154,7 +2154,7 @@
       }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "army_lusong_piece",
       "category": "army",
       "kind": "sprite",
@@ -2167,10 +2167,28 @@
         0.5,
         0.97
       ],
-      "density": 4
+      "density": 4,
+      "files": {
+        "high": "art/campaign/army/army_lusong_piece.webp",
+        "low": "art/campaign-low/army/army_lusong_piece.webp",
+        "w": 87,
+        "h": 161,
+        "density": 4
+      },
+      "source": {
+        "file": "art-source/army_lusong_piece.png",
+        "sha256": "75a19d571740dab6bcf2e46dbc3d232bc9856f8c8b3dd9cbbe867eed1f408325",
+        "intake": "2026-12-05",
+        "notes": [
+          "4 enclosed background pockets removed (20312 px)",
+          "flat background removed (75 % of the image); check the edges by eye",
+          "margin only 3 % (8 % asked); fine if nothing is cut off",
+          "object 547x1018 px in a 1088x1088 image"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "army_pintado_piece",
       "category": "army",
       "kind": "sprite",
@@ -2183,10 +2201,28 @@
         0.5,
         0.97
       ],
-      "density": 4
+      "density": 4,
+      "files": {
+        "high": "art/campaign/army/army_pintado_piece.webp",
+        "low": "art/campaign-low/army/army_pintado_piece.webp",
+        "w": 81,
+        "h": 161,
+        "density": 4
+      },
+      "source": {
+        "file": "art-source/army_pintado_piece.png",
+        "sha256": "d2a171b7a5abf5cedadb850a1e9387f60ca035256ca7cb464097376c414d880d",
+        "intake": "2026-12-05",
+        "notes": [
+          "4 enclosed background pockets removed (34712 px)",
+          "flat background removed (71 % of the image); check the edges by eye",
+          "margin only 0 % (8 % asked); fine if nothing is cut off",
+          "object 508x1012 px in a 1024x1024 image"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "army_sultanates_piece",
       "category": "army",
       "kind": "sprite",
@@ -2199,10 +2235,28 @@
         0.5,
         0.97
       ],
-      "density": 4
+      "density": 4,
+      "files": {
+        "high": "art/campaign/army/army_sultanates_piece.webp",
+        "low": "art/campaign-low/army/army_sultanates_piece.webp",
+        "w": 81,
+        "h": 161,
+        "density": 4
+      },
+      "source": {
+        "file": "art-source/army_sultanates_piece.png",
+        "sha256": "3aafa178a1ca9598cf228f9f52db93718dc4e7d1e7f7990f82cd09b33800bb1e",
+        "intake": "2026-12-05",
+        "notes": [
+          "4 enclosed background pockets removed (13762 px)",
+          "flat background removed (76 % of the image); check the edges by eye",
+          "margin only 3 % (8 % asked); fine if nothing is cut off",
+          "object 508x1009 px in a 1088x1088 image"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "army_highland_piece",
       "category": "army",
       "kind": "sprite",
@@ -2215,10 +2269,28 @@
         0.5,
         0.97
       ],
-      "density": 4
+      "density": 4,
+      "files": {
+        "high": "art/campaign/army/army_highland_piece.webp",
+        "low": "art/campaign-low/army/army_highland_piece.webp",
+        "w": 80,
+        "h": 161,
+        "density": 4
+      },
+      "source": {
+        "file": "art-source/army_highland_piece.png",
+        "sha256": "34b21917c5006cb28faf357b2b423880c7c8c37bb3329783641d746ea8b1557d",
+        "intake": "2026-12-05",
+        "notes": [
+          "5 enclosed background pockets removed (22023 px)",
+          "flat background removed (73 % of the image); check the edges by eye",
+          "margin only 3 % (8 % asked); fine if nothing is cut off",
+          "object 500x1011 px in a 1088x1088 image"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "army_kapre_piece",
       "category": "army",
       "kind": "sprite",
@@ -2226,13 +2298,29 @@
       "faction": "aswang",
       "entity": "kapre",
       "size": {
-        "h": 70
+        "h": 40
       },
       "anchor": [
         0.5,
         0.97
       ],
-      "density": 4
+      "density": 4,
+      "files": {
+        "high": "art/campaign/army/army_kapre_piece.webp",
+        "low": "art/campaign-low/army/army_kapre_piece.webp",
+        "w": 114,
+        "h": 161,
+        "density": 4
+      },
+      "source": {
+        "file": "art-source/army_kapre_piece.png",
+        "sha256": "561590ca86902878c8335895fa4b7caff2ca288eb21fb49e77166c6ef309fad3",
+        "intake": "2026-12-05",
+        "notes": [
+          "margin only 3 % (8 % asked); fine if nothing is cut off",
+          "object 727x1024 px in a 1088x1088 image"
+        ]
+      }
     }
   ]
 }
