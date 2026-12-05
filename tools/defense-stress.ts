@@ -1,8 +1,8 @@
 /**
  * `npx tsx tools/defense-stress.ts [--scenario=ordinary|overwhelming|prolonged|all] [--seeds=1,2,3] [--factions=pintado,tagalog,moro,cordillera] [--turns=100] [--label=text] [--waveDistance=N] [--emergencyRadius=N (diagnostic, current AI only)]`
  * BV-89 defence stress test (hostile source: the Aswang faction with its start army and horde OFF; scripted waves only; no Aswang value is changed). Run the SAME file against the previous AI (a checkout of commit f43d4aa, which has no Gold reserve) and the current AI, so the two share the starting
- * conditions, seeds, factions, difficulty (normal) and scripted enemy waves. Conquer Mode, Aswang OFF, fog off. The faction under test plays like the Normal human AI (`campaignAi`:
- * recruitment AND development); the tested faction is the only human faction in a Conquer map, so it has no conquest to march off to; the scripted Aswang armies are placed at a given distance from the tested faction's first settlement and are then driven by the normal turn engine (they attack like any AI).
+ * conditions, seeds, factions, difficulty (normal) and scripted enemy waves. Conquest Mode, Aswang OFF, fog off. The faction under test plays like the Normal human AI (`campaignAi`:
+ * recruitment AND development); the tested faction is the only human faction in a Conquest map, so it has no conquest to march off to; the scripted Aswang armies are placed at a given distance from the tested faction's first settlement and are then driven by the normal turn engine (they attack like any AI).
  *  (A squad is 10 corrupted souls; the faction starts with 3 squads of 8. Waves come once a Barracks normally exists, because recruitment needs one.)
  *  none:         CONTROL, no waves: the progression and Gold the faction reaches undisturbed, to read the other scenarios against.
  *  ordinary:     turn 50, ONE army of 3 squads (30) at distance 4.

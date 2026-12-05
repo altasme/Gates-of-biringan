@@ -114,7 +114,7 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     }
     await scene(page, () => window.__game.scene.start('MainMenu'));
     await page.waitForFunction(() => window.__game.scene.isActive('MainMenu'), null, { timeout: 10000 });
-    // Conquer Mode setup: pick factions and the player, an invalid choice blocks the start, a valid one starts a new Conquer game with its own saves; Campaign afterwards is untouched.
+    // Conquest Mode setup: pick factions and the player, an invalid choice blocks the start, a valid one starts a new Conquest game with its own saves; Campaign afterwards is untouched.
     await scene(page, () => window.__game.scene.getScene('MainMenu').conquerBtn.emit('pointerup'));
     await page.waitForFunction(() => window.__game.scene.isActive('ConquerSetup'), null, { timeout: 10000 });
     const cs = await scene(page, () => { const s = window.__game.scene.getScene('ConquerSetup'); const a = s.btns.length; s.toggle('tagalog'); s.toggle('moro'); s.toggle('pintado'); const noPlayer = s.result; const blocked = s.start(); s.setPlayer('moro');

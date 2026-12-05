@@ -76,7 +76,7 @@ export interface OverworldState {
   aswangEverPresent?: boolean;
   /** Factions marked eliminated by the elimination evaluator (or explicitly). Not derived from corruption or territory. */
   eliminated?: string[];
-  /** The first decisive Conquer Mode result, when there is one (nothing ends the game on screen yet). */
+  /** The first decisive Conquest Mode result, when there is one (nothing ends the game on screen yet). */
   outcome?: { status: 'aswangVictory' | 'humanVictory'; round: number };
   /** A battle that has started and not yet been written back (saved, so a reload resumes it), the ids of battles already applied (so a result is never applied twice), and the last battle for display. */
   pendingBattle?: BattleRequest;
@@ -168,7 +168,7 @@ export function createOverworld(seed = 1, setupOptions?: SetupOptions): Overworl
     others.forEach((f, i) => { const home = addSettlement(st, `village-${i + 2}`, f, spots[i]!.col, spots[i]!.row); st.treasuries[f] = emptyStock(); addStartingArmy(st, home); });
   }
   ensureTerritory(st); st.improvements = {}; ensureDeposits(st);
-  if (rulesFor(setup).aiStarts) applyAswangStart(st); // Conquer only; does nothing while the Aswang start is undecided
+  if (rulesFor(setup).aiStarts) applyAswangStart(st); // Conquest only; does nothing while the Aswang start is undecided
   updateExploration(st); // fog of war: what each faction sees at the start
   runUntilPlayer(st); return st;
 }

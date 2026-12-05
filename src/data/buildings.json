@@ -686,7 +686,7 @@
    "names": {},
    "category": "agriculture",
    "minTier": "smallVillage",
-   "description": "Increases the settlement's population capacity (placeholder amounts). Population grows by itself up to this capacity in Conquer Mode.",
+   "description": "Increases the settlement's population capacity (placeholder amounts). Population grows by itself up to this capacity in Conquest Mode.",
    "levels": [
     {
      "cost": {

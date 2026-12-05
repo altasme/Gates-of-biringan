@@ -633,3 +633,6 @@ Director approved the seven prototypes and asked to mass-produce the rest (BV-95
 ## Session — Visual overhaul: briefs for all remaining art (visual session)
 - **BV-111:** briefs `batch-12` to `batch-24` written; every production batch now has a brief. Buildings 74 images at level 1 plus 154 level images (on hold, BV-100); 91 images outside the buildings (P12 to P19) ready to generate.
 - `PRODUCTION_PLAN.md` rows point at the briefs; B1 marked excluded (BV-102).
+
+## Session - Aswang/Human AI audit (BV-112)
+- Audit with seeded Conquest runs; fixed Portal self-destruction and the frozen AI (own-hex vision); Conquest display name; tests `aswangRework.test.ts`, `conquestName.test.ts`.

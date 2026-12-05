@@ -3,7 +3,7 @@ import { isEliminated } from './victory';
 import type { OverworldState } from './state';
 
 /**
- * The end of a Conquer Mode game, from the player's side. Uses only the existing approved rules (faction elimination and Conquer victory); it adds
+ * The end of a Conquest Mode game, from the player's side. Uses only the existing approved rules (faction elimination and Conquest victory); it adds
  * no condition of its own. The player is DEFEATED if their faction is eliminated or the Aswang have won by eliminating every participating human
  * faction; the player has WON when the humans have won by eliminating the Aswang threat and the player's faction still stands. The result is recorded
  * once on the state, is saved with it, and nothing can be played afterwards.

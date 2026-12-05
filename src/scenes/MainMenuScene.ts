@@ -43,7 +43,7 @@ export class MainMenuScene extends Phaser.Scene {
     this.battleTypesBtn = new Button(this, 0, 0, 'BATTLE TYPES', () => this.scene.start('BattleSelect'), { width: 340, height: 96, fontSize: 28 });
     this.silhouetteBtn = new Button(this, 0, 0, 'UNIT ART VIEWER', () => this.scene.start('Silhouettes'), { width: 360, fontSize: 24 });
     this.campaignBtn = new Button(this, 0, 0, 'CAMPAIGN', () => { this.registry.set('gameMode', 'campaign'); this.scene.start('World'); }, { width: 340, height: 96, fontSize: 32 });
-    this.conquerBtn = new Button(this, 0, 0, 'CONQUER', () => this.scene.start('ConquerSetup'), { width: 340, height: 96, fontSize: 32 });
+    this.conquerBtn = new Button(this, 0, 0, 'CONQUEST', () => this.scene.start('ConquerSetup'), { width: 340, height: 96, fontSize: 32 });
     this.settingsBtn = new Button(this, 0, 0, 'SETTINGS', () => this.scene.start('Settings'), { width: 360, fontSize: 24 });
     for (const b of [this.battleBtn, this.battleTypesBtn, this.campaignBtn, this.conquerBtn, this.silhouetteBtn, this.settingsBtn]) b.setDepth(10);
     this.layout();

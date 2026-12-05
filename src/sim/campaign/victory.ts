@@ -4,7 +4,7 @@ import { corruptedCount, validateCorruption } from './corruption';
 import type { OverworldState } from './state';
 
 /**
- * Conquer Mode victory evaluation, with corruption and elimination as SEPARATE persistent states (neither is derived from the other or from
+ * Conquest Mode victory evaluation, with corruption and elimination as SEPARATE persistent states (neither is derived from the other or from
  * settlement ownership). Approved rules: the Aswang win only when EVERY participating human faction has been eliminated (full map corruption
  * alone never decides anything, and humans excluded from the game do not count); humans win by eliminating the Aswang threat.
  * Elimination itself is decided by elimination.ts (a separate evaluator) and corruption by corruption.ts; this file only reads their results. The

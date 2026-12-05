@@ -3,7 +3,7 @@
  * READ-ONLY investigation of Gold (BV-87, no rules changed). Per turn it attributes every Gold change: income (passive per tier, building/improvement production,
  * lost to overflow) and spending (tier upgrades, tier-prerequisite buildings, other buildings, each improvement kind, recruitment), found by diffing the state around the AI's actions
  * (so it measures the real rules, not a model of them). It also records the Gold held, how long a settlement waited on Gold alone for its next tier, and what was bought meanwhile.
- *  dev:     Campaign Mode, development only (the 100-turn test).  recruit: Conquer Mode against one AI, the faction plays like the Normal human AI (development + recruitment).
+ *  dev:     Campaign Mode, development only (the 100-turn test).  recruit: Conquest Mode against one AI, the faction plays like the Normal human AI (development + recruitment).
  */
 import { campaignAi, setAiEnabled } from '../src/sim/campaign/ai';
 import { aiDevelop } from '../src/sim/campaign/strategy';
