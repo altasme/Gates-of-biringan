@@ -1,9 +1,8 @@
 import Phaser from 'phaser';
 import { IconButton } from './IconButton';
-import { bake } from '../bake';
-import { HUD, hudText, surface } from './hudStyle';
+import { alertMarkKey, crestKey, HUD, hudText, ROW_SLOT, rowKey, surface } from './hudStyle';
 
-export interface DrawerRow { title: string; text?: string; /** priority stripe colour on the left */ stripe?: number; /** faction colour dot */ chip?: number; fn?: () => void }
+export interface DrawerRow { title: string; text?: string; /** priority stripe colour on the left */ stripe?: number; /** faction colour dot */ chip?: number; /** painted priority medallion (alerts) */ mark?: keyof typeof HUD.priority; /** painted faction crest (faction id) */ crest?: string; fn?: () => void }
 export interface DrawerSpec { id: string; title: string; subtitle?: string; rows: DrawerRow[]; empty: string }
 
 /**
@@ -43,13 +42,22 @@ export class Drawer {
     let ry = y + pad * 2 + headH;
     if (!spec.rows.length) push(hudText(this.scene, x + pad, ry + 8, spec.empty, 'body', w - pad * 2, HUD.dim).setDepth(d + 0.1));
     for (const r of spec.rows.slice(this.page * per, this.page * per + per)) {
-      const rw = w - pad * 2, key = bake(this.scene, `hud:row:${rw}x${rowH}`, rw, rowH, (g) => { g.fillStyle(0x181c30, 0.92).fillRoundedRect(0, 0, rw, rowH, 8); g.lineStyle(1, HUD.rim, 0.45).strokeRoundedRect(0.5, 0.5, rw - 1, rowH - 1, 8); });
-      const bg = push(this.scene.add.image(x + pad, ry, key).setOrigin(0, 0).setDepth(d + 0.05));
-      if (r.stripe !== undefined) push(this.scene.add.rectangle(x + pad + 3, ry + 6, 6, rowH - 12, r.stripe, 1).setOrigin(0, 0).setDepth(d + 0.1));
+      const rw = w - pad * 2, row = rowKey(this.scene, rw, rowH);
+      const bg = push(this.scene.add.image(x + pad, ry, row.key).setOrigin(0, 0).setDepth(d + 0.05));
       let tx = x + pad + 18;
-      if (r.chip !== undefined) { push(this.scene.add.circle(tx + 8, ry + 24, 8, r.chip).setStrokeStyle(2, HUD.rimBright).setDepth(d + 0.1)); tx += 24; }
+      if (row.painted) {
+        // Painted row: the marker slot at the left holds the alert medallion, else the faction crest, else the priority colour.
+        const [fx, fy, fw, fh] = ROW_SLOT, sx = x + pad + rowH * (fx + fw / 2), sy = ry + rowH * (fy + fh / 2);
+        const mk = r.mark ? alertMarkKey(this.scene, r.mark, 40) : undefined, ck = !mk && r.crest ? crestKey(this.scene, r.crest, 36) : undefined;
+        if (mk || ck) push(this.scene.add.image(sx, sy, (mk ?? ck)!).setDepth(d + 0.1));
+        else if (r.stripe !== undefined || r.chip !== undefined) push(this.scene.add.rectangle(sx, sy, rowH * fw * 0.5, rowH * fh * 0.8, (r.stripe ?? r.chip)!, 1).setDepth(d + 0.1));
+        tx = x + pad + rowH * (fx + fw) + 12;
+      } else {
+        if (r.stripe !== undefined) push(this.scene.add.rectangle(x + pad + 3, ry + 6, 6, rowH - 12, r.stripe, 1).setOrigin(0, 0).setDepth(d + 0.1));
+        if (r.chip !== undefined) { push(this.scene.add.circle(tx + 8, ry + 24, 8, r.chip).setStrokeStyle(2, HUD.rimBright).setDepth(d + 0.1)); tx += 24; }
+      }
       const t = push(hudText(this.scene, tx, ry + 10, r.title, 'body', rw - (tx - x - pad) - 12, HUD.parchment).setFontStyle('bold').setDepth(d + 0.1));
-      if (r.text) { const s = push(hudText(this.scene, x + pad + 18, ry + 12 + t.height, r.text, 'caption', rw - 30).setDepth(d + 0.1)); if (s.y + s.height > ry + rowH - 4) s.setFontSize(12); }
+      if (r.text) { const s = push(hudText(this.scene, row.painted ? tx : x + pad + 18, ry + 12 + t.height, r.text, 'caption', rw - 30 - (row.painted ? tx - x - pad - 18 : 0)).setDepth(d + 0.1)); if (s.y + s.height > ry + rowH - 4) s.setFontSize(12); }
       if (r.fn) {
         const fn = r.fn, z = push(this.scene.add.zone(x + pad, ry, rw, rowH).setOrigin(0, 0).setInteractive({ useHandCursor: true }).setDepth(d + 0.3));
         z.on('pointerdown', () => bg.setTint(0xc8b890)); z.on('pointerout', () => bg.clearTint()); z.on('pointerup', () => { bg.clearTint(); fn(); });

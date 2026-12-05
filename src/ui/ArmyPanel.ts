@@ -50,8 +50,8 @@ export class ArmyPanel {
       if (!st && this.hooks.canFoundHere(a)) actions.push({ label: 'FOUND SETTLEMENT', icon: 'manage', fn: () => this.hooks.onFound(a), group: 'army' });
       if (armiesAt(this.state, a).length > 1) actions.push({ label: 'NEXT ARMY', icon: 'next', fn: () => this.hooks.onNext(), group: 'army' });
     }
-    actions.push({ label: 'DESELECT', icon: 'close', fn: () => this.hooks.onDeselect(), group: 'army' });
-    return { key: `army:${a.id}`, title: armyName(a), chip: this.hooks.color(a.faction), subtitle: `${FACTIONS[a.faction]?.name ?? a.faction}${mine ? '' : '  -  not yours: inspect only'}`, subtitleColor: mine ? undefined : '#f0b080', lines, details, actions };
+    actions.push({ label: 'DESELECT', icon: 'deselect', fn: () => this.hooks.onDeselect(), group: 'army' });
+    return { key: `army:${a.id}`, title: armyName(a), chip: this.hooks.color(a.faction), crest: a.faction, subtitle: `${FACTIONS[a.faction]?.name ?? a.faction}${mine ? '' : '  -  not yours: inspect only'}`, subtitleColor: mine ? undefined : '#f0b080', lines, details, actions };
   }
 
   private openDialog(mode: 'merge' | 'transfer', a: Army): void { this.mode = mode; this.pick = undefined; this.squad = undefined; this.page = 0; this.msg = ''; this.renderDialog(a.id); }

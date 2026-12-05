@@ -1,13 +1,13 @@
 import Phaser from 'phaser';
 import { Button } from '../Button';
 import { IconButton } from './IconButton';
-import { HUD, hudText, surface, type IconId } from './hudStyle';
+import { crestKey, HUD, hudText, surface, type IconId } from './hudStyle';
 
 export interface CtxAction { label: string; icon?: IconId; fn: () => void; enabled?: boolean; hi?: boolean; /** lets the scene find its own buttons (e.g. 'territory') */ group?: string }
 export interface CtxSpec {
   /** Selection identity: the panel animates in only when this changes. */
   key: string;
-  title: string; subtitle?: string; subtitleColor?: string; chip?: number;
+  title: string; subtitle?: string; subtitleColor?: string; chip?: number; /** faction id: its painted crest replaces the colour chip once loaded */ crest?: string;
   /** The few lines that matter now. */
   lines: string[];
   /** Shown only after DETAILS (progressive disclosure). */
@@ -50,7 +50,9 @@ export class ContextPanel {
     const group: Phaser.GameObjects.GameObject[] = [this.add(surface(this.scene, x, y0, w, h).setDepth(d))];
     this.add(this.scene.add.zone(x, y0, w, h).setOrigin(0, 0).setInteractive().setDepth(d)); // taps on the panel never reach the map
     let y = y0 + pad;
-    if (spec.chip !== undefined) { group.push(this.add(this.scene.add.circle(x + pad + 9, y + title.height / 2, 9, spec.chip).setStrokeStyle(2, HUD.rimBright).setDepth(d + 0.1))); }
+    const ck = spec.crest ? crestKey(this.scene, spec.crest, 30) : undefined;
+    if (ck) group.push(this.add(this.scene.add.image(x + pad + 9, y + title.height / 2, ck).setDepth(d + 0.1)));
+    else if (spec.chip !== undefined) { group.push(this.add(this.scene.add.circle(x + pad + 9, y + title.height / 2, 9, spec.chip).setStrokeStyle(2, HUD.rimBright).setDepth(d + 0.1))); }
     group.push(this.add(title.setPosition(x + pad + (spec.chip !== undefined ? 26 : 0), y).setDepth(d + 0.1))); y += title.height;
     if (sub) { group.push(this.add(sub.setPosition(x + pad, y + 2).setDepth(d + 0.1))); y += sub.height + 2; }
     if (text) { group.push(this.add(text.setPosition(x + pad, y + 6).setDepth(d + 0.1))); }

@@ -632,8 +632,9 @@ Director approved the seven prototypes and asked to mass-produce the rest (BV-95
 - Recorder, aggregator, selectors, overlays (report, briefing, result) and the preview/commit battle split; WorldScene wiring; smoke updated (taps wait for the map to unlock; FIGHT waits for the new Field start, since an earlier Field instance stays alive).
 
 ## Session — Visual overhaul: briefs for all remaining art (visual session)
-- **BV-112:** briefs `batch-12` to `batch-24` written; every production batch now has a brief. Buildings 74 images at level 1 plus 154 level images (on hold, BV-100); 91 images outside the buildings (P12 to P19) ready to generate.
+- **BV-113:** briefs `batch-12` to `batch-24` written; every production batch now has a brief. Buildings 74 images at level 1 plus 154 level images (on hold, BV-100); 91 images outside the buildings (P12 to P19) ready to generate.
 - `PRODUCTION_PLAN.md` rows point at the briefs; B1 marked excluded (BV-102).
+- **BV-114:** battle set-piece brief (B2, 10 images): fortress and camp per faction, Gate to Biringan, summoning circle, chosen by battle type. Backdrop (B3) deferred until the battlefield length is settled.
 
 ## Session - Aswang/Human AI audit (BV-112)
 - Audit with seeded Conquest runs; fixed Portal self-destruction and the frozen AI (own-hex vision); Conquest display name; tests `aswangRework.test.ts`, `conquestName.test.ts`.
@@ -641,3 +642,8 @@ Director approved the seven prototypes and asked to mass-produce the rest (BV-95
 
 ## Session - Horde spawning and settlement founding (BV-113)
 - Per-Portal horde spawning with the approved size table; founding rules, AI founding and the FOUND SETTLEMENT action. Cost and population left unapproved.
+
+## Session — Visual overhaul: painted HUD kit (visual session)
+- **BV-115:** the HUD kit (12 images) through intake and into the game; `hudStyle.ts` paints every surface, tile and icon with drawn fallbacks; crests and alert marks in rows, scroll behind notices, END TURN plaque via a new `Button` art option, DESELECT gets its own icon.
+- Intake: `mergePieces`, `pieceAlpha`/`piecePad` for part sheets; `allowEdge` and a long-side size rule for wide strips.
+- **Review:** `docs/visual-overhaul/reviews/bv115-hudkit-*.webp` (1280 and 1640).

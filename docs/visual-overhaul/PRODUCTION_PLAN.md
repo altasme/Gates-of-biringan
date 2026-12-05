@@ -22,16 +22,16 @@ The director approved the visual direction on 2026-12-05 (BV-95). The seven prot
 | P15 | Tile improvements: 8 types (rice paddies to iron diggings), level 1 | 8 | `briefs/batch-22-tile-improvements.md` | brief ready |
 | P16 | Map markers (iron deposit, battle, occupied), Aswang messenger, icon sheets (building categories, settlement tiers, improvements, army status) | 8 | `briefs/batch-23-markers-and-icons.md` | brief ready |
 | P17 | Event illustrations: capture, destruction, Portal found and destroyed, corruption, battle won and lost, night horde, elimination, growth, victory, defeat | 12 | `briefs/batch-24-event-illustrations.md` | brief ready |
-| P18 | **Full HUD and UI kit** (director, BV-108): top bar, panel, button tile, END TURN plaque, list row, 4 icon sheets (navigation, controls, actions, status), alert marks, faction crests, message scroll | 12 | `briefs/batch-10-hud-kit.md` | brief ready: next to generate |
+| P18 | **Full HUD and UI kit** (director, BV-108): top bar, panel, button tile, END TURN plaque, list row, 4 icon sheets (navigation, controls, actions, status), alert marks, faction crests, message scroll | 12 | `briefs/batch-10-hud-kit.md` | integrated (BV-115) |
 | P19 | **Ancient-map edge of the overworld** (director, BV-107): parchment, sea pattern, torn edge, border band and corner, compass rose, cartouche | 7 | `briefs/batch-11-ancient-map-border.md` | brief ready; procedural version in the game now |
 | B0 | Battle pilot: the Lusong warrior as a painted cut-out on the existing skeleton (reference figure plus parts sheet) | 2 | `briefs/batch-09-battle-pilot-lusong-warrior.md` | dropped (BV-102: silhouettes stay) |
 | B1 onward | Battle units as painted cut-outs | — | | excluded (BV-102: silhouettes stay) |
-| B2 | **Battle set pieces** (director, BV-113): a fortress and a camp per faction, the Gate to Biringan, the summoning circle; chosen by battle type | 10 | `briefs/batch-25-battle-set-pieces.md` | brief ready |
+| B2 | **Battle set pieces** (director, BV-114): a fortress and a camp per faction, the Gate to Biringan, the summoning circle; chosen by battle type | 10 | `briefs/batch-25-battle-set-pieces.md` | brief ready |
 | B3 | Painted battlefield backdrop | — | to write | waits until the longer battlefield is settled (director) |
 
 **BV-102:** armies on the map are now their battle silhouettes, so armies need no images; the chess pieces (P3b, P4) are kept but unused.
 
-**Every batch now has a brief (BV-112).** Still to generate: 101 images outside the buildings (P12 to P19 and B2), plus 228 building images (74 at level 1, 154 for levels 2 and 3) that stay on hold until the building system is settled. Since BV-98 armies move like chess pieces, so an army needs only one image: since BV-99 that is its chess piece (a painted figurine on a carved base). The standing figures and walk strips already delivered are kept as fallbacks but are not the target look.
+**Every batch now has a brief (BV-113).** Still to generate: 89 images outside the buildings (P12 to P17, P19 and B2), plus 228 building images (74 at level 1, 154 for levels 2 and 3) that stay on hold until the building system is settled. Since BV-98 armies move like chess pieces, so an army needs only one image: since BV-99 that is its chess piece (a painted figurine on a carved base). The standing figures and walk strips already delivered are kept as fallbacks but are not the target look.
 
 ## Decisions for the director (answered 2026-12-05, BV-100)
 The director chose a version per faction for every shared building, and new images for levels 2 and 3. **Building batches are on hold** until the building system is settled; their image counts grow accordingly (about 3x for levels).

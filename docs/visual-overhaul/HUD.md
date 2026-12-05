@@ -99,3 +99,25 @@ count always visible), and nothing is smaller than the 96 px touch minimum or 14
 | new | Navigation rail | B. TOWNS, ARMIES, RECRUIT, LANDS, REPORTS: lists built from existing state; a row opens the existing panel or selects on the map | Organises existing functions only |
 | new | Notification center | C. ALERTS bell with badge; prioritised alerts derived from visible state (`src/ui/hud/alerts.ts`, unit-tested, fog respected) | Read-only |
 | — | Diplomacy | Not shown: the game has no diplomacy | — |
+
+## 6. Painted kit (BV-115, brief `briefs/batch-10-hud-kit.md`)
+Every surface, tile and icon is now painted art. `hudStyle.ts` is the one place that chooses it; each piece falls back to the drawn version if its art is missing.
+
+| Piece | Asset | How the engine fits it |
+|---|---|---|
+| Top bar | `hud_topbar` | three-slice: sun ends kept, plain middle stretched to the screen width |
+| Context panel, drawers | `hud_panel` | nine-slice: woven corners kept |
+| Icon button tile | `hud_tile` | nine-slice; selected = gold glaze, pressed = darker and sunk 2 px |
+| END TURN | `hud_end_turn` | `Button` option `art`: the whole plaque (it is almost exactly 408 x 96) |
+| Drawer list row | `hud_row` | three-slice; its wooden slot holds the alert medallion, else the faction crest, else the priority colour |
+| Notice (toast) | `hud_message_scroll` | three-slice between the rollers; ink-coloured text |
+| Icons | `hud_icons_nav`, `hud_icons_controls`, `hud_icons_actions`, `hud_icons_status` | named frames of one sheet each; `iconKey()` maps every `IconId` (only `center` stays drawn) |
+| Alert marks | `hud_alert_marks` | medallion per priority in the alerts drawer |
+| Faction crests | `hud_crests` | top bar, context panel and list rows, in place of the colour dot |
+
+The status icon in the top bar now also tells the turn state: sun or moon on your turn, the hourglass while the other factions move, the wreath or broken spear when the game is over.
+
+Intake (`tools/art/intake.mjs`) gained three part-sheet options for these sheets: `mergePieces` (an icon in several pieces, like the broken circle), `pieceAlpha` and `piecePad` (crests whose shadows touch), and `allowEdge` for stretched strips that reach the image edge.
+
+Not covered: the End-of-Turn Report and battle briefing pop-ups (`src/ui/overlay/`, BV-111) are web-page overlays, so they keep their own styling for now.
+

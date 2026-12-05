@@ -15,8 +15,8 @@ export class IconButton extends Phaser.GameObjects.Container {
   constructor(scene: Phaser.Scene, x: number, y: number, iconId: IconId, label: string, onPress: () => void, private readonly boxW: number = HUD.touch, private readonly boxH: number = HUD.touch) {
     super(scene, x, y);
     this.tile = scene.add.image(0, 0, tileKey(scene, boxW, boxH, 'n'));
-    this.icon = scene.add.image(0, label ? -10 : 0, iconKey(scene, iconId));
-    this.caption = hudText(scene, 0, boxH / 2 - 22, label, 'caption', 0, HUD.parchment).setOrigin(0.5, 0);
+    this.icon = scene.add.image(0, label ? -12 : 0, iconKey(scene, iconId));
+    this.caption = hudText(scene, 0, boxH / 2 - 27, label, 'caption', 0, HUD.parchment).setOrigin(0.5, 0);
     if (this.caption.width > boxW - 10) this.caption.setScale((boxW - 10) / this.caption.width);
     this.add([this.tile, this.icon, this.caption]);
     this.setSize(boxW, boxH).setInteractive({ useHandCursor: true });
@@ -29,7 +29,7 @@ export class IconButton extends Phaser.GameObjects.Container {
 
   private paint(): void {
     this.tile.setTexture(tileKey(this.scene, this.boxW, this.boxH, this.pressed ? 'p' : this.highlighted ? 's' : 'n'));
-    const dy = this.pressed ? 2 : 0; this.icon.setY((this.caption.text ? -10 : 0) + dy); this.caption.setY(this.boxH / 2 - 22 + dy);
+    const dy = this.pressed ? 2 : 0; this.icon.setY((this.caption.text ? -12 : 0) + dy); this.caption.setY(this.boxH / 2 - 27 + dy); // the caption sits above the tile's bottom rim
     this.setAlpha(this.enabled ? 1 : 0.45);
   }
   get labelText(): string { return this.caption.text; }

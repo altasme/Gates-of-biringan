@@ -4,7 +4,7 @@ import { bake } from './bake';
 import { assetEntry, isDelivered, textureKey } from '../render/campaign/assetRegistry';
 import { UI_FONT, UI } from './theme';
 
-export interface ButtonOptions { width?: number; height?: number; fontSize?: number; /** the lacquer body only, no painted plaque (dense HUD rows) */ plain?: boolean }
+export interface ButtonOptions { width?: number; height?: number; fontSize?: number; /** the lacquer body only, no painted plaque (dense HUD rows) */ plain?: boolean; /** a different painted plaque (asset id) and its end-cap width as a fraction of the image width, e.g. the END TURN plaque */ art?: string; artEnd?: number }
 
 /**
  * Touch button: never smaller than MIN_TOUCH (48 dp equivalent). Drawn as a carved panel: dark lacquer body with a lighter
@@ -22,6 +22,8 @@ export class Button extends Phaser.GameObjects.Container {
   private pressed = false;
   private boxW: number;
   private boxH: number;
+  private readonly artId: string;
+  private readonly artEnd: number;
 
   constructor(scene: Phaser.Scene, x: number, y: number, label: string, onPress: () => void, opts: ButtonOptions = {}) {
     super(scene, x, y);
@@ -31,7 +33,9 @@ export class Button extends Phaser.GameObjects.Container {
     this.text = scene.add.text(0, 0, label, { fontFamily: UI_FONT, fontSize: `${opts.fontSize ?? 34}px`, fontStyle: 'bold', color: UI.text, align: 'center', stroke: '#0c0a12', strokeThickness: 3 }).setOrigin(0.5);
     this.text.setShadow(0, 2, '#000000', 3, false, true);
     this.add([this.bg, this.text]);
-    if (!opts.plain && isDelivered(assetEntry('ui_button')) && scene.textures.exists(textureKey('ui_button'))) { this.art = scene.add.nineslice(0, 0, textureKey('ui_button'), undefined, 10, 10, 1, 1, 0, 0); this.addAt(this.art, 1); }
+    const wanted = opts.art && isDelivered(assetEntry(opts.art)) && scene.textures.exists(textureKey(opts.art)) ? opts.art : 'ui_button';
+    this.artId = wanted; this.artEnd = wanted === opts.art ? (opts.artEnd ?? 0.16) : 0.16;
+    if (!opts.plain && isDelivered(assetEntry(wanted)) && scene.textures.exists(textureKey(wanted))) { this.art = scene.add.nineslice(0, 0, textureKey(wanted), undefined, 10, 10, 1, 1, 0, 0); this.addAt(this.art, 1); }
     this.setSize(this.boxW, this.boxH);
     this.setInteractive({ useHandCursor: true });
     this.on('pointerdown', () => { if (this.enabled) { this.pressed = true; this.paint(); } });
@@ -57,8 +61,8 @@ export class Button extends Phaser.GameObjects.Container {
     this.bg.setTexture(key);
     // Painted plaque over the lacquer body, drawn at the button's height. Its sun ends may be squeezed a little to leave room for the label;
     // a button too square for that (the ends would meet) keeps the lacquer body. Labels shrink to fit between the suns.
-    const src = this.art ? this.scene.textures.get(textureKey('ui_button')).getSourceImage() : undefined;
-    const th = src?.height ?? 1, z = h / th, end = src ? Math.round(src.width * 0.16) : 0, sx = Math.max(z * 0.75, Math.min(z, (w * 0.3) / Math.max(1, end)));
+    const src = this.art ? this.scene.textures.get(textureKey(this.artId)).getSourceImage() : undefined;
+    const th = src?.height ?? 1, z = h / th, end = src ? Math.round(src.width * this.artEnd) : 0, sx = Math.max(z * 0.75, Math.min(z, (w * 0.3) / Math.max(1, end)));
     const plaque = !!this.art && 2 * end * sx <= w * 0.66;
     if (this.art) {
       this.art.setVisible(plaque);

@@ -2453,6 +2453,590 @@
           "object 695x1024 px in a 1088x1088 image"
         ]
       }
+    },
+    {
+      "status": "prototype",
+      "id": "hud_topbar",
+      "category": "ui",
+      "kind": "ui",
+      "brief": "batch-10-hud-kit.md",
+      "size": {
+        "h": 56
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "allowEdge": true,
+      "files": {
+        "high": "art/campaign/ui/hud_topbar.webp",
+        "low": "art/campaign-low/ui/hud_topbar.webp",
+        "w": 2189,
+        "h": 116,
+        "density": 2
+      },
+      "source": {
+        "file": "art-source/hud_topbar.png",
+        "sha256": "5026fc607e41d35f64f28efd57601906761428475ab1cb4e655bf53d9de05b42",
+        "intake": "2026-12-05",
+        "notes": [
+          "touches the image edge: accepted for a stretched strip (allowEdge)",
+          "object 2048x105 px in a 2048x160 image"
+        ]
+      }
+    },
+    {
+      "status": "prototype",
+      "id": "hud_panel",
+      "category": "ui",
+      "kind": "ui",
+      "brief": "batch-10-hud-kit.md",
+      "size": {
+        "h": 256
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "files": {
+        "high": "art/campaign/ui/hud_panel.webp",
+        "low": "art/campaign-low/ui/hud_panel.webp",
+        "w": 518,
+        "h": 514,
+        "density": 2
+      },
+      "source": {
+        "file": "art-source/hud_panel.png",
+        "sha256": "cdda3fbd9cbbd7c8a77e455c65efbfc97ddaebad8a6642b62d5ffb77d7dee9db",
+        "intake": "2026-12-05",
+        "notes": [
+          "margin only 5 % (8 % asked); fine if nothing is cut off",
+          "object 925x918 px in a 1024x1024 image"
+        ]
+      }
+    },
+    {
+      "status": "prototype",
+      "id": "hud_tile",
+      "category": "ui",
+      "kind": "ui",
+      "brief": "batch-10-hud-kit.md",
+      "size": {
+        "h": 96
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "files": {
+        "high": "art/campaign/ui/hud_tile.webp",
+        "low": "art/campaign-low/ui/hud_tile.webp",
+        "w": 195,
+        "h": 194,
+        "density": 2
+      },
+      "source": {
+        "file": "art-source/hud_tile.png",
+        "sha256": "73683f418b4691ac0153832b2b93b17673f17896318933fb56fedff933e5efcf",
+        "intake": "2026-12-05",
+        "notes": [
+          "margin only 3 % (8 % asked); fine if nothing is cut off",
+          "object 478x474 px in a 512x512 image"
+        ]
+      }
+    },
+    {
+      "status": "prototype",
+      "id": "hud_end_turn",
+      "category": "ui",
+      "kind": "ui",
+      "brief": "batch-10-hud-kit.md",
+      "size": {
+        "h": 96
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "allowEdge": true,
+      "files": {
+        "high": "art/campaign/ui/hud_end_turn.webp",
+        "low": "art/campaign-low/ui/hud_end_turn.webp",
+        "w": 808,
+        "h": 194,
+        "density": 2
+      },
+      "source": {
+        "file": "art-source/hud_end_turn.png",
+        "sha256": "dc8850e303a3eca2b703e239282f39248209a613c3a8c590133dea5517ff8327",
+        "intake": "2026-12-05",
+        "notes": [
+          "touches the image edge: accepted for a stretched strip (allowEdge)",
+          "object 1536x366 px in a 1536x384 image"
+        ]
+      }
+    },
+    {
+      "status": "prototype",
+      "id": "hud_row",
+      "category": "ui",
+      "kind": "ui",
+      "brief": "batch-10-hud-kit.md",
+      "size": {
+        "h": 96
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "allowEdge": true,
+      "files": {
+        "high": "art/campaign/ui/hud_row.webp",
+        "low": "art/campaign-low/ui/hud_row.webp",
+        "w": 1510,
+        "h": 196,
+        "density": 2
+      },
+      "source": {
+        "file": "art-source/hud_row.png",
+        "sha256": "4c34cf39dd94d867bf9354bc514c51bce3137f45c7b4fa45a408bf95e343aeae",
+        "intake": "2026-12-05",
+        "notes": [
+          "touches the image edge: accepted for a stretched strip (allowEdge)",
+          "object 1530x195 px in a 1536x256 image"
+        ]
+      }
+    },
+    {
+      "status": "prototype",
+      "id": "hud_message_scroll",
+      "category": "ui",
+      "kind": "ui",
+      "brief": "batch-10-hud-kit.md",
+      "size": {
+        "h": 72
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "files": {
+        "high": "art/campaign/ui/hud_message_scroll.webp",
+        "low": "art/campaign-low/ui/hud_message_scroll.webp",
+        "w": 575,
+        "h": 145,
+        "density": 2
+      },
+      "source": {
+        "file": "art-source/hud_message_scroll.png",
+        "sha256": "10b45c6a1fb2563dce9b21fb44f26deaccb7d9ee294da333844caa821b8a1ed9",
+        "intake": "2026-12-05",
+        "notes": [
+          "margin only 1 % (8 % asked); fine if nothing is cut off",
+          "object 2107x529 px in a 2159x728 image"
+        ]
+      }
+    },
+    {
+      "status": "prototype",
+      "id": "hud_icons_nav",
+      "category": "ui",
+      "kind": "parts",
+      "brief": "batch-10-hud-kit.md",
+      "parts": [
+        "towns",
+        "armies",
+        "recruit",
+        "lands",
+        "reports",
+        "alerts"
+      ],
+      "sheetScale": 0.3,
+      "mergePieces": true,
+      "files": {
+        "high": "art/campaign/ui/hud_icons_nav.webp",
+        "low": "art/campaign-low/ui/hud_icons_nav.webp",
+        "w": 652,
+        "h": 217,
+        "sheetScale": 0.3,
+        "parts": {
+          "towns": [
+            48,
+            186,
+            366,
+            342
+          ],
+          "armies": [
+            408,
+            183,
+            332,
+            347
+          ],
+          "recruit": [
+            744,
+            192,
+            348,
+            339
+          ],
+          "lands": [
+            1124,
+            184,
+            315,
+            347
+          ],
+          "reports": [
+            1470,
+            198,
+            309,
+            322
+          ],
+          "alerts": [
+            1805,
+            193,
+            325,
+            332
+          ]
+        }
+      },
+      "source": {
+        "file": "art-source/hud_icons_nav.png",
+        "sha256": "51e0843d874976d1223e1d9114d27e57023e4f91094f9459cd30ecb00025157a",
+        "intake": "2026-12-05",
+        "notes": [
+          "6 pieces found"
+        ]
+      }
+    },
+    {
+      "status": "prototype",
+      "id": "hud_icons_controls",
+      "category": "ui",
+      "kind": "parts",
+      "brief": "batch-10-hud-kit.md",
+      "parts": [
+        "zoomIn",
+        "zoomOut",
+        "save",
+        "menu",
+        "close",
+        "details",
+        "page"
+      ],
+      "sheetScale": 0.3,
+      "mergePieces": true,
+      "files": {
+        "high": "art/campaign/ui/hud_icons_controls.webp",
+        "low": "art/campaign-low/ui/hud_icons_controls.webp",
+        "w": 652,
+        "h": 217,
+        "sheetScale": 0.3,
+        "parts": {
+          "zoomIn": [
+            59,
+            228,
+            278,
+            283
+          ],
+          "zoomOut": [
+            360,
+            227,
+            277,
+            284
+          ],
+          "save": [
+            661,
+            242,
+            347,
+            261
+          ],
+          "menu": [
+            1041,
+            266,
+            260,
+            215
+          ],
+          "close": [
+            1338,
+            252,
+            234,
+            234
+          ],
+          "details": [
+            1600,
+            231,
+            267,
+            272
+          ],
+          "page": [
+            1901,
+            250,
+            221,
+            237
+          ]
+        }
+      },
+      "source": {
+        "file": "art-source/hud_icons_controls.png",
+        "sha256": "d736ad449a3ee19b5b3e2e3f046cd8b76974ff5a5b1869f8e97b7f97212a763d",
+        "intake": "2026-12-05",
+        "notes": [
+          "7 pieces found"
+        ]
+      }
+    },
+    {
+      "status": "prototype",
+      "id": "hud_icons_actions",
+      "category": "ui",
+      "kind": "parts",
+      "brief": "batch-10-hud-kit.md",
+      "parts": [
+        "manage",
+        "merge",
+        "transfer",
+        "next",
+        "deselect",
+        "build"
+      ],
+      "sheetScale": 0.3,
+      "mergePieces": true,
+      "files": {
+        "high": "art/campaign/ui/hud_icons_actions.webp",
+        "low": "art/campaign-low/ui/hud_icons_actions.webp",
+        "w": 652,
+        "h": 217,
+        "sheetScale": 0.3,
+        "parts": {
+          "manage": [
+            62,
+            194,
+            302,
+            341
+          ],
+          "merge": [
+            406,
+            236,
+            310,
+            254
+          ],
+          "transfer": [
+            750,
+            221,
+            303,
+            283
+          ],
+          "next": [
+            1081,
+            271,
+            371,
+            182
+          ],
+          "deselect": [
+            1476,
+            219,
+            287,
+            291
+          ],
+          "build": [
+            1830,
+            194,
+            280,
+            323
+          ]
+        }
+      },
+      "source": {
+        "file": "art-source/hud_icons_actions.png",
+        "sha256": "72106c985bb38c4c910ff1f70a41dad5943021348d3e938fa0eee0e8f0d47642",
+        "intake": "2026-12-05",
+        "notes": [
+          "6 pieces found"
+        ]
+      }
+    },
+    {
+      "status": "prototype",
+      "id": "hud_icons_status",
+      "category": "ui",
+      "kind": "parts",
+      "brief": "batch-10-hud-kit.md",
+      "parts": [
+        "sun",
+        "moon",
+        "hourglass",
+        "victory",
+        "defeat"
+      ],
+      "sheetScale": 0.3,
+      "mergePieces": true,
+      "files": {
+        "high": "art/campaign/ui/hud_icons_status.webp",
+        "low": "art/campaign-low/ui/hud_icons_status.webp",
+        "w": 652,
+        "h": 217,
+        "sheetScale": 0.3,
+        "parts": {
+          "sun": [
+            84,
+            135,
+            432,
+            427
+          ],
+          "moon": [
+            545,
+            173,
+            315,
+            364
+          ],
+          "hourglass": [
+            893,
+            146,
+            323,
+            412
+          ],
+          "victory": [
+            1243,
+            163,
+            431,
+            397
+          ],
+          "defeat": [
+            1694,
+            145,
+            368,
+            422
+          ]
+        }
+      },
+      "source": {
+        "file": "art-source/hud_icons_status.png",
+        "sha256": "e565043c9d4c5033f8118bfaff5ac049528f2d7972a9c3ddb1b739b833218a16",
+        "intake": "2026-12-05",
+        "notes": [
+          "5 pieces found"
+        ]
+      }
+    },
+    {
+      "status": "prototype",
+      "id": "hud_alert_marks",
+      "category": "ui",
+      "kind": "parts",
+      "brief": "batch-10-hud-kit.md",
+      "parts": [
+        "critical",
+        "threat",
+        "event",
+        "info"
+      ],
+      "sheetScale": 0.3,
+      "mergePieces": true,
+      "files": {
+        "high": "art/campaign/ui/hud_alert_marks.webp",
+        "low": "art/campaign-low/ui/hud_alert_marks.webp",
+        "w": 652,
+        "h": 217,
+        "sheetScale": 0.3,
+        "parts": {
+          "critical": [
+            45,
+            108,
+            500,
+            500
+          ],
+          "threat": [
+            570,
+            108,
+            498,
+            499
+          ],
+          "event": [
+            1094,
+            108,
+            499,
+            499
+          ],
+          "info": [
+            1620,
+            108,
+            500,
+            499
+          ]
+        }
+      },
+      "source": {
+        "file": "art-source/hud_alert_marks.png",
+        "sha256": "95fb6f7aae7f1791a456613e2e8dc02b46273a7068ba9e82300812b91ceebf85",
+        "intake": "2026-12-05",
+        "notes": [
+          "4 pieces found"
+        ]
+      }
+    },
+    {
+      "status": "prototype",
+      "id": "hud_crests",
+      "category": "ui",
+      "kind": "parts",
+      "brief": "batch-10-hud-kit.md",
+      "parts": [
+        "tagalog",
+        "pintado",
+        "moro",
+        "cordillera",
+        "aswang"
+      ],
+      "sheetScale": 0.3,
+      "mergePieces": true,
+      "pieceAlpha": 250,
+      "piecePad": 8,
+      "files": {
+        "high": "art/campaign/ui/hud_crests.webp",
+        "low": "art/campaign-low/ui/hud_crests.webp",
+        "w": 652,
+        "h": 217,
+        "sheetScale": 0.3,
+        "parts": {
+          "tagalog": [
+            19,
+            123,
+            436,
+            446
+          ],
+          "pintado": [
+            448,
+            123,
+            431,
+            445
+          ],
+          "moro": [
+            866,
+            124,
+            436,
+            445
+          ],
+          "cordillera": [
+            1291,
+            123,
+            437,
+            446
+          ],
+          "aswang": [
+            1717,
+            123,
+            438,
+            445
+          ]
+        }
+      },
+      "source": {
+        "file": "art-source/hud_crests.png",
+        "sha256": "bc0bd655639b36b0b28fda70065eebf3827ba0480b4dd6a7cd54168115e80902",
+        "intake": "2026-12-05",
+        "notes": [
+          "5 pieces found"
+        ]
+      }
     }
   ]
 }

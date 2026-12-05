@@ -27,7 +27,7 @@ import { createOverworld, migrateOverworld, worldFor, type OverworldState } from
 import { factionStock } from '../sim/campaign/inventory';
 import { activePortals } from '../sim/campaign/corruption';
 import { MESSENGER } from '../render/gameArt';
-import { HUD, hudText, iconKey, type IconId } from '../ui/hud/hudStyle';
+import { crestKey, HUD, hudText, iconKey, scrollKey, topBarKey, type IconId } from '../ui/hud/hudStyle';
 import { IconButton } from '../ui/hud/IconButton';
 import { ContextPanel, type CtxAction, type CtxSpec } from '../ui/hud/ContextPanel';
 import { Drawer, type DrawerRow, type DrawerSpec } from '../ui/hud/Drawer';
@@ -97,6 +97,7 @@ export class WorldScene extends Phaser.Scene {
   private endBtn!: Button;
   private toast?: Phaser.GameObjects.Text;
   private toastIcon?: Phaser.GameObjects.Image;
+  private toastBg?: Phaser.GameObjects.Image;
   private bannerIcon?: Phaser.GameObjects.Image;
   private overObjs: Phaser.GameObjects.GameObject[] = [];
   private saving = false;
@@ -120,7 +121,7 @@ export class WorldScene extends Phaser.Scene {
   private drawer!: Drawer;
   private navBtns: Partial<Record<NavId, IconButton>> = {};
   private bell?: IconButton;
-  private status: { chip?: Phaser.GameObjects.Arc; name?: Phaser.GameObjects.Text; round?: Phaser.GameObjects.Text; day?: Phaser.GameObjects.Image; pill?: Phaser.GameObjects.Text } = {};
+  private status: { crest?: Phaser.GameObjects.Image; chip?: Phaser.GameObjects.Arc; name?: Phaser.GameObjects.Text; round?: Phaser.GameObjects.Text; day?: Phaser.GameObjects.Image; pill?: Phaser.GameObjects.Text } = {};
   /** Region name by hex index (context panel titles). */
   private regionAt = new Map<number, string>();
   /** Reports: this session's campaign history, newest last (turns, AI messages, battles, your messages). Presentation only, not saved. */
@@ -286,10 +287,7 @@ export class WorldScene extends Phaser.Scene {
     const keep = <T extends Phaser.GameObjects.GameObject>(o: T): T => { this.hudObjs.push(o); return this.addUi(o); };
     const L = this.layout(width), d = HUD.depth;
     // A. Top bar: empire status and resources.
-    keep(this.add.image(0, 0, bake(this, `hud:topbar:${width}`, width, HUD.topBarH + 6, (g) => {
-      g.fillStyle(HUD.surface, 0.95).fillRect(0, 0, width, HUD.topBarH); g.fillStyle(0x1b2036, 0.6).fillRect(0, 0, width, HUD.topBarH * 0.45);
-      g.lineStyle(2, HUD.rim, 1).lineBetween(0, HUD.topBarH - 1, width, HUD.topBarH - 1); g.lineStyle(4, 0x000000, 0.3).lineBetween(0, HUD.topBarH + 2, width, HUD.topBarH + 2);
-    })).setOrigin(0, 0).setDepth(d.bar));
+    keep(this.add.image(0, 0, topBarKey(this, width)).setOrigin(0, 0).setDepth(d.bar));
     for (const r of ['gold', 'food', 'lumber', 'iron', 'population']) {
       const fr = partFrame(this, 'icon_resources', r);
       const icon = keep(fr ? this.add.image(0, 28, textureKey('icon_resources'), fr) : this.add.image(0, 28, iconKey(this, 'settlements'))).setDepth(d.bar + 1);
@@ -299,6 +297,7 @@ export class WorldScene extends Phaser.Scene {
     }
     this.status = {
       chip: keep(this.add.circle(0, 28, 9, 0x888888).setStrokeStyle(2, HUD.rimBright).setDepth(d.bar + 1)),
+      crest: keep(this.add.image(0, 28, '__DEFAULT').setVisible(false).setDepth(d.bar + 1)),
       name: keep(hudText(this, 0, 28, '', 'title').setOrigin(0, 0.5).setDepth(d.bar + 1)),
       round: keep(hudText(this, 0, 28, '', 'number', 0, HUD.gold).setOrigin(0, 0.5).setDepth(d.bar + 1)),
       day: keep(this.add.image(0, 28, iconKey(this, 'sun')).setScale(0.8).setDepth(d.bar + 1)),
@@ -314,7 +313,7 @@ export class WorldScene extends Phaser.Scene {
     const zin = keep(new IconButton(this, sq(1), rowY, 'zoomIn', 'ZOOM IN', () => this.zoomTo(this.cameras.main.zoom * 1.25)).setDepth(d.control));
     const save = keep(new IconButton(this, sq(2), rowY, 'save', 'SAVE', () => { void this.saveGame(); }).setDepth(d.control));
     const menu = keep(new IconButton(this, sq(3), rowY, 'menu', 'MENU', () => this.scene.start('MainMenu')).setDepth(d.control));
-    const end = keep(new Button(this, L.ctrlX + L.ctrlW / 2, L.bottom - HUD.touch / 2, 'END TURN', () => this.endTurn(), { width: L.ctrlW, height: HUD.touch, fontSize: 30 }).setDepth(d.control));
+    const end = keep(new Button(this, L.ctrlX + L.ctrlW / 2, L.bottom - HUD.touch / 2, 'END TURN', () => this.endTurn(), { width: L.ctrlW, height: HUD.touch, fontSize: 30, art: 'hud_end_turn', artEnd: 0.15 }).setDepth(d.control));
     this.btns = [menu, zin, zout, end, save]; this.endBtn = end; // order kept for the tests: [3] is END TURN
     void height;
   }
@@ -348,10 +347,14 @@ export class WorldScene extends Phaser.Scene {
     const st = this.status; if (!st.pill) return;
     st.pill.setText(over ? (over.kind === 'victory' ? 'VICTORY' : 'DEFEAT') : this.locked && !mine ? 'AI TURN' : mine ? 'YOUR TURN' : 'AI TURN')
       .setBackgroundColor(over ? (over.kind === 'victory' ? '#9ee08a' : '#f08a8a') : faction === 'aswang' ? '#c9a0ff' : mine ? '#e9cf8a' : '#9aa0b0').setX(W - HUD.space - HUD.touch - HUD.space * 2);
-    st.day!.setTexture(iconKey(this, night ? 'moon' : 'sun', night ? 0xc9d4ff : UI.goldBright)).setX(st.pill.x - st.pill.width - 26);
+    // Status icon: the result when the game is over, the hourglass while the other factions move, otherwise day or night.
+    const statusIcon: IconId = over ? (over.kind === 'victory' ? 'victory' : 'defeat') : !mine ? 'hourglass' : night ? 'moon' : 'sun';
+    st.day!.setTexture(iconKey(this, statusIcon, statusIcon === 'moon' ? 0xc9d4ff : UI.goldBright)).setX(st.pill.x - st.pill.width - 26);
     st.round!.setText(`Round ${over ? over.round : round}`).setX(st.day!.x - 22 - st.round!.width);
     st.name!.setText(FACTIONS[g.faction]?.name ?? g.faction).setX(st.round!.x - 24 - st.name!.width);
     st.chip!.setFillStyle(factionColor(g.faction)).setX(st.name!.x - 16);
+    const crest = crestKey(this, g.faction, 38); // the painted faction crest replaces the colour dot once loaded
+    st.chip!.setVisible(!crest); if (crest) st.crest!.setTexture(crest).setVisible(true).setX(st.name!.x - 24);
   }
 
   zoomTo(z: number, around?: { x: number; y: number }): void {
@@ -522,10 +525,10 @@ export class WorldScene extends Phaser.Scene {
     const g = this.game_state, me = g.faction, mine = Object.values(g.settlements).filter((s) => s.faction === me), go = (h: { col: number; row: number }): void => { const p = hexToPixel(h, MAP.hexSize); this.cameras.main.centerOn(p.x, p.y); this.refreshView(); };
     const color = factionColor(me);
     let spec: DrawerSpec;
-    if (id === 'settlements') spec = { id, title: 'Settlements', rows: mine.map((s) => ({ title: s.name, chip: color, text: `${tierDef(s.tier).name}  -  population ${s.population}/${populationCapacity(s)}  -  ${s.projects.length} project${s.projects.length === 1 ? '' : 's'}${s.status !== 'normal' ? `  -  ${s.status}` : ''}`, fn: () => { this.drawer.close(); go(s); this.select(s); this.openSettlement(s.id); } })), empty: 'You hold no settlement.' };
-    else if (id === 'armies') spec = { id, title: 'Armies', rows: Object.values(g.armies).filter((a) => a.faction === me).map((a) => ({ title: armyName(a), chip: color, text: `${totalSoldiers(a)} soldiers  -  ${a.squads.length}/${MAX_SQUADS} squads  -  movement ${a.remainingMovement}/${a.movementAllowance}  -  hex (${a.col}, ${a.row})`, fn: () => { this.drawer.close(); go(a); this.selectArmy(a.id); } })), empty: 'You have no army in the field. Form one in a settlement (RECRUIT).' };
-    else if (id === 'recruit') spec = { id, title: 'Population & recruitment', rows: mine.map((s) => ({ title: s.name, chip: color, text: `population ${s.population}/${populationCapacity(s)}  -  ${(s.recruiting ?? []).length} in training  -  ${(s.garrison ?? []).length} squads waiting`, fn: () => { this.drawer.close(); go(s); this.select(s); if (this.openSettlement(s.id)) this.settlementPanel?.setMode('recruit'); } })), empty: 'You hold no settlement.' };
-    else if (id === 'territory') spec = { id, title: 'Territory', rows: mine.map((s) => { const hexes = Object.entries(g.territory ?? {}).filter(([, v]) => v === s.id).map(([k]) => Number(k)), ims = hexes.filter((k) => g.improvements?.[k]), bad = hexes.filter((k) => g.corruption?.[k]); return { title: s.name, chip: color, text: `${hexes.length} hexes  -  ${ims.length} improvement${ims.length === 1 ? '' : 's'}${bad.length ? `  -  ${bad.length} corrupted` : ''}`, fn: () => { this.drawer.close(); go(s); this.select(s); } }; }), empty: 'You hold no territory.' };
+    if (id === 'settlements') spec = { id, title: 'Settlements', rows: mine.map((s) => ({ title: s.name, chip: color, crest: me, text: `${tierDef(s.tier).name}  -  population ${s.population}/${populationCapacity(s)}  -  ${s.projects.length} project${s.projects.length === 1 ? '' : 's'}${s.status !== 'normal' ? `  -  ${s.status}` : ''}`, fn: () => { this.drawer.close(); go(s); this.select(s); this.openSettlement(s.id); } })), empty: 'You hold no settlement.' };
+    else if (id === 'armies') spec = { id, title: 'Armies', rows: Object.values(g.armies).filter((a) => a.faction === me).map((a) => ({ title: armyName(a), chip: color, crest: me, text: `${totalSoldiers(a)} soldiers  -  ${a.squads.length}/${MAX_SQUADS} squads  -  movement ${a.remainingMovement}/${a.movementAllowance}  -  hex (${a.col}, ${a.row})`, fn: () => { this.drawer.close(); go(a); this.selectArmy(a.id); } })), empty: 'You have no army in the field. Form one in a settlement (RECRUIT).' };
+    else if (id === 'recruit') spec = { id, title: 'Population & recruitment', rows: mine.map((s) => ({ title: s.name, chip: color, crest: me, text: `population ${s.population}/${populationCapacity(s)}  -  ${(s.recruiting ?? []).length} in training  -  ${(s.garrison ?? []).length} squads waiting`, fn: () => { this.drawer.close(); go(s); this.select(s); if (this.openSettlement(s.id)) this.settlementPanel?.setMode('recruit'); } })), empty: 'You hold no settlement.' };
+    else if (id === 'territory') spec = { id, title: 'Territory', rows: mine.map((s) => { const hexes = Object.entries(g.territory ?? {}).filter(([, v]) => v === s.id).map(([k]) => Number(k)), ims = hexes.filter((k) => g.improvements?.[k]), bad = hexes.filter((k) => g.corruption?.[k]); return { title: s.name, chip: color, crest: me, text: `${hexes.length} hexes  -  ${ims.length} improvement${ims.length === 1 ? '' : 's'}${bad.length ? `  -  ${bad.length} corrupted` : ''}`, fn: () => { this.drawer.close(); go(s); this.select(s); } }; }), empty: 'You hold no territory.' };
     else spec = { id, title: 'Reports', subtitle: 'This session, newest first', rows: [...this.reports].reverse().map((r) => ({ title: `Round ${r.round}: ${r.title}`, text: r.text, fn: r.at ? () => { this.drawer.close(); go(r.at!); this.select(r.at!); } : undefined })), empty: 'Nothing has happened yet this session.' };
     this.drawer.open('left', spec, keepPage); this.ctx.visible = false; this.ctx.render(undefined); this.markNav();
   }
@@ -534,8 +537,8 @@ export class WorldScene extends Phaser.Scene {
   /** (C) Notification center: alerts by priority (fog respected) and this round's messages. */
   private alertList(): DrawerRow[] {
     const g = this.game_state, alerts = deriveAlerts(g, (h) => this.visibleHex(h));
-    const rows: DrawerRow[] = alerts.map((a) => ({ title: a.title, text: a.text, stripe: HUD.priority[a.priority], fn: a.at ? () => { this.drawer.close(); const p = hexToPixel(a.at!, MAP.hexSize); this.cameras.main.centerOn(p.x, p.y); this.select(a.at!); this.refreshView(); } : undefined }));
-    for (const r of [...this.reports].reverse().filter((x) => x.round === g.turn && x.text && x.title === 'Message')) rows.push({ title: r.text, stripe: HUD.priority.info });
+    const rows: DrawerRow[] = alerts.map((a) => ({ title: a.title, text: a.text, stripe: HUD.priority[a.priority], mark: a.priority, fn: a.at ? () => { this.drawer.close(); const p = hexToPixel(a.at!, MAP.hexSize); this.cameras.main.centerOn(p.x, p.y); this.select(a.at!); this.refreshView(); } : undefined }));
+    for (const r of [...this.reports].reverse().filter((x) => x.round === g.turn && x.text && x.title === 'Message')) rows.push({ title: r.text, stripe: HUD.priority.info, mark: 'info' });
     return rows;
   }
   private toggleAlerts(): void {
@@ -698,14 +701,21 @@ export class WorldScene extends Phaser.Scene {
   }
   /** A routine message: a slip under the top bar for 2.5 s (with your messenger), kept in Reports and this round's alerts. */
   private say(text: string): void {
-    const { width } = this.scale.gameSize; this.toast?.destroy(); this.toastIcon?.destroy(); this.toastIcon = undefined;
+    const { width } = this.scale.gameSize; this.toast?.destroy(); this.toastIcon?.destroy(); this.toastIcon = undefined; this.toastBg?.destroy(); this.toastBg = undefined;
     if (this.game_state) this.report(this.game_state.turn, 'Message', text);
     const L = this.layout(width), left = this.drawer.isOpen && this.drawer.side === 'left' ? L.ctxX + HUD.drawerW + HUD.space : L.ctxX, right = this.drawer.isOpen && this.drawer.side === 'right' ? width - HUD.drawerW - HUD.space * 2 : width - HUD.touch - HUD.space * 2, cx = (left + right) / 2;
     this.toast = this.addUi(this.add.text(cx, HUD.topBarH + 40, text, { fontFamily: UI_FONT, fontSize: '20px', color: HUD.text, stroke: '#0a0910', strokeThickness: 3, backgroundColor: '#0e1120f0', padding: { x: 16, y: 10 }, wordWrap: { width: Math.max(240, right - left - 80) } }).setOrigin(0.5, 0.5).setDepth(HUD.depth.toast));
     this.toastIcon = this.messengerImage(this.game_state?.faction, 56);
     if (this.toastIcon) { this.toast.setX(cx + 30); this.toastIcon.setPosition(this.toast.x - this.toast.width / 2 - 30, this.toast.y).setDepth(HUD.depth.toast); }
-    const t = this.toast, ti = this.toastIcon;
-    this.time.delayedCall(2500, () => { if (this.toast === t) { t.destroy(); ti?.destroy(); this.toast = undefined; this.toastIcon = undefined; } });
+    // Painted message scroll (BV-108): the notice is written in ink on parchment between the rollers.
+    const sh = Math.max(64, this.toast.height + 8), sw = this.toast.width + (this.toastIcon ? 60 : 0) + 2 * Math.round(sh * 0.36), sk = scrollKey(this, sw, sh);
+    if (sk) {
+      this.toast.setBackgroundColor('rgba(0,0,0,0)').setColor('#2a1808').setStroke('#f3e2b8', 2);
+      this.toastBg = this.addUi(this.add.image(cx, this.toast.y, sk).setDepth(HUD.depth.toast - 0.1));
+      if (this.toastIcon) this.toastBg.setX(this.toast.x - 30);
+    }
+    const t = this.toast, ti = this.toastIcon, tb = this.toastBg;
+    this.time.delayedCall(2500, () => { if (this.toast === t) { t.destroy(); ti?.destroy(); tb?.destroy(); this.toast = undefined; this.toastIcon = undefined; this.toastBg = undefined; } });
   }
   /** A faction's painted messenger portrait (UI camera); undefined if the faction has none or it is not loaded. */
   private messengerImage(faction: string | undefined, size: number): Phaser.GameObjects.Image | undefined {
@@ -812,15 +822,15 @@ export class WorldScene extends Phaser.Scene {
     if (fog !== 'visible') { // nothing current is known about this hex: no owner, armies, corruption, improvement or territory (no leaks)
       const mem = fog === 'explored' ? g.fogMemory?.[i] : undefined;
       if (fog === 'unexplored') return { key, title: 'Unexplored land', subtitle: `Hex (${h.col}, ${h.row})`, lines: ['Nothing is known about this hex.'], actions: [] };
-      return { key, title: mem ? mem.name : t.name, chip: mem ? factionColor(mem.faction) : undefined, subtitle: 'Explored - not in sight now', lines: [mem ? `Last seen: ${mem.name} (${FACTIONS[mem.faction]?.name ?? mem.faction})` : `${t.name}${region ? ` - ${region}` : ''}. Current information unavailable.`], details: [place], actions: [] };
+      return { key, title: mem ? mem.name : t.name, chip: mem ? factionColor(mem.faction) : undefined, crest: mem?.faction, subtitle: 'Explored - not in sight now', lines: [mem ? `Last seen: ${mem.name} (${FACTIONS[mem.faction]?.name ?? mem.faction})` : `${t.name}${region ? ` - ${region}` : ''}. Current information unavailable.`], details: [place], actions: [] };
     }
     const actions: CtxAction[] = [], lines: string[] = [], details: string[] = [place];
     const st = Object.values(g.settlements).find((s) => s.col === h.col && s.row === h.row), shown = st ? this.shownSettlement(st) : undefined;
     const owner = territoryOwner(g, i), im = g.improvements?.[i], cor = g.corruption?.[i]?.level, portal = activePortals(g).find((q) => q.col === h.col && q.row === h.row);
-    let title = `${t.name}${region ? ` - ${region}` : ''}`, subtitle = owner ? `Territory of ${owner.name} (${FACTIONS[owner.faction]?.name ?? owner.faction})` : 'Unclaimed land', chip: number | undefined;
+    let title = `${t.name}${region ? ` - ${region}` : ''}`, subtitle = owner ? `Territory of ${owner.name} (${FACTIONS[owner.faction]?.name ?? owner.faction})` : 'Unclaimed land', chip: number | undefined, crest: string | undefined;
     if (st && shown) {
       const mine = st.faction === g.faction, occ = g.occupations?.[st.id];
-      title = shown.name; chip = factionColor(shown.faction); subtitle = `${tierDef(shown.tier as typeof st.tier).name} - ${FACTIONS[shown.faction]?.name ?? shown.faction}${mine ? '' : '  -  not yours'}`;
+      title = shown.name; chip = factionColor(shown.faction); crest = shown.faction; subtitle = `${tierDef(shown.tier as typeof st.tier).name} - ${FACTIONS[shown.faction]?.name ?? shown.faction}${mine ? '' : '  -  not yours'}`;
       if (mine) lines.push(`Population ${st.population}/${populationCapacity(st)}    Projects ${st.projects.length}    Squads waiting ${(st.garrison ?? []).length}`);
       if (occ) lines.push(`OCCUPIED by ${FACTIONS[occ.faction]?.name ?? occ.faction}: ${occ.turns} of 3 turns`);
       details.push(`${t.name}${region ? ` - ${region}` : ''}`);
@@ -835,7 +845,7 @@ export class WorldScene extends Phaser.Scene {
     const why = this.territoryActions(i, actions); if (why && !lines.some((l) => l.includes(why))) lines.push(why);
     const rec = this.recoverActions(i, actions); if (rec) details.push(rec);
     if (!lines.length) lines.push(owner ? 'No improvement on this hex.' : 'Open land.');
-    return { key, title, subtitle, chip, lines, details, actions };
+    return { key, title, subtitle, chip, crest, lines, details, actions };
   }
 
   /** Test hook: hexes the selected hex can reach in N steps (movement range display comes with the armies). */
