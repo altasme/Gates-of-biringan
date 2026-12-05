@@ -552,3 +552,8 @@ Director approved the seven prototypes and asked to mass-produce the rest (BV-95
 - **Size:** the director asked for all pieces to be the same size, so every piece is 40 px tall, the Kapre included.
 - **Count plate:** positioned from the piece's size (`ArmyMiniature.artSize`).
 - **Review:** `docs/visual-overhaul/reviews/batch-07-army-pieces.md`.
+
+## Session — Visual overhaul: Aswang chess-piece brief (visual session)
+- **Brief:** `briefs/batch-08-aswang-chess-pieces.md`, batch P4. It covers the Corrupted Soul, Manananggal (flying, on a root flight stand), Tikbalang and Mangkukulam.
+- **Look:** on the Kapre's stone base, drawn from the approved roster reference (BV-37), 40 px like every piece.
+- **Manifest:** four `army_*_piece` entries, status missing.

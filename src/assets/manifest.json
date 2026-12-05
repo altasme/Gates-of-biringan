@@ -2321,6 +2321,74 @@
           "object 727x1024 px in a 1088x1088 image"
         ]
       }
+    },
+    {
+      "status": "missing",
+      "id": "army_corrupted_soul_piece",
+      "category": "army",
+      "kind": "sprite",
+      "brief": "batch-08-aswang-chess-pieces.md",
+      "faction": "aswang",
+      "entity": "corrupted_soul",
+      "size": {
+        "h": 40
+      },
+      "anchor": [
+        0.5,
+        0.97
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "army_manananggal_piece",
+      "category": "army",
+      "kind": "sprite",
+      "brief": "batch-08-aswang-chess-pieces.md",
+      "faction": "aswang",
+      "entity": "manananggal",
+      "size": {
+        "h": 40
+      },
+      "anchor": [
+        0.5,
+        0.97
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "army_tikbalang_piece",
+      "category": "army",
+      "kind": "sprite",
+      "brief": "batch-08-aswang-chess-pieces.md",
+      "faction": "aswang",
+      "entity": "tikbalang",
+      "size": {
+        "h": 40
+      },
+      "anchor": [
+        0.5,
+        0.97
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "army_mangkukulam_piece",
+      "category": "army",
+      "kind": "sprite",
+      "brief": "batch-08-aswang-chess-pieces.md",
+      "faction": "aswang",
+      "entity": "mangkukulam",
+      "size": {
+        "h": 40
+      },
+      "anchor": [
+        0.5,
+        0.97
+      ],
+      "density": 4
     }
   ]
 }
