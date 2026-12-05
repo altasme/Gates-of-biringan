@@ -174,7 +174,8 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     if (ra.pending || ra.open || ra.shown < 1) fail(`${tag}: report not cleared once read ${JSON.stringify(ra)}`);
     await page.waitForFunction(() => { const w = window.__game.scene.getScene('World'); return !w.locked && !w.saving; }, null, { timeout: 20000 });
     // Game over: when every faction is gone the Aswang win, the screen appears once, and nothing can be played afterwards; the manual save works.
-    const go = await scene(page, async () => { const w = window.__game.scene.getScene('World'); const g = w.game_state; w.instantTurns = true; const saved = await w.saveGame(); const t0 = g.turn;
+    const go = await scene(page, async () => { const w = window.__game.scene.getScene('World'); const g = w.game_state; w.instantTurns = true; let saved = false; for (let i = 0; i < 20 && !saved; i++) { saved = await w.saveGame(); if (!saved) await new Promise((r) => setTimeout(r, 500)); } const t0 = g.turn; // a save is refused while the map is locked: try again like a player would
+     
       for (const s of Object.values(g.settlements)) delete g.settlements[s.id]; for (const a of Object.values(g.armies)) delete g.armies[a.id]; w.endTurn();
       const first = { kind: g.finalResult && g.finalResult.kind, shown: g.finalResult && g.finalResult.shown, over: w.overObjs.length, saved, t0 }; const n = w.overObjs.length; w.checkGameOver(); w.endTurn(); w.tapWorld({ x: 100, y: 100 });
       return { ...first, again: w.overObjs.length === n, turn: g.turn, ended: g.turn === t0 + 1 || g.turn === t0, info: w.turnInfo.text }; });
