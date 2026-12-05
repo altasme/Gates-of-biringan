@@ -16,7 +16,7 @@ Each army on the overworld map is now a **custom army chess piece**: the faction
 | 2 | `army_pintado_piece` | The Pintado Confederacy | orange band, gold zigzag | about 40 px tall |
 | 3 | `army_sultanates_piece` | The Sultanates of the South | green band, gold crescent and star | about 40 px tall |
 | 4 | `army_highland_piece` | The Highland Clans | red band, gold and black woven stripes | about 40 px tall |
-| 5 | `army_kapre_piece` | Aswang: the Kapre | dark cracked stone with violet veins (larger base) | about 70 px tall |
+| 5 | `army_kapre_piece` | Aswang: the Kapre, **a terrifying monster** | black cracked stone, violet veins, roots and bones (larger base) | about 70 px tall |
 
 ---
 
@@ -109,15 +109,38 @@ A single custom army chess piece, exactly matching the base shape, size, paint f
 
 > Note: the head-axe needs its **hooked spur** on the back of the blade. The last Highland figure came out as a plain hatchet.
 
-## Image 5 · `army_kapre_piece`: the Kapre (Aswang)
+## Image 5 · `army_kapre_piece`: the Kapre (Aswang): a monster, not a giant
 
 | Canvas | Attach | Base |
 |---|---|---|
-| 1024 x 1024 | both style keys, **image 1**, `army_kapre_base.png` | **larger** plinth of dark cracked stone with faint violet glowing veins |
+| 1024 x 1024 | both style keys, **image 1**, `army_kapre_base.png` (only for his club, cigar and leaf mantle) | **larger** plinth of black cracked stone with violet veins, clawed by roots and littered with small bones |
+
+**Direction (director):** the Kapre must be **monstrous, scary and terrifying**. He is not a friendly bearded giant. He is the thing in the old balete tree that watches from the dark. The player should feel dread when this piece appears beside the clean, painted human pieces.
+
+**What makes him terrifying (please keep):**
+- **A silhouette that looms:** towering and gaunt but immensely strong, with a hunched back and a head pushed forward.
+  - His arms are far too long, hanging past his knees.
+  - His hands end in long, twisted, root-like claws.
+- **A face lit from below:** the cigar's ember is the only warm light on him. It throws an orange underglow on a deep-set, shadowed face.
+  - His eyes are two **small burning ember points** in black hollows.
+  - His mouth is a **wide, jagged grin of splintered, wood-like teeth**, with smoke curling out between them.
+- **Rotting tree flesh:**
+  - Cracked, blackened bark skin splitting over sinew.
+  - Hanging moss, strangler-fig roots wrapped around his limbs, pale fungus growing on his shoulders.
+  - Dead leaves matted into long, wet, tangled hair.
+- **His folklore tools:**
+  - A huge knotted club, gripped low in one claw so it drags toward the base.
+  - The fat cigar, its smoke coiling around his head.
+  - A ragged mantle of dead, browned tropical leaves.
+- **Palette:** dark and cold (charcoal, rotten brown, dead olive, sickly violet in the shadows). The ember-orange of the eyes and cigar is the only warm colour. This is the opposite of the human pieces' warm reds and golds.
+- **Still a game piece:** the same sculpted, hand-painted miniature finish and satin varnish as the other pieces, on a round carved base. It must stay readable at about 70 px: one strong, menacing silhouette, and the ember eyes and cigar visible even when small.
+- **Original, not a generic troll or ogre:** no horns, no tusks, no green skin, no armour, no gore or blood. The fear comes from his shape, his face and the light, not from violence.
 
 ```text
-A single custom army chess piece, matching the paint finish and light of the attached Lusong piece: a hand-painted sculpted miniature of a Kapre, a giant from Philippine folklore, an original design, standing on a round carved base. A heavy, muscular humanoid forest giant, slightly hunched, with long arms, dark bark-brown skin with a subtle wood-grain texture, long shaggy dark hair and a thick beard with leaves and twigs caught in it, a mantle of large tropical leaves over his shoulders, a leaf-and-vine loincloth, a large cigar glowing orange at the tip, and a huge knotted wooden club resting on his right shoulder. Clearly humanoid, not a troll: no horns, no tusks, no green skin. Standing heavily, turned three-quarters toward the lower right, seen slightly from above. The base: a larger round plinth of dark cracked stone with a bevelled edge and faint violet glowing veins in the cracks. Centred with wide empty margin. Fully transparent background, no ground, no cast shadow, no text.
+A single custom army chess piece, matching the paint finish, scale of the base and light of the attached Lusong piece: a hand-painted sculpted miniature of a Kapre, the monstrous tree demon of Philippine folklore, an original design, standing on a round carved base. He is terrifying: a towering, gaunt but immensely strong humanoid monster with a hunched back and his head thrust forward, arms far too long hanging past his knees, ending in long twisted root-like claws. Cracked, blackened bark skin splitting over sinew, hanging moss and strangler-fig roots wrapped around his limbs, pale fungus on his shoulders, long wet tangled hair matted with dead leaves, a ragged mantle of dead brown tropical leaves. His face is deep-set and shadowed, lit from below only by the orange ember of a fat cigar clenched in a wide jagged grin of splintered wood-like teeth; his eyes are two small burning ember points in black hollows; smoke coils around his head. One claw grips a huge knotted wooden club low, its head resting near the base. Menacing, predatory stance, turned three-quarters toward the lower right, seen slightly from above, looming over the viewer. Dark, cold palette of charcoal, rotten brown, dead olive and sickly violet shadow, with the ember orange of the eyes and cigar as the only warm colour. The base: a larger round plinth of black cracked stone with a bevelled edge, faint violet glowing veins in the cracks, gnarled roots clawing over its rim and a few small bones in the roots. Horror-fantasy mood, but no gore and no blood. Not a troll or ogre: no horns, no tusks, no green skin, no armour. Crisp sculpted detail, soft satin varnish sheen, painted edges with light linework. Centred with wide empty margin. Fully transparent background, no ground, no cast shadow, no text.
 ```
+
+**If it comes back too tame:** reply in the same chat: *"Make him far more frightening: longer claws, a more hunched and looming pose, a wider jagged grin, darker colours and a stronger ember glow from below on his face. Keep the base and the transparent background."*
 
 ---
 
@@ -130,7 +153,7 @@ I check every image large before anything is shown. Send it even if one looks of
 - [ ] **Natural anatomy** and realistic proportions; each faction readable from clothing, weapons and banner alone.
 - [ ] **Transparent background**, nothing cut off, no cast shadow, no text.
 - [ ] **Highland head-axe** shows its hooked spur.
-- [ ] **Kapre:** clearly humanoid (no horns, tusks or green skin), on the larger stone base.
+- [ ] **Kapre is frightening:** a looming, hunched monster with root claws, ember eyes, a jagged grin lit from below by the cigar, and a dark, cold palette. Not a friendly giant, and not a generic troll or ogre (no horns, tusks, green skin or gore). On the larger stone base, readable at about 70 px.
 
 ## After delivery
 1. **Intake:** I run every image through intake and add it to the manifest. Each piece then replaces that army's current figure on the map automatically.
