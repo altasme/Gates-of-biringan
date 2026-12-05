@@ -103,7 +103,7 @@ export class VisualPrototypeScene extends Phaser.Scene {
   /** Prototype 1: a region of the real campaign map drawn from terrain art, with a toggleable hex grid (key G) and pan and zoom. */
   private buildTerrain(): void {
     const cam = this.cameras.main;
-    this.portalHex = this.pickHex((t) => t === 'plains' || t === 'hills', 'lowerRight'); this.villageHex = this.pickHex((t) => t === 'plains', 'river');
+    this.portalHex = this.pickHex((t) => t === 'plains' || t === 'hills', 'lowerRight'); const vOn = (new URLSearchParams(location.search).get('villageOn') ?? 'plains') as TerrainId; this.villageHex = vOn === 'plains' ? this.pickHex((t) => t === 'plains', 'river') : this.pickInside(vOn);
     const clear = new Set([this.portalHex, this.villageHex].filter((h): h is { col: number; row: number } => !!h).map((h) => `${h.col},${h.row}`));
     const t0 = performance.now(); this.terrain = new TerrainLayer(this, this.world, this.region, clear); this.terrain.build(); this.bakeMs = Math.round(performance.now() - t0);
     for (const img of this.terrain.images) this.addWorld(img);
@@ -157,6 +157,18 @@ export class VisualPrototypeScene extends Phaser.Scene {
   portalHex?: { col: number; row: number };
   villageHex?: { col: number; row: number };
   settlements?: SettlementLayer;
+
+  /** Review only (?villageOn=forest|swamp|...): the hex of that terrain with the most same-terrain neighbours, so the village sits deep inside it. */
+  private pickInside(t: TerrainId): { col: number; row: number } | undefined {
+    const { col0, row0, cols, rows } = this.region, at = (h: { col: number; row: number }): TerrainId => this.world.terrain[index(this.world, h)] as TerrainId;
+    let best: { col: number; row: number } | undefined, score = -1;
+    for (let r = row0 + 2; r < row0 + rows - 2; r++) for (let c = col0 + 2; c < col0 + cols - 2; c++) {
+      if (at({ col: c, row: r }) !== t) continue;
+      const n = neighboursOf(this.world, { col: c, row: r }).filter((h) => at(h) === t).length;
+      if (n > score) { score = n; best = { col: c, row: r }; }
+    }
+    return best;
+  }
 
   /** A deterministic hex of the region for review-only set pieces: 'lowerRight' scans from the lower right; 'river' takes the matching hex nearest a river. */
   private pickHex(ok: (t: TerrainId) => boolean, where: 'lowerRight' | 'river'): { col: number; row: number } | undefined {
