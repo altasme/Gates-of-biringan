@@ -1,5 +1,5 @@
 {
- "_note": "Human recruitment configuration. EVERY NUMBER HERE IS AN UNAPPROVED PLACEHOLDER (costs, durations, queue limit, simultaneous capacity have not been approved). Cost per soldier is taken from the roster's class values in units.json (gold and food) as a stand-in, not a balance decision. Recruiting does not consume Population (no rule says it does).",
+ "_note": "Human recruitment configuration. EVERY NUMBER HERE IS AN UNAPPROVED PLACEHOLDER (costs, durations, queue limit, simultaneous capacity have not been approved). BV-109: every recruitment is ONE FULL SQUAD (unit troops). Gold per squad = the roster class's per-soldier Gold value once (Infantry 40); Food = per-soldier Food x squad soldiers (Infantry 2 x 8 = 16). Recruiting does not yet consume Population / Available Recruits (that model does not exist; see DECISIONS BV-109).",
  "placeholder": true,
  "costFromRoster": [
   "gold",

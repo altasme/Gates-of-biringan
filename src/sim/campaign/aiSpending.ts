@@ -42,7 +42,7 @@ const addCost = (a: Cost, b: Cost): Cost => { const o: Cost = { ...a }; for (con
 /** The strongest class the settlement can legally queue right now (building unlocks, free queue, not occupied). Affordability is NOT part of legality. */
 export function legalRecruit(state: OverworldState, s: Settlement, faction: string): { cls: UnitClass; soldiers: number; cost: Cost } | undefined {
   if (!managed(s) || s.faction !== faction) return undefined;
-  const opt = recruitOptions(s).filter((o) => o.available).sort((a, c) => CLASS_ORDER.indexOf(a.cls) - CLASS_ORDER.indexOf(c.cls)).find((o) => canRecruit(state, s.id, o.cls, o.maxSoldiers, faction).ok);
+  const opt = recruitOptions(s).filter((o) => o.available).sort((a, c) => CLASS_ORDER.indexOf(a.cls) - CLASS_ORDER.indexOf(c.cls)).find((o) => canRecruit(state, s.id, o.cls, faction).ok);
   return opt ? { cls: opt.cls, soldiers: opt.maxSoldiers, cost: recruitCost(opt.cls, opt.maxSoldiers) } : undefined;
 }
 /** Soldiers of the faction's armies standing on the settlement, its waiting garrison and what is in training: the force that holds it. */
@@ -123,7 +123,7 @@ function doNeeds(state: OverworldState, input: SpendInput, needs: RecruitNeed[],
       emergency = true;
       if (gold < cost) continue;
     }
-    if (!queueRecruit(state, x.recruiterId, x.cls, x.soldiers, faction).ok) continue;
+    if (!queueRecruit(state, x.recruiterId, x.cls, faction).ok) continue;
     out.done++;
     if (emergency) {
       const s = state.settlements[x.settlementId]!; out.emergencies++;

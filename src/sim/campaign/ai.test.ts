@@ -85,7 +85,7 @@ describe('difficulty and recruitment access', () => {
   });
   it('the human AI can reach the recruitment system (options, queue, assign, form) through its context', () => {
     const s = game(), ctx = aiContext(s, 'tagalog'), v = Object.values(s.settlements).find((x) => x.faction === 'tagalog')!; v.inventory = { gold: 900, lumber: 0, iron: 0, food: 200 };
-    expect(ctx.recruitment.options(v).some((o) => o.available)).toBe(true); expect(ctx.recruitment.queue(v.id, 'infantry', 2).ok).toBe(true); expect(ctx.recruitment.training(v.id)).toBe(1); expect(ctx.recruitment.waiting(v.id)).toBe(0);
+    expect(ctx.recruitment.options(v).some((o) => o.available)).toBe(true); expect(ctx.recruitment.queue(v.id, 'infantry').ok).toBe(true); expect(ctx.recruitment.training(v.id)).toBe(1); expect(ctx.recruitment.waiting(v.id)).toBe(0);
     v.garrison = [{ id: 'squad-5000', unitId: unit('tagalog'), soldiers: 3 }]; expect(ctx.recruitment.form(v.id, ['squad-5000']).ok).toBe(true); expect(recruitOptions).toBeDefined();
   });
 });

@@ -6,7 +6,7 @@ import { factionCeiling, factionOverCapacity, factionStock, localCapacity, overC
 import type { OverworldState, Settlement } from '../sim/campaign/state';
 import { devSetPopulation } from '../sim/campaign/dev';
 import { NAME_MAX } from '../sim/campaign/names';
-import { assignSquad, formArmy, garrisonOf, jobsOf, queueRecruit, recruitCost, recruitOptions, RECRUIT } from '../sim/campaign/recruitment';
+import { assignSquad, formArmy, garrisonOf, jobsOf, queueRecruit, recruitOptions, RECRUIT } from '../sim/campaign/recruitment';
 import { armiesAt } from '../sim/campaign/armies';
 import { armyName } from './ArmyPanel';
 import { renameProblem, renameSettlement } from '../sim/campaign/state';
@@ -25,7 +25,6 @@ export class SettlementPanel {
   private mode: Mode = 'main';
   private projPage = 0;
   private recCls: string | undefined;
-  private recQty = 4;
   private garPage = 0;
   private slot = 0;
   private page = 0;
@@ -140,24 +139,21 @@ export class SettlementPanel {
   /** Recruitment: only the classes this settlement can recruit are offered; the others are explained in words. Finished squads wait here until assigned. */
   private renderRecruit(width: number): void {
     const s = this.s, opts = recruitOptions(s), ok = opts.filter((o) => o.available), x = 680;
-    if (!ok.some((o) => o.cls === this.recCls)) { this.recCls = ok[0]?.cls; this.recQty = Math.min(this.recQty, ok[0]?.maxSoldiers ?? 1); }
+    if (!ok.some((o) => o.cls === this.recCls)) this.recCls = ok[0]?.cls;
     const sel = ok.find((o) => o.cls === this.recCls);
-    this.text(24, 140, `Recruit (queue ${jobsOf(s).length}/${RECRUIT.queueLimit}, ${RECRUIT.simultaneous} at a time; costs and times are placeholders)`, 18, UI.goldText, 640);
-    ok.forEach((o, k) => this.button(24, 170 + k * 100, `${o.name} (${o.cls})  max ${o.maxSoldiers}`, () => { this.recCls = o.cls; this.recQty = Math.min(this.recQty, o.maxSoldiers) || 1; this.msg = ''; this.render(); }, 620, this.recCls === o.cls, 20));
+    this.text(24, 140, `Recruit one full squad (queue ${jobsOf(s).length}/${RECRUIT.queueLimit}, ${RECRUIT.simultaneous} at a time; times are placeholders)`, 18, UI.goldText, 640);
+    ok.forEach((o, k) => this.button(24, 170 + k * 100, `${o.name} (${o.cls})  Squad = ${o.maxSoldiers} Soldiers`, () => { this.recCls = o.cls; this.msg = ''; this.render(); }, 620, this.recCls === o.cls, 20));
     if (sel) {
-      const cost = recruitCost(sel.cls as never, this.recQty);
-      this.text(x, 140, `${this.recQty} x ${sel.name}: ${Object.entries(cost).map(([r, n]) => `${r[0]!.toUpperCase()}${n}`).join(' ')}  ${sel.turns} turns`, 20, UI.text, width - x - 24);
-      this.button(x, 176, '-', () => { this.recQty = Math.max(1, this.recQty - 1); this.render(); }, 96, false, 30);
-      this.text(x + 112, 208, String(this.recQty), 28, UI.goldText);
-      this.button(x + 170, 176, '+', () => { this.recQty = Math.min(sel.maxSoldiers, this.recQty + 1); this.render(); }, 96, false, 30);
-      this.button(x + 282, 176, 'RECRUIT', () => this.act(() => queueRecruit(this.state, this.id, sel.cls as never, this.recQty, this.state.faction), 'Recruitment started.'), Math.min(260, width - x - 306), true, 22);
+      const cost = sel.squadCost, full = jobsOf(s).length >= RECRUIT.queueLimit;
+      this.text(x, 140, `${sel.name}: Squad = ${sel.maxSoldiers} Soldiers\nGold ${cost.gold ?? 0}  Food ${cost.food ?? 0}  ${sel.turns} turns\n${full ? 'Queue full' : `Queue ${jobsOf(s).length}/${RECRUIT.queueLimit}: a place is free`}`, 20, UI.text, width - x - 24);
+      this.button(x, 220, 'RECRUIT SQUAD', () => this.act(() => queueRecruit(this.state, this.id, sel.cls as never, this.state.faction), 'Squad recruitment started.'), Math.min(360, width - x - 24), true, 24);
     }
-    const jobs = jobsOf(s); this.text(x, 290, jobs.length ? `In training:\n${jobs.map((j) => `${getDef(j.unitId).name} x${j.soldiers} - ${j.state === 'active' ? `${j.turnsLeft} turns left` : 'waiting'}`).join('\n')}` : 'Nothing in training.', 18, UI.textDim, width - x - 24);
+    const jobs = jobsOf(s); this.text(x, 290, jobs.length ? `In training:\n${jobs.map((j) => `${getDef(j.unitId).name} (Squad = ${j.soldiers} Soldiers) - ${j.state === 'active' ? `${j.turnsLeft} turns left` : 'waiting'}`).join('\n')}` : 'Nothing in training.', 18, UI.textDim, width - x - 24);
     const squads = garrisonOf(s), per = 2, pages = Math.max(1, Math.ceil(squads.length / per)), friends = armiesAt(this.state, s).filter((a) => a.faction === s.faction && a.squads.length < 10);
     this.text(x, 396, `Waiting squads: ${squads.length}${pages > 1 ? `  (page ${Math.min(this.garPage, pages - 1) + 1}/${pages})` : ''}`, 20, UI.goldText);
     if (pages > 1) this.button(width - 24 - 140, 380, 'PAGE', () => { this.garPage = (this.garPage + 1) % pages; this.render(); }, 140, false, 18);
     squads.slice(this.garPage * per, this.garPage * per + per).forEach((q, k) => {
-      const y = 426 + k * 100; this.text(x, y + 14, `${getDef(q.unitId).name} x${q.soldiers}`, 19, UI.text, 190);
+      const y = 426 + k * 100; this.text(x, y + 14, `${getDef(q.unitId).name}\nSquad = ${q.soldiers} Soldiers`, 17, UI.text, 190);
       const eligible = friends[0]; this.button(x + 200, y, eligible ? `TO ${armyName(eligible).toUpperCase()}` : 'NO ARMY', () => this.act(() => assignSquad(this.state, this.id, q.id, eligible!.id, this.state.faction), 'Squad assigned.'), 150, !!eligible, 17).setEnabled(!!eligible);
       this.button(x + 360, y, 'NEW ARMY', () => this.act(() => formArmy(this.state, this.id, [q.id], this.state.faction), 'New army formed.'), 150, false, 17);
     });

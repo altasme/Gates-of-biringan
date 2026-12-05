@@ -9,11 +9,9 @@ import type { OverworldState, RecruitJob, Settlement, Squad } from './state';
 /**
  * Human recruitment, inside settlements. Every human settlement can recruit basic Infantry with no building; the other classes need an ACTIVE
  * building (Archery Range: Archer, Armory 1: Spearman, Armory 2: Heavy, Warrior Academy: Support; Barracks also gives Infantry). Units are the
- * settlement faction's own roster; the Aswang do not use this (their force generation is separate). A recruitment makes a squad of 1 up to the
- * roster maximum soldiers; the finished squad waits at the settlement (it is never lost or auto-assigned) until the player puts it into a friendly
+ * settlement faction's own roster; the Aswang do not use this (their force generation is separate). Every recruitment makes exactly ONE FULL squad (the unit's `troops` maximum, BV-109); the finished squad waits at the settlement (it is never lost or auto-assigned) until the player puts it into a friendly
  * army on the same hex or forms a new army from it; an army never exceeds 10 squads.
- * UNAPPROVED (placeholders in src/data/recruitment.json): costs, duration, queue limit and how many train at once. Cost per soldier comes from the
- * roster's class values. Recruiting does not use Population, and a captured settlement's jobs and squads (of the old faction's units) stay inert.
+ * UNAPPROVED (placeholders in src/data/recruitment.json): costs, duration, queue limit and how many train at once. The Gold is the class's per-soldier Gold value once per squad; Food is per soldier x squad size. Recruiting does not use Population, and a captured settlement's jobs and squads (of the old faction's units) stay inert.
  */
 export const RECRUIT = recruitmentJson as unknown as { placeholder: boolean; turns: Record<UnitClass, number>; queueLimit: number; simultaneous: number; costFromRoster: ('gold' | 'food')[] };
 export interface Result { ok: boolean; reasons: string[] }
@@ -36,45 +34,48 @@ export function unitFor(faction: string, cls: UnitClass): string | undefined { r
 /** The units this settlement can recruit now. */
 export function recruitableUnits(s: Settlement): string[] { return recruitableClasses(s).map((c) => unitFor(s.faction, c)).filter((u): u is string => !!u); }
 
-/** Cost of a squad of `soldiers` of a class (per-soldier cost from the roster class values; a placeholder mapping). */
-export function recruitCost(cls: UnitClass, soldiers: number): Cost {
+/**
+ * Cost of recruiting ONE FULL SQUAD of a class (BV-109, approved): Gold is the class's existing per-soldier Gold reference value ONCE per squad (NOT
+ * multiplied by the soldier count; Infantry = 40 Gold); Food keeps the existing calculation, the per-soldier Food value times the squad's soldiers
+ * (Infantry, 8 soldiers = 2 x 8 = 16 Food). `squadSoldiers` is the unit's `troops` maximum.
+ */
+export function recruitCost(cls: UnitClass, squadSoldiers: number): Cost {
   const raw = (recruitmentClassValues as Record<string, { gold: number; food: number }>)[cls]; const out: Cost = {};
-  for (const r of RECRUIT.costFromRoster) out[r] = (raw?.[r] ?? 0) * soldiers; return out;
+  for (const r of RECRUIT.costFromRoster) out[r] = r === 'gold' ? (raw?.gold ?? 0) : (raw?.[r] ?? 0) * squadSoldiers; return out;
 }
 import unitsJson from '../../data/units.json';
 const recruitmentClassValues = unitsJson.classes as unknown as Record<string, { gold: number; food: number }>;
 
-export interface RecruitOption { cls: UnitClass; unitId?: string; name: string; maxSoldiers: number; costPerSoldier: Cost; turns: number; available: boolean; requires: string; reason?: string }
+export interface RecruitOption { cls: UnitClass; unitId?: string; name: string; /** Soldiers in the one full squad a recruitment makes (the unit's `troops`). */ maxSoldiers: number; /** Per-soldier reference values from the roster class (kept for replenishment, not the squad price). */ costPerSoldier: Cost; /** What one full squad costs. */ squadCost: Cost; turns: number; available: boolean; requires: string; reason?: string }
 /** Every class with whether it can be recruited here and why not. The interface lists only the available ones as recruitable. */
 export function recruitOptions(s: Settlement): RecruitOption[] {
   const ok = new Set(recruitableClasses(s));
   return (['infantry', 'archer', 'spearman', 'heavy', 'support'] as UnitClass[]).map((cls) => {
     const unitId = unitFor(s.faction, cls), def = unitId ? getDef(unitId) : undefined, available = ok.has(cls) && !!unitId;
-    return { cls, unitId, name: def?.name ?? cls, maxSoldiers: def?.troops ?? 0, costPerSoldier: recruitCost(cls, 1), turns: RECRUIT.turns[cls], available, requires: UNLOCK_TEXT[cls], ...(available ? {} : { reason: managed(s) ? `Not available: ${UNLOCK_TEXT[cls]}.` : 'This settlement cannot recruit.' }) };
+    return { cls, unitId, name: def?.name ?? cls, maxSoldiers: def?.troops ?? 0, costPerSoldier: (() => { const raw = (recruitmentClassValues as Record<string, { gold: number; food: number }>)[cls]; const o: Cost = {}; for (const r of RECRUIT.costFromRoster) o[r] = raw?.[r] ?? 0; return o; })(), squadCost: recruitCost(cls, def?.troops ?? 0), turns: RECRUIT.turns[cls], available, requires: UNLOCK_TEXT[cls], ...(available ? {} : { reason: managed(s) ? `Not available: ${UNLOCK_TEXT[cls]}.` : 'This settlement cannot recruit.' }) };
   });
 }
 
 export const garrisonOf = (s: Settlement): Squad[] => s.garrison ?? [];
 export const jobsOf = (s: Settlement): RecruitJob[] => s.recruiting ?? [];
 
-export function canRecruit(state: OverworldState, settlementId: string, cls: UnitClass, soldiers: number, by?: string): Result {
+export function canRecruit(state: OverworldState, settlementId: string, cls: UnitClass, by?: string): Result {
   const s = state.settlements[settlementId]; if (!s) return fail('No such settlement.');
   if (by !== undefined && s.faction !== by) return fail('This settlement belongs to another faction.');
   if (!managed(s)) return fail('This settlement cannot recruit.');
   if (state.occupations?.[s.id]) return fail('This settlement is being occupied: recruitment is suspended.');
   const opt = recruitOptions(s).find((o) => o.cls === cls); if (!opt || !opt.available) return fail(opt?.reason ?? 'Unknown unit class.');
-  if (!Number.isInteger(soldiers) || soldiers < 1 || soldiers > opt.maxSoldiers) return fail(`A squad has 1 to ${opt.maxSoldiers} soldiers.`);
   if (jobsOf(s).length >= RECRUIT.queueLimit) return fail(`The recruitment queue is full (${RECRUIT.queueLimit}).`);
   return OK;
 }
 
 /** Start a recruitment: the cost is spent atomically from the faction's stock first (nothing is taken if it cannot be paid). */
-export function queueRecruit(state: OverworldState, settlementId: string, cls: UnitClass, soldiers: number, by?: string): Result {
-  const can = canRecruit(state, settlementId, cls, soldiers, by); if (!can.ok) return can;
-  const s = state.settlements[settlementId]!, cost = recruitCost(cls, soldiers), paid = spend(state, s.id, cost);
+export function queueRecruit(state: OverworldState, settlementId: string, cls: UnitClass, by?: string): Result {
+  const can = canRecruit(state, settlementId, cls, by); if (!can.ok) return can;
+  const s = state.settlements[settlementId]!, unitId = unitFor(s.faction, cls)!, soldiers = getDef(unitId).troops, cost = recruitCost(cls, soldiers), paid = spend(state, s.id, cost);
   if (!paid.ok) return fail(`Not enough ${paid.short.join(', ')}.`);
   const list = (s.recruiting ??= []), id = (s.nextRecruitId ??= 1); s.nextRecruitId = id + 1;
-  list.push({ id, cls, unitId: unitFor(s.faction, cls)!, soldiers, turnsLeft: RECRUIT.turns[cls], paid: cost, state: 'queued' }); startJobs(s); return OK;
+  list.push({ id, cls, unitId, soldiers, turnsLeft: RECRUIT.turns[cls], paid: cost, state: 'queued' }); startJobs(s); return OK;
 }
 function startJobs(s: Settlement): void { for (const j of jobsOf(s)) if (j.state === 'queued' && jobsOf(s).filter((x) => x.state === 'active').length < RECRUIT.simultaneous) j.state = 'active'; }
 

@@ -39,11 +39,11 @@ export const hostile = (a: string, b: string): boolean => a !== b;
 export interface AiContext {
   state: OverworldState; faction: string; config: AiConfig; profile: AiProfile;
   /** What this faction may know under fog of war (enemy armies only when visible, enemy settlements only when explored). */ know: Knowledge;
-  recruitment: { options: typeof recruitOptions; queue: (settlementId: string, cls: Parameters<typeof queueRecruit>[2], soldiers: number) => ReturnType<typeof queueRecruit>; assign: (settlementId: string, squadId: string, armyId: string) => ReturnType<typeof assignSquad>; form: (settlementId: string, squadIds: string[]) => ReturnType<typeof formArmy>; waiting: (settlementId: string) => number; training: (settlementId: string) => number };
+  recruitment: { options: typeof recruitOptions; queue: (settlementId: string, cls: Parameters<typeof queueRecruit>[2]) => ReturnType<typeof queueRecruit>; assign: (settlementId: string, squadId: string, armyId: string) => ReturnType<typeof assignSquad>; form: (settlementId: string, squadIds: string[]) => ReturnType<typeof formArmy>; waiting: (settlementId: string) => number; training: (settlementId: string) => number };
 }
 export function aiContext(state: OverworldState, faction: string): AiContext {
   return { state, faction, config: aiConfigFor(state.setup, faction), profile: profileFor(faction), know: knowledgeFor(state, faction), recruitment: {
-    options: recruitOptions, queue: (id, cls, n) => queueRecruit(state, id, cls, n), assign: (id, sq, ar) => assignSquad(state, id, sq, ar), form: (id, sqs) => formArmy(state, id, sqs),
+    options: recruitOptions, queue: (id, cls) => queueRecruit(state, id, cls), assign: (id, sq, ar) => assignSquad(state, id, sq, ar), form: (id, sqs) => formArmy(state, id, sqs),
     waiting: (id) => garrisonOf(state.settlements[id]!).length, training: (id) => jobsOf(state.settlements[id]!).length } };
 }
 
@@ -111,7 +111,7 @@ export function aiRecruit(ctx: AiContext): { queued: number; assigned: number; f
     // 2. new recruitment
     let queued = 0;
     while (queued < b.recruitPerSettlementPerTurn && jobsOf(s).length < RECRUIT.queueLimit) {
-      const opt = recruitOptions(s).filter((o) => o.available).sort((a, c) => order.indexOf(a.cls as never) - order.indexOf(c.cls as never)).find((o) => queueRecruit(state, s.id, o.cls, o.maxSoldiers).ok);
+      const opt = recruitOptions(s).filter((o) => o.available).sort((a, c) => order.indexOf(a.cls as never) - order.indexOf(c.cls as never)).find((o) => queueRecruit(state, s.id, o.cls).ok);
       if (!opt) break; queued++; out.queued++;
     }
   }

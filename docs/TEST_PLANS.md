@@ -169,7 +169,7 @@ Menu -> BATTLE. Layout: top HUD (BACK, camera arrows, soldier counter, minimap, 
 
 ## Recruitment (BV-66)
 - [ ] Open a settlement, tap RECRUIT: with no buildings only the faction's Infantry is offered; the other classes are explained at the bottom (Archery Range, Armory 1 and 2, Warrior Academy). Build the unlocks and they appear.
-- [ ] Choose a size with - and +, RECRUIT: the cost (placeholder) is taken at once; after the training turns the squad waits under 'Waiting squads'.
+- [ ] BV-109: there is no size picker. Each class shows RECRUIT SQUAD with `Squad = N Soldiers`, Gold, Food, turns and queue state; one press queues exactly one full squad (Infantry: 40 Gold, 16 Food); a fourth press with 3 queued is refused. The cost is taken at once; after the training turns the squad waits under 'Waiting squads'.
 - [ ] TO ARMY puts it into an army on the settlement's hex (disabled with no army or a full army); NEW ARMY forms an army from it; nothing is lost if there is no room.
 - [ ] Automated: `recruitment.test.ts` and the smoke recruitment step.
 
@@ -225,3 +225,6 @@ Automated: `goldReserve.test.ts`. Measurement: `npx tsx tools/gold-benchmark.ts`
 
 ## Army integrity (BV-90)
 Automated: `armyIntegrity.test.ts`. Manual: recruit 8 soldiers, press NEW ARMY, the army marker must appear at once showing 8 (big) and 1s (small); the army card shows 1 squad, 8 soldiers.
+
+## Full-squad recruitment (BV-109)
+Automated: `recruitment.test.ts` (full squad only, unit size, 40 Gold / 16 Food, queue 3, one at a time, grandfathered partial jobs after save/load, damaged squads stay damaged) and `goldReserve.test.ts` (override still logged). Measurement: `npx tsx tools/defense-stress.ts --scenario=all --seeds=1,2,3`. Not yet testable: Available Recruits, replenishment, transfer back (awaiting the population model decision).

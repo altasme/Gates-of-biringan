@@ -18,7 +18,7 @@ const turns = (s: OverworldState, n: number) => { for (let i = 0; i < n; i++) en
 
 describe('what a settlement can recruit', () => {
   it('basic Infantry is recruitable from every human settlement of every faction, with no building', () => {
-    for (const f of humans) { const s = createOverworld(3, { mode: 'conquer', humanFactions: humans, playerFaction: f }); const v = home(s, f); expect(recruitableClasses(v)).toEqual(['infantry']); expect(recruitableUnits(v)).toEqual([unitFor(f, 'infantry')]); expect(canRecruit(s, v.id, 'infantry', 4).ok).toBe(true); }
+    for (const f of humans) { const s = createOverworld(3, { mode: 'conquer', humanFactions: humans, playerFaction: f }); const v = home(s, f); expect(recruitableClasses(v)).toEqual(['infantry']); expect(recruitableUnits(v)).toEqual([unitFor(f, 'infantry')]); expect(canRecruit(s, v.id, 'infantry').ok).toBe(true); }
   });
   it('Archer needs an Archery Range, Spearman an Armory level 1, Heavy an Armory level 2, Support a Warrior Academy; each only from completed, operating buildings', () => {
     const s = game(), v = home(s); expect(recruitableClasses(v)).toEqual(['infantry']);
@@ -30,40 +30,46 @@ describe('what a settlement can recruit', () => {
     v.buildings[3] = null; expect(recruitableClasses(v)).not.toContain('support');
   });
   it('a building still under construction unlocks nothing', () => {
-    const s = game(), v = home(s); rich(v); v.tier = 'town'; v.buildings = [null, null, null]; expect(queueBuild(s, v.id, 'archery_range', 0).reasons).toEqual([]); expect(recruitableClasses(v)).toEqual(['infantry']); expect(canRecruit(s, v.id, 'archer', 2).reasons.join()).toMatch(/Archery Range/);
+    const s = game(), v = home(s); rich(v); v.tier = 'town'; v.buildings = [null, null, null]; expect(queueBuild(s, v.id, 'archery_range', 0).reasons).toEqual([]); expect(recruitableClasses(v)).toEqual(['infantry']); expect(canRecruit(s, v.id, 'archer').reasons.join()).toMatch(/Archery Range/);
     turns(s, 6); expect(v.buildings[0]?.id).toBe('archery_range'); expect(recruitableClasses(v)).toContain('archer');
   });
   it('unavailable classes are listed with a reason and are not recruitable', () => {
     const s = game(), v = home(s), opts = recruitOptions(v); expect(opts.filter((o) => o.available).map((o) => o.cls)).toEqual(['infantry']);
-    for (const o of opts.filter((x) => !x.available)) { expect(o.reason).toMatch(/Not available/); expect(canRecruit(s, v.id, o.cls, 1).ok).toBe(false); }
+    for (const o of opts.filter((x) => !x.available)) { expect(o.reason).toMatch(/Not available/); expect(canRecruit(s, v.id, o.cls).ok).toBe(false); }
   });
   it('the Aswang cannot use human settlement recruitment', () => {
-    const s = game(), a = addSettlement(s, 'village-77', 'aswang', 20, 20); expect(recruitableClasses(a)).toEqual([]); expect(recruitOptions(a).every((o) => !o.available)).toBe(true); expect(canRecruit(s, a.id, 'infantry', 1).ok).toBe(false); expect(queueRecruit(s, a.id, 'infantry', 1).ok).toBe(false); expect(jobsOf(a)).toEqual([]);
+    const s = game(), a = addSettlement(s, 'village-77', 'aswang', 20, 20); expect(recruitableClasses(a)).toEqual([]); expect(recruitOptions(a).every((o) => !o.available)).toBe(true); expect(canRecruit(s, a.id, 'infantry').ok).toBe(false); expect(queueRecruit(s, a.id, 'infantry').ok).toBe(false); expect(jobsOf(a)).toEqual([]);
   });
 });
 
 describe('recruiting', () => {
   it('spends the cost atomically, never goes negative, and rejects when short, taking nothing', () => {
-    const s = game(), v = home(s); v.inventory = { gold: 100, lumber: 0, iron: 0, food: 50 }; const cost = recruitCost('infantry', 8); expect(cost.gold).toBeGreaterThan(100);
-    const before = JSON.stringify(s); const r = queueRecruit(s, v.id, 'infantry', 8); expect(r.ok).toBe(false); expect(r.reasons.join()).toMatch(/Not enough/); expect(JSON.stringify(s)).toBe(before);
-    expect(queueRecruit(s, v.id, 'infantry', 2).ok).toBe(true); for (const k of ['gold', 'lumber', 'iron', 'food'] as const) expect(v.inventory[k]).toBeGreaterThanOrEqual(0); expect(v.inventory.gold).toBe(100 - (recruitCost('infantry', 2).gold ?? 0)); expect(v.population).toBe(20); // no Population used
+    const s = game(), v = home(s); v.inventory = { gold: 30, lumber: 0, iron: 0, food: 50 }; const cost = recruitCost('infantry', 8); expect(cost.gold).toBe(40); expect(cost.food).toBe(16);
+    const before = JSON.stringify(s); const r = queueRecruit(s, v.id, 'infantry'); expect(r.ok).toBe(false); expect(r.reasons.join()).toMatch(/Not enough/); expect(JSON.stringify(s)).toBe(before);
+    v.inventory.gold = 100; expect(queueRecruit(s, v.id, 'infantry').ok).toBe(true); for (const k of ['gold', 'lumber', 'iron', 'food'] as const) expect(v.inventory[k]).toBeGreaterThanOrEqual(0); expect(v.inventory.gold).toBe(60); expect(v.inventory.food).toBe(34); expect(v.population).toBe(20); // BV-109: 40 Gold + 16 Food per full squad; Population untouched (recruit pool not modelled yet)
+  });
+  it('BV-109: every recruitment is exactly one full squad, with the unit-specific size and the flat Gold price; there is no soldier-count argument', () => {
+    const s = game(), v = home(s); rich(v); expect(queueRecruit.length).toBeLessThanOrEqual(4); expect(queueRecruit(s, v.id, 'infantry').ok).toBe(true);
+    const job = jobsOf(v)[0]!; expect(job.soldiers).toBe(getDef(unitFor('pintado', 'infantry')!).troops); expect(job.paid).toEqual({ gold: 40, food: 2 * job.soldiers });
+    for (const o of recruitOptions(v).filter((x) => x.available)) { expect(o.maxSoldiers).toBe(getDef(o.unitId!).troops); expect(o.squadCost.gold).toBe(o.costPerSoldier.gold); expect(o.squadCost.food).toBe((o.costPerSoldier.food ?? 0) * o.maxSoldiers); }
+    turns(s, RECRUIT.turns.infantry); expect(garrisonOf(v)[0]!.soldiers).toBe(job.soldiers);
   });
   it('uses the whole faction stock, owner first, Treasury last (the existing spending rule)', () => {
     const s = game(), v = home(s); v.inventory = { gold: 10, lumber: 0, iron: 0, food: 50 }; const other = addSettlement(s, 'village-60', 'pintado', 12, 12); other.inventory = { gold: 500, lumber: 0, iron: 0, food: 50 };
-    const total = factionStock(s, 'pintado', 'gold'); expect(queueRecruit(s, v.id, 'infantry', 4).ok).toBe(true); expect(v.inventory.gold).toBe(0); expect(factionStock(s, 'pintado', 'gold')).toBe(total - (recruitCost('infantry', 4).gold ?? 0));
+    const total = factionStock(s, 'pintado', 'gold'); expect(queueRecruit(s, v.id, 'infantry').ok).toBe(true); expect(v.inventory.gold).toBe(0); expect(factionStock(s, 'pintado', 'gold')).toBe(total - (recruitCost('infantry', 8).gold ?? 0));
   });
-  it('a squad has 1 to the roster maximum soldiers and the queue has a limit (placeholder values)', () => {
-    const s = game(), v = home(s); rich(v); expect(canRecruit(s, v.id, 'infantry', 0).ok).toBe(false); expect(canRecruit(s, v.id, 'infantry', 9).reasons.join()).toMatch(/1 to 8/); expect(RECRUIT.placeholder).toBe(true);
-    for (let i = 0; i < RECRUIT.queueLimit; i++) expect(queueRecruit(s, v.id, 'infantry', 1).ok).toBe(true); expect(queueRecruit(s, v.id, 'infantry', 1).reasons.join()).toMatch(/queue is full/);
+  it('the queue holds at most 3 squads and refuses more', () => {
+    const s = game(), v = home(s); rich(v); expect(RECRUIT.placeholder).toBe(true); expect(RECRUIT.queueLimit).toBe(3);
+    for (let i = 0; i < RECRUIT.queueLimit; i++) expect(queueRecruit(s, v.id, 'infantry').ok).toBe(true); expect(queueRecruit(s, v.id, 'infantry').reasons.join()).toMatch(/queue is full/); expect(jobsOf(v)).toHaveLength(3);
   });
   it('trains for the configured turns, only the configured number at once, once per owner turn, and the squad keeps its faction identity', () => {
-    const s = game(), v = home(s); rich(v); queueRecruit(s, v.id, 'infantry', 3); queueRecruit(s, v.id, 'infantry', 2); expect(jobsOf(v).map((j) => j.state)).toEqual(['active', 'queued']);
+    const s = game(), v = home(s); rich(v); queueRecruit(s, v.id, 'infantry'); queueRecruit(s, v.id, 'infantry'); expect(jobsOf(v).map((j) => j.state)).toEqual(['active', 'queued']);
     processFactionEconomy(s, 'pintado'); processFactionEconomy(s, 'pintado'); expect(jobsOf(v)[0]!.turnsLeft).toBe(RECRUIT.turns.infantry); // round 1 was pre-processed: nothing yet, and a repeat does nothing
-    turns(s, RECRUIT.turns.infantry); expect(garrisonOf(v)).toHaveLength(1); expect(garrisonOf(v)[0]).toMatchObject({ unitId: 'pintado_warrior', soldiers: 3 }); expect(getDef(garrisonOf(v)[0]!.unitId).faction).toBe('pintado'); expect(jobsOf(v)[0]!.state).toBe('active');
-    turns(s, RECRUIT.turns.infantry); expect(garrisonOf(v).map((q) => q.soldiers)).toEqual([3, 2]); expect(new Set(garrisonOf(v).map((q) => q.id)).size).toBe(2);
+    turns(s, RECRUIT.turns.infantry); expect(garrisonOf(v)).toHaveLength(1); expect(garrisonOf(v)[0]).toMatchObject({ unitId: 'pintado_warrior', soldiers: 8 }); expect(getDef(garrisonOf(v)[0]!.unitId).faction).toBe('pintado'); expect(jobsOf(v)[0]!.state).toBe('active');
+    turns(s, RECRUIT.turns.infantry); expect(garrisonOf(v).map((q) => q.soldiers)).toEqual([8, 8]); expect(new Set(garrisonOf(v).map((q) => q.id)).size).toBe(2);
   });
   it('every faction recruits its own units', () => {
-    for (const f of humans) { const s = createOverworld(3, { mode: 'conquer', humanFactions: humans, playerFaction: f }), v = home(s, f); rich(v); queueRecruit(s, v.id, 'infantry', 1); turns(s, RECRUIT.turns.infantry + 1); expect(garrisonOf(v)[0]!.unitId).toBe(rosterOf(f).find((u) => u.classId === 'infantry')!.id); }
+    for (const f of humans) { const s = createOverworld(3, { mode: 'conquer', humanFactions: humans, playerFaction: f }), v = home(s, f); rich(v); queueRecruit(s, v.id, 'infantry'); turns(s, RECRUIT.turns.infantry + 1); expect(garrisonOf(v)[0]!.unitId).toBe(rosterOf(f).find((u) => u.classId === 'infantry')!.id); }
   });
 });
 
@@ -94,15 +100,21 @@ describe('assigning recruited squads', () => {
 });
 
 describe('recruitment state and elimination', () => {
+  it('BV-109: old saved partial jobs and waiting squads are grandfathered: they finish with their stored soldiers after save and load, and new jobs are full squads', () => {
+    const s = game(), v = home(s); rich(v); v.recruiting = [{ id: 1, cls: 'infantry', unitId: unitFor('pintado', 'infantry')!, soldiers: 3, turnsLeft: 2, paid: { gold: 120, food: 6 }, state: 'active' }]; v.nextRecruitId = 2; v.garrison = [{ id: 'squad-901', unitId: unitFor('pintado', 'infantry')!, soldiers: 5 }];
+    const back = migrateOverworld(JSON.parse(JSON.stringify(s)))!; expect(back).toEqual(s); const bv = home(back);
+    expect(queueRecruit(back, bv.id, 'infantry').ok).toBe(true); expect(jobsOf(bv).map((j) => j.soldiers)).toEqual([3, 8]); turns(back, RECRUIT.turns.infantry);
+    expect(garrisonOf(bv).map((q) => q.soldiers)).toEqual([5, 3]); expect(garrisonOf(bv).find((q) => q.id === 'squad-901')!.soldiers).toBe(5); // damaged / partial squads stay as they are, nothing merges or tops up
+  });
   it('jobs in training survive save and load and finish once', () => {
-    const s = game(), v = home(s); rich(v); queueRecruit(s, v.id, 'infantry', 5); const back = migrateOverworld(JSON.parse(JSON.stringify(s)))!; expect(back).toEqual(s); turns(back, RECRUIT.turns.infantry); expect(garrisonOf(home(back))).toHaveLength(1);
+    const s = game(), v = home(s); rich(v); queueRecruit(s, v.id, 'infantry'); const back = migrateOverworld(JSON.parse(JSON.stringify(s)))!; expect(back).toEqual(s); turns(back, RECRUIT.turns.infantry); expect(garrisonOf(home(back))).toHaveLength(1);
   });
   it('an operational settlement that can recruit, a squad in training or a waiting squad keeps a faction from elimination even without armies', () => {
     const s = game(); for (const a of Object.values(s.armies)) if (a.faction === 'tagalog') delete s.armies[a.id]; expect(canGenerateForces(s, 'tagalog')).toBe(true); expect(humanEliminatedByRule(s, 'tagalog')).toBe(false);
     for (const x of Object.values(s.settlements)) if (x.faction === 'tagalog') delete s.settlements[x.id]; expect(humanEliminatedByRule(s, 'tagalog')).toBe(true); expect(FORCE_SOURCES.length).toBeGreaterThanOrEqual(3);
   });
   it('a captured settlement\'s old squads and jobs stay inert and never become the new owner\'s units', () => {
-    const s = game(), v = home(s, 'tagalog'); rich(v); queueRecruit(s, v.id, 'infantry', 2); v.garrison = [{ id: 'squad-900', unitId: 'tagalog_warrior', soldiers: 4 }]; v.faction = 'pintado';
+    const s = game(), v = home(s, 'tagalog'); rich(v); queueRecruit(s, v.id, 'infantry'); v.garrison = [{ id: 'squad-900', unitId: 'tagalog_warrior', soldiers: 4 }]; v.faction = 'pintado';
     turns(s, 4); expect(jobsOf(v)).toHaveLength(1); expect(garrisonOf(v)).toHaveLength(1); const a = Object.values(s.armies).find((x) => x.faction === 'pintado')!; a.col = v.col; a.row = v.row; expect(assignSquad(s, v.id, 'squad-900', a.id).ok).toBe(false);
   });
 });
