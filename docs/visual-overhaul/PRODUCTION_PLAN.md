@@ -21,7 +21,8 @@ The director approved the visual direction on 2026-12-05 (BV-95). The seven prot
 | P15 | Tile improvements: 8 types (rice paddies to iron diggings), level 1 | 8 | to write | |
 | P16 | Iron deposit markers, Aswang messenger, building-category icons | about 10 | to write | |
 | P17 | Event illustrations (capture, destruction, Portal discovery, corruption, war, elimination and others) | about 11 | to write | |
-| B1 onward | Battle units in the approved style (25 units and 5 commanders, side view) | large | separate plan | after the campaign |
+| B0 | Battle pilot: the Lusong warrior as a painted cut-out on the existing skeleton (reference figure plus parts sheet) | 2 | `briefs/batch-09-battle-pilot-lusong-warrior.md` | ready, next |
+| B1 onward | Battle units as painted cut-outs (one parts sheet per unit: 25 units and 5 commanders), and a painted battlefield | about 35 | after the pilot | |
 
 About 190 images in total for the campaign, in about 16 batches. Since BV-98 armies move like chess pieces, so an army needs only one image: since BV-99 that is its chess piece (a painted figurine on a carved base). The standing figures and walk strips already delivered are kept as fallbacks but are not the target look.
 

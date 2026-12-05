@@ -566,3 +566,7 @@ Director approved the seven prototypes and asked to mass-produce the rest (BV-95
 ## Session — Visual overhaul: building and battle direction (visual session)
 - **Buildings (BV-100):** the director chose a version per faction for every shared building, and new images for levels 2 and 3. Building art is on hold until the building system is settled.
 - **Battle (BV-101):** the battle units become painted side-view soldiers matching the chess pieces. The animation method is still open.
+
+## Session — Visual overhaul: battle pilot brief (visual session)
+- **Method:** the director asked to keep today's smooth battle animation but paint the soldiers. The plan is painted cut-outs on the existing skeleton (`tools/art/figures.mjs`, `anim.mjs`): the same poses, rendered into the same frame atlases, with no game-code change.
+- **Pilot brief:** `briefs/batch-09-battle-pilot-lusong-warrior.md` asks for a reference figure plus a parts sheet for the Lusong warrior. The pose guide is `briefs/ref/battle-pose-tagalog-warrior.png`.
