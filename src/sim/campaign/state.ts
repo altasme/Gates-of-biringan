@@ -1,3 +1,4 @@
+import type { TurnReportState } from './turnReport/types';
 import { generateWorld, index, type World } from './world';
 import { generateSettlementName, cleanName, NAME_MAX } from './names';
 import { buildGameSetup, defaultGameSetup, mapDims, rulesFor, validateGameSetup, type GameSetup, type SetupOptions } from './gameSetup';
@@ -79,6 +80,8 @@ export interface OverworldState {
   outcome?: { status: 'aswangVictory' | 'humanVictory'; round: number };
   /** A battle that has started and not yet been written back (saved, so a reload resumes it), the ids of battles already applied (so a result is never applied twice), and the last battle for display. */
   pendingBattle?: BattleRequest;
+  /** The end-of-turn report: the open cycle's recorded events and the finished report waiting to be read (optional: older saves have none). */
+  turnReport?: TurnReportState;
   resolvedBattles?: string[];
   lastBattle?: BattleLog;
   /** The player's final result, recorded once when the game ends (see gameOver.ts); after it nothing can be played. */

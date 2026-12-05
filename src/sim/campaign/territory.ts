@@ -1,3 +1,4 @@
+import { rec, seenByPlayer } from './turnReport/recorder';
 import territoryJson from '../../data/territory.json';
 import improvementsJson from '../../data/improvements.json';
 import { hexesWithin, hexDistance, generateWorld, type TerrainId } from './world';
@@ -117,7 +118,7 @@ export function canBuildImprovement(state: OverworldState, hex: number, id: stri
 }
 export function buildImprovement(state: OverworldState, hex: number, id: string, byFaction?: string): Result {
   const r = canBuildImprovement(state, hex, id, byFaction); if (!r.ok) return r;
-  const owner = territoryOwner(state, hex)!, lv = improvementDef(id).levels[0]!, paid = spend(state, owner.id, lv.cost);
+  const owner = territoryOwner(state, hex)!, lv = improvementDef(id).levels[0]!, paid = spend(state, owner.id, lv.cost, 'resource improvements');
   if (!paid.ok) return fail(`Not enough ${paid.short.join(', ')}.`);
   (state.improvements ??= {})[hex] = { id, level: 0, build: { toLevel: 1, turnsLeft: lv.turns, paid: { ...lv.cost } } }; return OK;
 }
@@ -133,7 +134,7 @@ export function canUpgradeImprovement(state: OverworldState, hex: number, byFact
 }
 export function upgradeImprovement(state: OverworldState, hex: number, byFaction?: string): Result {
   const r = canUpgradeImprovement(state, hex, byFaction); if (!r.ok) return r;
-  const im = state.improvements![hex]!, owner = territoryOwner(state, hex)!, lv = improvementDef(im.id).levels[im.level]!, paid = spend(state, owner.id, lv.cost);
+  const im = state.improvements![hex]!, owner = territoryOwner(state, hex)!, lv = improvementDef(im.id).levels[im.level]!, paid = spend(state, owner.id, lv.cost, 'resource improvements');
   if (!paid.ok) return fail(`Not enough ${paid.short.join(', ')}.`);
   im.build = { toLevel: im.level + 1, turnsLeft: lv.turns, paid: { ...lv.cost } }; return OK;
 }
@@ -142,7 +143,7 @@ export function upgradeImprovement(state: OverworldState, hex: number, byFaction
 export function progressImprovements(state: OverworldState, faction: string): void {
   for (const k of Object.keys(state.improvements ?? {}).map(Number).sort((a, b) => a - b)) {
     const im = state.improvements![k]!; if (!im.build || territoryOwner(state, k)?.faction !== faction) continue;
-    im.build.turnsLeft -= 1; if (im.build.turnsLeft <= 0) { im.level = im.build.toLevel; delete im.build; }
+    im.build.turnsLeft -= 1; if (im.build.turnsLeft <= 0) { im.level = im.build.toLevel; delete im.build; const h = { col: k % grid(state).cols, row: Math.floor(k / grid(state).cols) }; rec(state, { t: 'improvement', faction, hex: h, improvement: im.id, level: im.level, seen: seenByPlayer(state, h, faction) }); }
   }
 }
 /** Is this improvement working? It is inactive on a Corrupted or Blighted hex (the record, type and level are kept; it just produces nothing). */

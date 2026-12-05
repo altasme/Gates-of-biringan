@@ -1,5 +1,6 @@
 import { emptyStock, RESOURCES, tierDef, type Cost, type Resource, type Stock } from './catalog';
 import { activeEffects } from './buildings';
+import { recResource } from './turnReport/recorder';
 import { treasuryOf, type OverworldState, type Settlement } from './state';
 
 /**
@@ -42,13 +43,14 @@ export const factionOverCapacity = (state: OverworldState, faction: string, r: R
  * Credit production to a settlement: local storage first, then (with an active Treasury) the shared storage. Never beyond the local
  * capacity, never beyond the faction ceiling, and never when already over capacity. Returns the amount actually stored; the rest is not produced.
  */
-export function credit(state: OverworldState, s: Settlement, r: Resource, amount: number): number {
+export function credit(state: OverworldState, s: Settlement, r: Resource, amount: number, tag = 'production'): number {
   if (amount <= 0) return 0;
   const room = Math.max(0, factionCeiling(state, s.faction, r) - factionStock(state, s.faction, r)); // never past the faction ceiling, nothing when already over it
   const toLocal = Math.min(amount, Math.max(0, localCapacity(s, r) - s.inventory[r]), room);
   s.inventory[r] += toLocal;
   const tr = treasuryOf(state, s.faction), toTreasury = hasTreasury(state, s.faction) ? Math.min(amount - toLocal, room - toLocal, Math.max(0, treasuryCapacity(state, s.faction, r) - tr[r])) : 0;
   if (toTreasury > 0) tr[r] += toTreasury;
+  recResource(state, s.faction, r, toLocal + toTreasury, 'income', tag);
   return toLocal + toTreasury;
 }
 
@@ -62,7 +64,7 @@ export function shortOf(state: OverworldState, faction: string, cost: Cost): Res
  * resource: the project-owning settlement first, then the other settlements in ascending settlement id, then the Treasury's shared storage.
  * Inventories never go negative.
  */
-export function spend(state: OverworldState, ownerId: string, cost: Cost): { ok: true } | { ok: false; short: Resource[] } {
+export function spend(state: OverworldState, ownerId: string, cost: Cost, tag = 'other'): { ok: true } | { ok: false; short: Resource[] } {
   const owner = state.settlements[ownerId]; if (!owner) return { ok: false, short: [] };
   const short = shortOf(state, owner.faction, cost); if (short.length) return { ok: false, short };
   const order = [owner, ...factionSettlements(state, owner.faction).filter((s) => s.id !== owner.id)];
@@ -70,6 +72,7 @@ export function spend(state: OverworldState, ownerId: string, cost: Cost): { ok:
     let need = cost[r as 'gold'] ?? 0;
     for (const s of order) { const take = Math.min(need, s.inventory[r]); s.inventory[r] -= take; need -= take; }
     if (need > 0) { const tr = treasuryOf(state, owner.faction); tr[r] -= Math.min(need, tr[r]); }
+    recResource(state, owner.faction, r, cost[r as 'gold'] ?? 0, 'spend', tag);
   }
   return { ok: true };
 }

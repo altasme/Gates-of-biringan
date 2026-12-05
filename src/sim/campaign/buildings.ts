@@ -1,3 +1,4 @@
+import { rec, seenByPlayer } from './turnReport/recorder';
 import { builtInFor, displayName, branchesFor, branchLevelOf, buildingDef, supportsBuilding, LIMITS, CANCEL_REFUND, CAPTURE, DEMOLISH_REFUND, nextTier, tierDef, tierRank, tierUpgradeFor, type BuildingDef, type Cost, type Effect, type Requirement, type Resource, type TierId } from './catalog';
 import { creditRefund, factionStock, spend, syncStorage } from './inventory';
 import { updateExploration } from './fog';
@@ -147,7 +148,7 @@ export function canUpgrade(s: Settlement, slot: number, by?: string, branch?: st
 
 function startProject(state: OverworldState, s: Settlement, kind: Project['kind'], building: string, slot: number, toLevel: number, branch?: string): Result {
   const cost = levelDef(buildingDef(building), toLevel).cost;
-  const paid = spend(state, s.id, cost);
+  const paid = spend(state, s.id, cost, kind === 'upgrade' ? 'building upgrades' : 'construction');
   if (!paid.ok) return fail(`Not enough ${paid.short.join(', ')}.`);
   s.projects.push({ id: s.nextProjectId++, kind, building, slot, toLevel, turnsLeft: levelDef(buildingDef(building), toLevel).turns, paid: { ...cost }, state: 'queued', ...(branch ? { branch } : {}) });
   startQueued(s);
@@ -239,6 +240,7 @@ export function progressConstruction(state: OverworldState, s: Settlement): void
       if (p.turnsLeft <= 0) {
         const prev = s.buildings[p.slot]; s.buildings[p.slot] = { id: p.building, level: p.toLevel, ...(p.branch ?? prev?.branch ? { branch: (p.branch ?? prev?.branch)! } : {}), ...(prev?.builtIn || (p.kind === 'build' && builtInFor(s.faction) === p.building) ? { builtIn: true } : {}) };
         s.projects = s.projects.filter((x) => x.id !== p.id);
+        rec(state, { t: 'built', faction: s.faction, settlement: s.id, name: s.name, building: p.building, level: p.toLevel, upgrade: p.kind === 'upgrade', seen: seenByPlayer(state, s, s.faction) });
       }
     }
   }
@@ -265,7 +267,8 @@ export function upgradeTier(state: OverworldState, settlementId: string, by?: st
   const unmet = t.items.filter((i) => !i.met); if (unmet.length) return fail(...unmet.map((i) => `${i.label}: ${i.have} of ${i.need}.`));
   const up = tierUpgradeFor(s.tier)!;
   const cost: Cost = {}; for (const [r, n] of Object.entries(up.resources)) if (n && r !== 'food') cost[r as 'gold'] = n;
-  const paid = spend(state, s.id, cost); if (!paid.ok) return fail(`Not enough ${paid.short.join(', ')}.`);
+  const paid = spend(state, s.id, cost, 'settlement upgrade'); if (!paid.ok) return fail(`Not enough ${paid.short.join(', ')}.`);
+  rec(state, { t: 'tier', faction: s.faction, settlement: s.id, name: s.name, from: s.tier, to: t.next, seen: seenByPlayer(state, s, s.faction) });
   // BV-55: the prerequisite buildings stay built and keep their effects but stop occupying slots; the new tier's slots are all free for new buildings.
   for (const r of up.buildings) { const i = s.buildings.findIndex((b, k) => b !== null && b.id === r.building && b.level >= r.level && isActive(s, k)); if (i >= 0) s.buildings[i] = { ...s.buildings[i]!, carried: true }; }
   s.tier = t.next; while (s.buildings.length < tierDef(s.tier).buildingSlots + carriedCount(s)) s.buildings.push(null);

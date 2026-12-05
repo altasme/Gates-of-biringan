@@ -1,5 +1,6 @@
 import { autoresolveField } from '../field/FieldAI';
-import { snapshotArmy, snapshotToPlayer, snapshotToPool, type ArmySnapshot } from '../field/campaignBridge';
+import { rec, seenByPlayer } from './turnReport/recorder';
+import { committedTroops, snapshotArmy, snapshotToPlayer, snapshotToPool, type ArmySnapshot } from '../field/campaignBridge';
 import { FIELD_TEST } from '../field/defs';
 import { SIEGE_TEST } from '../field/testBattles';
 import type { BattleType, FieldSetup, FieldState } from '../field/types';
@@ -118,15 +119,19 @@ function enemyAliveByUnit(f: FieldState): Record<string, number> {
   return out;
 }
 
-function retreatAll(state: OverworldState, faction: string, armyIds: string[], from: Offset): void {
-  for (const id of armyIds) { const a = state.armies[id]; if (!a || a.col !== from.col || a.row !== from.row) continue; const to = retreatHex(state, faction, from); if (to) { a.col = to.col; a.row = to.row; } } // blocked: it stays, untouched
+function retreatAll(state: OverworldState, faction: string, armyIds: string[], from: Offset): string[] {
+  const moved: string[] = [];
+  for (const id of armyIds) { const a = state.armies[id]; if (!a || a.col !== from.col || a.row !== from.row) continue; const to = retreatHex(state, faction, from); if (to) { a.col = to.col; a.row = to.row; moved.push(id); } } // blocked: it stays, untouched
+  return moved;
 }
+/** What a battle cost each side, for the report and the result screen. */
+export interface BattleOutcome { attackerLost: number; defenderLost: number; destroyed: { faction: string; armyId: string }[]; mode: 'fought' | 'simulated' | 'auto' }
 
 /**
  * Write a finished battle back to the campaign armies, exactly once. Returns what happened (applied false if it was already applied, belongs to no
  * pending battle, or the battle is not over). The committed snapshots in the request are never changed.
  */
-export function applyBattleResult(state: OverworldState, request: BattleRequest, field: FieldState): { applied: boolean; reason?: string; winner?: 'attacker' | 'defender' } {
+export function applyBattleResult(state: OverworldState, request: BattleRequest, field: FieldState, mode: BattleOutcome['mode'] = 'fought'): { applied: boolean; reason?: string; winner?: 'attacker' | 'defender' } {
   if (state.resolvedBattles?.includes(request.id)) return { applied: false, reason: 'already applied' };
   if (!state.pendingBattle || state.pendingBattle.id !== request.id) return { applied: false, reason: 'no such pending battle' };
   if (field.phase !== 'victory' && field.phase !== 'defeat') return { applied: false, reason: 'the battle is not over' };
@@ -142,28 +147,32 @@ export function applyBattleResult(state: OverworldState, request: BattleRequest,
     for (const id of ids) { const a = state.armies[id]; if (!a) continue; a.squads = a.squads.filter((q) => { if (!survivors.has(q.id)) return true; const n = survivors.get(q.id)!; if (n <= 0) return false; q.soldiers = Math.min(q.soldiers, n); return true; }); if (a.squads.length === 0) delete state.armies[id]; else rebalanceMovement(a); }
   };
   write(playerArmyIds, playerSurvivors); write(enemyArmyIds, enemySurvivors);
-  finishBattle(state, request, winner); return { applied: true, winner };
+  const sum = (m: Map<string, number>): number => [...m.values()].reduce((n, x) => n + x, 0), lost = (snap: ArmySnapshot, m: Map<string, number>): number => committedTroops(snap) - sum(m);
+  const attackerSide = request.playerSide === 'attacker', aLost = attackerSide ? lost(playerSnap, playerSurvivors) : lost(enemySnap, enemySurvivors), dLost = attackerSide ? lost(enemySnap, enemySurvivors) : lost(playerSnap, playerSurvivors);
+  const gone = (ids: string[], faction: string) => ids.filter((id) => !state.armies[id]).map((armyId) => ({ faction, armyId }));
+  finishBattle(state, request, winner, { attackerLost: aLost, defenderLost: dLost, destroyed: [...gone([request.attackerArmyId], request.attackerFaction), ...gone(request.defenderArmyIds, request.defenderFaction)], mode }); return { applied: true, winner };
 }
 
 /** The shared end of every battle: the loser's surviving armies retreat, a destroyed Portal stops, the battle is recorded as resolved exactly once. */
-function finishBattle(state: OverworldState, request: BattleRequest, winner: 'attacker' | 'defender'): void {
+function finishBattle(state: OverworldState, request: BattleRequest, winner: 'attacker' | 'defender', outcome: BattleOutcome): void {
   // 3. the loser's surviving armies retreat one hex, if they can
   const loserIsAttacker = winner === 'defender', loserFaction = loserIsAttacker ? request.attackerFaction : request.defenderFaction, loserIds = loserIsAttacker ? [request.attackerArmyId] : request.defenderArmyIds;
-  retreatAll(state, loserFaction, loserIds, request.hex);
+  const retreated = retreatAll(state, loserFaction, loserIds, request.hex).map((armyId) => ({ faction: loserFaction, armyId }));
   if (request.settlementId && winner === 'attacker') beginOccupation(state, request.settlementId, request.attackerFaction); // a won siege: the occupation begins (three turns to hold)
   reviewOccupation(state, request.hex); // an occupier driven off its hex loses the occupation at once
-  if (request.portalId && winner === 'attacker') { const portal = (state.portals ?? []).find((p) => p.id === request.portalId); if (portal) portal.active = false; } // a destroyed Portal stops generating and spreading
+  if (request.portalId && winner === 'attacker') { const portal = (state.portals ?? []).find((p) => p.id === request.portalId); if (portal) { portal.active = false; rec(state, { t: 'portalDestroyed', portal: portal.id, hex: { col: portal.col, row: portal.row }, by: request.attackerFaction, seen: seenByPlayer(state, request.hex, request.attackerFaction) }); } } // a destroyed Portal stops generating and spreading
+  rec(state, { t: 'battle', id: request.id, hex: request.hex, battleType: request.type, attackerFaction: request.attackerFaction, defenderFaction: request.defenderFaction, winner, mode: outcome.mode, attackerLost: outcome.attackerLost, defenderLost: outcome.defenderLost, destroyed: outcome.destroyed, retreated, settlement: request.settlementId, portal: request.portalId, seen: seenByPlayer(state, request.hex) || request.attackerFaction === state.setup.playerFaction || request.defenderFaction === state.setup.playerFaction });
   (state.resolvedBattles ??= []).push(request.id); delete state.pendingBattle; state.lastBattle = { id: request.id, round: request.round, hex: request.hex, winner, attackerFaction: request.attackerFaction, defenderFaction: request.defenderFaction };
 }
 
 /** Resolve a battle without anyone playing it (computer-controlled battles): the engine runs headless with its battle AI, seeded from the battle id, then the result is written back. A battle the headless run cannot finish changes nothing and is cleared (flagged, rare). */
-export function autoResolveBattle(state: OverworldState, request: BattleRequest): { applied: boolean; winner?: 'attacker' | 'defender' } {
+export function autoResolveBattle(state: OverworldState, request: BattleRequest, mode: BattleOutcome['mode'] = 'auto'): { applied: boolean; winner?: 'attacker' | 'defender' } {
   if (request.defender.squads.length === 0 || request.attacker.squads.length === 0) { // nobody to fight: the side with troops wins without the engine (an undefended settlement falls to its attacker)
     if (state.pendingBattle?.id !== request.id || state.resolvedBattles?.includes(request.id)) return { applied: false };
-    const winner = request.defender.squads.length === 0 ? 'attacker' : 'defender'; finishBattle(state, request, winner); return { applied: true, winner };
+    const winner = request.defender.squads.length === 0 ? 'attacker' : 'defender'; finishBattle(state, request, winner, { attackerLost: 0, defenderLost: 0, destroyed: [], mode: 'auto' }); return { applied: true, winner };
   }
   const seed = Math.floor(hash01(request.id) * 1e9) + 1, { state: field } = autoresolveField(battleSetupFor(state, request), seed);
-  const r = applyBattleResult(state, request, field);
+  const r = applyBattleResult(state, request, field, mode);
   if (!r.applied && state.pendingBattle?.id === request.id) { (state.resolvedBattles ??= []).push(request.id); delete state.pendingBattle; }
   return { applied: r.applied, winner: r.winner };
 }

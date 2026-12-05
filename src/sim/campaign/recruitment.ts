@@ -1,3 +1,4 @@
+import { rec, seenByPlayer } from './turnReport/recorder';
 import recruitmentJson from '../../data/recruitment.json';
 import { getDef, rosterOf } from '../battle/defs';
 import type { Cost, UnitClass } from './catalog';
@@ -72,10 +73,11 @@ export function canRecruit(state: OverworldState, settlementId: string, cls: Uni
 /** Start a recruitment: the cost is spent atomically from the faction's stock first (nothing is taken if it cannot be paid). */
 export function queueRecruit(state: OverworldState, settlementId: string, cls: UnitClass, by?: string): Result {
   const can = canRecruit(state, settlementId, cls, by); if (!can.ok) return can;
-  const s = state.settlements[settlementId]!, unitId = unitFor(s.faction, cls)!, soldiers = getDef(unitId).troops, cost = recruitCost(cls, soldiers), paid = spend(state, s.id, cost);
+  const s = state.settlements[settlementId]!, unitId = unitFor(s.faction, cls)!, soldiers = getDef(unitId).troops, cost = recruitCost(cls, soldiers), paid = spend(state, s.id, cost, 'recruitment');
   if (!paid.ok) return fail(`Not enough ${paid.short.join(', ')}.`);
   const list = (s.recruiting ??= []), id = (s.nextRecruitId ??= 1); s.nextRecruitId = id + 1;
-  list.push({ id, cls, unitId, soldiers, turnsLeft: RECRUIT.turns[cls], paid: cost, state: 'queued' }); startJobs(s); return OK;
+  list.push({ id, cls, unitId, soldiers, turnsLeft: RECRUIT.turns[cls], paid: cost, state: 'queued' }); startJobs(s);
+  rec(state, { t: 'recruitStarted', faction: s.faction, settlement: s.id, unitId, soldiers, seen: seenByPlayer(state, s, s.faction) }); return OK;
 }
 function startJobs(s: Settlement): void { for (const j of jobsOf(s)) if (j.state === 'queued' && jobsOf(s).filter((x) => x.state === 'active').length < RECRUIT.simultaneous) j.state = 'active'; }
 
@@ -84,7 +86,7 @@ export function processRecruitment(state: OverworldState, s: Settlement): void {
   if (!s.recruiting?.length) return;
   for (const j of [...s.recruiting]) {
     if (j.state !== 'active' || getDef(j.unitId).faction !== s.faction) continue;
-    if (--j.turnsLeft <= 0) { (s.garrison ??= []).push({ id: `squad-${state.nextSquadId++}`, unitId: j.unitId, soldiers: j.soldiers }); s.recruiting = s.recruiting.filter((x) => x.id !== j.id); }
+    if (--j.turnsLeft <= 0) { (s.garrison ??= []).push({ id: `squad-${state.nextSquadId++}`, unitId: j.unitId, soldiers: j.soldiers }); s.recruiting = s.recruiting.filter((x) => x.id !== j.id); rec(state, { t: 'recruited', faction: s.faction, settlement: s.id, name: s.name, unitId: j.unitId, soldiers: j.soldiers, seen: seenByPlayer(state, s, s.faction) }); }
   }
   startJobs(s);
 }

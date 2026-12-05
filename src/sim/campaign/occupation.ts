@@ -1,3 +1,5 @@
+import { rec, recResource, seenByPlayer } from './turnReport/recorder';
+import { RESOURCES } from './catalog';
 import occupationJson from '../../data/occupation.json';
 import { captureSettlement } from './buildings';
 import { armiesAt } from './armies';
@@ -21,6 +23,7 @@ export function beginOccupation(state: OverworldState, settlementId: string, occ
   const s = state.settlements[settlementId]; if (!s || s.faction === occupier) return;
   const cur = state.occupations?.[settlementId]; if (cur?.faction === occupier) return;
   (state.occupations ??= {})[settlementId] = { faction: occupier, turns: 0, since: state.turn }; // a different occupier replaces the old one: its progress ends
+  rec(state, { t: 'occupation', settlement: s.id, name: s.name, occupier, change: 'started', turns: 0, seen: seenByPlayer(state, s) });
 }
 export const occupationOf = (state: OverworldState, settlementId: string): Occupation | undefined => state.occupations?.[settlementId];
 export const occupiedHexBy = (state: OverworldState, faction: string, hex: Offset): boolean =>
@@ -28,7 +31,7 @@ export const occupiedHexBy = (state: OverworldState, faction: string, hex: Offse
 
 /** After a battle on a hex: an occupation whose occupier no longer has an army there ends at once (it was defeated or driven off). */
 export function reviewOccupation(state: OverworldState, hex: Offset): void {
-  for (const [id, o] of Object.entries(state.occupations ?? {})) { const s = state.settlements[id]; if (s && s.col === hex.col && s.row === hex.row && !occupierPresent(state, id)) { delete state.occupations![id]; void o; } }
+  for (const [id, o] of Object.entries(state.occupations ?? {})) { const s = state.settlements[id]; if (s && s.col === hex.col && s.row === hex.row && !occupierPresent(state, id)) { rec(state, { t: 'occupation', settlement: id, name: s.name, occupier: o.faction, change: 'interrupted', turns: o.turns, seen: seenByPlayer(state, s) }); delete state.occupations![id]; } }
 }
 
 /**
@@ -38,7 +41,11 @@ export function reviewOccupation(state: OverworldState, hex: Offset): void {
  */
 export function transferSettlement(state: OverworldState, settlementId: string, newFaction: string): void {
   const s = state.settlements[settlementId]; if (!s || s.faction === newFaction) return;
-  captureSettlement(state, settlementId, newFaction); s.status = 'normal'; // construction stays paused (resumable by the new owner)
+  const from = s.faction, pop = s.population, stock = { ...s.inventory }, shown = seenByPlayer(state, s);
+  captureSettlement(state, settlementId, newFaction); s.status = 'normal';
+  rec(state, { t: 'captured', settlement: s.id, name: s.name, from, to: newFaction, seen: shown });
+  rec(state, { t: 'population', faction: newFaction, settlement: s.id, delta: pop, cause: 'capture' }); rec(state, { t: 'population', faction: from, settlement: s.id, delta: -pop, cause: 'capture' });
+  for (const r of RESOURCES) { recResource(state, newFaction, r, stock[r], 'income', 'settlements captured'); recResource(state, from, r, stock[r], 'spend', 'settlements lost'); } // construction stays paused (resumable by the new owner)
   delete s.recruiting; delete s.garrison; delete state.occupations?.[settlementId];
   updateExploration(state, [newFaction]); // the new owner sees its new territory from now on (the old owner just loses that vision; exploration is kept)
 }
@@ -48,8 +55,10 @@ export function processOccupations(state: OverworldState, faction: string): void
   for (const id of Object.keys(state.occupations ?? {}).sort()) {
     const o = state.occupations![id]!; if (o.faction !== faction) continue;
     if (!state.settlements[id] || state.settlements[id]!.faction === faction) { delete state.occupations![id]; continue; }
-    if (!occupierPresent(state, id)) { delete state.occupations![id]; continue; } // approved interruption rule
-    o.turns += 1; if (o.turns >= OCCUPATION.turnsRequired) transferSettlement(state, id, faction);
+    const st = state.settlements[id]!;
+    if (!occupierPresent(state, id)) { rec(state, { t: 'occupation', settlement: id, name: st.name, occupier: faction, change: 'interrupted', turns: o.turns, seen: seenByPlayer(state, st) }); delete state.occupations![id]; continue; } // approved interruption rule
+    o.turns += 1; rec(state, { t: 'occupation', settlement: id, name: st.name, occupier: faction, change: o.turns >= OCCUPATION.turnsRequired ? 'completed' : 'progress', turns: o.turns, seen: seenByPlayer(state, st) });
+    if (o.turns >= OCCUPATION.turnsRequired) transferSettlement(state, id, faction);
   }
 }
 

@@ -1,3 +1,4 @@
+import { rec, seenByPlayer } from './turnReport/recorder';
 import armiesJson from '../../data/armies.json';
 import { FACTIONS, getDef, rosterOf } from '../battle/defs';
 import { DIRECTIONS, hexKey, toAxial, toOffset, type Offset } from './hex';
@@ -31,7 +32,7 @@ export function createArmy(state: OverworldState, faction: string, at: Offset, u
   const squads: Squad[] = units.map((u) => ({ id: `squad-${state.nextSquadId++}`, unitId: u.unitId, soldiers: u.soldiers ?? maxSoldiers(u.unitId) }));
   const allowance = movementAllowanceFor(squads.length);
   const a: Army = { id: `army-${state.nextArmyId++}`, faction, col: at.col, row: at.row, squads, movementAllowance: allowance, remainingMovement: allowance, refreshedTurn: state.turn };
-  state.armies[a.id] = a; return a;
+  state.armies[a.id] = a; rec(state, { t: 'armyCreated', faction, armyId: a.id, hex: { col: at.col, row: at.row }, squads: squads.length, seen: seenByPlayer(state, at, faction) }); return a;
 }
 /** The approved start: 3 Infantry squads of the settlement's faction at full strength. Idempotent per state: does nothing if the faction already has an army. */
 export function addStartingArmy(state: OverworldState, home: Settlement): Army | undefined {
@@ -106,7 +107,9 @@ export function pathTo(state: OverworldState, a: Army, dest: Offset): { ok: true
 export function moveArmy(state: OverworldState, armyId: string, dest: Offset): Result & { steps?: number } {
   const a = state.armies[armyId]; if (!a) return fail('No such army.');
   const p = pathTo(state, a, dest); if (!p.ok) return fail(...p.reasons);
-  a.col = dest.col; a.row = dest.row; a.remainingMovement = 0; updateExploration(state, [a.faction]); return { ok: true, reasons: [], steps: p.path.length };
+  const from = { col: a.col, row: a.row }; a.col = dest.col; a.row = dest.row; a.remainingMovement = 0;
+  { const sf = seenByPlayer(state, from, a.faction), st = seenByPlayer(state, dest, a.faction); if (a.faction !== state.setup.playerFaction && (sf || st)) rec(state, { t: 'moved', faction: a.faction, armyId: a.id, from, to: { col: dest.col, row: dest.row }, seenFrom: sf, seenTo: st }); }
+  updateExploration(state, [a.faction]); return { ok: true, reasons: [], steps: p.path.length };
 }
 
 /** Merge: same faction, same hex, at most 10 squads together. The survivor keeps its id and every squad; the absorbed army disappears. */

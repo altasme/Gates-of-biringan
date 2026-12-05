@@ -4,6 +4,7 @@ import { updateEliminations } from './elimination';
 import { concludeGame } from './gameOver';
 import { campaignAi, campaignAiActive } from './ai';
 import { processFactionEconomy } from './turns';
+import { closeCycle, noteSightings, openCycle } from './turnReport/recorder';
 import type { OverworldState } from './state';
 
 /**
@@ -53,6 +54,7 @@ export function beginFactionTurn(state: OverworldState, hooks: TurnHooks = {}, e
   refreshMovement(state, f); hooks.onMovementRefresh?.(state, f);
   processFactionEconomy(state, f); hooks.onEconomyProcessing?.(state, f);
   t.phase = 'action'; events.push(ev(state, 'turnStart', f));
+  if (f === state.setup.playerFaction) { noteSightings(state); closeCycle(state); openCycle(state); } // the player's turn is ready: the finished cycle becomes the report, a new one starts
   return events;
 }
 
@@ -70,6 +72,7 @@ export function runAiAction(state: OverworldState, hooks: TurnHooks = {}, events
 export function endFactionTurn(state: OverworldState, hooks: TurnHooks = {}, events: TurnEvent[] = []): TurnEvent[] {
   const t = state.turnState, f = activeFaction(state); if (t.phase !== 'action') return events; // a turn that has not started cannot end (no skipped or duplicate turns)
   hooks.onFactionTurnEnd?.(state, f); events.push(ev(state, 'turnEnd', f));
+  noteSightings(state); // hostile armies the player can see now that it was not told about
   if (rulesFor(state.setup).elimination) { updateEliminations(state); concludeGame(state); } // after the turn's ownership and army changes: eliminations, then Conquer victory, then the player's final result (once)
   if (t.index + 1 >= state.setup.turnOrder.length) {
     hooks.onRoundEnd?.(state); events.push(ev(state, 'roundEnd', f));
@@ -98,6 +101,8 @@ export function endPlayerTurn(state: OverworldState, hooks: TurnHooks = {}): Tur
 
 /** After loading a save: complete whatever the save was in the middle of (a pending start, an AI turn) without repeating anything. */
 export const resumeTurns = (state: OverworldState, hooks: TurnHooks = {}): TurnEvent[] => runUntilPlayer(state, hooks);
+/** After a load on the player's own turn: make sure a cycle is open (an older save has none), without ever opening a second one. */
+export const ensureReportCycle = (state: OverworldState): void => { if (isPlayerTurn(state)) openCycle(state); };
 
 /** The turn state's consistency (empty = valid). */
 export function validateTurnState(state: OverworldState): string[] {
