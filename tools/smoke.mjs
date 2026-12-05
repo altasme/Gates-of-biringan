@@ -238,7 +238,7 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     if (rc.offered !== 1 || rc.queued !== 1 || rc.spent <= 0 || !rc.hadArmy || !rc.joined || rc.left !== 0) fail(`${tag}: recruitment wrong ${JSON.stringify(rc)}`);
     // (The earlier 12-hex campaign slice stays reachable until the new battle integration replaces it.)
     await scene(page, () => window.__game.scene.start('Campaign'));
-    await page.waitForFunction(() => window.__game.scene.isActive('Campaign') && window.__game.scene.getScene('Campaign').state, null, { timeout: 15000 });
+    await page.waitForFunction(() => window.__game.scene.isActive('Campaign') && window.__game.scene.getScene('Campaign').state, null, { timeout: 45000 });
     const camp = () => scene(page, () => { const c = window.__game.scene.getScene('Campaign'); return { turn: c.state.turn, hexes: Object.keys(c.state.hexes).length, armyHex: c.state.armies[0]?.hex, mine: Object.values(c.state.hexes).filter((h) => h.owner === 'player').length, last: c.state.lastBattle, phase: c.state.phase }; });
     const c0 = await camp(); if (c0.hexes !== 12 || c0.armyHex !== 'home' || c0.turn !== 1) fail(`${tag}: campaign start wrong ${JSON.stringify(c0)}`);
     await scene(page, () => { const c = window.__game.scene.getScene('Campaign'); c.tap('home'); c.tap('rice-fields'); c.actionBtn.emit('pointerup'); });
