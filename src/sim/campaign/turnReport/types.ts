@@ -17,6 +17,7 @@ export type ReportEvent =
   | { t: 'recruited'; faction: string; settlement: string; name: string; unitId: string; soldiers: number; seen: boolean }
   | { t: 'battle'; id: string; hex: Offset; battleType: string; attackerFaction: string; defenderFaction: string; winner: 'attacker' | 'defender'; mode: 'fought' | 'simulated' | 'auto'; attackerLost: number; defenderLost: number; destroyed: { faction: string; armyId: string }[]; retreated: { faction: string; armyId: string }[]; settlement?: string; portal?: string; seen: boolean }
   | { t: 'preRetreat'; faction: string; armyIds: string[]; from: Offset; to: Offset; seen: boolean }
+  | { t: 'founded'; faction: string; settlement: string; name: string; hex: Offset; seen: boolean }
   | { t: 'captured'; settlement: string; name: string; from: string; to: string; seen: boolean }
   | { t: 'occupation'; settlement: string; name: string; occupier: string; change: 'started' | 'progress' | 'interrupted' | 'completed'; turns: number; seen: boolean }
   | { t: 'blight'; corrupted: number; blighted: number; hexes: number[] }
@@ -37,7 +38,7 @@ export interface TurnReport {
   population: { start: number; growth: number; capturedIn: number; lostByCapture: number; end: number; soldiersStart: number; soldiersEnd: number };
   development: { built: ReportEvent[]; upgraded: ReportEvent[]; improvements: ReportEvent[]; tiers: ReportEvent[]; recruited: ReportEvent[]; recruitStarted: ReportEvent[]; inProgress: { label: string; turnsLeft: number }[] };
   military: { battles: Extract<ReportEvent, { t: 'battle' }>[]; won: number; lost: number; friendlyCasualties: number; enemyCasualties: number; destroyed: { faction: string; armyId: string; own: boolean }[]; retreated: { faction: string; armyId: string; own: boolean }[]; preRetreats: Extract<ReportEvent, { t: 'preRetreat' }>[]; armiesCreated: Extract<ReportEvent, { t: 'armyCreated' }>[] };
-  territory: { captured: Extract<ReportEvent, { t: 'captured' }>[]; occupations: Extract<ReportEvent, { t: 'occupation' }>[]; spotted: Extract<ReportEvent, { t: 'spotted' }>[]; blightHexes: number; newlyCorrupted: number; newlyBlighted: number; portalsDestroyed: Extract<ReportEvent, { t: 'portalDestroyed' }>[] };
+  territory: { founded: Extract<ReportEvent, { t: 'founded' }>[]; captured: Extract<ReportEvent, { t: 'captured' }>[]; occupations: Extract<ReportEvent, { t: 'occupation' }>[]; spotted: Extract<ReportEvent, { t: 'spotted' }>[]; blightHexes: number; newlyCorrupted: number; newlyBlighted: number; portalsDestroyed: Extract<ReportEvent, { t: 'portalDestroyed' }>[] };
   enemy: { developments: ReportEvent[]; recruitment: ReportEvent[]; movements: Extract<ReportEvent, { t: 'moved' }>[]; battles: Extract<ReportEvent, { t: 'battle' }>[]; captures: Extract<ReportEvent, { t: 'captured' }>[] };
   eventCount: number;
 }

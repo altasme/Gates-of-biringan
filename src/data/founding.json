@@ -1,0 +1,8 @@
+{
+ "_note": "Founding a new settlement (director addendum). APPROVED: human factions only (player and AI), never the Aswang; the hex must be explored by the faction, free, not a settlement, not an active Portal, not Corrupted or Blighted, not water, not claimed territory, at least 3 hexes (hex-grid distance) from every settlement; the new settlement is a Small Village and then uses the normal progression; founding uses Gold, Lumber and Food (no Iron) and never touches Available Recruits or Military Personnel. NOT APPROVED, so left UNSET (status 'unconfigured', founding refuses with that reason): the Gold, Lumber and Food cost, and the population taken from the founding settlement. No existing configured value fits (the Small Village start values in settlements.json are what a new village STARTS with, not a cost). `founderArmyRequired` is an ASSUMPTION awaiting approval: a founding needs one of the faction's own armies standing on the hex.",
+ "status": "unconfigured",
+ "minSpacing": 3,
+ "cost": { "gold": null, "lumber": null, "food": null },
+ "populationCost": null,
+ "founderArmyRequired": true
+}

@@ -638,6 +638,10 @@ Director approved the seven prototypes and asked to mass-produce the rest (BV-95
 
 ## Session - Aswang/Human AI audit (BV-112)
 - Audit with seeded Conquest runs; fixed Portal self-destruction and the frozen AI (own-hex vision); Conquest display name; tests `aswangRework.test.ts`, `conquestName.test.ts`.
+- **BV-113:** battle set-piece brief (B2, 10 images): fortress and camp per faction, Gate to Biringan, summoning circle, chosen by battle type. Backdrop (B3) deferred until the battlefield length is settled.
+
+## Session - Horde spawning and settlement founding (BV-113)
+- Per-Portal horde spawning with the approved size table; founding rules, AI founding and the FOUND SETTLEMENT action. Cost and population left unapproved.
 
 ## Session — Visual overhaul: painted HUD kit (visual session)
 - **BV-115:** the HUD kit (12 images) through intake and into the game; `hudStyle.ts` paints every surface, tile and icon with drawn fallbacks; crests and alert marks in rows, scroll behind notices, END TURN plaque via a new `Button` art option, DESELECT gets its own icon.
@@ -648,3 +652,5 @@ Director approved the seven prototypes and asked to mass-produce the rest (BV-95
 - **BV-116:** every HUD text fits its painted piece (`fitText`), drawer rows and headings, tile captions, status plate, gold-rimmed badges, painted tiles for square buttons, the message slip moves with drawers, more room in the context panel.
 - Settlement screen rebuilt: icon-tile header, painted resource rows, two-column flow layout (fixes branch buttons over DEMOLISH). Merge and transfer dialogs share the stage.
 - **Review:** `docs/visual-overhaul/reviews/bv116-*.webp`.
+## Session - Intelligence and Portal targeting (BV-114)
+- intel.ts, Aswang hunting from memory, human Portal targeting, Portal map presentation and panel; tests `intel.test.ts`.

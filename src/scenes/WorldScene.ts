@@ -25,7 +25,8 @@ import { GAME_OVER_TEXT, markGameOverShown } from '../sim/campaign/gameOver';
 import { FACTIONS } from '../sim/battle/defs';
 import { createOverworld, migrateOverworld, worldFor, type OverworldState } from '../sim/campaign/state';
 import { factionStock } from '../sim/campaign/inventory';
-import { activePortals } from '../sim/campaign/corruption';
+import { SIEGE_TEST } from '../sim/field/testBattles';
+import { portalStatusFor } from '../sim/campaign/intel';
 import { MESSENGER } from '../render/gameArt';
 import { crestKey, HUD, hudText, iconKey, plateKey, scrollKey, topBarKey, type IconId } from '../ui/hud/hudStyle';
 import { IconButton } from '../ui/hud/IconButton';
@@ -33,6 +34,7 @@ import { ContextPanel, type CtxAction, type CtxSpec } from '../ui/hud/ContextPan
 import { Drawer, type DrawerRow, type DrawerSpec } from '../ui/hud/Drawer';
 import { deriveAlerts } from '../ui/hud/alerts';
 import { armyName } from '../ui/ArmyPanel';
+import { foundSettlement, siteProblems } from '../sim/campaign/founding';
 import { tierDef } from '../sim/campaign/catalog';
 
 /** A faction's colour (its first unit's banner colour), as the territory borders use it. */
@@ -242,6 +244,8 @@ export class WorldScene extends Phaser.Scene {
       onSettlement: (id) => { this.openSettlement(id); },
       settlementAt: (a) => Object.values(this.game_state.settlements).find((s) => s.col === a.col && s.row === a.row)?.id,
       isPlayer: (a) => a.faction === this.game_state.faction, message: () => this.armyMsg,
+      canFoundHere: (a) => siteProblems(this.game_state, a.faction, a).length === 0,
+      onFound: (a) => { const r = foundSettlement(this.game_state, a.faction, a); if (!r.ok) { this.armyMsg = r.reasons.join(' '); this.armyPanel.show(a.id); return; } this.say(`${r.settlement!.name} founded.`); this.afterArmyChange(); void this.autosave(); },
     });
     this.drawFog(); this.drawImprovements(); this.drawTerritory(); this.drawCorruption(); this.drawSettlements(); this.drawArmies();
     this.select({ col: first.col, row: first.row });
@@ -441,6 +445,11 @@ export class WorldScene extends Phaser.Scene {
 
   /** What the player knows about a hex (everything with fog off). */
   private fogOf(h: { col: number; row: number }): FogState { return fogAt(this.game_state, this.game_state.faction, h, this.fogVis); }
+  /** What the player may know of a Portal: its real state when the hex is in view, else what it last saw; undefined = not discovered (never leaks a hidden Portal). Fog off: the real state. */
+  private portalShown(id: string, h: { col: number; row: number }): 'active' | 'destroyed' | undefined {
+    const p = (this.game_state.portals ?? []).find((q) => q.id === id); if (!p) return undefined;
+    if (!fogActive(this.game_state) || this.visibleHex(h)) return p.active ? 'active' : 'destroyed'; return portalStatusFor(this.game_state, this.game_state.faction, id);
+  }
   private visibleHex(h: { col: number; row: number }): boolean { return this.fogOf(h) === 'visible'; }
   /** The fog overlay: opaque over unexplored hexes, a dark veil over explored ones, nothing over visible ones. Drawn above every map object so nothing hidden shows through; recomputed whenever vision can change. */
   private drawFog(): void {
@@ -590,14 +599,19 @@ export class WorldScene extends Phaser.Scene {
       const c = { x: HEX_W / 2 + 4, y: MAP.hexSize + 4 }; for (let i = 0; i < (kind === 'blighted' ? 7 : 4); i++) { const a = i * 1.7 + 0.4; g.lineBetween(c.x + Math.cos(a) * 6, c.y + Math.sin(a) * 6, c.x + Math.cos(a + 0.3) * (kind === 'blighted' ? 30 : 22), c.y + Math.sin(a + 0.3) * (kind === 'blighted' ? 30 : 22)); }
     });
     for (const [k, level] of Object.entries(cor)) { const i = Number(k); if (!this.visibleHex({ col: i % MAP.cols, row: Math.floor(i / MAP.cols) })) continue; const p = hexToPixel({ col: i % MAP.cols, row: Math.floor(i / MAP.cols) }, MAP.hexSize), im = this.add.image(p.x, p.y, tex(level.level)).setDepth(2); this.ui.ignore(im); this.worldObjects.push(im); this.corruptImgs.push(im); }
-    // Active Portals (painted portal_active art with a pulsing glow), only where the player can see them.
+    // Portals the player has discovered: a visible one shows its real state; one that is explored but out of view shows what the player last saw (dimmed). Undiscovered Portals are never drawn.
     const pe = assetEntry('portal_active');
-    if (isDelivered(pe) && this.textures.exists(textureKey(pe.id))) for (const portal of activePortals(this.game_state)) {
-      if (!this.visibleHex(portal)) continue;
+    for (const portal of this.game_state.portals ?? []) {
+      const status = this.portalShown(portal.id, portal); if (!status) continue; const live = this.visibleHex(portal);
       const p = hexToPixel(portal, MAP.hexSize), keep = <T extends Phaser.GameObjects.GameObject>(o: T): T => { this.ui.ignore(o); this.worldObjects.push(o); this.corruptImgs.push(o); return o; };
-      const glow = keep(this.add.ellipse(p.x, p.y - 22, 96, 72, 0xc04fb5, 0.2).setDepth(3.6).setBlendMode(Phaser.BlendModes.ADD));
-      this.tweens.add({ targets: glow, alpha: 0.4, scaleX: 1.12, scaleY: 1.12, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-      keep(this.add.image(p.x, p.y + 8, textureKey(pe.id)).setOrigin(0.5, 1).setScale(1 / texelsOf(pe)).setDepth(3.7));
+      if (status === 'destroyed') { // a destroyed Portal stays on the map as a cold, cracked ring
+        const g = keep(this.add.graphics().setDepth(3.6)); g.lineStyle(5, 0x6b6470, live ? 0.95 : 0.6).strokeEllipse(p.x, p.y - 4, 62, 40); g.lineStyle(4, 0x3a3540, live ? 0.95 : 0.6).lineBetween(p.x - 18, p.y - 14, p.x + 18, p.y + 6).lineBetween(p.x + 14, p.y - 16, p.x - 12, p.y + 8);
+        continue;
+      }
+      if (!(isDelivered(pe) && this.textures.exists(textureKey(pe.id)))) continue;
+      const glow = keep(this.add.ellipse(p.x, p.y - 22, 96, 72, 0xc04fb5, 0.2).setDepth(3.6).setBlendMode(Phaser.BlendModes.ADD).setVisible(live));
+      if (live) this.tweens.add({ targets: glow, alpha: 0.4, scaleX: 1.12, scaleY: 1.12, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      keep(this.add.image(p.x, p.y + 8, textureKey(pe.id)).setOrigin(0.5, 1).setScale(1 / texelsOf(pe)).setDepth(3.7).setAlpha(live ? 1 : 0.6));
     }
   }
 
@@ -839,7 +853,7 @@ export class WorldScene extends Phaser.Scene {
     }
     const actions: CtxAction[] = [], lines: string[] = [], details: string[] = [place];
     const st = Object.values(g.settlements).find((s) => s.col === h.col && s.row === h.row), shown = st ? this.shownSettlement(st) : undefined;
-    const owner = territoryOwner(g, i), im = g.improvements?.[i], cor = g.corruption?.[i]?.level, portal = activePortals(g).find((q) => q.col === h.col && q.row === h.row);
+    const owner = territoryOwner(g, i), im = g.improvements?.[i], cor = g.corruption?.[i]?.level, portal = (g.portals ?? []).find((q) => q.col === h.col && q.row === h.row && this.portalShown(q.id, q) !== undefined);
     let title = `${t.name}${region ? ` - ${region}` : ''}`, subtitle = owner ? `Territory of ${owner.name} (${FACTIONS[owner.faction]?.name ?? owner.faction})` : 'Unclaimed land', chip: number | undefined, crest: string | undefined;
     if (st && shown) {
       const mine = st.faction === g.faction, occ = g.occupations?.[st.id];
@@ -849,7 +863,10 @@ export class WorldScene extends Phaser.Scene {
       details.push(`${t.name}${region ? ` - ${region}` : ''}`);
       if (mine && isPlayerTurn(g) && !this.locked) { actions.push({ label: 'MANAGE', icon: 'manage', fn: () => { this.openSettlement(st.id); } }); actions.push({ label: 'RECRUIT', icon: 'recruit', fn: () => { if (this.openSettlement(st.id)) this.settlementPanel?.setMode('recruit'); } }); }
     }
-    if (portal) lines.push('Aswang Portal: raises Aswang forces and spreads corruption.');
+    if (portal) {
+      const st2 = this.portalShown(portal.id, portal)!, live = this.visibleHex(portal); title = `Aswang Portal (${portal.id.replace('portal-', 'No. ')})`; subtitle = `${st2 === 'active' ? 'ACTIVE' : 'DESTROYED'}${live ? '' : ' - as last seen'}`;
+      lines.push(st2 === 'active' ? `Health ${SIEGE_TEST.portalHp}/${SIEGE_TEST.portalHp} (an assault that fails does not wear it down).  Raises one Aswang horde each Aswang turn and spreads corruption.` : 'Destroyed: it raises no more hordes and spreads no more corruption.');
+    }
     if (cor) lines.push(`Corruption: ${cor}${im ? ' - the improvement here produces nothing' : ''}`);
     if (im) lines.push(`Improvement: ${improvementDef(im.id).name} L${im.level}${im.build ? ` (building to L${im.build.toLevel}, ${im.build.turnsLeft} turns left)` : ''}${improvementActive(g, i) ? '' : ' - INACTIVE'}`);
     const dm = depositMarker(g, i, g.faction, fog); if (dm) lines.push(`Iron deposit: ${dm.state === 'open' ? 'can be developed (Iron Diggings)' : dm.state === 'known' ? 'remembered, not in view' : `not available yet - ${dm.reasons.join(' ')}`}`);

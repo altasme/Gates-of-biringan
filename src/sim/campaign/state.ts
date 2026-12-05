@@ -56,7 +56,7 @@ export interface Settlement {
 /** One squad: soldiers of ONE unit type (a faction unit id from units.json); occupies one army slot however many soldiers it has. */
 export interface Squad { id: string; unitId: string; soldiers: number }
 /** A campaign army. `remainingMovement` never exceeds `movementAllowance`; `refreshedTurn` is the campaign turn on which movement was last refreshed (so a turn never refreshes twice). */
-export interface Army { id: string; faction: string; col: number; row: number; squads: Squad[]; movementAllowance: number; remainingMovement: number; refreshedTurn: number }
+export interface Army { id: string; faction: string; col: number; row: number; squads: Squad[]; movementAllowance: number; remainingMovement: number; refreshedTurn: number; /** An Aswang army spawned by a Portal remembers which one (tracking and debugging; absent otherwise). */ originPortal?: string }
 
 export interface OverworldState {
   kind: 'overworld'; v: 4; seed: number; turn: number; faction: string;
@@ -97,6 +97,9 @@ export interface OverworldState {
   /** Fog of war: hex indices each faction has explored (visible is derived each time, never saved). Optional: absent means nothing explored yet. */
   explored?: Record<string, number[]>;
   /** What the player last saw of other factions' settlements, by hex index (fog of war memory). */
+  /** Per-faction intelligence (intel.ts): what each faction last saw of enemy armies and which Portals it has discovered. Optional: older saves have none. */
+  intel?: Record<string, Record<string, import('./intel').Sighting>>;
+  portalsKnown?: Record<string, Record<string, 'active' | 'destroyed'>>;
   fogMemory?: Record<number, { id: string; faction: string; tier: string; name: string }>;
   /** The human AI's current objective per army (strategy.ts), revised each AI turn. Optional: absent means none. */
   objectives?: Record<string, Objective>;

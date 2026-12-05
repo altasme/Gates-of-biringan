@@ -1,3 +1,4 @@
+import { updateIntelFor } from './intel';
 import { mapDims, rulesFor } from './gameSetup';
 import armiesJson from '../../data/armies.json';
 import { hexesWithin } from './world';
@@ -61,6 +62,7 @@ export function updateExploration(state: OverworldState, factions?: string[]): v
     const vis = visibleSet(state, f), have = new Set(state.explored[f] ?? []); let grew = false;
     for (const i of vis) if (!have.has(i)) { have.add(i); grew = true; }
     if (grew || !state.explored[f]) state.explored[f] = [...have].sort((a, b) => a - b);
+    updateIntelFor(state, f, vis); // last-known enemy positions and discovered Portals, per faction
     if (f === state.faction) {
       const mem = (state.fogMemory ??= {});
       for (const s of Object.values(state.settlements)) { const i = indexOf(state, s); if (vis.has(i) && s.faction !== f) mem[i] = { id: s.id, faction: s.faction, tier: s.tier, name: s.name }; else if (vis.has(i)) delete mem[i]; }
@@ -80,5 +82,7 @@ export function knowledgeFor(state: OverworldState, faction: string): Knowledge 
 /** Drop invalid exploration data from a loaded save (never reveals anything). */
 export function sanitizeFog(state: OverworldState): void {
   const d = dims(state), n = d.cols * d.rows;
+  if (state.intel) for (const f of Object.keys(state.intel)) { const m = state.intel[f]; if (!m || typeof m !== 'object') { delete state.intel[f]; continue; } for (const [id, x] of Object.entries(m)) if (!x || !Number.isInteger(x.col) || !Number.isInteger(x.row) || x.col < 0 || x.row < 0 || x.col >= d.cols || x.row >= d.rows) delete m[id]; }
+  if (state.portalsKnown) for (const f of Object.keys(state.portalsKnown)) if (!state.portalsKnown[f] || typeof state.portalsKnown[f] !== 'object') delete state.portalsKnown[f];
   if (state.explored) for (const f of Object.keys(state.explored)) { const list = state.explored[f]; state.explored[f] = Array.isArray(list) ? [...new Set(list.filter((i) => Number.isInteger(i) && i >= 0 && i < n))].sort((a, b) => a - b) : []; }
 }

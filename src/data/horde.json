@@ -1,15 +1,15 @@
 {
- "_note": "Aswang horde (hybrid Portal generation plus time-based escalation). APPROVED DEFAULTS (design decisions): every 3 Aswang turns each ACTIVE Portal generates 1 Corrupted Soul squad (full size); every 5 campaign rounds the interval drops by 1 (minimum 1); armies hold at most 10 squads, extra squads make additional armies. Schedule: rounds 1-5 every 3 Aswang turns, rounds 6-10 every 2, round 11+ every turn. Each active Portal generates independently; destroyed Portals stop; Corrupted hexes generate nothing and there are no other sources. INTERPRETATION to confirm: the first generation is on the 3rd Aswang turn, and a generation is due when (rounds since the last one) >= the interval of the current round. maxSoldiers is not an approved value (null = no cap). All values are configurable here.",
- "status": "approved-defaults",
- "generationIntervalTurns": 3,
- "squadsPerPortal": 1,
- "escalation": {
-  "everyRounds": 5,
-  "intervalReduction": 1,
-  "minimumInterval": 1
- },
- "maxSoldiers": null,
- "composition": ["corrupted_soul"],
+ "_note": "Aswang horde spawning (director addendum, APPROVED). Every ACTIVE Portal spawns exactly ONE horde on every Aswang turn (generationIntervalTurns 1; null switches spawning off, used by tests and tools); each Portal keeps its own spawn state. A horde is a random number of squads (inclusive range by campaign round, `sizeByRound`: a band applies from its fromRound until the next band) made of randomly chosen units from the Aswang roster (the Lord excluded), registered as ONE Aswang army on the Portal's hex and tagged with its originating Portal. Escalation is horde SIZE only: no frequency change, no multipliers. Draws come from a seeded generator keyed on the game seed, the round and the Portal, so a reload never changes or duplicates a horde. 'Units' are read as squads, each at full roster size. All values configurable here.",
+ "status": "approved",
+ "generationIntervalTurns": 1,
+ "sizeByRound": [
+  { "fromRound": 1, "min": 2, "max": 4 },
+  { "fromRound": 11, "min": 3, "max": 5 },
+  { "fromRound": 21, "min": 4, "max": 6 },
+  { "fromRound": 31, "min": 5, "max": 7 },
+  { "fromRound": 41, "min": 6, "max": 8 }
+ ],
+ "composition": null,
  "portalsRebuildable": false,
  "additionalSources": null
 }

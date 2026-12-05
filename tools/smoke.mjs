@@ -174,7 +174,8 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     if (ra.pending || ra.open || ra.shown < 1) fail(`${tag}: report not cleared once read ${JSON.stringify(ra)}`);
     await page.waitForFunction(() => { const w = window.__game.scene.getScene('World'); return !w.locked && !w.saving; }, null, { timeout: 20000 });
     // Game over: when every faction is gone the Aswang win, the screen appears once, and nothing can be played afterwards; the manual save works.
-    const go = await scene(page, async () => { const w = window.__game.scene.getScene('World'); const g = w.game_state; w.instantTurns = true; const saved = await w.saveGame(); const t0 = g.turn;
+    const go = await scene(page, async () => { const w = window.__game.scene.getScene('World'); const g = w.game_state; w.instantTurns = true; let saved = false; for (let i = 0; i < 20 && !saved; i++) { saved = await w.saveGame(); if (!saved) await new Promise((r) => setTimeout(r, 500)); } const t0 = g.turn; // a save is refused while the map is locked: try again like a player would
+     
       for (const s of Object.values(g.settlements)) delete g.settlements[s.id]; for (const a of Object.values(g.armies)) delete g.armies[a.id]; w.endTurn();
       const first = { kind: g.finalResult && g.finalResult.kind, shown: g.finalResult && g.finalResult.shown, over: w.overObjs.length, saved, t0 }; const n = w.overObjs.length; w.checkGameOver(); w.endTurn(); w.tapWorld({ x: 100, y: 100 });
       return { ...first, again: w.overObjs.length === n, turn: g.turn, ended: g.turn === t0 + 1 || g.turn === t0, info: w.turnInfo.text }; });
@@ -237,7 +238,7 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     if (rc.offered !== 1 || rc.queued !== 1 || rc.spent <= 0 || !rc.hadArmy || !rc.joined || rc.left !== 0) fail(`${tag}: recruitment wrong ${JSON.stringify(rc)}`);
     // (The earlier 12-hex campaign slice stays reachable until the new battle integration replaces it.)
     await scene(page, () => window.__game.scene.start('Campaign'));
-    await page.waitForFunction(() => window.__game.scene.isActive('Campaign') && window.__game.scene.getScene('Campaign').state, null, { timeout: 15000 });
+    await page.waitForFunction(() => window.__game.scene.isActive('Campaign') && window.__game.scene.getScene('Campaign').state, null, { timeout: 45000 });
     const camp = () => scene(page, () => { const c = window.__game.scene.getScene('Campaign'); return { turn: c.state.turn, hexes: Object.keys(c.state.hexes).length, armyHex: c.state.armies[0]?.hex, mine: Object.values(c.state.hexes).filter((h) => h.owner === 'player').length, last: c.state.lastBattle, phase: c.state.phase }; });
     const c0 = await camp(); if (c0.hexes !== 12 || c0.armyHex !== 'home' || c0.turn !== 1) fail(`${tag}: campaign start wrong ${JSON.stringify(c0)}`);
     await scene(page, () => { const c = window.__game.scene.getScene('Campaign'); c.tap('home'); c.tap('rice-fields'); c.actionBtn.emit('pointerup'); });

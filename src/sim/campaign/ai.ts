@@ -8,8 +8,11 @@ import { hexDistance } from './world';
 import { getDef } from '../battle/defs';
 import behaviourJson from '../../data/aiBehaviour.json';
 import { defendersAt } from './battles';
-import { knowledgeFor, type Knowledge } from './fog';
+import { fogActive, knowledgeFor, type Knowledge } from './fog';
+import { activePortals } from './corruption';
+import { knownActivePortals, lastKnownEnemies } from './intel';
 import { aiSpend, type SpendingProfile } from './aiSpending';
+import { aiFound } from './aiFounding';
 import { objectiveHex, planObjectives, sameHex, strengthOf } from './strategy';
 import type { Army, OverworldState } from './state';
 export { strengthOf };
@@ -62,9 +65,18 @@ export function targetsFor(ctx: AiContext, army: Army): Target[] {
   const armies = armiesList(state).filter((a) => a.id !== army.id && isEnemy(army, a) && ctx.know.sees(a)).map((a): Target => ({ kind: 'army', id: a.id, hex: { col: a.col, row: a.row }, distance: hexDistance(army, a) }));
   const sort = (l: Target[]): Target[] => l.sort((a, b) => a.distance - b.distance || (a.kind === b.kind ? (a.id < b.id ? -1 : 1) : a.kind < b.kind ? -1 : 1));
   const scout = (): Target[] => exploreTarget(ctx, army);
-  if (profile.id === 'human') return settlements.length + armies.length ? sort([...settlements, ...armies]) : scout();
+  // Hunting from memory (no omniscience): the hex where this faction last SAW an enemy army, never where it is now. Only with fog of war on (otherwise everything is seen).
+  const hunt = (accept: (f: string) => boolean): Target[] => lastKnownEnemies(state, army.faction, army, accept).map((s): Target => ({ kind: 'hex', id: `intel:${s.armyId}`, hex: { col: s.col, row: s.row }, distance: hexDistance(army, s) }));
+  if (profile.id === 'human') {
+    // Aswang first: a discovered Portal is a target for every human faction (it is attacked like a siege), then the usual enemies, then the last known positions, then exploring
+    const portals = (fogActive(state) ? knownActivePortals(state, army.faction) : activePortals(state)).map((p): Target => ({ kind: 'hex', id: `portal:${p.id}`, hex: { col: p.col, row: p.row }, distance: hexDistance(army, p) }));
+    const aswangArmies = armies.filter((t) => state.armies[t.id]!.faction === ASWANG);
+    const first = sort([...aswangArmies, ...portals]); if (first.length) return first;
+    return settlements.length + armies.length ? sort([...settlements, ...armies]) : (() => { const h = hunt(() => true); return h.length ? h : scout(); })();
+  }
   const humanSettlements = settlements.filter((t) => state.settlements[t.id]!.faction !== ASWANG), humanArmies = armies.filter((t) => state.armies[t.id]!.faction !== ASWANG);
-  const known = humanSettlements.length ? humanSettlements : humanArmies; return known.length ? sort(known) : scout();
+  const known = humanSettlements.length ? humanSettlements : humanArmies; if (known.length) return sort(known);
+  const hunted = hunt((f) => f !== ASWANG); return hunted.length ? hunted : scout(); // hunt where a human was last seen; with nothing remembered, explore
 }
 /** Nothing known to attack: head for the nearest hex this faction has not explored (a legitimate use of its own knowledge; terrain there is unknown to it). */
 export function exploreTarget(ctx: AiContext, army: Army): Target[] {
@@ -124,12 +136,15 @@ export function aiRecruit(ctx: AiContext): { queued: number; assigned: number; f
  */
 export function campaignAi(state: OverworldState, faction: string): { attacks: number; moves: number; idle: number; recruited: number; defended: number; retreated: number; declined: number; developed: number } {
   const ctx = aiContext(state, faction), result = { attacks: 0, moves: 0, idle: 0, recruited: 0, defended: 0, retreated: 0, declined: 0, developed: 0 }, b = behaviourFor(ctx.config);
+  let settler: string | undefined; // human AI only: a deliberate founding decision (aiFounding.ts), taken before the turn's spending so the cost is still there; the army off founding gets no military order this turn
+  if (faction !== ASWANG) { const f = aiFound(state, faction, ctx.know, BEHAVIOUR.threatRadius, stepToward); settler = f.busy; if (f.founded) result.developed++; }
   if (faction !== ASWANG) { // spending in priority order, re-evaluated every turn (aiSpending.ts); the Aswang do not recruit or develop
     const sp = aiSpend(state, { faction, know: ctx.know, profile: b.spending, attackMargin: BEHAVIOUR.attackMargin, recruitPerSettlementPerTurn: b.recruitPerSettlementPerTurn, develop: b.developSettlements });
     result.developed = sp.essential + sp.lower; result.recruited = sp.urgent + sp.minimum + sp.additional;
   }
-  const plan = faction !== ASWANG && b.planning ? planObjectives(state, faction, { threatRadius: BEHAVIOUR.threatRadius, weakArmyFraction: BEHAVIOUR.weakArmyFraction, attackMargin: BEHAVIOUR.attackMargin, reinforceAllies: b.reinforceAllies, retreatWeak: b.retreatWhenOutmatched, know: ctx.know, targetSelection: b.targetSelection }) : undefined;
-  const ids = armiesList(state).filter((a) => a.faction === faction).map((a) => a.id);
+  const plan = faction !== ASWANG && b.planning ? planObjectives(state, faction, { threatRadius: BEHAVIOUR.threatRadius, weakArmyFraction: BEHAVIOUR.weakArmyFraction, attackMargin: BEHAVIOUR.attackMargin, reinforceAllies: b.reinforceAllies, retreatWeak: b.retreatWhenOutmatched, know: ctx.know, targetSelection: b.targetSelection, portals: fogActive(state) ? knownActivePortals(state, faction) : activePortals(state) }) : undefined;
+  if (settler && plan) delete plan[settler];
+  const ids = armiesList(state).filter((a) => a.faction === faction && a.id !== settler).map((a) => a.id);
   for (const id of ids) {
     const army = state.armies[id]; if (!army || army.remainingMovement < 1) { result.idle++; continue; } // a battle may have removed it
     if (occupiedHexBy(state, faction, army)) { result.idle++; continue; } // hold the settlement until the occupation completes
