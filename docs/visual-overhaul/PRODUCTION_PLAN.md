@@ -8,8 +8,9 @@ The director approved the visual direction on 2026-12-05 (BV-95). The seven prot
 | P1 | The Pintado Confederacy: village parts, army figure and 3 walks, messenger | 8 | `briefs/prod-pintado-faction-set.md` | integrated; standing figure still to come |
 | P2 | The Sultanates of the South: same set | 8 | `briefs/prod-sultanates-faction-set.md` | integrated |
 | P3 | The Highland Clans: same set | 8 | `briefs/prod-highland-faction-set.md` | integrated |
-| P4 | Aswang A: Corrupted Soul and Tikbalang (standing plus 3 walks each) | 8 | to write | next |
-| P5 | Aswang B: Mangkukulam (walk) and Manananggal (flight strips) | 8 | to write | |
+| P3b | Army chess pieces: Lusong, Pintado, Sultanates, Highland and the Kapre (BV-99) | 5 | `briefs/batch-07-army-chess-pieces.md` | ready, next |
+| P4 | Aswang chess pieces: Corrupted Soul, Tikbalang, Mangkukulam, Manananggal, on the stone base (BV-99) | 4 | to write | after P3b |
+| P5 | (merged into P4: armies no longer need walk or flight strips) | 0 | | |
 | P6 | Lusong shared buildings A: Housing, Warehouse, Watchtower, Archery Range, Training Grounds, Fortifications, Garrison, Armory | 8 | to write | |
 | P7 | Lusong shared buildings B and exclusives: Warrior Academy, Marketplace, Transport Hub, Administrative Hall, Treasury, Royal Guardhouse, Royal Military Council, Royal Mint, Royal Palace | 9 | to write | |
 | P8 | Other faction exclusives: War Tattoo Hall, War Council, Great War Hall, Sultanate Court, Mountain Forge | 5 | to write | |
@@ -22,7 +23,7 @@ The director approved the visual direction on 2026-12-05 (BV-95). The seven prot
 | P17 | Event illustrations (capture, destruction, Portal discovery, corruption, war, elimination and others) | about 11 | to write | |
 | B1 onward | Battle units in the approved style (25 units and 5 commanders, side view) | large | separate plan | after the campaign |
 
-About 200 images in total for the campaign, in about 17 batches.
+About 190 images in total for the campaign, in about 16 batches. Since BV-98 armies move like chess pieces, so an army needs only one image: since BV-99 that is its chess piece (a painted figurine on a carved base). The standing figures and walk strips already delivered are kept as fallbacks but are not the target look.
 
 ## Decisions for the director (they change the image count; asked once each, when their batch comes up)
 1. **Shared buildings per faction (P9 to P11):** each faction gets its own version of the 16 shared buildings (48 more images, most faithful to the spec), or the Lusong versions are reused with a faction banner and roof colour added by the engine (no extra images).

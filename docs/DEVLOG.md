@@ -535,3 +535,14 @@ Director approved the seven prototypes and asked to mass-produce the rest (BV-95
 - **Intake:** removed the white backgrounds and padded three images that sat at the canvas edge. File names were mapped to the manifest ids.
 - **Prototype:** takes `?faction=` (tabs 2, 3 and 7), so every faction's village and army can be reviewed.
 - **Review:** `docs/visual-overhaul/reviews/prod-faction-sets.md`.
+
+## Session — Visual overhaul: armies move like chess pieces (visual session)
+- **Change:** director's call (BV-98). `ArmyMiniature` now moves its standing figure hex by hex like a chess piece: eased glide, a small lift arc with a slight forward lean, the shadow shrinking under it, and a mirror flip to turn.
+- **Walk strips:** still supported with `motion = 'walk'`, but unused.
+- **Production plan:** army batches now ask for the standing figure only; P4 and P5 are merged into one 4-image Aswang batch.
+
+## Session — Visual overhaul: army chess pieces (visual session)
+- **Direction:** the director chose painted figurines on carved bases (BV-99).
+- **Brief:** `briefs/batch-07-army-chess-pieces.md` covers 5 images: the four human factions and the Kapre, all on one shared narra base with faction-colour bands; the Kapre stands on a stone base.
+- **Manifest:** five `army_*_piece` entries, status missing.
+- **Engine:** `ArmyMiniature` draws the piece as soon as it is delivered and moves it as in BV-98; until then it falls back to the standing figure.

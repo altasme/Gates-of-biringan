@@ -2152,6 +2152,87 @@
         "sha256": "f6cae448eed0045982741d4ae0af87c328f7554607ff6d2b19bc66362081a80b",
         "intake": "2026-12-05"
       }
+    },
+    {
+      "status": "missing",
+      "id": "army_lusong_piece",
+      "category": "army",
+      "kind": "sprite",
+      "brief": "batch-07-army-chess-pieces.md",
+      "faction": "tagalog",
+      "size": {
+        "h": 40
+      },
+      "anchor": [
+        0.5,
+        0.97
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "army_pintado_piece",
+      "category": "army",
+      "kind": "sprite",
+      "brief": "batch-07-army-chess-pieces.md",
+      "faction": "pintado",
+      "size": {
+        "h": 40
+      },
+      "anchor": [
+        0.5,
+        0.97
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "army_sultanates_piece",
+      "category": "army",
+      "kind": "sprite",
+      "brief": "batch-07-army-chess-pieces.md",
+      "faction": "moro",
+      "size": {
+        "h": 40
+      },
+      "anchor": [
+        0.5,
+        0.97
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "army_highland_piece",
+      "category": "army",
+      "kind": "sprite",
+      "brief": "batch-07-army-chess-pieces.md",
+      "faction": "cordillera",
+      "size": {
+        "h": 40
+      },
+      "anchor": [
+        0.5,
+        0.97
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "army_kapre_piece",
+      "category": "army",
+      "kind": "sprite",
+      "brief": "batch-07-army-chess-pieces.md",
+      "faction": "aswang",
+      "entity": "kapre",
+      "size": {
+        "h": 70
+      },
+      "anchor": [
+        0.5,
+        0.97
+      ],
+      "density": 4
     }
   ]
 }

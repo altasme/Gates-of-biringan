@@ -103,14 +103,18 @@ export class ArmyPuppet extends Phaser.GameObjects.Container {
 
 /**
  * Campaign army miniature from painted art only, so its anatomy is always as painted (the cut-out puppet above came out wrong and is unused).
- * Standing: the approved standing figure with a slow breath. Walking: the painted walk-cycle strip (`<id>_walk`, poses aligned by intake) played as
- * frames, with a slight bob; if no strip is delivered, the standing figure marches (hop, sway, landing squash). Turn: a quick flip.
+ * Standing: the approved standing figure with a slow breath. Turn: a quick flip.
+ * Moving (director, BV-98): like a chess piece. The standing figure itself is lifted a little, glides to the next hex with a slight forward lean,
+ * and is set down; the caller drives the step's progress (`stepT`, 0 to 1 per hex). No walk cycle, so every faction moves the same way.
+ * The painted walk strips (`<id>_walk`, `_up`, `_down`) are still supported with `motion = 'walk'`, but nothing uses them now.
  */
 export type WalkDir = 'side' | 'up' | 'down';
 interface Strip { key: string; count: number; anchor: [number, number]; scale: number }
 
 export class ArmyMiniature extends Phaser.GameObjects.Container {
   ok: boolean;
+  /** True when the chess-piece art (`<army>_piece`, BV-99) is drawn instead of the standing figure. */
+  isPiece = false;
   /** True when the standing art is not delivered and a walk pose stands in for it (shown as such by review views). */
   standIn = false;
   private readonly img?: Phaser.GameObjects.Image;
@@ -127,17 +131,29 @@ export class ArmyMiniature extends Phaser.GameObjects.Container {
   private facing = 1;
   private dir: WalkDir = 'side';
   gait: PuppetState = 'idle';
+  /** 'piece' (default, BV-98): the standing figure glides hex to hex. 'walk': the painted walk strips (kept for reference, unused). */
+  motion: 'piece' | 'walk' = 'piece';
+  /** Progress of the current hex step while moving, 0 to 1; set by the caller. Drives the lift arc. */
+  stepT = 0;
+  /** Current lift, 0 (on the ground) to 1 (top of the arc); the caller's shadow can shrink with it. */
+  lift = 0;
+  /** Height of the lift at the top of the arc, in world px. */
+  static readonly LIFT_PX = 3.5;
 
   constructor(scene: Phaser.Scene, x: number, y: number, artId: string) {
     super(scene, x, y);
     const low = effectiveQuality() === 'low', dens = (a: { files?: { density?: number }; density?: number }): number => (a.files?.density ?? a.density ?? 2) / (low ? 2 : 1);
+    // Director (BV-99): the army is a chess piece, a painted figurine on a carved base (`<army>_piece`). Until it is delivered, the standing figure is used.
+    const pieceId = artId.replace(/_base$/, '_piece'), piece = pieceId !== artId ? (() => { try { return assetEntry(pieceId); } catch { return undefined; } })() : undefined;
+    this.isPiece = !!piece && isDelivered(piece) && scene.textures.exists(textureKey(pieceId));
+    if (this.isPiece) artId = pieceId;
     const e = assetEntry(artId);
     this.baseKey = textureKey(artId);
     this.ok = isDelivered(e) && scene.textures.exists(this.baseKey);
     this.scaleStand = this.ok ? 1 / dens(e) : 1;
     this.anchorStand = [e.anchor?.[0] ?? 0.5, e.anchor?.[1] ?? 1];
     // Walk strips: <id>_walk (side), <id>_walk_up (away, toward the upper right), <id>_walk_down (toward the viewer, lower right).
-    const ids: Record<WalkDir, string> = { side: artId.replace(/_base$/, '_walk'), up: artId.replace(/_base$/, '_walk_up'), down: artId.replace(/_base$/, '_walk_down') };
+    const ids: Record<WalkDir, string> = { side: artId.replace(/_(base|piece)$/, '_walk'), up: artId.replace(/_(base|piece)$/, '_walk_up'), down: artId.replace(/_(base|piece)$/, '_walk_down') };
     for (const d of ['side', 'up', 'down'] as WalkDir[]) {
       const w = (() => { try { return assetEntry(ids[d]); } catch { return undefined; } })();
       if (!w || !isDelivered(w) || !w.files?.frames || !scene.textures.exists(textureKey(w.id))) continue;
@@ -170,7 +186,7 @@ export class ArmyMiniature extends Phaser.GameObjects.Container {
 
   tick(dtMs: number): void {
     if (!this.img || !this.blend) return;
-    const walking = this.gait === 'walk', t = this.scene.time.now / 1000, st = this.strips[this.dir] ?? this.strips.side;
+    const walking = this.gait === 'walk', t = this.scene.time.now / 1000, st = this.motion === 'walk' ? this.strips[this.dir] ?? this.strips.side : undefined;
     if (st) {
       if (walking) {
         // 10 poses a second; the next pose fades in across each pose's time (smoothstep), so the motion reads continuous.
@@ -187,11 +203,11 @@ export class ArmyMiniature extends Phaser.GameObjects.Container {
       }
       return;
     }
-    // No painted walk: the standing figure marches.
-    this.stride += ((walking ? 1 : 0) - this.stride) * Math.min(1, dtMs / 160);
-    this.phase += (dtMs / 1000) * (walking ? 7 : 2.2);
-    const k = this.stride, s = Math.sin(this.phase), hop = Math.abs(s), land = Math.max(0, 1 - hop * 3);
-    this.img.setY(-3.2 * hop * k / this.scaleStand).setRotation((0.045 * s + 0.03) * k);
-    this.setScale(this.scaleStand * this.flip * (1 + 0.035 * land * k), this.scaleStand * (1 - 0.045 * land * k + Math.sin(t * 2.2) * 0.008 * (1 - k)));
+    // Chess piece: the standing figure, lifted along an arc over each hex step, leaning slightly forward while in the air.
+    if (this.img.texture.key !== this.baseKey || (this.standFrame && this.img.frame.name !== this.standFrame)) { this.img.setTexture(this.baseKey, this.standFrame).setOrigin(...this.anchorStand); this.blend.setVisible(false); }
+    const want = walking ? Math.sin(Math.PI * Math.min(1, Math.max(0, this.stepT))) : 0;
+    this.lift += (want - this.lift) * Math.min(1, dtMs / 50);
+    this.img.setY(-ArmyMiniature.LIFT_PX * this.lift / this.scaleStand).setRotation(0.06 * this.lift);
+    this.setScale(this.scaleStand * this.flip, this.scaleStand * (1 + Math.sin(t * 2.2) * 0.008 * (1 - this.lift)));
   }
 }

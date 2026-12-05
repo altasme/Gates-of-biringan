@@ -29,3 +29,6 @@ Twenty-three of the 24 briefed images were delivered: 6 zips and 2 single images
 ## Notes for the director
 - **Pintado standing figure (`army_pintado_base`):** still missing. Until it arrives, a walk-toward pose stands in, and the review view says so. The brief is `briefs/prod-pintado-faction-set.md`, image 4.
 - **Highland axe:** it reads as a hatchet. The brief asked for the hooked spur of a head-axe. It isn't visible at map scale, so this is a note for the battle units, not a redo.
+
+## Update: chess-piece movement (BV-98)
+The director chose to stop using walk cycles, to avoid inconsistencies between them. Each army figure now moves like a chess piece: its standing image lifts a little, glides to the next hex and is set down. The walk strips above remain in the files but are not used. This makes the Pintado standing figure more important, because until it arrives the Pintado army is drawn with a frozen walk pose.

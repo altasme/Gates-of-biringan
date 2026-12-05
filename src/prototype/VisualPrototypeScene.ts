@@ -295,7 +295,7 @@ export class VisualPrototypeScene extends Phaser.Scene {
     this.walk = { route, i: 0, t: 0, dir: 1, pause: 900, plate };
     this.walkShadow = sh;
     const cam = this.cameras.main; cam.setZoom(1.9); cam.startFollow(pup, true, 0.08, 0.08, 0, 20);
-    this.addUi(this.add.text(16, 70, 'Walk, turn and stop along a prototype route (not the campaign movement rule). Counts are a sample.', { fontFamily: B_FONT, fontSize: '13px', color: C.cream, backgroundColor: '#0b0816cc', padding: { x: 8, y: 4 } }).setDepth(100), true);
+    this.addUi(this.add.text(16, 70, 'Move hex by hex like a chess piece, turn and stop along a prototype route (not the campaign movement rule). Counts are a sample.', { fontFamily: B_FONT, fontSize: '13px', color: C.cream, backgroundColor: '#0b0816cc', padding: { x: 8, y: 4 } }).setDepth(100), true);
   }
   private walkShadow?: Phaser.GameObjects.Image;
 
@@ -310,9 +310,11 @@ export class VisualPrototypeScene extends Phaser.Scene {
     const pa = hexToPixel(a, R), pb = hexToPixel(b, R);
     pup.heading(pb.x - pa.x, pb.y - pa.y);
     pup.gait = 'walk';
-    w.t += dt / 620;
-    const t = Math.min(1, w.t), x = pa.x + (pb.x - pa.x) * t, y = pa.y + (pb.y - pa.y) * t;
-    pup.setPosition(x, y + 10).setDepth(7 + y * 0.0001); this.walkShadow?.setPosition(x + 3, y + 8);
+    // Chess-piece move (BV-98): one eased glide per hex; the figure lifts over the step and its ground shadow shrinks a little.
+    w.t += dt / 560;
+    const t = Math.min(1, w.t), e = t * t * (3 - 2 * t), x = pa.x + (pb.x - pa.x) * e, y = pa.y + (pb.y - pa.y) * e;
+    pup.stepT = t;
+    pup.setPosition(x, y + 10).setDepth(7 + y * 0.0001); this.walkShadow?.setPosition(x + 3, y + 8).setDisplaySize(18 * (1 - 0.2 * pup.lift), 6 * (1 - 0.2 * pup.lift));
     w.plate.setPosition(x + 7 * pup.facingDir - (pup.facingDir < 0 ? 34 : 0), y - 30);
     if (t >= 1) { w.t = 0; w.i += w.dir; }
   }
