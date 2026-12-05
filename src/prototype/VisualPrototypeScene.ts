@@ -182,10 +182,12 @@ export class VisualPrototypeScene extends Phaser.Scene {
     return best;
   }
 
-  /** Review faction from `?faction=` (tagalog, pintado, moro, cordillera; default tagalog): its village, army art id and display name. */
+  /** Review faction from `?faction=` (tagalog, pintado, moro, cordillera; default tagalog): its village, army art id and display name; `?army=` overrides the army. */
   private get faction(): { key: string; army: string; name: string } {
     const all: Record<string, { army: string; name: string }> = { tagalog: { army: 'army_lusong_base', name: 'Lusong' }, pintado: { army: 'army_pintado_base', name: 'Pintado' }, moro: { army: 'army_sultanates_base', name: 'Sultanates' }, cordillera: { army: 'army_highland_base', name: 'Highland' } };
-    const k = new URLSearchParams(location.search).get('faction') ?? 'tagalog', f = all[k] ?? all.tagalog!;
+    const q = new URLSearchParams(location.search), k = q.get('faction') ?? 'tagalog', f = all[k] ?? all.tagalog!;
+    // `?army=<unit>` shows another army piece on tabs 3 and 7, e.g. army=tikbalang draws army_tikbalang_piece (review only).
+    const army = q.get('army'); if (army && /^[a-z_]+$/.test(army)) return { key: all[k] ? k : 'tagalog', army: `army_${army}_base`, name: f.name };
     return { key: all[k] ? k : 'tagalog', ...f };
   }
 

@@ -2323,7 +2323,7 @@
       }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "army_corrupted_soul_piece",
       "category": "army",
       "kind": "sprite",
@@ -2337,10 +2337,26 @@
         0.5,
         0.97
       ],
-      "density": 4
+      "density": 4,
+      "files": {
+        "high": "art/campaign/army/army_corrupted_soul_piece.webp",
+        "low": "art/campaign-low/army/army_corrupted_soul_piece.webp",
+        "w": 126,
+        "h": 161,
+        "density": 4
+      },
+      "source": {
+        "file": "art-source/army_corrupted_soul_piece.png",
+        "sha256": "c7185c1ec6eac582ed45686f0923ae220a7e0d591298b01757fdb4b7a6f0e5bb",
+        "intake": "2026-12-05",
+        "notes": [
+          "margin only 3 % (8 % asked); fine if nothing is cut off",
+          "object 798x1017 px in a 1088x1088 image"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "army_manananggal_piece",
       "category": "army",
       "kind": "sprite",
@@ -2354,10 +2370,26 @@
         0.5,
         0.97
       ],
-      "density": 4
+      "density": 4,
+      "files": {
+        "high": "art/campaign/army/army_manananggal_piece.webp",
+        "low": "art/campaign-low/army/army_manananggal_piece.webp",
+        "w": 153,
+        "h": 161,
+        "density": 4
+      },
+      "source": {
+        "file": "art-source/army_manananggal_piece.png",
+        "sha256": "a5246a9a73f50475cc49a151629702684365ca3c20bd37f102de7737e71da1fd",
+        "intake": "2026-12-05",
+        "notes": [
+          "margin only 0 % (8 % asked); fine if nothing is cut off",
+          "object 965x1015 px in a 1024x1024 image"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "army_tikbalang_piece",
       "category": "army",
       "kind": "sprite",
@@ -2371,10 +2403,26 @@
         0.5,
         0.97
       ],
-      "density": 4
+      "density": 4,
+      "files": {
+        "high": "art/campaign/army/army_tikbalang_piece.webp",
+        "low": "art/campaign-low/army/army_tikbalang_piece.webp",
+        "w": 143,
+        "h": 161,
+        "density": 4
+      },
+      "source": {
+        "file": "art-source/army_tikbalang_piece.png",
+        "sha256": "96aae42974d92949c0942947164e2413171705dabc995bc6a695f38713b8031c",
+        "intake": "2026-12-05",
+        "notes": [
+          "margin only 3 % (8 % asked); fine if nothing is cut off",
+          "object 911x1023 px in a 1088x1088 image"
+        ]
+      }
     },
     {
-      "status": "missing",
+      "status": "prototype",
       "id": "army_mangkukulam_piece",
       "category": "army",
       "kind": "sprite",
@@ -2388,7 +2436,23 @@
         0.5,
         0.97
       ],
-      "density": 4
+      "density": 4,
+      "files": {
+        "high": "art/campaign/army/army_mangkukulam_piece.webp",
+        "low": "art/campaign-low/army/army_mangkukulam_piece.webp",
+        "w": 109,
+        "h": 161,
+        "density": 4
+      },
+      "source": {
+        "file": "art-source/army_mangkukulam_piece.png",
+        "sha256": "d5b292bf48eda3d48e603a5396edb56b0bd595e9abbd741018b328e22d92bbd6",
+        "intake": "2026-12-05",
+        "notes": [
+          "margin only 3 % (8 % asked); fine if nothing is cut off",
+          "object 695x1024 px in a 1088x1088 image"
+        ]
+      }
     }
   ]
 }

@@ -557,3 +557,8 @@ Director approved the seven prototypes and asked to mass-produce the rest (BV-95
 - **Brief:** `briefs/batch-08-aswang-chess-pieces.md`, batch P4. It covers the Corrupted Soul, Manananggal (flying, on a root flight stand), Tikbalang and Mangkukulam.
 - **Look:** on the Kapre's stone base, drawn from the approved roster reference (BV-37), 40 px like every piece.
 - **Manifest:** four `army_*_piece` entries, status missing.
+
+## Session — Visual overhaul: batch 8 Aswang chess pieces integrated (visual session)
+- **Delivered:** the Corrupted Soul, Manananggal, Tikbalang and Mangkukulam pieces, with real transparency; three were padded at the edge. All nine armies now have their chess piece, each 40 px tall.
+- **Prototype:** takes `?army=<unit>` on tabs 3 and 7.
+- **Review:** `docs/visual-overhaul/reviews/batch-08-aswang-pieces.md`.
