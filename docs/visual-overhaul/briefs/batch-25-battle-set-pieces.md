@@ -1,7 +1,7 @@
 # Batch 25 (B2): battle set pieces at the ends of the battlefield
 
 Each end of the battlefield shows a base. Today it is one flat drawing per faction (`public/art/battlefield/base-*.svg`), the same in every
-battle. The director (BV-113) wants the base to tell what kind of battle it is:
+battle. The director (BV-114) wants the base to tell what kind of battle it is:
 
 | Battle (already in the game) | Left end: the player | Right end: the enemy |
 |---|---|---|
