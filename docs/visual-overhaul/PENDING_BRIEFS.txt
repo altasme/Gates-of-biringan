@@ -1,0 +1,786 @@
+GATES OF BIRINGAN: PENDING ART BATCHES (NO ART YET) AND THEIR BRIEFS
+From docs/visual-overhaul/PRODUCTION_PLAN.md and docs/visual-overhaul/briefs/.
+
+PENDING BATCHES
+====================================================================================================
+| # | Batch | Images | Brief | Status |
+|---|---|---|---|---|
+| P6 | Lusong shared buildings A: Housing, Warehouse, Watchtower, Archery Range, Training Grounds, Fortifications, Garrison, Armory | 8 | `briefs/batch-12-lusong-buildings-a.md` | brief ready; on hold (BV-100) |
+| P7 | Lusong shared buildings B and exclusives: Warrior Academy, Marketplace, Transport Hub, Administrative Hall, Treasury, Barangay Hall, Royal Guardhouse, Royal Military Council, Royal Mint, Royal Palace | 10 | `briefs/batch-13-lusong-buildings-b.md` | brief ready; on hold (BV-100) |
+| P8 | Other faction exclusives: Warrior Lodge, War Tattoo Hall, War Council, Great War Hall, River Market, Sultanate Court, Clan Assembly Hall, Mountain Forge | 8 | `briefs/batch-14-faction-exclusives.md` | brief ready; on hold (BV-100) |
+| P9 to P11 | Shared buildings in Pintado, Sultanates and Highland architecture (16 each) | 48 | `briefs/batch-15-pintado-shared-buildings.md`, `batch-16-sultanates-…`, `batch-17-highland-…` | brief ready; on hold (BV-100) |
+| P9b | Building levels 2 and 3 for every building (BV-100) | 154 | `briefs/batch-18-building-levels.md` | method and checklist ready; after each building's level 1 |
+| P12 | Settlement tiers: per faction, two more houses, a wall piece and the Capitol landmark (Large Village to Capitol) | 16 | `briefs/batch-19-settlement-tiers.md` | brief ready |
+| P13 | Terrain variants: 12 ground textures, 6 decoration variants, coast and riverbank edge pieces | 20 | `briefs/batch-20-terrain-variants.md` | brief ready |
+| P14 | Aswang world: Corrupted and Blighted ground, dead vegetation, balete roots, Portal damaged and destroyed | 8 | `briefs/batch-21-aswang-world.md` | brief ready |
+| P15 | Tile improvements: 8 types (rice paddies to iron diggings), level 1 | 8 | `briefs/batch-22-tile-improvements.md` | brief ready |
+| P16 | Map markers (iron deposit, battle, occupied), Aswang messenger, icon sheets (building categories, settlement tiers, improvements, army status) | 8 | `briefs/batch-23-markers-and-icons.md` | brief ready |
+| P17 | Event illustrations: capture, destruction, Portal found and destroyed, corruption, battle won and lost, night horde, elimination, growth, victory, defeat | 12 | `briefs/batch-24-event-illustrations.md` | brief ready |
+| P18 | **Full HUD and UI kit** (director, BV-108): top bar, panel, button tile, END TURN plaque, list row, 4 icon sheets (navigation, controls, actions, status), alert marks, faction crests, message scroll | 12 | `briefs/batch-10-hud-kit.md` | brief ready: next to generate |
+| P19 | **Ancient-map edge of the overworld** (director, BV-107): parchment, sea pattern, torn edge, border band and corner, compass rose, cartouche | 7 | `briefs/batch-11-ancient-map-border.md` | brief ready; procedural version in the game now |
+| B2 | **Battle set pieces** (director, BV-114): a fortress and a camp per faction, the Gate to Biringan, the summoning circle; chosen by battle type | 10 | `briefs/batch-25-battle-set-pieces.md` | brief ready |
+| B3 | Painted battlefield backdrop | — | to write | waits until the longer battlefield is settled (director) |
+
+CONTENTS
+  READY TO GENERATE (in suggested order)
+    - Batch 10: the full HUD and UI kit (BV-108)   [briefs/batch-10-hud-kit.md]
+    - Batch 11: the ancient-map edge of the overworld (BV-107)   [briefs/batch-11-ancient-map-border.md]
+    - Batch 19 (P12): settlement tiers, Large Village to Capitol   [briefs/batch-19-settlement-tiers.md]
+    - Batch 20 (P13): terrain variants and edge pieces   [briefs/batch-20-terrain-variants.md]
+    - Batch 21 (P14): the Aswang world   [briefs/batch-21-aswang-world.md]
+    - Batch 22 (P15): tile improvements, level 1   [briefs/batch-22-tile-improvements.md]
+    - Batch 23 (P16): map markers, the Aswang messenger and icon sheets   [briefs/batch-23-markers-and-icons.md]
+    - Batch 24 (P17): event illustrations   [briefs/batch-24-event-illustrations.md]
+    - Batch 25 (B2): battle set pieces at the ends of the battlefield   [briefs/batch-25-battle-set-pieces.md]
+  ON HOLD: BUILDINGS (BV-100, until the building system is settled)
+    - Batch 12 (P6): Lusong shared buildings A   [briefs/batch-12-lusong-buildings-a.md]
+    - Batch 13 (P7): Lusong shared buildings B and exclusives   [briefs/batch-13-lusong-buildings-b.md]
+    - Batch 14 (P8): exclusive buildings of the other factions   [briefs/batch-14-faction-exclusives.md]
+    - Batch 15 (P9): Pintado shared buildings   [briefs/batch-15-pintado-shared-buildings.md]
+    - Batch 16 (P10): Sultanates shared buildings   [briefs/batch-16-sultanates-shared-buildings.md]
+    - Batch 17 (P11): Highland shared buildings   [briefs/batch-17-highland-shared-buildings.md]
+    - Batch 18: building levels 2 and 3 (BV-100)   [briefs/batch-18-building-levels.md]
+
+
+====================================================================================================
+====================================================================================================
+  READY TO GENERATE (in suggested order)
+====================================================================================================
+====================================================================================================
+
+====================================================================================================
+FILE: briefs/batch-10-hud-kit.md
+====================================================================================================
+
+# Batch 10: the full HUD and UI kit (BV-108)
+
+Director: "Let's fully customize the HUD, UI/UX using ChatGPT image generation." This batch paints every piece of the campaign HUD system
+built in BV-106 (`docs/visual-overhaul/HUD.md`), so nothing on screen is engine-drawn any more. The engine keeps the layout, sizes,
+behaviour and text; the art replaces the surfaces, tiles and icons.
+
+Twelve images in three groups. Send each group as one zip. **One image per ChatGPT chat. Attach both style keys and the
+delivered `ui_panel_frame.png` and `ui_button.png` every time**, so the kit matches what is already in the game. Start every prompt
+with the style line. Ask for a **fully transparent background (PNG with alpha channel)**; if ChatGPT gives white, reply "Make the
+background transparent and give me the PNG file".
+
+**Style line (first line of every prompt):**
+> Match the painting style, materials and colour palette of the attached reference images exactly: dark carved wood, antique gold metal, deep navy-charcoal surfaces, restrained parchment tones, precolonial Philippine ornament (sun rays, woven patterns). Premium dark-fantasy strategy game interface, original design.
+
+Shared rules:
+- front view, flat, straight-on, symmetrical, light from the upper left;
+- no text, no letters, no numbers anywhere;
+- stretchable pieces have decorated ends or corners and **plain, uniform** middles and edges, so the engine can stretch them.
+
+---
+
+## Group A: surfaces (stretched by the engine)
+
+| # | id | Size | Prompt (after the style line) |
+|---|---|---|---|
+| 1 | `hud_topbar` | 2048 x 160 | A long horizontal top bar for a strategy game interface: a thin band of dark carved wood with an antique gold rim along its bottom edge and small gold sun-ray ornaments at the far left and far right ends; the whole middle is a plain, uniform deep navy-charcoal surface with no pattern, so it can be stretched. Front view, flat. Fully transparent background, no text. |
+| 2 | `hud_panel` | 1024 x 1024 | A lighter interface panel for information panels and side drawers: deep navy-charcoal plain centre, a slim antique gold border with a fine inner line, small gold corner brackets with a woven motif (smaller and simpler than the attached panel frame). Corners decorated, the four edges between them plain and uniform. Front view, flat, symmetrical. Fully transparent background outside the frame, no text. |
+| 3 | `hud_tile` | 512 x 512 | A square interface button tile: a rounded square of dark lacquered wood with a soft upper sheen, an antique gold rim and a fine inner highlight, a perfectly plain centre (an icon is placed on it). Front view, flat, symmetrical. Fully transparent background, no text, no icon. |
+| 4 | `hud_end_turn` | 1536 x 384 | The most important button of the interface, "end turn": a wide, richly carved plaque of dark wood and antique gold, larger and more ornate than the attached button, with a sunburst medallion at each end and a slightly glowing gold inner rim; a plain dark centre for the label. Front view, flat, symmetrical. Fully transparent background, no text. |
+| 5 | `hud_row` | 1536 x 256 | A list row plate for menus: a long low rounded strip of dark navy lacquer with a thin antique gold outline, a narrow vertical slot at the far left for a coloured marker, and a plain uniform centre. Front view, flat. Fully transparent background, no text. |
+
+## Group B: icons (each sheet one image; the engine cuts them apart)
+
+Every icon: antique gold line-and-fill style with a dark outline, bold simple shapes that read at 40 px, all the same size and
+weight, in **one horizontal row with wide empty space between them, none touching**.
+
+| # | id | Icons in order | Prompt (after the style line) |
+|---|---|---|---|
+| 6 | `hud_icons_nav` | towns, armies, recruit, lands, reports, alerts | Six interface icons for a precolonial Philippine strategy game, in one row, painted alike: 1) TOWNS: a raised thatched stilt house; 2) ARMIES: two crossed spears over a round shield; 3) RECRUIT: a warrior's head in a headband with a small plus sign; 4) LANDS: a hexagon with a small mountain and a tree inside; 5) REPORTS: a rolled bamboo-strip scroll; 6) ALERTS: a small bronze gong. Antique gold with dark outlines, bold and simple, readable very small. Fully transparent background, no text, no frames. |
+| 7 | `hud_icons_controls` | zoom in, zoom out, save, menu, close, details, page | Seven interface icons in one row, painted alike in antique gold with dark outlines: 1) a magnifying glass with a plus; 2) a magnifying glass with a minus; 3) a carved wooden chest, closed (save); 4) three horizontal bars (menu); 5) an X of two crossed bars (close); 6) a circle with a lowercase i shape made of a dot and a bar (details); 7) a right-pointing arrowhead (next page). Bold and simple. Fully transparent background, no text. |
+| 8 | `hud_icons_actions` | manage, merge, transfer, next army, deselect, build | Six interface icons in one row, painted alike in antique gold with dark outlines: 1) MANAGE: a carpenter's mallet; 2) MERGE: two arrows joining into one; 3) TRANSFER: two opposite arrows; 4) NEXT ARMY: a spearhead pointing right with a bar; 5) DESELECT: a broken circle; 6) BUILD: a bundle of bamboo poles with a rope. Bold and simple. Fully transparent background, no text. |
+| 9 | `hud_icons_status` | sun, moon, hourglass, victory, defeat | Five interface icons in one row, painted alike: 1) a gold sun with straight rays (day); 2) a pale silver crescent moon (night); 3) a wooden hourglass (waiting for other turns); 4) a gold laurel-like wreath of leaves (victory); 5) a broken spear (defeat). Bold and simple. Fully transparent background, no text. |
+| 10 | `hud_alert_marks` | critical, threat, event, info | Four small round medallions in one row for notification priorities, painted alike with antique gold rims: 1) deep red with crossed spears (critical military threat); 2) amber with a flame (threat to a settlement); 3) gold with a sunburst (campaign event); 4) slate grey with a small scroll (routine message). Fully transparent background, no text. |
+
+## Group C: identity and messages
+
+| # | id | Size | Prompt (after the style line) |
+|---|---|---|---|
+| 11 | `hud_crests` | 2048 x 512 | Five small heraldic crests in one row for factions of a precolonial Philippine fantasy strategy game, painted alike as round carved medallions with antique gold rims, all original designs: 1) Kingdom of Lusong: a gold sun on deep red; 2) Pintado Confederacy: a blue tattoo-pattern wave on cream; 3) Sultanates of the South: a gold crescent and star on green; 4) Highland Clans: a terraced mountain on earth brown; 5) Aswang: a violet eye on black. Fully transparent background, no text. |
+| 12 | `hud_message_scroll` | 1536 x 256 | A horizontal unrolled message scroll for short notices: aged parchment with rolled wooden ends at left and right, a plain uniform middle so it can be stretched, a faint gold edge. Front view, flat. Fully transparent background, no text. |
+
+---
+
+**Acceptance (checked by intake and by eye before anything is shown):**
+- Stretchable pieces have plain, uniform middles and edges; decoration only at the ends and corners; symmetrical.
+- Every icon sheet has exactly the listed number of separate icons in a row, none touching, the same size and weight.
+- Nothing contains text or numbers. Everything matches the delivered panel frame and button.
+
+**After this batch:** the engine swaps each HUD surface, tile and icon for its painted version (`src/ui/hud/hudStyle.ts` is the single
+place where they are chosen), screenshots every HUD state at 1280 and 1640 wide, and keeps the drawn versions as the fallback.
+
+====================================================================================================
+FILE: briefs/batch-11-ancient-map-border.md
+====================================================================================================
+
+# Batch 11: the ancient-map edge of the overworld (BV-107)
+
+Director: "The whole external edge of the overworld map must look like an ancient map." The game already draws this edge procedurally
+(`src/render/campaign/MapBorder.ts`): a torn parchment sheet, engraved coast lines, inked waves, a graduated border, a compass rose and a
+title cartouche. This batch paints those pieces so the edge reaches the same quality as the terrain. Everything is an original design:
+no copying of any game's map art.
+
+Seven images. **One image per ChatGPT chat. Attach both style keys and a screenshot of the current map edge**
+(`docs/visual-overhaul/reviews/bv107-sheet-all.png`). Start every prompt with the style line.
+
+**Style line (first line of every prompt):**
+> An antique hand-drawn sea chart from an imagined age of Philippine island kingdoms: aged warm parchment, sepia and faded umber ink, fine engraved linework, subtle watercolour washes. Original design.
+
+| # | id | Size | Background | Prompt (after the style line) |
+|---|---|---|---|---|
+| 1 | `map_parchment` | 1024 x 1024 | opaque | A seamless tileable texture of aged parchment paper: warm cream and tan with soft darker stains, faint fibres and gentle mottling, no lines, no drawings, no text. Must tile seamlessly in both directions. |
+| 2 | `map_sea_pattern` | 1024 x 1024 | transparent | A seamless tileable pattern of small hand-inked stylised sea waves in sepia ink, sparse and evenly scattered, for the open sea of an old chart; nothing else. Fully transparent background, no text. |
+| 3 | `map_edge_strip` | 2048 x 256 | transparent | A horizontal strip of the torn, slightly scorched outer edge of an old parchment sheet: the bottom part is parchment, the top edge is torn and singed brown, tileable left to right. Fully transparent above the torn edge, no text. |
+| 4 | `map_border_band` | 2048 x 128 | transparent | A horizontal decorative border band for the frame of an old chart: a double sepia rule with a graduated band of alternating dark and light segments between, small woven-pattern accents, tileable left to right. Fully transparent background, no text. |
+| 5 | `map_border_corner` | 512 x 512 | transparent | The corner ornament where two border bands meet on an old chart: an engraved rosette of sun rays and woven patterns in sepia ink with a faint gold wash, in the top-left corner of the image, with the two band directions continuing right and down. Fully transparent background, no text. |
+| 6 | `map_compass` | 1024 x 1024 | transparent | An ornate compass rose for an old island chart, an original design: a sixteen-point star in sepia ink with alternating dark and light halves, rings with fine degree ticks, a sun-ray motif at the centre, a small decorative arrowhead marking north (no letters). Fully transparent background, no text. |
+| 7 | `map_cartouche` | 1536 x 512 | transparent | An empty title cartouche for an old chart, an original design: an unrolled parchment banner with curled ends, framed by engraved bamboo and woven ornaments, a small sea creature curling around one end, a plain empty centre where the engine writes the title. Fully transparent background, no text. |
+
+**Acceptance:** tileable pieces tile without seams; nothing contains text or letters; the ink colour matches across all seven; the
+cartouche centre and the band middles are plain.
+
+**After this batch:** `MapBorder.ts` draws the sheet from these pieces instead of procedurally (same layout), and keeps the drawn version
+as the fallback.
+
+====================================================================================================
+FILE: briefs/batch-19-settlement-tiers.md
+====================================================================================================
+
+# Batch 19 (P12): settlement tiers, Large Village to Capitol
+
+The map shows every settlement as a Small Village today. Larger tiers (Large Village, Town, City, Capitol) are composed by the engine
+from more houses, a wall ring and, for the Capitol, a landmark. Four images per faction, sixteen in total. Send each faction as its own zip.
+
+**Rules for every image:** one image per ChatGPT chat. Attach both style keys, the faction sheet (`docs/art/reference-*.webp`) and the
+faction's delivered hall and two houses (`settle_<faction>_hall.png`, `settle_<faction>_house_a.png`, `_house_b.png`) so the new pieces
+match them in size, view and detail. Prompt = **style line + faction line + the piece's line + closing line**. Transparent background.
+
+**Style line:**
+> Match the painting style, light direction and colour palette of the attached reference images exactly.
+
+**Closing line:**
+> Seen from an elevated three-quarter view looking down at about 55 degrees, lit from the upper left, matching the scale of the attached village pieces. One isolated object, whole and centred with wide empty margin, on a 1024 x 1024 canvas, fully transparent background, no ground patch, no shadow, no people, no text. Bold, simple shapes: houses are shown about 22 px wide on the map.
+
+**Faction lines:**
+
+| Faction | Faction line |
+|---|---|
+| Lusong | A piece of a village of The Kingdom of Lusong: precolonial Tagalog-inspired, timber and bamboo on stilts, steep thatched nipa roofs, woven bamboo walls, red and gold accents. An original design. |
+| Pintado | A piece of a village of The Pintado Confederacy: precolonial coastal Visayan-inspired, tall stilts, high-peaked thatched roofs with carved upswept ridge ends, palm-leaf walls, black-and-orange painted posts. An original design. |
+| Sultanates | A piece of a village of The Sultanates of the South: precolonial southern Philippine-inspired, raised timber on many posts, upswept flared roof ends, carved okir beam ends in green, gold and red; no domes, no minarets. An original design. |
+| Highland | A piece of a village of The Highland Clans: precolonial Cordillera-inspired, square houses on four posts with rat-guard discs, tall pyramid thatched roofs, dry-stone walls and foundations. An original design. |
+
+**Pieces (make all four for each faction; id `settle_<faction>_<piece>`, faction = lusong, pintado, sultanates, highland):**
+
+| # | piece | The piece's line |
+|---|---|---|
+| 1 | `house_c` | A larger family house for a growing town, clearly bigger than the attached houses, with a side porch and a small storage hut attached. |
+| 2 | `house_d` | A craftsman's house with a workshop under the raised floor: tools, a loom or a potter's wheel, stacked materials. |
+| 3 | `wall` | A short straight section of the settlement's defensive wall, the culture's own kind (Lusong and Pintado: sharpened timber palisade; Sultanates: carved timber stockade; Highland: dry-stone wall with a timber top), about two houses long, seen at the same angle, so the engine can repeat it around a town. |
+| 4 | `capitol` | The faction's capital landmark, the grandest structure on the map, about twice the attached hall: Lusong a royal compound with a multi-tiered roof and royal banners; Pintado a great carved war hall with prow-shaped ridges and drums; Sultanates a grand torogan-inspired palace with a huge flared roof; Highland a great stone-terraced chief's compound with carved guardians. With the faction's banner. |
+
+**Acceptance:** pieces match the delivered village in size and view; the wall reads as one repeatable straight section; the capitol is
+clearly the grandest; no text.
+
+**After this batch:** the engine composes Large Village to Capitol from these parts (layouts already planned in the production plan).
+
+====================================================================================================
+FILE: briefs/batch-20-terrain-variants.md
+====================================================================================================
+
+# Batch 20 (P13): terrain variants and edge pieces
+
+Every terrain has one ground texture and one decoration set today, so large areas repeat visibly. This batch adds variants and the coast
+and riverbank pieces. Twenty images in two groups: send ground textures (group A) as one zip and objects (group B) as another.
+
+**Rules:** one image per ChatGPT chat. Attach both style keys and **the delivered image of the same terrain** (for example
+`terrain_forest_ground.png` when making a forest variant) so the colour and density match exactly.
+
+**Style line:**
+> Match the painting style, light and colour palette of the attached reference images exactly; the new image must sit seamlessly next to the attached one.
+
+## Group A: ground textures (opaque, seamless, flat top-down, 1024 x 1024)
+
+**Closing line:**
+> Painted flat from directly above, as a ground texture. Must tile seamlessly in both directions. No objects taller than tufts and pebbles, no shadows of objects, no text.
+
+| # | id | The texture's line |
+|---|---|---|
+| 1 | `terrain_plains_ground_b` | Green grassland of a tropical island with a few dry yellow patches and small wildflowers, a different pattern from the attached. |
+| 2 | `terrain_plains_ground_c` | Green grassland with faint worn foot paths and scattered pebbles. |
+| 3 | `terrain_forest_ground_b` | Shaded forest floor: dark leaf litter, ferns and roots. |
+| 4 | `terrain_forest_ground_c` | Forest floor with moss patches and fallen palm fronds. |
+| 5 | `terrain_hills_ground_b` | Grassy hill ground with patches of bare red earth. |
+| 6 | `terrain_hills_ground_c` | Hill grass with low shrubs and scattered stones. |
+| 7 | `terrain_mountains_ground_b` | Rocky mountain ground: grey stone, scree and thin grass. |
+| 8 | `terrain_mountains_ground_c` | Mountain ground with dark volcanic rock and lichen. |
+| 9 | `terrain_coast_ground_b` | Pale sand beach with shells and driftwood bits. |
+| 10 | `terrain_swamp_ground_b` | Swamp ground: dark mud, pools of still water and reeds seen from above. |
+| 11 | `terrain_swamp_ground_c` | Mangrove swamp ground with tangled roots in shallow water. |
+| 12 | `terrain_river_water_b` | Clear tropical river water with gentle current lines and a few lily pads. |
+
+## Group B: objects (transparent, 1024 x 1024, elevated three-quarter view at about 55 degrees, light from the upper left)
+
+**Closing line:**
+> Seen from an elevated three-quarter view looking down at about 55 degrees, lit from the upper left, matching the attached object in scale. Isolated, centred with wide empty margin, fully transparent background, no ground patch, no shadow, no text.
+
+| # | id | Attach | The object's line |
+|---|---|---|---|
+| 13 | `deco_mountain_b` | `deco_mountain_a.png` | A different mountain: a steep twin-peaked mountain with forested lower slopes and bare rock above. |
+| 14 | `deco_mountain_c` | `deco_mountain_a.png` | A broad volcano-like mountain with a wide base and a gentle smoking summit. |
+| 15 | `deco_forest_trees_b` | `deco_forest_trees_a.png` | A cluster of three tropical hardwood trees with broad dark canopies, different shapes from the attached. |
+| 16 | `deco_palms_b` | `deco_palms_a.png` | A cluster of two leaning coconut palms and a banana plant. |
+| 17 | `deco_rocks_b` | `deco_rocks_a.png` | A cluster of mossy boulders with a fern. |
+| 18 | `deco_hill_mound_b` | `deco_hill_mound_a.png` | A rounded grassy hill with a small rock outcrop on top. |
+| 19 | `edge_coast` | `terrain_coast_ground.png` | A short straight strip of shoreline seen from above at the same angle: sand meeting shallow turquoise water with a soft line of foam, tileable left to right, transparent above the sand and below the water's fade. |
+| 20 | `edge_riverbank` | `terrain_river_water.png` | A short straight strip of riverbank: grass meeting river water with reeds and a few stones along the bank, tileable left to right, transparent beyond both sides' fades. |
+
+**Acceptance:** ground textures tile without seams and sit next to the originals without a visible change of colour; objects match the
+originals' size and view; no text.
+
+====================================================================================================
+FILE: briefs/batch-21-aswang-world.md
+====================================================================================================
+
+# Batch 21 (P14): the Aswang world
+
+Corruption today is a flat purple hex overlay, and a Portal has one picture. This batch paints corrupted land and the Portal's states.
+Eight images. **One per chat. Attach both style keys and the delivered `portal_active.png`** every time, plus the image named in
+"Attach". Aswang palette (art bible): void black #101319, corruption purple #4B2A5A and #6B3D7A, magenta glow #C04FB5, sickly violet #B070C8.
+
+**Style line:**
+> Match the painting style, light direction and colour palette of the attached reference images exactly. The land is being corrupted by the Aswang, creatures of Philippine folklore: vegetation withers, the ground stains violet-black, faint magenta light seeps from cracks. Original design.
+
+| # | id | Canvas and background | Attach | Prompt (after the style line) |
+|---|---|---|---|---|
+| 1 | `terrain_corrupted_ground` | 1024 x 1024, opaque, seamless, flat top-down | `terrain_plains_ground.png` | Ground texture of corrupted grassland seen from directly above: grass turning grey and violet, patches of dark stained soil, thin cracks with a faint magenta glow. Must tile seamlessly in both directions. No objects, no text. |
+| 2 | `terrain_blighted_ground` | 1024 x 1024, opaque, seamless, flat top-down | `terrain_plains_ground.png` | Ground texture of fully blighted land seen from directly above: cracked violet-black earth, ash, dead roots, glowing magenta fissures. Must tile seamlessly in both directions. No objects, no text. |
+| 3 | `deco_dead_trees` | 1024 x 1024, transparent | `deco_forest_trees_a.png` | A cluster of three dead, twisted trees with bare grey branches and violet-black bark, the same size and view as the attached trees. |
+| 4 | `deco_withered_palms` | 1024 x 1024, transparent | `deco_palms_a.png` | Two withered coconut palms with drooping grey-brown fronds and dark stained trunks, the same size and view as the attached palms. |
+| 5 | `deco_corrupted_rocks` | 1024 x 1024, transparent | `deco_rocks_a.png` | A cluster of dark rocks wrapped in creeping black balete roots, small magenta glowing cracks. |
+| 6 | `deco_balete_roots` | 1024 x 1024, transparent | — | A spreading tangle of black balete tree roots creeping over the ground, flat and low, as if invading the land, faint magenta glow where roots meet. Seen from above at about 55 degrees. |
+| 7 | `portal_damaged` | 1024 x 1024, transparent | `portal_active.png` | The exact same Portal as the attached image, damaged in battle: cracked dark stone, some balete roots torn and burning, its magenta glow flickering and weaker. Same size, view and light. |
+| 8 | `portal_destroyed` | 1024 x 1024, transparent | `portal_active.png` | The exact same Portal as the attached image, destroyed: a collapsed ring of broken dark stone and dead roots, no glow, a wisp of grey smoke. Same size, view and light. |
+
+Objects (3 to 8): elevated three-quarter view looking down at about 55 degrees, light from the upper left, isolated and centred with wide
+empty margin, fully transparent background, no ground patch, no shadow, no text.
+
+**Acceptance:** textures tile without seams; the corruption reads clearly at map size but does not overpower the land; the Portal states
+are recognisably the same structure; no text.
+
+**After this batch:** corrupted and blighted hexes are painted with these textures and dead decorations instead of the purple overlay;
+Portals show their state.
+
+====================================================================================================
+FILE: briefs/batch-22-tile-improvements.md
+====================================================================================================
+
+# Batch 22 (P15): tile improvements, level 1
+
+The eight tile improvements built on territory hexes are drawn with placeholder art today. Eight images, level 1 (levels 2 and 3 follow
+the same method as `batch-18-building-levels.md` once these are in). **One per chat. Attach both style keys, the ground texture of the
+improvement's terrain and the faction hall named in the table.**
+
+Unlike buildings, an improvement covers most of its hex, so it is painted **on its own small patch of ground** with soft irregular edges
+that fade to transparent.
+
+**Style line:**
+> Match the painting style, light direction and colour palette of the attached reference images exactly.
+
+**Closing line:**
+> Painted as a small diorama piece on its own patch of the attached ground, about as wide as one hex, with soft irregular edges that fade to full transparency so it sits on the terrain. Seen from an elevated three-quarter view looking down at about 55 degrees, lit from the upper left. Centred with wide empty margin, 1024 x 1024, no people, no text. Bold, readable shapes: it is shown about 70 px wide on the map.
+
+| # | id | Faction (attach) | Terrain (attach) | The improvement's line |
+|---|---|---|---|---|
+| 1 | `improvement_rice_paddies_l1` | Lusong (`settle_lusong_hall.png`) | plains | Lowland rice paddies of the Kingdom of Lusong: flooded rectangular fields with bright green rice shoots, low earthen dikes and a small bamboo field hut with a red pennant. |
+| 2 | `improvement_island_gardens_l1` | Pintado (`settle_pintado_hall.png`) | plains | Pintado island gardens: mixed plots of taro, yams and banana plants fenced with bamboo near a coconut palm, a small drying rack. |
+| 3 | `improvement_irrigated_fields_l1` | Sultanates (`settle_sultanates_hall.png`) | plains | Irrigated fields of the Sultanates: rice and corn plots fed by a small canal with a wooden sluice gate, a green pennant on a post. |
+| 4 | `improvement_rice_terraces_l1` | Highland (`settle_highland_hall.png`) | hills | Highland rice terraces: curved stepped terraces with dry-stone retaining walls on a slope, flooded with water and rice shoots. |
+| 5 | `improvement_root_gardens_l1` | Highland (`settle_highland_hall.png`) | plains | Highland root gardens: mounded beds of sweet potato and taro with stone borders and a small thatched tool hut. |
+| 6 | `improvement_gold_mine_l1` | any (`settle_lusong_hall.png`) | mountains | A small precolonial gold mine on a rocky slope: a timber-framed tunnel mouth, a sluice of split bamboo washing gravel, baskets of ore. No modern machinery. |
+| 7 | `improvement_lumber_yard_l1` | any (`settle_lusong_hall.png`) | forest | A lumber yard in a forest clearing: stacked logs, a saw pit with a log across it, tree stumps and a small thatched shelter. |
+| 8 | `improvement_iron_diggings_l1` | any (`settle_highland_hall.png`) | hills | Iron diggings: shallow open pits in reddish earth, piles of dark ore, a small clay smelting furnace with bamboo bellows. |
+
+**Acceptance:** each piece fills most of a hex footprint, its edges fade cleanly with no hard rectangle, the faction pieces show their
+culture, the shared ones (6 to 8) are culturally neutral; no text.
+
+====================================================================================================
+FILE: briefs/batch-23-markers-and-icons.md
+====================================================================================================
+
+# Batch 23 (P16): map markers, the Aswang messenger and icon sheets
+
+Eight images. **One per chat. Attach both style keys and the delivered `icon_resources.png`** (for the icon style).
+
+**Style line:**
+> Match the painting style, light direction and colour palette of the attached reference images exactly. Original design.
+
+## Map markers (transparent, 1024 x 1024, elevated three-quarter view at about 55 degrees, light from the upper left, isolated, centred, no ground, no shadow, no text)
+
+| # | id | Prompt (after the style line) |
+|---|---|---|
+| 1 | `marker_iron_deposit` | An iron ore outcrop on the map: a few rust-red and dark grey rocks breaking through the ground with a small wooden stake tied with a strip of cloth marking it. Bold simple shapes, shown about 30 px wide. |
+| 2 | `marker_battle` | A small map marker for a recent battle: two crossed spears planted in the ground over a dropped round shield, a wisp of smoke. Shown about 30 px wide. |
+| 3 | `marker_occupied` | A small map marker for an occupied settlement: a captured banner pole planted in the ground with a plain WHITE cloth banner (the game tints it to the occupier's colour), a broken shield at its foot. Shown about 34 px tall. |
+
+## Portrait
+
+| # | id | Prompt (after the style line) |
+|---|---|---|
+| 4 | `portrait_messenger_aswang` | A painted portrait of the Aswang's herald, a creature of Philippine folklore and an original design: a gaunt shadowy figure with a hood of black balete leaves, a pale cracked face, glowing magenta eyes, holding a scroll sealed with violet wax. Menacing but not gory. Head and shoulders, three-quarter view, soft painted background of night mist and violet light, the portrait filling a square. Painted edges with light linework. No text, no frame, no border. (Square, 1024 x 1024, keeps its painted background, like the four human messengers.) |
+
+## Icon sheets (each sheet one image; the engine cuts them apart). Every icon in antique gold with a dark outline, bold and simple, readable at 32 px, all the same size and weight, in **one horizontal row with wide empty space between them, none touching**. Fully transparent background, no text.
+
+| # | id | Icons in order | Prompt (after the style line) |
+|---|---|---|---|
+| 5 | `icon_building_categories` | military, training, economy, agriculture, infrastructure, defense | Six building category icons for a precolonial Philippine strategy game: 1) a spear and round shield; 2) a wooden training post; 3) a stack of gold rings on a woven mat; 4) a bundle of rice stalks; 5) a raised thatched hall; 6) a palisade of sharpened stakes. |
+| 6 | `icon_settlement_tiers` | small village, large village, town, city, capitol | Five settlement tier badges, round medallions with antique gold rims, each showing more roofs than the last: 1) one stilt house; 2) three stilt houses; 3) a cluster of houses with a palisade; 4) a walled town with a tall hall; 5) a grand multi-tiered royal hall with banners. |
+| 7 | `icon_improvements` | rice paddies, island gardens, irrigated fields, rice terraces, root gardens, gold mine, lumber yard, iron diggings | Eight small icons for tile improvements: 1) flooded rice field with shoots; 2) taro and banana leaves; 3) a field with a small canal; 4) stepped terraces; 5) a sweet potato with leaves; 6) a pick over gold nuggets; 7) stacked logs with an axe; 8) a chunk of iron ore over a small furnace. |
+| 8 | `icon_army_status` | moved, ready, in battle, besieging, occupying | Five small status icons for armies: 1) footprints (moved); 2) an upright spear (ready); 3) crossed spears (in battle); 4) a ladder against a palisade (besieging); 5) a planted banner (occupying). |
+
+**Acceptance:** markers read clearly at map size; the occupied banner is plain white; the portrait is clearly Aswang and matches the human
+messengers' format; every sheet has exactly the listed icons, separated, the same size and weight; no text anywhere.
+
+====================================================================================================
+FILE: briefs/batch-24-event-illustrations.md
+====================================================================================================
+
+# Batch 24 (P17): event illustrations
+
+Painted scenes for the moments that matter, shown in the notification center and on event pop-ups with the messenger. Twelve images,
+**1536 x 1024, full painted scenes (they keep their background)**. One per chat. Attach both style keys and the faction sheets of the
+factions in the scene (`docs/art/reference-*.webp`), plus `portal_active.png` for any scene with a Portal.
+
+The figures are small in the scene; it is a storybook illustration of the moment, not a close-up. Humans look human (BV-93). Not gory.
+The game uses each picture for every faction, so the human factions are shown generically as "island warriors" unless the scene names one.
+
+**Style line:**
+> Match the painting style, light and colour palette of the attached reference images exactly: a hand-painted storybook illustration of a precolonial Philippine fantasy world, warm painterly light, readable composition, an original scene.
+
+**Closing line:**
+> Wide landscape composition, 1536 x 1024, a full painted scene with its own background, no text, no letters, no frame, no border.
+
+| # | id | The scene (after the style line, before the closing line) |
+|---|---|---|
+| 1 | `event_settlement_captured` | Island warriors raising their banner over a captured stilt village at dawn, the defenders' banner lying on the ground, smoke from a cooking fire. |
+| 2 | `event_settlement_destroyed` | The burnt remains of a stilt village at dusk: charred posts, collapsed thatch, a lone survivor's basket in the foreground. |
+| 3 | `event_portal_discovered` | Scouts parting tall grass at night to find an Aswang Portal of dark stone and balete roots glowing magenta in a clearing. |
+| 4 | `event_portal_destroyed` | Warriors standing around the collapsed, smoking ruin of an Aswang Portal at sunrise, the magenta glow dying out. |
+| 5 | `event_corruption_spreads` | A green valley seen from a hill, half of it withering to violet-black as balete roots creep across the fields under a dark sky. |
+| 6 | `event_battle_won` | Victorious island warriors raising spears and shields on a hilltop at golden hour, the enemy retreating in the distance. |
+| 7 | `event_battle_lost` | Wounded island warriors retreating through rain along a muddy jungle path, banners lowered. |
+| 8 | `event_night_horde` | Night: a horde of shadowy Aswang creatures with glowing magenta eyes emerging from a misty forest toward a village's palisade. |
+| 9 | `event_faction_eliminated` | An abandoned royal hall with a fallen banner, overgrown, birds flying from the empty verandas at dusk. |
+| 10 | `event_settlement_grows` | A thriving village growing into a town: new houses being built with bamboo scaffolding, people carrying timber, festive banners. |
+| 11 | `event_victory` | A grand celebration at a royal compound: banners of the four island kingdoms flying together, gongs, fires and dancing at night under a clear sky. |
+| 12 | `event_defeat` | The last stand at night: a ring of torches around a palisade under a violet sky full of shadowy Aswang shapes. |
+
+**Acceptance:** each scene reads at a glance at 480 px wide; no text; humans look human; Aswang are folklore creatures, menacing but not gory;
+the palette matches the game.
+
+====================================================================================================
+FILE: briefs/batch-25-battle-set-pieces.md
+====================================================================================================
+
+# Batch 25 (B2): battle set pieces at the ends of the battlefield
+
+Each end of the battlefield shows a base. Today it is one flat drawing per faction (`public/art/battlefield/base-*.svg`), the same in every
+battle. The director (BV-114) wants the base to tell what kind of battle it is:
+
+| Battle (already in the game) | Left end: the player | Right end: the enemy |
+|---|---|---|
+| Field battle vs humans | the player's **camp** | the enemy faction's **camp** |
+| Siege attack vs humans | the player's **camp** | the enemy faction's **fortress** (the siege objective with its health bar) |
+| Siege defence vs humans | the player's **fortress** | the enemy faction's **camp** |
+| Field battle vs Aswang | the player's **camp** | the **summoning circle** |
+| Siege attack vs Aswang | the player's **camp** | the **Gate to Biringan** (the Portal: the siege objective) |
+| Siege defence vs Aswang | the player's **fortress** | the **summoning circle** |
+
+Ten images: a fortress and a camp for each of the four factions, the Gate to Biringan and the summoning circle. The pieces stand at the
+ends of the lane, so they do not depend on the battlefield's length. **The painted battlefield backdrop itself waits** until the longer
+battlefield is settled.
+
+**Rules:** one image per ChatGPT chat. Attach both style keys (`art-source/concept_style_world.png`, `art-source/concept_style_miniatures.png`),
+a battle screenshot (`docs/art/battle/battle-46s.png`) for scale and view, the faction sheet (`docs/art/reference-*.webp`) for faction
+pieces, and `art-source/portal_active.png` for the two Aswang pieces. Send the eight faction pieces as one zip and the two Aswang pieces as another.
+
+**The view is different from the map.** The battle is seen **from the side**, like a stage: the camera looks straight at the piece with
+only a slight look down (about 10 degrees), not the 55-degree map view.
+
+**Style line:**
+> Match the painting style, light and colour palette of the attached reference images exactly. Original design, inspired by the precolonial Philippines.
+
+**Closing line:**
+> Seen from the side, almost straight on, with only a slight look down, like scenery on a stage; the piece faces RIGHT (its gate, entrance or open side toward the right edge). Standing on a flat ground line along the bottom of the image, nothing below that line. Warm late-afternoon light from the upper left. One isolated piece on a 1536 x 1024 canvas, fully transparent background, no sky, no ground patch beyond the base of the piece, no cast shadow, no people, no text. Bold, readable shapes: the piece is shown about 300 px tall next to soldiers about 60 px tall.
+
+## Faction pieces (8)
+
+**Faction lines:**
+
+| Faction | Faction line |
+|---|---|
+| `lusong` | Of The Kingdom of Lusong: precolonial Tagalog-inspired, timber and bamboo, steep thatched nipa roofs, red and gold banners. |
+| `pintado` | Of The Pintado Confederacy: precolonial coastal Visayan-inspired, high-peaked thatch with carved upswept ridge ends, black-and-orange painted posts and banners. |
+| `sultanates` | Of The Sultanates of the South: precolonial southern Philippine-inspired, carved okir timber in green, gold and red, flared roof ends; no domes, no minarets. |
+| `highland` | Of The Highland Clans: precolonial Cordillera-inspired, dry-stone walls, tall pyramid thatched roofs, carved wooden guardian figures. |
+
+Prompt = **style line + faction line + the piece's line + closing line**.
+
+| # | id | The piece's line |
+|---|---|---|
+| 1 to 4 | `battle_fortress_<faction>` | A fortified settlement gate seen from the side: a tall wall of the culture's kind (Lusong and Pintado: sharpened timber palisade; Sultanates: carved timber stockade; Highland: dry-stone wall topped with timber) with a strong gate and a raised watchtower, the faction's banners on top, a roof of the town rising behind the wall. It must read as the thing to defend or break: solid, tall, the strongest object on the field. |
+| 5 to 8 | `battle_camp_<faction>` | A war camp seen from the side: two or three open-sided thatched shelters on poles, a rack of spears and shields, a cooking fire with a pot, supply baskets and bundles, a tall banner pole with the faction's banner. Lower and lighter than the fortress: clearly temporary, no wall. |
+
+## Aswang pieces (2)
+
+Prompt = **style line + the piece's line + closing line**. Aswang palette: void black #101319, corruption purple #4B2A5A and #6B3D7A,
+magenta glow #C04FB5, sickly violet #B070C8.
+
+| # | id | The piece's line |
+|---|---|---|
+| 9 | `battle_gate_biringan` | The Gate to Biringan seen from the side: the same Portal as the attached `portal_active.png`, now stage-sized, a tall arch of dark stone wrapped in black balete roots, a swirling magenta-violet void inside it, faint mist pouring out at its foot. Menacing and grand: the Aswang's siege objective. Not gory. |
+| 10 | `battle_summoning_circle` | An Aswang summoning circle seen from the side: a low ring of standing black stones and twisted balete roots around a glowing magenta circle on the ground, violet smoke rising, small hanging charms and bones on the stones. Lower than the Gate: an open ritual place, not a building. Not gory. |
+
+**Acceptance:** every piece is seen from the side and faces right; it stands on a flat bottom line; fortresses are clearly stronger
+and taller than camps; each faction is recognisable; the two Aswang pieces belong with the attached Portal; transparent background,
+no text, no people.
+
+**After this batch:** the battle screen chooses the piece by battle type as in the table above (presentation only; the siege
+objectives, their health and the battle rules stay as they are). The enemy's piece is mirrored to face left. The current SVG bases stay
+as fallbacks.
+
+
+====================================================================================================
+====================================================================================================
+  ON HOLD: BUILDINGS (BV-100, until the building system is settled)
+====================================================================================================
+====================================================================================================
+
+====================================================================================================
+FILE: briefs/batch-12-lusong-buildings-a.md
+====================================================================================================
+
+# Batch 12 (P6): Lusong shared buildings A
+
+> **Status:** building batches are on hold until the building system is settled (BV-100). This brief is ready to generate as soon as the director lifts the hold.
+
+Eight shared buildings of The Kingdom of Lusong, level 1, completing the set started by the delivered Barracks, Granary and Palisade.
+
+**Rules for every image:**
+- One image per ChatGPT chat. Attach both style keys (`concept_style_world.png`, `concept_style_miniatures.png`), the faction sheet `docs/art/reference-tagalog.webp`, the faction hall `settle_lusong_hall.png` and the delivered `building_barracks_l1.png` (for size, view and detail level).
+- Prompt = **style line + faction line + the building's line + closing line** (copy them in that order).
+- Ask for a **fully transparent background (PNG with alpha channel)**. If you get white, reply "Make the background transparent and give me the PNG file".
+- Save each image with its id and send the batch as one zip.
+
+**Style line:**
+> Match the painting style, light direction and colour palette of the attached reference images exactly.
+
+**Faction line (The Kingdom of Lusong):**
+> A building of The Kingdom of Lusong, precolonial Tagalog-inspired architecture: timber and bamboo raised on stilts, steep thatched nipa or cogon roofs, woven bamboo walls, carved wooden posts, red and gold accents. An original design. Somewhere on it, a small RED banner with a gold sun.
+
+**Closing line:**
+> Seen from an elevated three-quarter view looking down at about 55 degrees, lit from the upper left. One isolated building, whole and centred with wide empty margin, on a 1024 x 1024 canvas, fully transparent background, no ground patch, no shadow, no people, no text. Bold, readable shapes: it is shown at about 130 px on the settlement screen.
+
+| # | id | Building | The building's line |
+|---|---|---|---|
+| 1 | `building_archery_range_l1` | Archery Range (military) | An archery yard: a covered shooting shed facing three woven rattan targets on posts, bundles of arrows in baskets. |
+| 2 | `building_armory_l1` | Armory (military) | A sturdy closed weapons storehouse with blades, spears and shields hung on its outer walls and a whetstone bench beside the door. |
+| 3 | `building_training_grounds_l1` | Training Grounds (training) | A fenced practice ground: wooden training posts, a sparring circle of packed earth and a small shaded rest shelter. |
+| 4 | `building_housing_l1` | Housing (agriculture) | A housing cluster: three small family houses joined by a raised bamboo walkway. |
+| 5 | `building_warehouse_l1` | Warehouse (infrastructure) | A long closed storehouse with stacked crates, sacks and large clay jars under its deep eaves. |
+| 6 | `building_fortifications_l1` | Fortifications (defense) | A strong gate section: a double palisade on an earthen bank with a timber gatehouse tower and shields hung along the top. |
+| 7 | `building_watchtower_l1` | Watchtower (defense) | A tall slender lookout tower of lashed timber with a small thatched cap and a bronze signal gong at the top. |
+| 8 | `building_garrison_l1` | Garrison (defense) | A guard post: a raised timber barrack beside a covered gate, with spear racks and a stationed soldiers' sleeping platform. |
+
+**Acceptance:** one complete building per image, nothing cut off, transparent background, light from the upper left, the same view and scale as `building_barracks_l1`; the architecture is clearly this faction's and never mixes in another culture; no text.
+
+**After this batch:** intake, then each building appears in the settlement screen's slot view (Lusong ids are looked up today; faction-suffixed ids need a one-line lookup change in `src/render/gameArt.ts`, made when the first faction set arrives).
+
+====================================================================================================
+FILE: briefs/batch-13-lusong-buildings-b.md
+====================================================================================================
+
+# Batch 13 (P7): Lusong shared buildings B and exclusives
+
+> **Status:** building batches are on hold until the building system is settled (BV-100). This brief is ready to generate as soon as the director lifts the hold.
+
+The last five shared buildings of The Kingdom of Lusong and its five exclusive buildings, level 1. The Royal Palace is the grandest building in the game: let it fill more of the canvas than the others.
+
+**Rules for every image:**
+- One image per ChatGPT chat. Attach both style keys (`concept_style_world.png`, `concept_style_miniatures.png`), the faction sheet `docs/art/reference-tagalog.webp`, the faction hall `settle_lusong_hall.png` and the delivered `building_barracks_l1.png` (for size, view and detail level).
+- Prompt = **style line + faction line + the building's line + closing line** (copy them in that order).
+- Ask for a **fully transparent background (PNG with alpha channel)**. If you get white, reply "Make the background transparent and give me the PNG file".
+- Save each image with its id and send the batch as one zip.
+
+**Style line:**
+> Match the painting style, light direction and colour palette of the attached reference images exactly.
+
+**Faction line (The Kingdom of Lusong):**
+> A building of The Kingdom of Lusong, precolonial Tagalog-inspired architecture: timber and bamboo raised on stilts, steep thatched nipa or cogon roofs, woven bamboo walls, carved wooden posts, red and gold accents. An original design. Somewhere on it, a small RED banner with a gold sun.
+
+**Closing line:**
+> Seen from an elevated three-quarter view looking down at about 55 degrees, lit from the upper left. One isolated building, whole and centred with wide empty margin, on a 1024 x 1024 canvas, fully transparent background, no ground patch, no shadow, no people, no text. Bold, readable shapes: it is shown at about 130 px on the settlement screen.
+
+| # | id | Building | The building's line |
+|---|---|---|---|
+| 1 | `building_warrior_academy_l1` | Warrior Academy (training) | A two-level hall of instruction with a wide veranda, weapon displays on the posts and a large carved drum by the entrance. |
+| 2 | `building_marketplace_l1` | Marketplace (economy) | A small market: three open-sided stalls under thatched roofs with baskets of rice, pottery, cloth and fish. |
+| 3 | `building_treasury_l1` | Treasury (infrastructure) | A small strong storehouse with heavy carved doors, gold-bound chests visible through the open door, two guard posts with spears. |
+| 4 | `building_transport_hub_l1` | Transport Hub (infrastructure) | A riverside landing: a timber jetty with two moored outrigger boats, cargo bundles and a porters' shed. |
+| 5 | `building_administrative_hall_l1` | Administrative Hall (infrastructure) | A meeting hall with a raised floor, carved posts, a low council platform with mats and wooden record chests. |
+| 6 | `building_barangay_hall_l1` | Barangay Hall (infrastructure) | The local headman's hall: a raised timber hall with a wide ladder, a carved chieftain's seat on the veranda and a bronze gong. |
+| 7 | `building_royal_guardhouse_l1` | Royal Guardhouse (defense) | An elite guards' gatehouse at a palace entrance: carved posts, kampilan swords and red-and-gold shields displayed on its front. |
+| 8 | `building_royal_military_council_l1` | Royal Military Council (military) | A war council hall: a long raised hall with an open front showing a low table with a carved map board, royal banners on tall poles. |
+| 9 | `building_royal_mint_l1` | Royal Mint (economy) | A guarded goldsmiths' workshop: a sturdy raised building with a small furnace chimney, gold rings and plates laid out on mats, heavy carved doors. |
+| 10 | `building_royal_palace_l1` | Royal Palace (infrastructure) | The royal residence and the grandest building of the kingdom: a large raised timber palace on many carved posts with a tall multi-tiered thatched roof, wide verandas, red and gold hangings and royal banners. |
+
+**Acceptance:** one complete building per image, nothing cut off, transparent background, light from the upper left, the same view and scale as `building_barracks_l1`; the architecture is clearly this faction's and never mixes in another culture; no text.
+
+**After this batch:** intake, then each building appears in the settlement screen's slot view (Lusong ids are looked up today; faction-suffixed ids need a one-line lookup change in `src/render/gameArt.ts`, made when the first faction set arrives).
+
+====================================================================================================
+FILE: briefs/batch-14-faction-exclusives.md
+====================================================================================================
+
+# Batch 14 (P8): exclusive buildings of the other factions
+
+> **Status:** building batches are on hold until the building system is settled (BV-100). This brief is ready to generate as soon as the director lifts the hold.
+
+Eight exclusive buildings, level 1: four Pintado, two Sultanates, two Highland. Send each faction's images as its own zip. Prompt = **style line + that faction's line + the building's line + closing line**.
+
+**Style line:**
+> Match the painting style, light direction and colour palette of the attached reference images exactly.
+
+**Closing line:**
+> Seen from an elevated three-quarter view looking down at about 55 degrees, lit from the upper left. One isolated building, whole and centred with wide empty margin, on a 1024 x 1024 canvas, fully transparent background, no ground patch, no shadow, no people, no text. Bold, readable shapes: it is shown at about 130 px on the settlement screen.
+
+Attach every time: both style keys, the faction sheet, the faction hall and `building_barracks_l1.png`.
+
+## The Pintado Confederacy (attach `docs/art/reference-pintado.webp` and `settle_pintado_hall.png`)
+
+**Faction line:**
+> A building of The Pintado Confederacy, precolonial coastal Visayan-inspired architecture: timber and bamboo on tall stilts, steep high-peaked thatched nipa roofs, palm-leaf walls, carved upswept ridge ends, posts painted with bold black-and-orange tattoo-like patterns. An original design. Somewhere on it, a small ORANGE banner with gold zigzag bands.
+
+| # | id | Building | The building's line |
+|---|---|---|---|
+| 1 | `building_warrior_lodge_l1` | Warrior Lodge (military) | A long warriors' lodge on thick posts with carved upswept ridge ends and open sides showing racks of spears and shields. |
+| 2 | `building_war_tattoo_hall_l1` | War Tattoo Hall (military) | An open-sided hall where warriors receive their tattoos: woven mats, bowls of soot ink and bamboo tattooing tools on a low bench. |
+| 3 | `building_war_council_l1` | War Council (military) | A war council house on a headland: a raised hall with a carved prow-shaped ridge, a ring of seats around a fire pit, war banners. |
+| 4 | `building_great_war_hall_l1` | Great War Hall (military) | The grandest Pintado building: a huge war hall on tall posts with a towering high-peaked roof, ridge ends carved like boat prows, giant war drums and rows of shields. |
+
+## The Sultanates of the South (attach `docs/art/reference-moro.webp` and `settle_sultanates_hall.png`)
+
+**Faction line:**
+> A building of The Sultanates of the South, precolonial southern Philippine (Maranao, Maguindanao, Tausug)-inspired architecture: raised timber halls on many posts, dramatic upswept flared roof ends, carved protruding beam ends with flowing okir scroll and leaf carving in green, gold and red; NO domes, NO minarets, NO Middle Eastern or Indian architecture. An original design. Somewhere on it, a small GREEN banner with a gold crescent and star.
+
+| # | id | Building | The building's line |
+|---|---|---|---|
+| 1 | `building_river_market_l1` | River Market (economy) | A river market: stalls on stilt platforms and rafts along a riverbank, two moored vinta boats with striped sails, baskets and brassware. |
+| 2 | `building_sultanate_court_l1` | Sultanate Court (infrastructure) | The court of a sultan, the grandest building of the faction: a large raised timber palace (torogan-inspired) on many posts with a huge flared roof and richly carved okir beam ends, green, gold and red hangings. |
+
+## The Highland Clans (attach `docs/art/reference-cordillera.webp` and `settle_highland_hall.png`)
+
+**Faction line:**
+> A building of The Highland Clans, precolonial Cordillera (Ifugao, Bontoc, Kalinga)-inspired architecture: square houses on four sturdy posts with wooden rat-guard discs, tall pyramid thatched roofs reaching almost to the ground, dry-stone walls and foundations, carved wooden guardian figures. An original design. Somewhere on it, a small RED banner with woven bands of gold and black.
+
+| # | id | Building | The building's line |
+|---|---|---|---|
+| 1 | `building_clan_assembly_hall_l1` | Clan Assembly Hall (infrastructure) | A communal clan gathering place: a stone-paved circular terrace with a low stone-and-timber hall, carved wooden guardian figures and a central hearth. |
+| 2 | `building_mountain_forge_l1` | Mountain Forge (military) | A mountain smithy built into a slope with dry-stone walls, a bellows of upright bamboo tubes, a glowing furnace, axes and spearheads on racks. |
+
+Grand buildings (Great War Hall, Sultanate Court) may fill more of the canvas than the others.
+
+**Acceptance:** one complete building per image, nothing cut off, transparent background, light from the upper left, the same view and scale as `building_barracks_l1`; the architecture is clearly this faction's and never mixes in another culture; no text.
+
+**After this batch:** intake, then each building appears in the settlement screen's slot view (Lusong ids are looked up today; faction-suffixed ids need a one-line lookup change in `src/render/gameArt.ts`, made when the first faction set arrives).
+
+====================================================================================================
+FILE: briefs/batch-15-pintado-shared-buildings.md
+====================================================================================================
+
+# Batch 15 (P9): Pintado shared buildings
+
+> **Status:** building batches are on hold until the building system is settled (BV-100). This brief is ready to generate as soon as the director lifts the hold.
+
+The sixteen shared buildings in the architecture of The Pintado Confederacy, level 1 (BV-100: every faction gets its own version). Two groups of eight: send rows 1 to 8 as one zip, rows 9 to 16 as a second.
+
+**Rules for every image:**
+- One image per ChatGPT chat. Attach both style keys (`concept_style_world.png`, `concept_style_miniatures.png`), the faction sheet `docs/art/reference-pintado.webp`, the faction hall `settle_pintado_hall.png` and the delivered `building_barracks_l1.png` (the Lusong version, for size, view and detail level).
+- Prompt = **style line + faction line + the building's line + closing line** (copy them in that order).
+- Ask for a **fully transparent background (PNG with alpha channel)**. If you get white, reply "Make the background transparent and give me the PNG file".
+- Save each image with its id and send the batch as one zip.
+
+**Style line:**
+> Match the painting style, light direction and colour palette of the attached reference images exactly.
+
+**Faction line (The Pintado Confederacy):**
+> A building of The Pintado Confederacy, precolonial coastal Visayan-inspired architecture: timber and bamboo on tall stilts, steep high-peaked thatched nipa roofs, palm-leaf walls, carved upswept ridge ends, posts painted with bold black-and-orange tattoo-like patterns. An original design. Somewhere on it, a small ORANGE banner with gold zigzag bands.
+
+**Closing line:**
+> Seen from an elevated three-quarter view looking down at about 55 degrees, lit from the upper left. One isolated building, whole and centred with wide empty margin, on a 1024 x 1024 canvas, fully transparent background, no ground patch, no shadow, no people, no text. Bold, readable shapes: it is shown at about 130 px on the settlement screen.
+
+| # | id | Building | The building's line |
+|---|---|---|---|
+| 1 | `building_barracks_pintado_l1` | Barracks (military) | A long raised warriors' barracks with an open front, racks of spears and round shields along its side. |
+| 2 | `building_archery_range_pintado_l1` | Archery Range (military) | An archery yard: a covered shooting shed facing three woven rattan targets on posts, bundles of arrows in baskets. |
+| 3 | `building_armory_pintado_l1` | Armory (military) | A sturdy closed weapons storehouse with blades, spears and shields hung on its outer walls and a whetstone bench beside the door. |
+| 4 | `building_training_grounds_pintado_l1` | Training Grounds (training) | A fenced practice ground: wooden training posts, a sparring circle of packed earth and a small shaded rest shelter. |
+| 5 | `building_warrior_academy_pintado_l1` | Warrior Academy (training) | A two-level hall of instruction with a wide veranda, weapon displays on the posts and a large carved drum by the entrance. |
+| 6 | `building_marketplace_pintado_l1` | Marketplace (economy) | A small market: three open-sided stalls under thatched roofs with baskets of rice, pottery, cloth and fish. |
+| 7 | `building_granary_pintado_l1` | Granary (agriculture) | A rice granary raised high on posts with round wooden rat-guard discs, a ladder and rice bundles in baskets at its base. |
+| 8 | `building_housing_pintado_l1` | Housing (agriculture) | A housing cluster: three small family houses joined by a raised bamboo walkway. |
+| 9 | `building_warehouse_pintado_l1` | Warehouse (infrastructure) | A long closed storehouse with stacked crates, sacks and large clay jars under its deep eaves. |
+| 10 | `building_treasury_pintado_l1` | Treasury (infrastructure) | A small strong storehouse with heavy carved doors, gold-bound chests visible through the open door, two guard posts with spears. |
+| 11 | `building_transport_hub_pintado_l1` | Transport Hub (infrastructure) | A riverside landing: a timber jetty with two moored outrigger boats, cargo bundles and a porters' shed. |
+| 12 | `building_administrative_hall_pintado_l1` | Administrative Hall (infrastructure) | A meeting hall with a raised floor, carved posts, a low council platform with mats and wooden record chests. |
+| 13 | `building_palisade_pintado_l1` | Palisade (defense) | A short straight run of sharpened vertical timber stakes lashed with rope, a small raised lookout platform behind it. |
+| 14 | `building_fortifications_pintado_l1` | Fortifications (defense) | A strong gate section: a double palisade on an earthen bank with a timber gatehouse tower and shields hung along the top. |
+| 15 | `building_watchtower_pintado_l1` | Watchtower (defense) | A tall slender lookout tower of lashed timber with a small thatched cap and a bronze signal gong at the top. |
+| 16 | `building_garrison_pintado_l1` | Garrison (defense) | A guard post: a raised timber barrack beside a covered gate, with spear racks and a stationed soldiers' sleeping platform. |
+
+The id carries the faction (`building_<id>_pintado_l1`); the Lusong versions keep their plain ids.
+
+**Acceptance:** one complete building per image, nothing cut off, transparent background, light from the upper left, the same view and scale as `building_barracks_l1`; the architecture is clearly this faction's and never mixes in another culture; no text.
+
+**After this batch:** intake, then each building appears in the settlement screen's slot view (Lusong ids are looked up today; faction-suffixed ids need a one-line lookup change in `src/render/gameArt.ts`, made when the first faction set arrives).
+
+====================================================================================================
+FILE: briefs/batch-16-sultanates-shared-buildings.md
+====================================================================================================
+
+# Batch 16 (P10): Sultanates shared buildings
+
+> **Status:** building batches are on hold until the building system is settled (BV-100). This brief is ready to generate as soon as the director lifts the hold.
+
+The sixteen shared buildings in the architecture of The Sultanates of the South, level 1 (BV-100: every faction gets its own version). Two groups of eight: send rows 1 to 8 as one zip, rows 9 to 16 as a second.
+
+**Rules for every image:**
+- One image per ChatGPT chat. Attach both style keys (`concept_style_world.png`, `concept_style_miniatures.png`), the faction sheet `docs/art/reference-moro.webp`, the faction hall `settle_sultanates_hall.png` and the delivered `building_barracks_l1.png` (the Lusong version, for size, view and detail level).
+- Prompt = **style line + faction line + the building's line + closing line** (copy them in that order).
+- Ask for a **fully transparent background (PNG with alpha channel)**. If you get white, reply "Make the background transparent and give me the PNG file".
+- Save each image with its id and send the batch as one zip.
+
+**Style line:**
+> Match the painting style, light direction and colour palette of the attached reference images exactly.
+
+**Faction line (The Sultanates of the South):**
+> A building of The Sultanates of the South, precolonial southern Philippine (Maranao, Maguindanao, Tausug)-inspired architecture: raised timber halls on many posts, dramatic upswept flared roof ends, carved protruding beam ends with flowing okir scroll and leaf carving in green, gold and red; NO domes, NO minarets, NO Middle Eastern or Indian architecture. An original design. Somewhere on it, a small GREEN banner with a gold crescent and star.
+
+**Closing line:**
+> Seen from an elevated three-quarter view looking down at about 55 degrees, lit from the upper left. One isolated building, whole and centred with wide empty margin, on a 1024 x 1024 canvas, fully transparent background, no ground patch, no shadow, no people, no text. Bold, readable shapes: it is shown at about 130 px on the settlement screen.
+
+| # | id | Building | The building's line |
+|---|---|---|---|
+| 1 | `building_barracks_sultanates_l1` | Barracks (military) | A long raised warriors' barracks with an open front, racks of spears and round shields along its side. |
+| 2 | `building_archery_range_sultanates_l1` | Archery Range (military) | An archery yard: a covered shooting shed facing three woven rattan targets on posts, bundles of arrows in baskets. |
+| 3 | `building_armory_sultanates_l1` | Armory (military) | A sturdy closed weapons storehouse with blades, spears and shields hung on its outer walls and a whetstone bench beside the door. |
+| 4 | `building_training_grounds_sultanates_l1` | Training Grounds (training) | A fenced practice ground: wooden training posts, a sparring circle of packed earth and a small shaded rest shelter. |
+| 5 | `building_warrior_academy_sultanates_l1` | Warrior Academy (training) | A two-level hall of instruction with a wide veranda, weapon displays on the posts and a large carved drum by the entrance. |
+| 6 | `building_marketplace_sultanates_l1` | Marketplace (economy) | A small market: three open-sided stalls under thatched roofs with baskets of rice, pottery, cloth and fish. |
+| 7 | `building_granary_sultanates_l1` | Granary (agriculture) | A rice granary raised high on posts with round wooden rat-guard discs, a ladder and rice bundles in baskets at its base. |
+| 8 | `building_housing_sultanates_l1` | Housing (agriculture) | A housing cluster: three small family houses joined by a raised bamboo walkway. |
+| 9 | `building_warehouse_sultanates_l1` | Warehouse (infrastructure) | A long closed storehouse with stacked crates, sacks and large clay jars under its deep eaves. |
+| 10 | `building_treasury_sultanates_l1` | Treasury (infrastructure) | A small strong storehouse with heavy carved doors, gold-bound chests visible through the open door, two guard posts with spears. |
+| 11 | `building_transport_hub_sultanates_l1` | Transport Hub (infrastructure) | A riverside landing: a timber jetty with two moored outrigger boats, cargo bundles and a porters' shed. |
+| 12 | `building_administrative_hall_sultanates_l1` | Administrative Hall (infrastructure) | A meeting hall with a raised floor, carved posts, a low council platform with mats and wooden record chests. |
+| 13 | `building_palisade_sultanates_l1` | Palisade (defense) | A short straight run of sharpened vertical timber stakes lashed with rope, a small raised lookout platform behind it. |
+| 14 | `building_fortifications_sultanates_l1` | Fortifications (defense) | A strong gate section: a double palisade on an earthen bank with a timber gatehouse tower and shields hung along the top. |
+| 15 | `building_watchtower_sultanates_l1` | Watchtower (defense) | A tall slender lookout tower of lashed timber with a small thatched cap and a bronze signal gong at the top. |
+| 16 | `building_garrison_sultanates_l1` | Garrison (defense) | A guard post: a raised timber barrack beside a covered gate, with spear racks and a stationed soldiers' sleeping platform. |
+
+The id carries the faction (`building_<id>_sultanates_l1`); the Lusong versions keep their plain ids.
+
+**Acceptance:** one complete building per image, nothing cut off, transparent background, light from the upper left, the same view and scale as `building_barracks_l1`; the architecture is clearly this faction's and never mixes in another culture; no text.
+
+**After this batch:** intake, then each building appears in the settlement screen's slot view (Lusong ids are looked up today; faction-suffixed ids need a one-line lookup change in `src/render/gameArt.ts`, made when the first faction set arrives).
+
+====================================================================================================
+FILE: briefs/batch-17-highland-shared-buildings.md
+====================================================================================================
+
+# Batch 17 (P11): Highland shared buildings
+
+> **Status:** building batches are on hold until the building system is settled (BV-100). This brief is ready to generate as soon as the director lifts the hold.
+
+The sixteen shared buildings in the architecture of The Highland Clans, level 1 (BV-100: every faction gets its own version). Two groups of eight: send rows 1 to 8 as one zip, rows 9 to 16 as a second.
+
+**Rules for every image:**
+- One image per ChatGPT chat. Attach both style keys (`concept_style_world.png`, `concept_style_miniatures.png`), the faction sheet `docs/art/reference-cordillera.webp`, the faction hall `settle_highland_hall.png` and the delivered `building_barracks_l1.png` (the Lusong version, for size, view and detail level).
+- Prompt = **style line + faction line + the building's line + closing line** (copy them in that order).
+- Ask for a **fully transparent background (PNG with alpha channel)**. If you get white, reply "Make the background transparent and give me the PNG file".
+- Save each image with its id and send the batch as one zip.
+
+**Style line:**
+> Match the painting style, light direction and colour palette of the attached reference images exactly.
+
+**Faction line (The Highland Clans):**
+> A building of The Highland Clans, precolonial Cordillera (Ifugao, Bontoc, Kalinga)-inspired architecture: square houses on four sturdy posts with wooden rat-guard discs, tall pyramid thatched roofs reaching almost to the ground, dry-stone walls and foundations, carved wooden guardian figures. An original design. Somewhere on it, a small RED banner with woven bands of gold and black.
+
+**Closing line:**
+> Seen from an elevated three-quarter view looking down at about 55 degrees, lit from the upper left. One isolated building, whole and centred with wide empty margin, on a 1024 x 1024 canvas, fully transparent background, no ground patch, no shadow, no people, no text. Bold, readable shapes: it is shown at about 130 px on the settlement screen.
+
+| # | id | Building | The building's line |
+|---|---|---|---|
+| 1 | `building_barracks_highland_l1` | Barracks (military) | A long raised warriors' barracks with an open front, racks of spears and round shields along its side. |
+| 2 | `building_archery_range_highland_l1` | Archery Range (military) | An archery yard: a covered shooting shed facing three woven rattan targets on posts, bundles of arrows in baskets. |
+| 3 | `building_armory_highland_l1` | Armory (military) | A sturdy closed weapons storehouse with blades, spears and shields hung on its outer walls and a whetstone bench beside the door. |
+| 4 | `building_training_grounds_highland_l1` | Training Grounds (training) | A fenced practice ground: wooden training posts, a sparring circle of packed earth and a small shaded rest shelter. |
+| 5 | `building_warrior_academy_highland_l1` | Warrior Academy (training) | A two-level hall of instruction with a wide veranda, weapon displays on the posts and a large carved drum by the entrance. |
+| 6 | `building_marketplace_highland_l1` | Marketplace (economy) | A small market: three open-sided stalls under thatched roofs with baskets of rice, woven blankets, pottery and carved wooden bowls. |
+| 7 | `building_granary_highland_l1` | Granary (agriculture) | A rice granary raised high on posts with round wooden rat-guard discs, a ladder and rice bundles in baskets at its base. |
+| 8 | `building_housing_highland_l1` | Housing (agriculture) | A housing cluster: three small family houses joined by a raised bamboo walkway. |
+| 9 | `building_warehouse_highland_l1` | Warehouse (infrastructure) | A long closed storehouse with stacked crates, sacks and large clay jars under its deep eaves. |
+| 10 | `building_treasury_highland_l1` | Treasury (infrastructure) | A small strong storehouse with heavy carved doors, gold-bound chests visible through the open door, two guard posts with spears. |
+| 11 | `building_transport_hub_highland_l1` | Transport Hub (infrastructure) | A mountain waystation: a porters' rest hut beside a rope-and-bamboo footbridge, carrying baskets with tumpline straps and bundles of goods. |
+| 12 | `building_administrative_hall_highland_l1` | Administrative Hall (infrastructure) | A meeting hall with a raised floor, carved posts, a low council platform with mats and wooden record chests. |
+| 13 | `building_palisade_highland_l1` | Palisade (defense) | A short straight run of sharpened vertical timber stakes lashed with rope, a small raised lookout platform behind it. |
+| 14 | `building_fortifications_highland_l1` | Fortifications (defense) | A strong gate section: a double palisade on an earthen bank with a timber gatehouse tower and shields hung along the top. |
+| 15 | `building_watchtower_highland_l1` | Watchtower (defense) | A tall slender lookout tower of lashed timber with a small thatched cap and a bronze signal gong at the top. |
+| 16 | `building_garrison_highland_l1` | Garrison (defense) | A guard post: a raised timber barrack beside a covered gate, with spear racks and a stationed soldiers' sleeping platform. |
+
+The id carries the faction (`building_<id>_highland_l1`); the Lusong versions keep their plain ids.
+
+**Acceptance:** one complete building per image, nothing cut off, transparent background, light from the upper left, the same view and scale as `building_barracks_l1`; the architecture is clearly this faction's and never mixes in another culture; no text.
+
+**After this batch:** intake, then each building appears in the settlement screen's slot view (Lusong ids are looked up today; faction-suffixed ids need a one-line lookup change in `src/render/gameArt.ts`, made when the first faction set arrives).
+
+====================================================================================================
+FILE: briefs/batch-18-building-levels.md
+====================================================================================================
+
+# Batch 18: building levels 2 and 3 (BV-100)
+
+> **Status:** building batches are on hold until the building system is settled (BV-100). This brief is ready to generate as soon as the director lifts the hold.
+
+The director chose new images for levels 2 and 3 of every building (BV-100). That is 77 buildings (16 shared per faction x 4 plus 13 exclusives) x 2 levels = **154 images**. Make them faction by faction, in groups of about ten, **after** that faction's level 1 set is delivered: each upgrade is drawn from its own level 1 image, so the building stays recognisably the same.
+
+**Rules:** one image per chat; attach both style keys **and the building's own level 1 image** (and level 2 when making level 3). Transparent background, 1024 x 1024, same view, light and scale. Id: the level 1 id with `_l2` or `_l3` instead of `_l1`.
+
+**Prompt for level 2:**
+> Match the painting style, light direction and colour palette of the attached reference images exactly. The same building as the attached level 1 image, upgraded to level 2: [LEVEL 2 CHANGE]. Keep the same architecture, materials, colours, banner, view and light; the footprint about 20 % larger. Seen from an elevated three-quarter view looking down at about 55 degrees, lit from the upper left. One isolated building, whole and centred with wide empty margin, fully transparent background, no ground, no shadow, no people, no text.
+
+**Prompt for level 3:** the same, with "upgraded to level 3: [LEVEL 3 CHANGE]", attaching the level 2 image too, footprint about 40 % larger than level 1.
+
+| Category | [LEVEL 2 CHANGE] | [LEVEL 3 CHANGE] |
+|---|---|---|
+| military | an added side wing, more weapon racks and a second banner | a larger walled compound: the hall grown taller, a fenced yard, carved guardian posts and several banners |
+| training | extra training equipment and a shaded viewing platform | a walled compound with a second hall and a ceremonial gate |
+| economy | an extra stall or workshop and more goods on display | a bustling larger complex with storage huts and a carved entrance arch |
+| agriculture | a second storehouse or house and more baskets and bundles | a cluster of three buildings around a fenced yard |
+| infrastructure | an added wing or wider veranda and richer carving | the grand version: a taller roof, more carved posts and rich hangings |
+| defense | taller and reinforced, with a second lookout or a thicker wall | fortified: higher, doubled, with a strong tower; stone foundations only where the culture uses stone (Highland) |
+
+## Checklist (id of level 1; make `_l2` and `_l3` of each)
+
+| Faction | Buildings |
+|---|---|
+| The Kingdom of Lusong | `building_barracks_l1` (military), `building_archery_range_l1` (military), `building_armory_l1` (military), `building_training_grounds_l1` (training), `building_warrior_academy_l1` (training), `building_marketplace_l1` (economy), `building_granary_l1` (agriculture), `building_housing_l1` (agriculture), `building_warehouse_l1` (infrastructure), `building_treasury_l1` (infrastructure), `building_transport_hub_l1` (infrastructure), `building_administrative_hall_l1` (infrastructure), `building_palisade_l1` (defense), `building_fortifications_l1` (defense), `building_watchtower_l1` (defense), `building_garrison_l1` (defense), `building_barangay_hall_l1` (infrastructure), `building_royal_guardhouse_l1` (defense), `building_royal_military_council_l1` (military), `building_royal_mint_l1` (economy), `building_royal_palace_l1` (infrastructure) |
+| The Pintado Confederacy | `building_barracks_pintado_l1` (military), `building_archery_range_pintado_l1` (military), `building_armory_pintado_l1` (military), `building_training_grounds_pintado_l1` (training), `building_warrior_academy_pintado_l1` (training), `building_marketplace_pintado_l1` (economy), `building_granary_pintado_l1` (agriculture), `building_housing_pintado_l1` (agriculture), `building_warehouse_pintado_l1` (infrastructure), `building_treasury_pintado_l1` (infrastructure), `building_transport_hub_pintado_l1` (infrastructure), `building_administrative_hall_pintado_l1` (infrastructure), `building_palisade_pintado_l1` (defense), `building_fortifications_pintado_l1` (defense), `building_watchtower_pintado_l1` (defense), `building_garrison_pintado_l1` (defense), `building_warrior_lodge_l1` (military), `building_war_tattoo_hall_l1` (military), `building_war_council_l1` (military), `building_great_war_hall_l1` (military) |
+| The Sultanates of the South | `building_barracks_sultanates_l1` (military), `building_archery_range_sultanates_l1` (military), `building_armory_sultanates_l1` (military), `building_training_grounds_sultanates_l1` (training), `building_warrior_academy_sultanates_l1` (training), `building_marketplace_sultanates_l1` (economy), `building_granary_sultanates_l1` (agriculture), `building_housing_sultanates_l1` (agriculture), `building_warehouse_sultanates_l1` (infrastructure), `building_treasury_sultanates_l1` (infrastructure), `building_transport_hub_sultanates_l1` (infrastructure), `building_administrative_hall_sultanates_l1` (infrastructure), `building_palisade_sultanates_l1` (defense), `building_fortifications_sultanates_l1` (defense), `building_watchtower_sultanates_l1` (defense), `building_garrison_sultanates_l1` (defense), `building_river_market_l1` (economy), `building_sultanate_court_l1` (infrastructure) |
+| The Highland Clans | `building_barracks_highland_l1` (military), `building_archery_range_highland_l1` (military), `building_armory_highland_l1` (military), `building_training_grounds_highland_l1` (training), `building_warrior_academy_highland_l1` (training), `building_marketplace_highland_l1` (economy), `building_granary_highland_l1` (agriculture), `building_housing_highland_l1` (agriculture), `building_warehouse_highland_l1` (infrastructure), `building_treasury_highland_l1` (infrastructure), `building_transport_hub_highland_l1` (infrastructure), `building_administrative_hall_highland_l1` (infrastructure), `building_palisade_highland_l1` (defense), `building_fortifications_highland_l1` (defense), `building_watchtower_highland_l1` (defense), `building_garrison_highland_l1` (defense), `building_clan_assembly_hall_l1` (infrastructure), `building_mountain_forge_l1` (military) |
+
+**Acceptance:** each level is unmistakably the same building grown larger and richer, level 3 clearly the grandest; nothing cut off; transparent background.
