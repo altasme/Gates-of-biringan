@@ -562,3 +562,7 @@ Director approved the seven prototypes and asked to mass-produce the rest (BV-95
 - **Delivered:** the Corrupted Soul, Manananggal, Tikbalang and Mangkukulam pieces, with real transparency; three were padded at the edge. All nine armies now have their chess piece, each 40 px tall.
 - **Prototype:** takes `?army=<unit>` on tabs 3 and 7.
 - **Review:** `docs/visual-overhaul/reviews/batch-08-aswang-pieces.md`.
+
+## Session — Visual overhaul: building and battle direction (visual session)
+- **Buildings (BV-100):** the director chose a version per faction for every shared building, and new images for levels 2 and 3. Building art is on hold until the building system is settled.
+- **Battle (BV-101):** the battle units become painted side-view soldiers matching the chess pieces. The animation method is still open.

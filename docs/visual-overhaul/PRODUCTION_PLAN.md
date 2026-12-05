@@ -25,7 +25,10 @@ The director approved the visual direction on 2026-12-05 (BV-95). The seven prot
 
 About 190 images in total for the campaign, in about 16 batches. Since BV-98 armies move like chess pieces, so an army needs only one image: since BV-99 that is its chess piece (a painted figurine on a carved base). The standing figures and walk strips already delivered are kept as fallbacks but are not the target look.
 
-## Decisions for the director (they change the image count; asked once each, when their batch comes up)
+## Decisions for the director (answered 2026-12-05, BV-100)
+The director chose a version per faction for every shared building, and new images for levels 2 and 3. **Building batches are on hold** until the building system is settled; their image counts grow accordingly (about 3x for levels).
+
+### The questions as asked
 1. **Shared buildings per faction (P9 to P11):** each faction gets its own version of the 16 shared buildings (48 more images, most faithful to the spec), or the Lusong versions are reused with a faction banner and roof colour added by the engine (no extra images).
 2. **Building levels 2 and 3:** generated variants of each building (twice the building count), or the engine shows levels with extensions, banners and a level badge on the level 1 art.
 
