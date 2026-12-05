@@ -7,8 +7,8 @@ import { spend } from './inventory';
 import type { OverworldState, RecruitJob, Settlement, Squad } from './state';
 
 /**
- * Human recruitment, inside settlements. Every human settlement can recruit basic Infantry with no building; the other classes need an ACTIVE
- * building (Archery Range: Archer, Armory 1: Spearman, Armory 2: Heavy, Warrior Academy: Support; Barracks also gives Infantry). Units are the
+ * Human recruitment, inside settlements. Every human settlement can recruit basic Melee (Infantry) with no building; the other classes need an ACTIVE
+ * building (Archery Range: Ranged, Armory 1: Polearm, Armory 2: Tank, Warrior Academy: Magic; Barracks also gives Melee). Units are the
  * settlement faction's own roster; the Aswang do not use this (their force generation is separate). Every recruitment makes exactly ONE FULL squad (the unit's `troops` maximum, BV-109); the finished squad waits at the settlement (it is never lost or auto-assigned) until the player puts it into a friendly
  * army on the same hex or forms a new army from it; an army never exceeds 10 squads.
  * UNAPPROVED (placeholders in src/data/recruitment.json): costs, duration, queue limit and how many train at once. The Gold is the class's per-soldier Gold value once per squad; Food is per soldier x squad size. Recruiting does not use Population, and a captured settlement's jobs and squads (of the old faction's units) stay inert.
@@ -19,7 +19,7 @@ const fail = (...reasons: string[]): Result => ({ ok: false, reasons });
 const OK: Result = { ok: true, reasons: [] };
 
 /** What unlocks each non-basic class (for explanations in the interface). */
-export const UNLOCK_TEXT: Record<UnitClass, string> = { infantry: 'no building needed', archer: 'needs an Archery Range', spearman: 'needs an Armory level 1', heavy: 'needs an Armory level 2', support: 'needs a Warrior Academy' };
+export const UNLOCK_TEXT: Record<UnitClass, string> = { melee: 'no building needed', ranged: 'needs an Archery Range', polearm: 'needs an Armory level 1', tank: 'needs an Armory level 2', magic: 'needs a Warrior Academy' };
 
 /** Classes unlocked by the settlement's ACTIVE buildings (a building that is damaged, destroyed or missing a prerequisite gives nothing). */
 export function unlockedClasses(s: Settlement): UnitClass[] {
@@ -28,7 +28,7 @@ export function unlockedClasses(s: Settlement): UnitClass[] {
   return [...out].sort();
 }
 /** The classes this settlement can recruit now: basic Infantry always, plus the unlocks. Nothing for a settlement that is not a human one. */
-export function recruitableClasses(s: Settlement): UnitClass[] { return managed(s) ? [...new Set<UnitClass>(['infantry', ...unlockedClasses(s)])].sort() : []; }
+export function recruitableClasses(s: Settlement): UnitClass[] { return managed(s) ? [...new Set<UnitClass>(['melee', ...unlockedClasses(s)])].sort() : []; }
 /** The settlement faction's own unit of a class. */
 export function unitFor(faction: string, cls: UnitClass): string | undefined { return rosterOf(faction).find((u) => u.classId === cls)?.id; }
 /** The units this settlement can recruit now. */
@@ -50,7 +50,7 @@ export interface RecruitOption { cls: UnitClass; unitId?: string; name: string; 
 /** Every class with whether it can be recruited here and why not. The interface lists only the available ones as recruitable. */
 export function recruitOptions(s: Settlement): RecruitOption[] {
   const ok = new Set(recruitableClasses(s));
-  return (['infantry', 'archer', 'spearman', 'heavy', 'support'] as UnitClass[]).map((cls) => {
+  return (['melee', 'ranged', 'polearm', 'tank', 'magic'] as UnitClass[]).map((cls) => {
     const unitId = unitFor(s.faction, cls), def = unitId ? getDef(unitId) : undefined, available = ok.has(cls) && !!unitId;
     return { cls, unitId, name: def?.name ?? cls, maxSoldiers: def?.troops ?? 0, costPerSoldier: (() => { const raw = (recruitmentClassValues as Record<string, { gold: number; food: number }>)[cls]; const o: Cost = {}; for (const r of RECRUIT.costFromRoster) o[r] = raw?.[r] ?? 0; return o; })(), squadCost: recruitCost(cls, def?.troops ?? 0), turns: RECRUIT.turns[cls], available, requires: UNLOCK_TEXT[cls], ...(available ? {} : { reason: managed(s) ? `Not available: ${UNLOCK_TEXT[cls]}.` : 'This settlement cannot recruit.' }) };
   });

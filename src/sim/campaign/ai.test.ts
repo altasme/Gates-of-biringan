@@ -12,7 +12,7 @@ beforeEach(() => setAiEnabled(true)); afterEach(() => { setAiEnabled(false); del
 const game = (humans = ['pintado', 'tagalog'], difficulty: 'easy' | 'normal' | 'hard' = 'normal'): OverworldState => createOverworld(7, { mode: 'conquer', humanFactions: humans, playerFaction: 'pintado', difficulty });
 const of = (s: OverworldState, f: string) => armiesList(s).find((a) => a.faction === f)!;
 const grid = { cols: MAP.cols, rows: MAP.rows };
-const unit = (f: string) => rosterOf(f).find((u) => u.classId === 'infantry')!.id;
+const unit = (f: string) => rosterOf(f).find((u) => u.classId === 'melee')!.id;
 
 describe('AI turn execution', () => {
   it('acts only in its own turn, never in the player\'s, then passes control back, in the established order with the Aswang last', () => {
@@ -85,7 +85,7 @@ describe('difficulty and recruitment access', () => {
   });
   it('the human AI can reach the recruitment system (options, queue, assign, form) through its context', () => {
     const s = game(), ctx = aiContext(s, 'tagalog'), v = Object.values(s.settlements).find((x) => x.faction === 'tagalog')!; v.inventory = { gold: 900, lumber: 0, iron: 0, food: 200 };
-    expect(ctx.recruitment.options(v).some((o) => o.available)).toBe(true); expect(ctx.recruitment.queue(v.id, 'infantry').ok).toBe(true); expect(ctx.recruitment.training(v.id)).toBe(1); expect(ctx.recruitment.waiting(v.id)).toBe(0);
+    expect(ctx.recruitment.options(v).some((o) => o.available)).toBe(true); expect(ctx.recruitment.queue(v.id, 'melee').ok).toBe(true); expect(ctx.recruitment.training(v.id)).toBe(1); expect(ctx.recruitment.waiting(v.id)).toBe(0);
     v.garrison = [{ id: 'squad-5000', unitId: unit('tagalog'), soldiers: 3 }]; expect(ctx.recruitment.form(v.id, ['squad-5000']).ok).toBe(true); expect(recruitOptions).toBeDefined();
   });
 });

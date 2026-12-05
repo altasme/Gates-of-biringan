@@ -1,5 +1,5 @@
 export type Side = 'player' | 'enemy';
-export type ClassId = 'infantry' | 'archer' | 'spearman' | 'heavy' | 'support';
+export type ClassId = 'melee' | 'ranged' | 'polearm' | 'tank' | 'magic';
 
 /** Fully resolved per-soldier definition: class defaults + unit overrides (SPEC §5.2) + roster identity. */
 export interface UnitDef {
@@ -10,7 +10,7 @@ export interface UnitDef {
   factionName: string;
   /** One of the five standard classes; null only for the commander. */
   classId: ClassId | null;
-  /** Class label for the UI ("Infantry"). */
+  /** Class label for the UI ("Melee"). */
   classLabel: string;
   hp: number;
   dmg: number;

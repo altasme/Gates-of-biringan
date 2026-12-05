@@ -324,10 +324,10 @@ export function stepField(s: FieldState, dt = FIELD_STEP): void {
   }
   s.spawning = s.spawning.filter((j) => j.left > 0);
 
-  // 2. Morale: a Terror monster near the army drains it; a Support unit on the field halves that (SPEC §5.2 "-Terror").
+  // 2. Morale: a Terror monster near the army drains it; a Magic unit on the field halves that (SPEC §5.2 "-Terror").
   const players = s.soldiers.filter((o) => o.side === 'player'), enemies = s.soldiers.filter((o) => o.side === 'enemy');
   if (enemies.some((e) => hasTag(getDef(e.defId), 'terror') && players.some((p) => Math.abs(p.x - e.x) <= M.terrorRadius))) {
-    const eased = players.some((p) => getDef(p.defId).classId === 'support');
+    const eased = players.some((p) => getDef(p.defId).classId === 'magic');
     s.morale = Math.max(0, s.morale - M.terrorPerSec * dt * (eased ? M.supportTerrorFactor : 1));
   }
   const shaken = s.morale < M.shakenBelow, broken = s.morale < M.brokenBelow;

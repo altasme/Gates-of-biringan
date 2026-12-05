@@ -31,8 +31,8 @@ describe('official faction names', () => {
     const owner: Record<string, string> = { tagalog_warrior: 'tagalog', pintado_warrior: 'pintado', pintado_marksman: 'pintado', bontoc_warrior: 'cordillera', kalinga_sharpshooter: 'cordillera', ifugao_pikeman: 'cordillera', ibaloi_healer: 'cordillera', tikbalang: 'aswang', kapre: 'aswang' };
     for (const [id, f] of Object.entries(owner)) expect(UNIT_DEFS[id]!.faction).toBe(f); // each unit is still attached to the same faction id
     for (const f of humanFactionPool()) expect(rosterOf(f)).toHaveLength(5);
-    expect(UNIT_DEFS.pintado_warrior!.name).toBe('Pintado Warrior'); expect(UNIT_DEFS.tagalog_warrior!.name).toBe('Tagalog Warrior'); expect(rosterOf('pintado').map((u) => u.classId)).toEqual(['infantry', 'archer', 'spearman', 'heavy', 'support']);
-    expect(rosterOf('pintado').find((u) => u.classId === 'infantry')!.troops).toBe(8);
+    expect(UNIT_DEFS.pintado_warrior!.name).toBe('Pintado Warrior'); expect(UNIT_DEFS.tagalog_warrior!.name).toBe('Tagalog Warrior'); expect(rosterOf('pintado').map((u) => u.classId)).toEqual(['melee', 'ranged', 'polearm', 'tank', 'magic']);
+    expect(rosterOf('pintado').find((u) => u.classId === 'melee')!.troops).toBe(8);
   });
 });
 

@@ -15,7 +15,7 @@ writeFileSync(`${OUT}/index.json`, JSON.stringify(meta, null, 2) + '\n');
 
 const factions = ['tagalog', 'pintado', 'moro', 'cordillera', 'aswang'];
 const fname = Object.fromEntries(Object.entries(JSON.parse(readFileSync('src/data/units.json', 'utf8')).factions).map(([id, f]) => [id, f.name])); // display names come from the faction registry
-const classes = ['infantry', 'archer', 'spearman', 'heavy', 'support'];
+const classes = ['melee', 'ranged', 'polearm', 'tank', 'magic'];
 const svg = (id) => readFileSync(`${OUT}/${id}.svg`, 'utf8');
 const inline = (id, k, flip = false) => { const s = svg(id); const r = s.replace(/width="(\d+)" height="(\d+)"/, (_, w, h) => `width="${w * k}" height="${h * k}"`).replace(/id="rim"/g, `id="rim${id}${k}"`).replace(/url\(#rim\)/g, `url(#rim${id}${k})`); return flip ? `<span style="display:inline-block;transform:scaleX(-1)">${r}</span>` : r; };
 const unitsOf = (f) => ids.filter((id) => meta[id].faction === f && id !== 'commander' && !id.startsWith('commander_'));

@@ -6,8 +6,8 @@ import { MATCHUPS } from '../src/sim/battle/matchups';
 import { createField, deployRegiment, applyFieldCommand, isOver, stepField } from '../src/sim/field/FieldSim';
 import type { FieldSetup } from '../src/sim/field/types';
 
-const CLASSES = ['infantry', 'archer', 'spearman', 'heavy', 'support'] as const;
-const UNIT: Record<string, string> = { infantry: 'tagalog_warrior', archer: 'tagalog_bowman', spearman: 'tagalog_spearman', heavy: 'tagalog_champion', support: 'tagalog_conjurer' };
+const CLASSES = ['melee', 'ranged', 'polearm', 'tank', 'magic'] as const;
+const UNIT: Record<string, string> = { melee: 'tagalog_warrior', ranged: 'tagalog_bowman', polearm: 'tagalog_spearman', tank: 'tagalog_champion', magic: 'tagalog_conjurer' };
 const N = Number(process.argv[2] ?? 8), RUNS = Number(process.argv[3] ?? 60);
 const NONE = { pool: [], night: false, waveInterval: 30, waveIntervalJitter: 0, firstWaveAt: 5, baseWaveSize: 3, waveJitter: 0 };
 

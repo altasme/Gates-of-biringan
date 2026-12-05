@@ -122,8 +122,8 @@ describe('catalog: buildings versus improvements', () => {
   it('Farm, Lumber Mill and Gold Mine are no longer settlement buildings; the recruitment unlocks are intact', () => {
     const ids = BUILDINGS.map((b) => b.id); for (const gone of ['farm', 'lumber_mill', 'gold_mine']) expect(ids).not.toContain(gone);
     const unlocks = (id: string, level: number): string[] => BUILDINGS.find((b) => b.id === id)!.levels[level - 1]!.effects.filter((e) => e.type === 'unlockRecruit' && e.status === 'active').map((e) => e.class!);
-    expect(unlocks('barracks', 1)).toEqual(['infantry']); expect(unlocks('archery_range', 1)).toEqual(['archer']); expect(unlocks('armory', 1)).toContain('spearman');
-    expect(unlocks('armory', 2)).toContain('heavy'); expect(unlocks('warrior_academy', 1)).toContain('support');
+    expect(unlocks('barracks', 1)).toEqual(['melee']); expect(unlocks('archery_range', 1)).toEqual(['ranged']); expect(unlocks('armory', 1)).toContain('polearm');
+    expect(unlocks('armory', 2)).toContain('tank'); expect(unlocks('warrior_academy', 1)).toContain('magic');
   });
   it('Iron has exactly one improvement, and it needs an Iron deposit (BV-86), not a terrain', () => { expect(IMPROVEMENTS.filter((i) => i.resource === 'iron').map((i) => [i.id, i.deposit])).toEqual([['iron_diggings', 'iron']]); expect([...new Set(IMPROVEMENTS.map((i) => i.resource))].sort()).toEqual(['food', 'gold', 'iron', 'lumber']); });
 });

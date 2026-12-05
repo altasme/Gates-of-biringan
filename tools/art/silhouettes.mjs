@@ -31,7 +31,7 @@ const svg = (id) => readFileSync(`${OUT}/${id}.svg`, 'utf8');
 const inline = (id, k, flip = false) => { const s = svg(id); const w = Number(/width="(\d+)"/.exec(s)[1]), h = Number(/height="(\d+)"/.exec(s)[1]); const r = s.replace(/width="\d+" height="\d+"/, `width="${w * k}" height="${h * k}"`); return flip ? `<span style="display:inline-block;transform:scaleX(-1)">${r}</span>` : r; };
 const of = (f) => ids.filter((id) => units.units[id].faction === f && id !== 'commander');
 const cmdOf = (f) => `commander_${f}`;
-const classes = ['infantry', 'archer', 'spearman', 'heavy', 'support'];
+const classes = ['melee', 'ranged', 'polearm', 'tank', 'magic'];
 const byClass = (f, c) => ids.find((id) => units.units[id].faction === f && units.units[id].class === c);
 
 const IDENT = {

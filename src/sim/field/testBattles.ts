@@ -17,7 +17,7 @@ export function sampleAttackingArmy(faction = TEST_ENEMY_FACTION): ArmySnapshot 
   const unit = (cls: string): string => rosterOf(faction).find((u) => u.classId === cls)!.id;
   const squads: { squadId: string; unitId: string; soldiers: number }[] = [];
   const add = (cls: string, sizes: number[]): void => { for (const n of sizes) squads.push({ squadId: `t-${squads.length + 1}`, unitId: unit(cls), soldiers: n }); };
-  add('infantry', [8, 8, 4]); add('archer', [5, 5]); add('spearman', [3, 2]); add('heavy', [1, 1]); add('support', [1]);
+  add('melee', [8, 8, 4]); add('ranged', [5, 5]); add('polearm', [3, 2]); add('tank', [1, 1]); add('magic', [1]);
   return { armyId: 'test-attackers', faction, squads };
 }
 

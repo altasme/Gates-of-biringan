@@ -1,16 +1,16 @@
 {
- "_note": "Human recruitment configuration. EVERY NUMBER HERE IS AN UNAPPROVED PLACEHOLDER (costs, durations, queue limit, simultaneous capacity have not been approved). BV-109: every recruitment is ONE FULL SQUAD (unit troops). Gold per squad = the roster class's per-soldier Gold value once (Infantry 40); Food = per-soldier Food x squad soldiers (Infantry 2 x 8 = 16). Recruiting does not yet consume Population / Available Recruits (that model does not exist; see DECISIONS BV-109).",
+ "_note": "Human recruitment configuration. EVERY NUMBER HERE IS AN UNAPPROVED PLACEHOLDER (costs, durations, queue limit, simultaneous capacity have not been approved). BV-109: every recruitment is ONE FULL SQUAD (unit troops). Gold per squad = the roster class's per-soldier Gold value once (Melee/Infantry 40); Food = per-soldier Food x squad soldiers (Melee 2 x 8 = 16). Recruiting does not yet consume Population / Available Recruits (that model does not exist; see DECISIONS BV-109).",
  "placeholder": true,
  "costFromRoster": [
   "gold",
   "food"
  ],
  "turns": {
-  "infantry": 2,
-  "archer": 2,
-  "spearman": 2,
-  "heavy": 2,
-  "support": 2
+  "melee": 2,
+  "ranged": 2,
+  "polearm": 2,
+  "tank": 2,
+  "magic": 2
  },
  "queueLimit": 3,
  "simultaneous": 1

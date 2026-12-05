@@ -116,9 +116,9 @@ export function validateFieldTest(data: unknown, units: unknown): Issue[] {
   return out;
 }
 
-const CLASSES = ['infantry', 'archer', 'spearman', 'heavy', 'support'];
+const CLASSES = ['melee', 'ranged', 'polearm', 'tank', 'magic'];
 
-/** The matchup table must be complete, valid and consistent: A strong against B exactly when B is weak against A. */
+/** The matchup table (Unit Class System v2.0) must be complete and valid: every class present, targets in range, never against itself, never both strong and weak. It is NOT required to be symmetric (Tank is only weak against Magic; Melee is strong against Magic, which is neutral against Melee). */
 export function validateMatchups(data: unknown): Issue[] {
   const out: Issue[] = [];
   if (!isRec(data) || !isRec(data.relations)) return ['matchups: needs a "relations" object'];
@@ -127,8 +127,7 @@ export function validateMatchups(data: unknown): Issue[] {
     const r = rel[c];
     if (!isRec(r) || !Array.isArray(r.strong) || !Array.isArray(r.weak)) { out.push(`matchups ${c}: needs strong[] and weak[]`); continue; }
     for (const t of [...(r.strong as unknown[]), ...(r.weak as unknown[])]) if (!CLASSES.includes(t as string) || t === c) out.push(`matchups ${c}: invalid target ${String(t)}`);
-    for (const t of r.strong as string[]) { const back = rel[t]; if (isRec(back) && Array.isArray(back.weak) && !back.weak.includes(c)) out.push(`matchups: ${c} is strong against ${t}, but ${t} is not weak against ${c}`); }
-    for (const t of r.weak as string[]) { const back = rel[t]; if (isRec(back) && Array.isArray(back.strong) && !back.strong.includes(c)) out.push(`matchups: ${c} is weak against ${t}, but ${t} is not strong against ${c}`); }
+    for (const t of r.strong as string[]) if ((r.weak as string[]).includes(t)) out.push(`matchups ${c}: ${t} is both strong and weak`);
   }
   for (const key of ['multipliers', 'proposed'] as const) { num(data, `${key}.strong`, 0.5, 3, out); num(data, `${key}.weak`, 0.1, 1.5, out); }
   return out;

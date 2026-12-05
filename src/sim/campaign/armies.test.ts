@@ -8,7 +8,7 @@ import { hexKey } from './hex';
 
 const fresh = (): OverworldState => createOverworld(1);
 const start = (s: OverworldState) => Object.values(s.armies)[0]!;
-const warriors = (n: number, faction = 'pintado') => Array.from({ length: n }, () => ({ unitId: rosterOf(faction).find((u) => u.classId === 'infantry')!.id }));
+const warriors = (n: number, faction = 'pintado') => Array.from({ length: n }, () => ({ unitId: rosterOf(faction).find((u) => u.classId === 'melee')!.id }));
 const at = (c: number, r: number) => ({ col: c, row: r });
 
 describe('starting army', () => {
@@ -258,7 +258,7 @@ describe('BV-52 (approved): faction turns and day/night are future work; army ac
 
 describe('Army Panel composition grouping', () => {
   const mk = (sq: [string, number][]) => { const s = createOverworld(1); const a = createArmy(s, 'pintado', { col: 5, row: 5 }, sq.map(([unitId, soldiers]) => ({ unitId, soldiers }))); return { s, a }; };
-  const inf = () => rosterOf('pintado').find((u) => u.classId === 'infantry')!, arch = () => rosterOf('pintado').find((u) => u.classId === 'archer')!;
+  const inf = () => rosterOf('pintado').find((u) => u.classId === 'melee')!, arch = () => rosterOf('pintado').find((u) => u.classId === 'ranged')!;
   it('one squad of one unit type: one entry, no squad ids', () => {
     const { a } = mk([[inf().id, 8]]); const g = compositionOf(a); expect(g).toHaveLength(1); expect(g[0]).toMatchObject({ squads: 1, soldiers: 8, maxSoldiers: inf().troops });
     const text = armyCardLines(a).join('\n'); expect(text).toContain('1 squad,'); expect(text).not.toContain(a.squads[0]!.id);

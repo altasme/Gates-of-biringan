@@ -96,7 +96,7 @@ describe('Siege Defense against a human faction: eliminate the committed attacki
     const w = createOverworld(1); const squads = sampleAttackingArmy().squads.map((q) => ({ unit: q.unitId })); const a = createArmy(w, 'tagalog', { col: 3, row: 3 }, squads.map((q, i) => ({ unitId: q.unit, soldiers: sampleAttackingArmy().squads[i]!.soldiers })));
     const snap = snapshotArmy(a); expect(committedTroops(snap)).toBe(38); expect(Object.isFrozen(snap)).toBe(true); expect(Object.isFrozen(snap.squads)).toBe(true); expect(Object.isFrozen(snap.squads[0])).toBe(true);
     const byClass = (cls: string): number => snapToPool(snap).filter((p) => rosterOf('tagalog').find((u) => u.id === p.unit)!.classId === cls).reduce((n, p) => n + p.soldiers!, 0);
-    expect([byClass('infantry'), byClass('archer'), byClass('spearman'), byClass('heavy'), byClass('support')]).toEqual([20, 10, 5, 2, 1]);
+    expect([byClass('melee'), byClass('ranged'), byClass('polearm'), byClass('tank'), byClass('magic')]).toEqual([20, 10, 5, 2, 1]);
     const s = createField(defendHuman({ enemy: { ...NO_BROOD, leader: CMDR, pool: snapshotToPool(snap) } }), 1); expect(s.committed).toBe(38); expect(committedAccounting(s)).toMatchObject({ committed: 38, deployed: 0, undeployed: 38, eliminated: 0, survivingDeployed: 0, remaining: 38 });
     a.squads[0]!.soldiers = 1; expect(committedTroops(snap)).toBe(38); // the snapshot is a copy: later campaign changes do not alter it
   });

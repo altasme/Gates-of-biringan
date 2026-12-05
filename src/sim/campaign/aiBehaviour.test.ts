@@ -9,7 +9,7 @@ import { rosterOf } from '../battle/defs';
 
 beforeEach(() => setAiEnabled(true)); afterEach(() => setAiEnabled(false));
 const grid = { cols: MAP.cols, rows: MAP.rows };
-const inf = (f: string) => rosterOf(f).find((u) => u.classId === 'infantry')!.id;
+const inf = (f: string) => rosterOf(f).find((u) => u.classId === 'melee')!.id;
 const game = (difficulty: 'easy' | 'normal' | 'hard' = 'normal'): OverworldState => createOverworld(7, { mode: 'conquer', humanFactions: ['pintado', 'tagalog'], playerFaction: 'pintado', difficulty });
 const home = (s: OverworldState, f: string) => Object.values(s.settlements).find((x) => x.faction === f)!;
 const army = (s: OverworldState, f: string) => armiesList(s).find((a) => a.faction === f)!;

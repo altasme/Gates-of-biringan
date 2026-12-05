@@ -1,61 +1,54 @@
 {
-  "_comment": "Class matchup and counter system (director addendum). Every faction unit inherits these relations through its class; nothing is duplicated per unit.",
+  "_comment": "Class matchup and counter system v2.0 (director's Unit Class System): Melee, Ranged, Polearm, Tank, Magic. Rows of the matrix are the ATTACKING class. Every faction unit inherits these relations through its class; nothing is duplicated per unit. Special (the commander, class null) stays outside the matrix and is always neutral. Qualitative only: the multipliers below are still neutral until approved.",
   "classes": [
-    "infantry",
-    "archer",
-    "spearman",
-    "heavy",
-    "support"
+    "melee",
+    "ranged",
+    "polearm",
+    "tank",
+    "magic"
   ],
   "relations": {
-    "infantry": {
+    "melee": {
       "strong": [
-        "support",
-        "spearman"
+        "ranged",
+        "magic"
       ],
       "weak": [
-        "archer",
-        "heavy"
+        "polearm",
+        "tank"
       ]
     },
-    "archer": {
+    "ranged": {
       "strong": [
-        "infantry",
-        "support"
+        "polearm",
+        "magic"
       ],
       "weak": [
-        "spearman",
-        "heavy"
+        "melee",
+        "tank"
       ]
     },
-    "spearman": {
+    "polearm": {
       "strong": [
-        "archer",
-        "heavy"
+        "melee"
       ],
       "weak": [
-        "infantry",
-        "support"
+        "ranged",
+        "tank"
       ]
     },
-    "heavy": {
-      "strong": [
-        "infantry",
-        "archer"
-      ],
+    "tank": {
+      "strong": [],
       "weak": [
-        "spearman",
-        "support"
+        "magic"
       ]
     },
-    "support": {
+    "magic": {
       "strong": [
-        "heavy",
-        "spearman"
+        "tank"
       ],
       "weak": [
-        "infantry",
-        "archer"
+        "ranged"
       ]
     }
   },

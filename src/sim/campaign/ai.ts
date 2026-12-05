@@ -101,7 +101,7 @@ const enemyArmiesNear = (state: OverworldState, faction: string, h: Offset, radi
 export function aiRecruit(ctx: AiContext): { queued: number; assigned: number; formed: number } {
   const { state, faction } = ctx, b = behaviourFor(ctx.config), out = { queued: 0, assigned: 0, formed: 0 };
   if (faction === ASWANG) return out;
-  const order = ['heavy', 'spearman', 'archer', 'support', 'infantry'] as const;
+  const order = ['tank', 'polearm', 'ranged', 'magic', 'melee'] as const;
   for (const s of Object.values(state.settlements).filter((x) => x.faction === faction).sort((a, c) => (a.id < c.id ? -1 : 1))) {
     // 1. waiting squads: to a friendly army on the hex with room, else a new army
     for (const q of [...garrisonOf(s)]) {

@@ -4,15 +4,15 @@ import type { ClassId } from './types';
 import unitsJson from '../../data/units.json';
 import fieldTest from '../../data/fieldTest.json';
 
-const CLASSES: ClassId[] = ['infantry', 'archer', 'spearman', 'heavy', 'support'];
+const CLASSES: ClassId[] = ['melee', 'ranged', 'polearm', 'tank', 'magic'];
 
 /** The director's roster (UNIT CLASS & ROSTER REVAMP): faction -> [class, unit name, quantity]. */
 const ROSTER: Record<string, [ClassId, string, number][]> = {
-  tagalog: [['infantry', 'Tagalog Warrior', 8], ['archer', 'Tagalog Bowman', 5], ['spearman', 'Tagalog Spearman', 3], ['heavy', 'Tagalog Champion', 1], ['support', 'Tagalog Conjurer', 1]],
-  pintado: [['infantry', 'Pintado Warrior', 8], ['archer', 'Pintado Marksman', 5], ['spearman', 'Pintado Spearman', 3], ['heavy', 'Pintado Berserker', 1], ['support', 'Pintado Shaman', 1]],
-  moro: [['infantry', 'Moro Infantry', 8], ['archer', 'Moro Ranger', 5], ['spearman', 'Moro Spearguard', 3], ['heavy', 'Moro Executioner', 1], ['support', 'Moro Mystic', 1]],
-  cordillera: [['infantry', 'Bontoc Warrior', 8], ['archer', 'Kalinga Sharpshooter', 5], ['spearman', 'Ifugao Pikeman', 3], ['heavy', 'Ifugao Aristocrat', 1], ['support', 'Ibaloi Healer', 1]],
-  aswang: [['infantry', 'Corrupted Soul', 10], ['archer', 'Manananggal', 3], ['spearman', 'Tikbalang', 1], ['heavy', 'Kapre', 1], ['support', 'Mangkukulam', 1]],
+  tagalog: [['melee', 'Tagalog Warrior', 8], ['ranged', 'Tagalog Bowman', 5], ['polearm', 'Tagalog Spearman', 3], ['tank', 'Tagalog Champion', 1], ['magic', 'Tagalog Conjurer', 1]],
+  pintado: [['melee', 'Pintado Warrior', 8], ['ranged', 'Pintado Marksman', 5], ['polearm', 'Pintado Spearman', 3], ['tank', 'Pintado Berserker', 1], ['magic', 'Pintado Shaman', 1]],
+  moro: [['melee', 'Moro Infantry', 8], ['ranged', 'Moro Ranger', 5], ['polearm', 'Moro Spearguard', 3], ['tank', 'Moro Executioner', 1], ['magic', 'Moro Mystic', 1]],
+  cordillera: [['melee', 'Bontoc Warrior', 8], ['ranged', 'Kalinga Sharpshooter', 5], ['polearm', 'Ifugao Pikeman', 3], ['tank', 'Ifugao Aristocrat', 1], ['magic', 'Ibaloi Healer', 1]],
+  aswang: [['melee', 'Corrupted Soul', 10], ['ranged', 'Manananggal', 3], ['polearm', 'Tikbalang', 1], ['tank', 'Kapre', 1], ['magic', 'Mangkukulam', 1]],
 };
 
 describe('faction rosters (director: Unit Class & Roster Revamp)', () => {
@@ -41,7 +41,7 @@ describe('faction rosters (director: Unit Class & Roster Revamp)', () => {
     for (const n of Object.values(pool)) expect(n).toBeGreaterThan(1);
   });
   it('every faction inherits the same class stats and the same deploy costs (Infantry 1, Archer 2, Spearman 2, Support 3, Heavy 4: better units cost more, director) unless a stat block is carried over', () => {
-    const cost: Record<ClassId, number> = { infantry: 1, archer: 2, spearman: 2, heavy: 4, support: 3 };
+    const cost: Record<ClassId, number> = { melee: 1, ranged: 2, polearm: 2, tank: 4, magic: 3 };
     for (const u of Object.values(UNIT_DEFS)) if (u.classId) expect(u.deployCost).toBe(cost[u.classId]);
     for (const f of ['tagalog', 'moro', 'cordillera']) for (const c of CLASSES) {
       const a = rosterOf(f).find((u) => u.classId === c)!, b = rosterOf('pintado').find((u) => u.classId === c)!;
@@ -51,15 +51,15 @@ describe('faction rosters (director: Unit Class & Roster Revamp)', () => {
   it('previous unit stats are carried over unchanged (except the director changes: Kapre HP 900, Tikbalang HP 300, Mangkukulam range 240): Pintado = old Batukan/Tigpana/Tigbangkaw/Tamingan/Babaylan, Corrupted Soul = Balbal, Kapre', () => {
     const pw = getDef('pintado_warrior'); expect([pw.hp, pw.dmg, pw.atkPerSec, pw.move, pw.range, pw.armor]).toEqual([100, 10, 1, 45, 24, 0]);
     const cs = getDef('corrupted_soul'); expect([cs.hp, cs.dmg, cs.atkPerSec, cs.move]).toEqual([90, 12, 1.2, 60]); expect(cs.tags).toContain('frenzy');
-    const kp = getDef('kapre'); expect([kp.hp, kp.dmg, kp.atkPerSec, kp.move, kp.armor, kp.cleave]).toEqual([900, 40, 0.5, 25, 3, 1]); // Kapre HP raised from the spec's 600 to 900 (director) expect(kp.aoe).toEqual({ radius: 120, splash: 0.5 }); expect(kp.classId).toBe('heavy'); expect(kp.tags).toEqual(expect.arrayContaining(['large', 'terror']));
+    const kp = getDef('kapre'); expect([kp.hp, kp.dmg, kp.atkPerSec, kp.move, kp.armor, kp.cleave]).toEqual([900, 40, 0.5, 25, 3, 1]); // Kapre HP raised from the spec's 600 to 900 (director) expect(kp.aoe).toEqual({ radius: 120, splash: 0.5 }); expect(kp.classId).toBe('tank'); expect(kp.tags).toEqual(expect.arrayContaining(['large', 'terror']));
     expect(getDef('tikbalang').hp).toBe(300); expect(getDef('mangkukulam').range).toBe(240); // director: tougher Tikbalang and Kapre, longer Mangkukulam reach
     expect(getDef('pintado_shaman').healPerSec).toBe(6);
   });
   it('abilities are not invented from names: only the Pintado Shaman heals; the other Support units have none', () => {
-    for (const u of Object.values(UNIT_DEFS)) if (u.classId === 'support') expect(u.healPerSec > 0).toBe(u.id === 'pintado_shaman');
+    for (const u of Object.values(UNIT_DEFS)) if (u.classId === 'magic') expect(u.healPerSec > 0).toBe(u.id === 'pintado_shaman');
   });
   it('the Manananggal is an aerial Archer that hovers high above the ground line (well over a standing soldier\'s height); no other unit hovers', () => {
-    const m = getDef('manananggal'); expect(m.classId).toBe('archer'); expect(m.tags).toContain('aerial'); expect(m.hover).toBeGreaterThanOrEqual(140); expect(m.weapon).toBe('tongue');
+    const m = getDef('manananggal'); expect(m.classId).toBe('ranged'); expect(m.tags).toContain('aerial'); expect(m.hover).toBeGreaterThanOrEqual(140); expect(m.weapon).toBe('tongue');
     expect(Object.values(UNIT_DEFS).filter((u) => u.hover > 0).map((u) => u.id)).toEqual(['manananggal']);
   });
   it('the Tikbalang towers over regular units and the Kapre over the Tikbalang', () => {

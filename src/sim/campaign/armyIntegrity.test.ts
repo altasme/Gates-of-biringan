@@ -9,8 +9,8 @@ const game = (): OverworldState => createOverworld(7, { mode: 'conquer', humanFa
 const home = (s: OverworldState): Settlement => Object.values(s.settlements).find((x) => x.faction === 'pintado')!;
 const recruitEight = (): { s: OverworldState; v: Settlement; squadId: string } => {
   const s = game(), v = home(s); v.inventory = { gold: 9000, lumber: 9000, iron: 9000, food: 900 };
-  const max = getDef(unitFor('pintado', 'infantry')!).troops; expect(max).toBeGreaterThanOrEqual(8);
-  expect(queueRecruit(s, v.id, 'infantry', 'pintado').ok).toBe(true);
+  const max = getDef(unitFor('pintado', 'melee')!).troops; expect(max).toBeGreaterThanOrEqual(8);
+  expect(queueRecruit(s, v.id, 'melee', 'pintado').ok).toBe(true);
   for (let i = 0; i < 6 && garrisonOf(v).length === 0; i++) endPlayerTurn(s);
   expect(garrisonOf(v)).toHaveLength(1); return { s, v, squadId: garrisonOf(v)[0]!.id };
 };

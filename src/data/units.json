@@ -1,6 +1,6 @@
 {
   "classes": {
-    "infantry": {
+    "melee": {
       "hp": 100,
       "dmg": 10,
       "atkPerSec": 1.0,
@@ -14,9 +14,9 @@
       "tags": [
         "melee"
       ],
-      "label": "Infantry"
+      "label": "Melee"
     },
-    "spearman": {
+    "polearm": {
       "hp": 110,
       "dmg": 9,
       "atkPerSec": 0.9,
@@ -31,9 +31,9 @@
         "melee",
         "antiLarge"
       ],
-      "label": "Spearman"
+      "label": "Polearm"
     },
-    "archer": {
+    "ranged": {
       "hp": 60,
       "dmg": 8,
       "atkPerSec": 0.8,
@@ -47,9 +47,9 @@
       "tags": [
         "ranged"
       ],
-      "label": "Archer"
+      "label": "Ranged"
     },
-    "heavy": {
+    "tank": {
       "hp": 260,
       "dmg": 24,
       "atkPerSec": 0.6,
@@ -63,9 +63,9 @@
       "tags": [
         "melee"
       ],
-      "label": "Heavy"
+      "label": "Tank"
     },
-    "support": {
+    "magic": {
       "hp": 70,
       "dmg": 12,
       "atkPerSec": 0.7,
@@ -79,7 +79,7 @@
       "tags": [
         "blessed"
       ],
-      "label": "Support"
+      "label": "Magic"
     }
   },
   "factions": {
@@ -108,7 +108,7 @@
     "tagalog_warrior": {
       "name": "Tagalog Warrior",
       "faction": "tagalog",
-      "class": "infantry",
+      "class": "melee",
       "color": "#a8452f",
       "weapon": "sword",
       "scale": 1,
@@ -117,7 +117,7 @@
     "tagalog_bowman": {
       "name": "Tagalog Bowman",
       "faction": "tagalog",
-      "class": "archer",
+      "class": "ranged",
       "color": "#c08a3a",
       "weapon": "bow",
       "scale": 1,
@@ -126,7 +126,7 @@
     "tagalog_spearman": {
       "name": "Tagalog Spearman",
       "faction": "tagalog",
-      "class": "spearman",
+      "class": "polearm",
       "color": "#b5693a",
       "weapon": "spear",
       "scale": 1,
@@ -135,7 +135,7 @@
     "tagalog_champion": {
       "name": "Tagalog Champion",
       "faction": "tagalog",
-      "class": "heavy",
+      "class": "tank",
       "color": "#8c2f2f",
       "weapon": "shield",
       "scale": 1.25,
@@ -144,7 +144,7 @@
     "tagalog_conjurer": {
       "name": "Tagalog Conjurer",
       "faction": "tagalog",
-      "class": "support",
+      "class": "magic",
       "color": "#d9b25a",
       "weapon": "staff",
       "scale": 1,
@@ -153,7 +153,7 @@
     "pintado_warrior": {
       "name": "Pintado Warrior",
       "faction": "pintado",
-      "class": "infantry",
+      "class": "melee",
       "color": "#b5532e",
       "weapon": "sword",
       "scale": 1,
@@ -162,7 +162,7 @@
     "pintado_marksman": {
       "name": "Pintado Marksman",
       "faction": "pintado",
-      "class": "archer",
+      "class": "ranged",
       "color": "#4f8a5b",
       "weapon": "bow",
       "scale": 1,
@@ -171,7 +171,7 @@
     "pintado_spearman": {
       "name": "Pintado Spearman",
       "faction": "pintado",
-      "class": "spearman",
+      "class": "polearm",
       "color": "#c9a24b",
       "weapon": "spear",
       "scale": 1,
@@ -180,7 +180,7 @@
     "pintado_berserker": {
       "name": "Pintado Berserker",
       "faction": "pintado",
-      "class": "heavy",
+      "class": "tank",
       "color": "#5b6f8c",
       "weapon": "shield",
       "scale": 1.25,
@@ -189,7 +189,7 @@
     "pintado_shaman": {
       "name": "Pintado Shaman",
       "faction": "pintado",
-      "class": "support",
+      "class": "magic",
       "color": "#e8e0c8",
       "weapon": "staff",
       "scale": 1,
@@ -205,7 +205,7 @@
     "moro_infantry": {
       "name": "Moro Infantry",
       "faction": "moro",
-      "class": "infantry",
+      "class": "melee",
       "color": "#3f7a52",
       "weapon": "sword",
       "scale": 1,
@@ -214,7 +214,7 @@
     "moro_ranger": {
       "name": "Moro Ranger",
       "faction": "moro",
-      "class": "archer",
+      "class": "ranged",
       "color": "#5d8f5a",
       "weapon": "bow",
       "scale": 1,
@@ -223,7 +223,7 @@
     "moro_spearguard": {
       "name": "Moro Spearguard",
       "faction": "moro",
-      "class": "spearman",
+      "class": "polearm",
       "color": "#c79a3e",
       "weapon": "spear",
       "scale": 1,
@@ -232,7 +232,7 @@
     "moro_executioner": {
       "name": "Moro Executioner",
       "faction": "moro",
-      "class": "heavy",
+      "class": "tank",
       "color": "#2f5a44",
       "weapon": "shield",
       "scale": 1.25,
@@ -241,7 +241,7 @@
     "moro_mystic": {
       "name": "Moro Mystic",
       "faction": "moro",
-      "class": "support",
+      "class": "magic",
       "color": "#cfc08a",
       "weapon": "staff",
       "scale": 1,
@@ -250,7 +250,7 @@
     "bontoc_warrior": {
       "name": "Bontoc Warrior",
       "faction": "cordillera",
-      "class": "infantry",
+      "class": "melee",
       "color": "#7a5a8c",
       "weapon": "sword",
       "scale": 1,
@@ -259,7 +259,7 @@
     "kalinga_sharpshooter": {
       "name": "Kalinga Sharpshooter",
       "faction": "cordillera",
-      "class": "archer",
+      "class": "ranged",
       "color": "#8a7bb0",
       "weapon": "bow",
       "scale": 1,
@@ -268,7 +268,7 @@
     "ifugao_pikeman": {
       "name": "Ifugao Pikeman",
       "faction": "cordillera",
-      "class": "spearman",
+      "class": "polearm",
       "color": "#6a8aa5",
       "weapon": "spear",
       "scale": 1,
@@ -277,7 +277,7 @@
     "ifugao_aristocrat": {
       "name": "Ifugao Aristocrat",
       "faction": "cordillera",
-      "class": "heavy",
+      "class": "tank",
       "color": "#5a4a7a",
       "weapon": "shield",
       "scale": 1.25,
@@ -286,7 +286,7 @@
     "ibaloi_healer": {
       "name": "Ibaloi Healer",
       "faction": "cordillera",
-      "class": "support",
+      "class": "magic",
       "color": "#b8a8d0",
       "weapon": "staff",
       "scale": 1,
@@ -295,7 +295,7 @@
     "corrupted_soul": {
       "name": "Corrupted Soul",
       "faction": "aswang",
-      "class": "infantry",
+      "class": "melee",
       "color": "#6b3f8c",
       "weapon": "claws",
       "scale": 1,
@@ -313,7 +313,7 @@
     "manananggal": {
       "name": "Manananggal",
       "faction": "aswang",
-      "class": "archer",
+      "class": "ranged",
       "color": "#8a2f6f",
       "weapon": "tongue",
       "scale": 1,
@@ -327,7 +327,7 @@
     "tikbalang": {
       "name": "Tikbalang",
       "faction": "aswang",
-      "class": "spearman",
+      "class": "polearm",
       "color": "#4a3a5a",
       "weapon": "spear",
       "scale": 1.6,
@@ -342,7 +342,7 @@
     "kapre": {
       "name": "Kapre",
       "faction": "aswang",
-      "class": "heavy",
+      "class": "tank",
       "color": "#2d3a2d",
       "weapon": "trunk",
       "scale": 2.2,
@@ -369,7 +369,7 @@
     "mangkukulam": {
       "name": "Mangkukulam",
       "faction": "aswang",
-      "class": "support",
+      "class": "magic",
       "color": "#9a5fc0",
       "weapon": "staff",
       "scale": 1,

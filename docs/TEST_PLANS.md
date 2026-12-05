@@ -228,3 +228,6 @@ Automated: `armyIntegrity.test.ts`. Manual: recruit 8 soldiers, press NEW ARMY, 
 
 ## Full-squad recruitment (BV-109)
 Automated: `recruitment.test.ts` (full squad only, unit size, 40 Gold / 16 Food, queue 3, one at a time, grandfathered partial jobs after save/load, damaged squads stay damaged) and `goldReserve.test.ts` (override still logged). Measurement: `npx tsx tools/defense-stress.ts --scenario=all --seeds=1,2,3`. Not yet testable: Available Recruits, replenishment, transfer back (awaiting the population model decision).
+
+## Unit class system (BV-110)
+Automated: `matchups.test.ts` (all 25 pairings, no old ids in data, unit identity), `recruitment.test.ts` (old-save migration), `validate-data.test.ts`. Manual: open the recruit panel, classes read Melee / Ranged / Polearm / Tank / Magic with the same unit names; an old save with a recruitment in progress loads and the squad arrives.

@@ -11,7 +11,7 @@ import { rosterOf } from '../battle/defs';
 
 beforeEach(() => setAiEnabled(true)); afterEach(() => setAiEnabled(false));
 const grid = { cols: MAP.cols, rows: MAP.rows };
-const inf = (f: string) => rosterOf(f).find((u) => u.classId === 'infantry')!.id;
+const inf = (f: string) => rosterOf(f).find((u) => u.classId === 'melee')!.id;
 const squads = (f: string, n: number[]) => n.map((soldiers) => ({ unitId: inf(f), soldiers }));
 const game = (humans = ['pintado', 'tagalog']): OverworldState => createOverworld(7, { mode: 'conquer', humanFactions: humans, playerFaction: 'pintado' });
 const mine = (s: OverworldState) => armiesList(s).find((a) => a.faction === 'pintado')!;

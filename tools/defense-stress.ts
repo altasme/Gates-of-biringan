@@ -59,7 +59,7 @@ function run(sc: string, f: string, seed: number): Result {
   }
   const waves = wavesOf(sc), spawned: string[] = [], own0 = settlementsOf(s, f).map((v) => v.id), seenJobs = new Set<string>(), first: Record<string, number> = {};
   const r: Result = { recruited: 0, recruitGold: 0, goldEnd: 0, tiers: '', L: NaN, T: NaN, C: NaN, lost: 0, waves: waves.length, defended: 0, eliminated: 0, spawned: 0, reinforce: 0, overrides: 0, recovery: 'n/a', squadsEnd: 0, goldWave: NaN };
-  const inf = rosterOf(other).find((u) => u.classId === 'infantry')!.id; // corrupted soul: 10 soldiers a squad (the start army is 3 squads of 8 = 24)
+  const inf = rosterOf(other).find((u) => u.classId === 'melee')!.id; // corrupted soul: 10 soldiers a squad (the start army is 3 squads of 8 = 24)
   const lostAt: number[] = []; let preGold = NaN, recoverFrom = -1, prevPos = new Map<string, string>(); const lostSet = new Set<string>();
   // destroying the lone scripted Aswang army would end the game as a human victory; the test measures what happens NEXT (progression, recovery), so that result is cleared (a defeat is never cleared)
   const goOn = (): boolean => { settle(s); if (s.finalResult && s.finalResult.kind === 'victory') delete s.finalResult; return isPlayerTurn(s); };

@@ -6,34 +6,38 @@ import { MATCHUPS, matchupBetween, matchupMultiplier, targetRank, type MatchupDa
 import { damageBetween } from './rules';
 import type { ClassId } from './types';
 
-const CLASSES: ClassId[] = ['infantry', 'archer', 'spearman', 'heavy', 'support'];
-/** The director's table (ADDENDUM: CLASS MATCHUP & COUNTER SYSTEM). */
-const TABLE: Record<ClassId, { strong: ClassId[]; weak: ClassId[] }> = {
-  infantry: { strong: ['support', 'spearman'], weak: ['archer', 'heavy'] },
-  archer: { strong: ['infantry', 'support'], weak: ['spearman', 'heavy'] },
-  spearman: { strong: ['archer', 'heavy'], weak: ['infantry', 'support'] },
-  heavy: { strong: ['infantry', 'archer'], weak: ['spearman', 'support'] },
-  support: { strong: ['heavy', 'spearman'], weak: ['infantry', 'archer'] },
+const CLASSES: ClassId[] = ['melee', 'ranged', 'polearm', 'tank', 'magic'];
+/** The director's matrix (Unit Class System v2.0): row = ATTACKING class, column = DEFENDING class; the same-class cells are neutral. */
+const MATRIX: Record<ClassId, Record<ClassId, 'strong' | 'weak' | 'neutral'>> = {
+  melee: { melee: 'neutral', ranged: 'strong', polearm: 'weak', tank: 'weak', magic: 'strong' },
+  ranged: { melee: 'weak', ranged: 'neutral', polearm: 'strong', tank: 'weak', magic: 'strong' },
+  polearm: { melee: 'strong', ranged: 'weak', polearm: 'neutral', tank: 'weak', magic: 'neutral' },
+  tank: { melee: 'neutral', ranged: 'neutral', polearm: 'neutral', tank: 'neutral', magic: 'weak' },
+  magic: { melee: 'neutral', ranged: 'weak', polearm: 'neutral', tank: 'strong', magic: 'neutral' },
 };
 
-describe('class matchups: centralised data', () => {
-  it.each(CLASSES)('%s: every listed strong and weak relationship', (a) => {
-    for (const t of TABLE[a].strong) expect(matchupBetween(a, t)).toBe('strong');
-    for (const t of TABLE[a].weak) expect(matchupBetween(a, t)).toBe('weak');
+describe('class matchups: the Unit Class System v2.0 matrix', () => {
+  it.each(CLASSES)('%s attacking: every one of the five defending classes', (a) => {
+    for (const t of CLASSES) expect(matchupBetween(a, t), `${a} vs ${t}`).toBe(MATRIX[a][t]);
   });
-  it('every other pairing is neutral: same-class and anything not listed', () => {
-    for (const a of CLASSES) for (const t of CLASSES) {
-      const listed = TABLE[a].strong.includes(t) || TABLE[a].weak.includes(t);
-      if (!listed) expect(matchupBetween(a, t)).toBe('neutral');
-    }
-    for (const a of CLASSES) expect(matchupBetween(a, a)).toBe('neutral');
-    expect(matchupBetween(null, 'heavy')).toBe('neutral'); expect(matchupBetween('heavy', null)).toBe('neutral'); // the commander has no class
+  it('all 25 pairings are covered, the commander (no class) is always neutral', () => {
+    expect(CLASSES.length * CLASSES.length).toBe(25);
+    for (const c of CLASSES) { expect(matchupBetween(null, c)).toBe('neutral'); expect(matchupBetween(c, null)).toBe('neutral'); }
+    expect(matchupBetween(null, null)).toBe('neutral');
   });
-  it('the table is consistent: A strong against B exactly when B is weak against A', () => {
-    for (const a of CLASSES) { for (const t of MATCHUPS.relations[a].strong) expect(MATCHUPS.relations[t].weak).toContain(a); for (const t of MATCHUPS.relations[a].weak) expect(MATCHUPS.relations[t].strong).toContain(a); }
+  it('the class names in the data are exactly the five new ones and no old identifier is left', () => {
+    expect(MATCHUPS.classes).toEqual(CLASSES); expect(Object.keys(MATCHUPS.relations)).toEqual(CLASSES);
+    expect(JSON.stringify(matchupsJson)).not.toMatch(/infantry|archer|spearman|heavy|support/);
+    expect(Object.keys(unitsJson.classes)).toEqual(expect.arrayContaining(CLASSES)); expect(Object.keys(unitsJson.classes)).toHaveLength(5);
   });
-  it('each class has exactly two strong and two weak matchups', () => {
-    for (const a of CLASSES) { expect(MATCHUPS.relations[a].strong).toHaveLength(2); expect(MATCHUPS.relations[a].weak).toHaveLength(2); }
+  it('the spec relationships by class: strengths, weaknesses and the specialist axis', () => {
+    expect(MATCHUPS.relations.melee).toEqual({ strong: ['ranged', 'magic'], weak: ['polearm', 'tank'] });
+    expect(MATCHUPS.relations.ranged).toEqual({ strong: ['polearm', 'magic'], weak: ['melee', 'tank'] });
+    expect(MATCHUPS.relations.polearm).toEqual({ strong: ['melee'], weak: ['ranged', 'tank'] });
+    expect(MATCHUPS.relations.tank).toEqual({ strong: [], weak: ['magic'] });
+    expect(MATCHUPS.relations.magic).toEqual({ strong: ['tank'], weak: ['ranged'] });
+    for (const a of ['melee', 'ranged', 'polearm'] as ClassId[]) expect(matchupBetween(a, 'tank')).toBe('weak'); // Tank resists every conventional physical class
+    expect(matchupBetween('magic', 'tank')).toBe('strong'); expect(matchupBetween('tank', 'magic')).toBe('weak');
   });
   it('units carry no matchup logic: it lives only in matchups.json, and units only have a class', () => {
     expect(JSON.stringify(unitsJson)).not.toMatch(/strong|weak|counter|matchup/i);
@@ -45,8 +49,8 @@ describe('class matchups: centralised data', () => {
       const ref = units.find((x) => x.classId === a.classId)!, reft = units.find((x) => x.classId === t.classId)!;
       expect(matchupBetween(a.classId, t.classId)).toBe(matchupBetween(ref.classId, reft.classId));
     }
-    expect(matchupBetween(getDef('manananggal').classId, getDef('pintado_warrior').classId)).toBe('strong'); // Aswang Archer vs a Pintado Infantry
-    expect(matchupBetween(getDef('corrupted_soul').classId, getDef('kapre').classId)).toBe('weak');
+    expect(matchupBetween(getDef('manananggal').classId, getDef('pintado_warrior').classId)).toBe('weak'); // Aswang Ranged vs a Pintado Melee
+    expect(matchupBetween(getDef('corrupted_soul').classId, getDef('kapre').classId)).toBe('weak'); // Aswang Melee vs the Kapre (Tank)
   });
 });
 
@@ -57,21 +61,22 @@ describe('class matchups: effect on combat', () => {
     expect(MATCHUPS.multipliers).toMatchObject({ strong: 1, weak: 1 });
     expect(matchupMultiplier(warrior, getDef('tagalog_conjurer'))).toBe(1);
     const before = damageBetween(warrior, getDef('tagalog_conjurer'), 24);
-    expect(before).toBe(10); // Infantry 10 dmg, Support armor 0, unchanged
+    expect(before).toBe(10); // Melee 10 dmg, Magic armor 0, unchanged
   });
   it('the multipliers are configurable data: strong attacks hit harder, weak attacks softer, neutral unchanged', () => {
     const d = withValues(1.25, 0.8);
-    expect(damageBetween(warrior, getDef('tagalog_conjurer'), 24, 1, d)).toBeCloseTo(12.5, 6); // Infantry strong vs Support
-    expect(damageBetween(warrior, bowman, 24, 1, d)).toBeCloseTo(8, 6); // Infantry weak vs Archer
+    expect(damageBetween(warrior, getDef('tagalog_conjurer'), 24, 1, d)).toBeCloseTo(12.5, 6); // Melee strong vs Magic
+    expect(damageBetween(warrior, bowman, 24, 1, d)).toBeCloseTo(12.5, 6); // Melee strong vs Ranged
+    expect(damageBetween(warrior, spearman, 24, 1, d)).toBeCloseTo(7, 6); // Melee weak vs Polearm (10 x 0.8 - armor 1)
     expect(damageBetween(warrior, warrior, 24, 1, d)).toBe(10); // same class: neutral
-    expect(damageBetween(spearman, champion, 24, 1, d)).toBeCloseTo(9 * 1.25 - 4, 6); // Spearman strong vs Heavy, armor still flat after
+    expect(damageBetween(spearman, champion, 24, 1, d)).toBeCloseTo(Math.max(1, 9 * 0.8 - 4), 6); // Polearm weak vs Tank, armor still flat after
   });
   it('a favourable matchup raises damage but keeps the minimum of 1 and flat armor', () => {
     expect(damageBetween(bowman, champion, 300, 1, withValues(1.25, 0.8))).toBeGreaterThanOrEqual(1);
     expect(damageBetween(warrior, champion, 24, 0.01, withValues(1.25, 0.8))).toBe(1);
   });
   it('target preference: advantaged classes first, then neutral, then disadvantaged', () => {
-    expect(targetRank(bowman, warrior)).toBe(0); expect(targetRank(bowman, bowman)).toBe(1); expect(targetRank(bowman, spearman)).toBe(2);
+    expect(targetRank(bowman, spearman)).toBe(0); expect(targetRank(bowman, bowman)).toBe(1); expect(targetRank(bowman, warrior)).toBe(2); // Ranged: strong vs Polearm, neutral vs Ranged, weak vs Melee
     const off: MatchupData = { ...(MATCHUPS as MatchupData), targeting: { preferAdvantaged: false } };
     expect(targetRank(bowman, warrior, off)).toBe(0); expect(targetRank(bowman, spearman, off)).toBe(0);
   });

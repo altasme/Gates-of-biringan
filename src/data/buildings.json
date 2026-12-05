@@ -15,7 +15,7 @@
    "names": {},
    "category": "military",
    "minTier": "smallVillage",
-   "description": "Trains the settlement's Infantry. Level 1 unlocks Infantry recruitment.",
+   "description": "Trains the settlement's Melee units. Level 1 unlocks Melee recruitment.",
    "levels": [
     {
      "cost": {
@@ -26,7 +26,7 @@
      "effects": [
       {
        "type": "unlockRecruit",
-       "class": "infantry",
+       "class": "melee",
        "status": "active"
       }
      ],
@@ -42,7 +42,7 @@
      "effects": [
       {
        "type": "unlockRecruit",
-       "class": "infantry",
+       "class": "melee",
        "status": "active"
       },
       {
@@ -63,7 +63,7 @@
      "effects": [
       {
        "type": "unlockRecruit",
-       "class": "infantry",
+       "class": "melee",
        "status": "active"
       },
       {
@@ -83,7 +83,7 @@
    "names": {},
    "category": "military",
    "minTier": "largeVillage",
-   "description": "Unlocks Archer recruitment.",
+   "description": "Unlocks Ranged recruitment.",
    "levels": [
     {
      "cost": {
@@ -94,7 +94,7 @@
      "effects": [
       {
        "type": "unlockRecruit",
-       "class": "archer",
+       "class": "ranged",
        "status": "active"
       }
      ],
@@ -110,7 +110,7 @@
      "effects": [
       {
        "type": "unlockRecruit",
-       "class": "archer",
+       "class": "ranged",
        "status": "active"
       },
       {
@@ -131,7 +131,7 @@
      "effects": [
       {
        "type": "unlockRecruit",
-       "class": "archer",
+       "class": "ranged",
        "status": "active"
       },
       {
@@ -151,7 +151,7 @@
    "names": {},
    "category": "military",
    "minTier": "town",
-   "description": "Level 1 unlocks Spearman recruitment, level 2 also Heavy recruitment. Equipment benefits are pending.",
+   "description": "Level 1 unlocks Polearm recruitment, level 2 also Tank recruitment. Equipment benefits are pending.",
    "levels": [
     {
      "cost": {
@@ -163,7 +163,7 @@
      "effects": [
       {
        "type": "unlockRecruit",
-       "class": "spearman",
+       "class": "polearm",
        "status": "active"
       },
       {
@@ -189,12 +189,12 @@
      "effects": [
       {
        "type": "unlockRecruit",
-       "class": "spearman",
+       "class": "polearm",
        "status": "active"
       },
       {
        "type": "unlockRecruit",
-       "class": "heavy",
+       "class": "tank",
        "status": "active"
       },
       {
@@ -220,12 +220,12 @@
      "effects": [
       {
        "type": "unlockRecruit",
-       "class": "spearman",
+       "class": "polearm",
        "status": "active"
       },
       {
        "type": "unlockRecruit",
-       "class": "heavy",
+       "class": "tank",
        "status": "active"
       },
       {
@@ -347,7 +347,7 @@
    "names": {},
    "category": "training",
    "minTier": "town",
-   "description": "Unlocks Support recruitment. Advanced squad upgrades are pending until an upgrade system exists.",
+   "description": "Unlocks Magic recruitment. Advanced squad upgrades are pending until an upgrade system exists.",
    "levels": [
     {
      "cost": {
@@ -359,7 +359,7 @@
      "effects": [
       {
        "type": "unlockRecruit",
-       "class": "support",
+       "class": "magic",
        "status": "active"
       },
       {
@@ -386,7 +386,7 @@
      "effects": [
       {
        "type": "unlockRecruit",
-       "class": "support",
+       "class": "magic",
        "status": "active"
       },
       {
@@ -413,7 +413,7 @@
      "effects": [
       {
        "type": "unlockRecruit",
-       "class": "support",
+       "class": "magic",
        "status": "active"
       },
       {

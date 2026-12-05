@@ -68,13 +68,13 @@ describe('prerequisites and effects', () => {
     const s = fresh(), v = rich(s); v.tier = 'town'; v.buildings.splice(1, 0, null);
     queueBuild(s, 'village-1', 'barracks', 0); run(s, 6);
     queueBuild(s, 'village-1', 'armory', 1); run(s, 6);
-    expect(isActive(v, 1)).toBe(true); expect(unlockedClasses(v)).toContain('spearman');
+    expect(isActive(v, 1)).toBe(true); expect(unlockedClasses(v)).toContain('polearm');
     demolish(s, 'village-1', 0);
-    expect(v.buildings[1]?.id).toBe('armory'); expect(isActive(v, 1)).toBe(false); expect(unlockedClasses(v)).not.toContain('spearman');
+    expect(v.buildings[1]?.id).toBe('armory'); expect(isActive(v, 1)).toBe(false); expect(unlockedClasses(v)).not.toContain('polearm');
   });
   it('barracks unlocks the faction infantry unit', () => {
     const s = fresh(), v = rich(s); queueBuild(s, 'village-1', 'barracks', 0); run(s, 6);
-    expect(unlockedClasses(v)).toContain('infantry'); expect(unitFor('pintado', 'infantry')).toBeTruthy();
+    expect(unlockedClasses(v)).toContain('melee'); expect(unitFor('pintado', 'melee')).toBeTruthy();
   });
   it('pending effects never change calculations', () => {
     const s = fresh(), v = rich(s); queueBuild(s, 'village-1', 'marketplace', 0);

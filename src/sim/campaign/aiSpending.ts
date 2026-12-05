@@ -35,7 +35,7 @@ export interface SpendingConfig { priorities: Priority[]; minimumSquadsPerSettle
 export const SPENDING = behaviourJson.spending as unknown as SpendingConfig;
 export const spendingProfileFor = (difficulty: string): SpendingProfile => (behaviourJson.difficulty as unknown as Record<string, { spending: SpendingProfile }>)[difficulty]?.spending ?? (behaviourJson.difficulty as unknown as Record<string, { spending: SpendingProfile }>).normal!.spending;
 
-const CLASS_ORDER: UnitClass[] = ['heavy', 'spearman', 'archer', 'support', 'infantry'];
+const CLASS_ORDER: UnitClass[] = ['tank', 'polearm', 'ranged', 'magic', 'melee'];
 const byId = <T extends { id: string }>(a: T, b: T): number => (a.id < b.id ? -1 : 1);
 const addCost = (a: Cost, b: Cost): Cost => { const o: Cost = { ...a }; for (const [r, n] of Object.entries(b)) o[r as 'gold'] = (o[r as 'gold'] ?? 0) + (n ?? 0); return o; };
 

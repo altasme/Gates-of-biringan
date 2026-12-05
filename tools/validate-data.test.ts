@@ -21,7 +21,7 @@ describe('validate-data', () => {
     const bad = structuredClone(units) as unknown as { units: Record<string, { class: string | null; faction: string }> };
     bad.units.pintado_warrior!.class = 'infantri'; bad.units.moro_ranger!.faction = 'mooro'; (bad.units.moro_ranger as unknown as { troops: number }).troops = 0;
     const msgs = validateUnits(bad).join('|');
-    expect(msgs).toMatch(/unknown class infantri/); expect(msgs).toMatch(/unknown faction mooro/); expect(msgs).toMatch(/troops must be an integer/); expect(msgs).toMatch(/faction pintado: needs exactly one infantry/);
+    expect(msgs).toMatch(/unknown class infantri/); expect(msgs).toMatch(/unknown faction mooro/); expect(msgs).toMatch(/troops must be an integer/); expect(msgs).toMatch(/faction pintado: needs exactly one melee/);
   });
   it('validates the battle test config: unknown units, wrong faction, bad numbers', () => {
     expect(validateFieldTest(fieldTest, units)).toEqual([]);
@@ -30,12 +30,12 @@ describe('validate-data', () => {
     const msgs = validateFieldTest(bad, units).join('|');
     expect(msgs).toMatch(/unknown unit pintado_warrior_x/); expect(msgs).toMatch(/belongs to the Aswang/); expect(msgs).toMatch(/exceeds/); expect(msgs).toMatch(/not an Aswang unit/); expect(msgs).toMatch(/regiments must be an integer/); expect(msgs).toMatch(/smaller than waveInterval/); expect(msgs).toMatch(/baseWaveSize/);
   });
-  it('validates the class matchup table: complete, symmetric, in range', () => {
+  it('validates the class matchup table: complete, in range, never both strong and weak', () => {
     expect(validateMatchups(matchups)).toEqual([]);
     const bad = structuredClone(matchups) as unknown as { relations: Record<string, { strong: string[]; weak: string[] }>; multipliers: { strong: number } };
-    bad.relations.infantry!.strong.push('heavy'); bad.relations.archer!.weak = ['archer']; bad.multipliers.strong = 9;
+    bad.relations.melee!.strong.push('tank'); bad.relations.ranged!.weak = ['ranged']; bad.multipliers.strong = 9;
     const msgs = validateMatchups(bad).join('|');
-    expect(msgs).toMatch(/infantry is strong against heavy/); expect(msgs).toMatch(/invalid target archer/); expect(msgs).toMatch(/multipliers.strong/);
+    expect(msgs).toMatch(/tank is both strong and weak/); expect(msgs).toMatch(/invalid target ranged/); expect(msgs).toMatch(/multipliers.strong/);
   });
 });
 

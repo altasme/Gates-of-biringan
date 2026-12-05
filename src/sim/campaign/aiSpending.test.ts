@@ -14,7 +14,7 @@ import { factionStock } from './inventory';
 beforeEach(() => setAiEnabled(true)); afterEach(() => setAiEnabled(false));
 const grid = { cols: MAP.cols, rows: MAP.rows };
 type D = 'easy' | 'normal' | 'hard';
-const inf = (f: string) => rosterOf(f).find((u) => u.classId === 'infantry')!.id;
+const inf = (f: string) => rosterOf(f).find((u) => u.classId === 'melee')!.id;
 const game = (difficulty: D = 'normal'): OverworldState => createOverworld(7, { mode: 'conquer', humanFactions: ['pintado', 'tagalog'], playerFaction: 'pintado', difficulty });
 const clear = (s: OverworldState, ...fs: string[]) => { for (const a of armiesList(s)) if (fs.includes(a.faction)) delete s.armies[a.id]; };
 const input = (s: OverworldState, d: D, over: Partial<SpendInput> = {}, profile?: Partial<SpendingProfile>): SpendInput => ({ faction: 'tagalog', know: aiContext(s, 'tagalog').know, profile: { ...spendingProfileFor(d), ...profile }, attackMargin: 1, recruitPerSettlementPerTurn: 1, develop: true, ...over });
@@ -67,7 +67,7 @@ describe('recruitment reserve', () => {
   it('5. nothing is reserved for recruitment that cannot legally happen (full queue, occupied settlement)', () => {
     const { s, v } = ready('normal'); giveForce(s, v, 1); threaten(s, v, 8); stock(v, 500);
     expect(recruitmentReserve(s, input(s, 'normal'), 2).gold ?? 0).toBeGreaterThan(0);
-    while (jobsOf(v).length < RECRUIT.queueLimit) v.recruiting = [...jobsOf(v), { id: 100 + jobsOf(v).length, cls: 'infantry', unitId: inf('tagalog'), soldiers: 1, turnsLeft: 5, paid: {}, state: 'queued' }];
+    while (jobsOf(v).length < RECRUIT.queueLimit) v.recruiting = [...jobsOf(v), { id: 100 + jobsOf(v).length, cls: 'melee', unitId: inf('tagalog'), soldiers: 1, turnsLeft: 5, paid: {}, state: 'queued' }];
     expect(recruitmentReserve(s, input(s, 'normal'), 2)).toEqual({}); // queue full: no reserve
     v.recruiting = []; s.occupations = { [v.id]: { faction: 'pintado', turns: 0, since: 1 } }; expect(recruitmentReserve(s, input(s, 'normal'), 2)).toEqual({}); // occupied: recruitment is suspended
   });
@@ -98,7 +98,7 @@ describe('difficulty changes decision quality only', () => {
 
 describe('no deadlocks, queues preserved', () => {
   it('9. existing recruitment queues are never cancelled or restarted by spending', () => {
-    const { s, v } = ready('normal'); giveForce(s, v, 1); stock(v, 900); v.recruiting = [{ id: 1, cls: 'infantry', unitId: inf('tagalog'), soldiers: 4, turnsLeft: 2, paid: { gold: 1 }, state: 'active' }]; v.nextRecruitId = 2;
+    const { s, v } = ready('normal'); giveForce(s, v, 1); stock(v, 900); v.recruiting = [{ id: 1, cls: 'melee', unitId: inf('tagalog'), soldiers: 4, turnsLeft: 2, paid: { gold: 1 }, state: 'active' }]; v.nextRecruitId = 2;
     aiSpend(s, input(s, 'normal')); expect(jobsOf(v)[0]).toMatchObject({ id: 1, turnsLeft: 2, state: 'active', soldiers: 4 });
   });
   it('10. over many turns development and recruitment both happen (no starvation, no deadlock) and no job id repeats', () => {

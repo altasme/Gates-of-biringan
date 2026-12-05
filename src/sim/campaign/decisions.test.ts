@@ -48,7 +48,7 @@ describe('decision update 2: identical approved agricultural balance', () => {
 });
 
 describe('decision update 3: AI placeholders are configuration, urgent cap, threat radii', () => {
-  const inf = (f: string) => rosterOf(f).find((u) => u.classId === 'infantry')!.id;
+  const inf = (f: string) => rosterOf(f).find((u) => u.classId === 'melee')!.id;
   it('11-13. the placeholders live in aiBehaviour.json: minimum 1, target 3, urgent cap 2, and per-difficulty threat radii', () => {
     expect(SPENDING).toMatchObject({ minimumSquadsPerSettlement: 1, additionalTargetSquadsPerSettlement: 3, urgentMaxSquadsPerSettlement: 2 });
     expect([spendingProfileFor('easy'), spendingProfileFor('normal'), spendingProfileFor('hard')].map((p) => [p.urgentRadius, p.reserveRadius])).toEqual([[1, 1], [3, 3], [3, 5]]); expect(BEHAVIOUR.threatRadius).toBe(3);
