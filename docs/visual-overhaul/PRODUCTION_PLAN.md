@@ -31,7 +31,7 @@ The director approved the visual direction on 2026-12-05 (BV-95). The seven prot
 
 **BV-102:** armies on the map are now their battle silhouettes, so armies need no images; the chess pieces (P3b, P4) are kept but unused.
 
-**Every batch now has a brief (BV-116).** Still to generate: 89 images outside the buildings (P12 to P17, P19 and B2), plus 228 building images (74 at level 1, 154 for levels 2 and 3) that stay on hold until the building system is settled. Since BV-98 armies move like chess pieces, so an army needs only one image: since BV-99 that is its chess piece (a painted figurine on a carved base). The standing figures and walk strips already delivered are kept as fallbacks but are not the target look.
+**Every batch now has a brief (BV-119).** Still to generate: 89 images outside the buildings (P12 to P17, P19 and B2), plus 228 building images (74 at level 1, 154 for levels 2 and 3) that stay on hold until the building system is settled. Since BV-98 armies move like chess pieces, so an army needs only one image: since BV-99 that is its chess piece (a painted figurine on a carved base). The standing figures and walk strips already delivered are kept as fallbacks but are not the target look.
 
 ## Decisions for the director (answered 2026-12-05, BV-100)
 The director chose a version per faction for every shared building, and new images for levels 2 and 3. **Building batches are on hold** until the building system is settled; their image counts grow accordingly (about 3x for levels).

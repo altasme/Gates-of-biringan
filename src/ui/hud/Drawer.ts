@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { IconButton } from './IconButton';
-import { alertMarkKey, crestKey, HUD, hudText, ROW_SLOT, rowKey, surface } from './hudStyle';
+import { alertMarkKey, crestKey, fitText, HUD, hudText, ROW_SLOT, rowKey, surface } from './hudStyle';
 
 export interface DrawerRow { title: string; text?: string; /** priority stripe colour on the left */ stripe?: number; /** faction colour dot */ chip?: number; /** painted priority medallion (alerts) */ mark?: keyof typeof HUD.priority; /** painted faction crest (faction id) */ crest?: string; fn?: () => void }
 export interface DrawerSpec { id: string; title: string; subtitle?: string; rows: DrawerRow[]; empty: string }
@@ -34,8 +34,8 @@ export class Drawer {
     push(this.scene.add.zone(x, y, w, h).setOrigin(0, 0).setInteractive().setDepth(d));
     const headH = HUD.touch, rowH = HUD.touch, gap = HUD.space, per = Math.max(1, Math.floor((h - headH - pad * 3) / (rowH + gap))), pages = Math.max(1, Math.ceil(spec.rows.length / per));
     if (this.page >= pages) this.page = pages - 1;
-    push(hudText(this.scene, x + pad, y + pad + 4, spec.title, 'heading').setDepth(d + 0.1));
-    push(hudText(this.scene, x + pad, y + pad + 40, spec.subtitle ?? (pages > 1 ? `Page ${this.page + 1} of ${pages}` : `${spec.rows.length || 'No'} ${spec.rows.length === 1 ? 'entry' : 'entries'}`), 'caption').setDepth(d + 0.1));
+    push(fitText(hudText(this.scene, x + pad, y + pad + 4, spec.title, 'heading'), w - pad * 2 - (HUD.touch + gap) * 2, 36, 18).setDepth(d + 0.1));
+    push(fitText(hudText(this.scene, x + pad, y + pad + 40, spec.subtitle ?? (pages > 1 ? `Page ${this.page + 1} of ${pages}` : `${spec.rows.length || 'No'} ${spec.rows.length === 1 ? 'entry' : 'entries'}`), 'caption'), w - pad * 2 - (HUD.touch + gap) * 2, 20, 11).setDepth(d + 0.1));
     let bx = x + w - pad - HUD.touch / 2;
     push(new IconButton(this.scene, bx, y + pad + HUD.touch / 2, 'close', 'CLOSE', () => this.close()).setDepth(d + 0.2)); bx -= HUD.touch + gap;
     if (pages > 1) push(new IconButton(this.scene, bx, y + pad + HUD.touch / 2, 'page', 'MORE', () => { this.page = (this.page + 1) % pages; this.render(false); }).setDepth(d + 0.2));
@@ -56,8 +56,13 @@ export class Drawer {
         if (r.stripe !== undefined) push(this.scene.add.rectangle(x + pad + 3, ry + 6, 6, rowH - 12, r.stripe, 1).setOrigin(0, 0).setDepth(d + 0.1));
         if (r.chip !== undefined) { push(this.scene.add.circle(tx + 8, ry + 24, 8, r.chip).setStrokeStyle(2, HUD.rimBright).setDepth(d + 0.1)); tx += 24; }
       }
-      const t = push(hudText(this.scene, tx, ry + 10, r.title, 'body', rw - (tx - x - pad) - 12, HUD.parchment).setFontStyle('bold').setDepth(d + 0.1));
-      if (r.text) { const s = push(hudText(this.scene, row.painted ? tx : x + pad + 18, ry + 12 + t.height, r.text, 'caption', rw - 30 - (row.painted ? tx - x - pad - 18 : 0)).setDepth(d + 0.1)); if (s.y + s.height > ry + rowH - 4) s.setFontSize(12); }
+      // Text stays inside the row's rims: a title with a detail line is one line, a title alone may take two; both shrink, then end with an ellipsis.
+      const inner = rowH - 30, tw = rw - (tx - x - pad) - 22, ty = ry + 14;
+      let t = fitText(hudText(this.scene, tx, ty, r.title, 'body', 0, HUD.parchment).setFontStyle('bold'), tw, 24, 15);
+      if (!r.text && t.text !== r.title) { t.destroy(); t = fitText(hudText(this.scene, tx, ty, r.title, 'body', tw, HUD.parchment).setFontStyle('bold'), tw, inner, 14); }
+      push(t.setDepth(d + 0.1));
+      if (r.text) push(fitText(hudText(this.scene, tx, ty + t.height + 2, r.text, 'caption', tw), tw, inner - t.height - 2, 11).setDepth(d + 0.1));
+      else t.setY(ry + (rowH - t.height) / 2);
       if (r.fn) {
         const fn = r.fn, z = push(this.scene.add.zone(x + pad, ry, rw, rowH).setOrigin(0, 0).setInteractive({ useHandCursor: true }).setDepth(d + 0.3));
         z.on('pointerdown', () => bg.setTint(0xc8b890)); z.on('pointerout', () => bg.clearTint()); z.on('pointerup', () => { bg.clearTint(); fn(); });

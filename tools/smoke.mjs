@@ -12,6 +12,7 @@ const executablePath = process.env.CHROMIUM_PATH || undefined;
 const browser = await chromium.launch({ executablePath, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 let failed = false;
 const fail = (msg) => { console.error('✗', msg); failed = true; };
+// A call's result is copied back to Node: never return a game object (scene.start returns the scene plugin, i.e. the whole game graph) -- use void.
 const scene = (page, fn, arg) => page.evaluate(fn, arg);
 // Tap the enemy army until the briefing shows: the map ignores taps while it is locked (turn banners, transitions), exactly as for a player.
 const tapEnemy = async (page, armyId) => {

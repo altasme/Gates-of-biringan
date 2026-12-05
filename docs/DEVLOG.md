@@ -632,7 +632,7 @@ Director approved the seven prototypes and asked to mass-produce the rest (BV-95
 - Recorder, aggregator, selectors, overlays (report, briefing, result) and the preview/commit battle split; WorldScene wiring; smoke updated (taps wait for the map to unlock; FIGHT waits for the new Field start, since an earlier Field instance stays alive).
 
 ## Session — Visual overhaul: briefs for all remaining art (visual session)
-- **BV-116:** briefs `batch-12` to `batch-24` written; every production batch now has a brief. Buildings 74 images at level 1 plus 154 level images (on hold, BV-100); 91 images outside the buildings (P12 to P19) ready to generate.
+- **BV-119:** briefs `batch-12` to `batch-24` written; every production batch now has a brief. Buildings 74 images at level 1 plus 154 level images (on hold, BV-100); 91 images outside the buildings (P12 to P19) ready to generate.
 - `PRODUCTION_PLAN.md` rows point at the briefs; B1 marked excluded (BV-102).
 - **BV-117:** battle set-piece brief (B2, 10 images): fortress and camp per faction, Gate to Biringan, summoning circle, chosen by battle type. Backdrop (B3) deferred until the battlefield length is settled.
 
@@ -647,6 +647,10 @@ Director approved the seven prototypes and asked to mass-produce the rest (BV-95
 - Intake: `mergePieces`, `pieceAlpha`/`piecePad` for part sheets; `allowEdge` and a long-side size rule for wide strips.
 - **Review:** `docs/visual-overhaul/reviews/bv115-hudkit-*.webp` (1280 and 1640).
 
+## Session — Visual overhaul: HUD fit and finish (visual session)
+- **BV-116:** every HUD text fits its painted piece (`fitText`), drawer rows and headings, tile captions, status plate, gold-rimmed badges, painted tiles for square buttons, the message slip moves with drawers, more room in the context panel.
+- Settlement screen rebuilt: icon-tile header, painted resource rows, two-column flow layout (fixes branch buttons over DEMOLISH). Merge and transfer dialogs share the stage.
+- **Review:** `docs/visual-overhaul/reviews/bv116-*.webp`.
 ## Session - Intelligence and Portal targeting (BV-114)
 - intel.ts, Aswang hunting from memory, human Portal targeting, Portal map presentation and panel; tests `intel.test.ts`.
 
@@ -654,4 +658,4 @@ Director approved the seven prototypes and asked to mass-produce the rest (BV-95
 - Hordes start at round 6 (`firstSpawnRound`); Portal health persists between assaults (`Portal.hp`, saved); founding needs an own army on the hex (fixed), values still unapproved and founding disabled; the AI keeps one squad per settlement plus threat-based reserve before founding.
 - Recruitment costs 1 Population per soldier; replenishment, transfer back, derived Available Recruits and Military Personnel; the turn report shows the population that became Military Personnel.
 - Class multipliers 1.25 / 0.8 active (4 FieldSim tests and 2 golden snapshots updated on purpose); attacker WITHDRAW in committed field battles; improvement construction can no longer advance for the Aswang.
-- Numbering: BV-115 was the HUD kit already, so the art entries are now BV-116 and BV-117.
+- Numbering: BV-115 was the HUD kit already, so the art entries are now BV-119 (briefs) and BV-117 (set pieces); BV-116 went to the HUD fit and finish pass in parallel.

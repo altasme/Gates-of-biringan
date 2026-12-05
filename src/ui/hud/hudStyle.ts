@@ -40,6 +40,18 @@ export function hudText(scene: Phaser.Scene, x: number, y: number, text: string,
 }
 
 
+/** Fit a text object into a box: shrink its font step by step down to `minSize`, then cut whole lines (and finally words) and end with an ellipsis. */
+export function fitText(t: Phaser.GameObjects.Text, maxW: number, maxH: number, minSize = 12): Phaser.GameObjects.Text {
+  const full = t.text; let size = parseInt(String(t.style.fontSize), 10) || 18;
+  const wrapped = !!t.style.wordWrapWidth; if (wrapped) t.setWordWrapWidth(maxW);
+  const fits = (): boolean => t.width <= maxW + 0.5 && t.height <= maxH + 0.5;
+  while (!fits() && size > minSize) { size -= 1; t.setFontSize(size); }
+  if (fits()) return t;
+  let words = full.split(' ');
+  while (words.length > 1 && !fits()) { words = words.slice(0, -1); t.setText(words.join(' ').replace(/[\s,;:.-]+$/, '') + '…'); }
+  return t;
+}
+
 /* ---------- Painted HUD kit (BV-108, briefs/batch-10-hud-kit.md). Each piece falls back to the drawn version until its art is loaded. ---------- */
 
 type Img = CanvasImageSource & { width: number; height: number };
@@ -78,6 +90,14 @@ function frameInto(ctx: CanvasRenderingContext2D, scene: Phaser.Scene, sheet: st
   ctx.drawImage(img, sx, sy, sw, sh, x + (w - sw * f) / 2, y + (h - sh * f) / 2, sw * f, sh * f);
   return true;
 }
+/** A soft rounded drop shadow under a painted piece. */
+function roundShadow(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number, a: number): void {
+  c.save(); c.fillStyle = `rgba(0,0,0,${a})`; c.beginPath();
+  if (typeof c.roundRect === 'function') c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h);
+  c.fill(); c.restore();
+}
+/** Whether the painted tile is loaded (buttons too square for a plaque use it). */
+export const hasPaintedTile = (scene: Phaser.Scene): boolean => !!art(scene, 'hud_tile');
 const hasFrame = (scene: Phaser.Scene, sheet: string, name: string): boolean => !!art(scene, sheet) && !!assetEntry(sheet).files?.parts?.[name];
 
 /** The HUD surface: navy-charcoal body, antique-gold rim, faint inner highlight. Baked once per size. */
@@ -105,7 +125,7 @@ export function tileKey(scene: Phaser.Scene, w: number, h: number, state: 'n' | 
   const p = art(scene, 'hud_tile');
   if (p) return canvasKey(scene, `hud:ptile:${w}x${h}:${state}`, w + 8, h + 10, (c) => {
     const y = 4 + (state === 'p' ? 2 : 0);
-    c.fillStyle = 'rgba(0,0,0,0.4)'; c.fillRect(8, 10, w - 8, h - 4);
+    roundShadow(c, 5, 8, w - 2, h - 2, Math.min(18, w / 4), 0.45); // rounded like the tile, so no square corners show
     nine(c, p, Math.round(p.width * 0.15), 4, y, w, h, Math.min(22, w / 3, h / 3));
     // Selected glows gold; pressed sinks and darkens. Only the tile's own pixels are tinted.
     if (state !== 'n') { c.globalCompositeOperation = 'source-atop'; c.fillStyle = state === 's' ? 'rgba(255,205,110,0.26)' : 'rgba(0,0,0,0.28)'; c.fillRect(0, 0, w + 8, h + 10); c.globalCompositeOperation = 'source-over'; }
@@ -208,4 +228,12 @@ export function scrollKey(scene: Phaser.Scene, w: number, h: number): string | u
   const p = art(scene, 'hud_message_scroll');
   if (!p) return undefined;
   return canvasKey(scene, `hud:scroll:${Math.round(w)}x${Math.round(h)}`, w, h, (c) => { const cap = Math.round(p.height * 0.3); three(c, p, cap, cap, 0, 0, w, h); });
+}
+
+/** A small lacquered plate with a gold rim (the painted tile, nine-sliced) behind short status text such as YOUR TURN. */
+export function plateKey(scene: Phaser.Scene, w: number, h: number): string {
+  w = Math.round(w); h = Math.round(h);
+  const p = art(scene, 'hud_tile');
+  if (p) return canvasKey(scene, `hud:plate:${w}x${h}`, w + 4, h + 6, (c) => { roundShadow(c, 3, 4, w, h, Math.min(10, h / 3), 0.4); nine(c, p, Math.round(p.width * 0.15), 2, 2, w, h, Math.min(12, h / 3)); });
+  return bake(scene, `hud:plate:${w}x${h}`, w + 4, h + 6, (g) => { g.fillStyle(0x000000, 0.4).fillRoundedRect(3, 4, w, h, 8); g.fillStyle(0x1a1420, 1).fillRoundedRect(2, 2, w, h, 8); g.lineStyle(2, UI.gold, 1).strokeRoundedRect(2, 2, w, h, 8); });
 }
