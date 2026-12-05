@@ -62,14 +62,31 @@ export class TerrainLayer {
     this.patterns.set(id, src); return src;
   }
 
-  /** Bake the region: ground chunks (exact rectangles, no overlap, so no seams) under object chunks (transparent, padded for tall objects). */
+  /** Called for every image this layer adds (the campaign map uses it to keep its UI camera from drawing the terrain). */
+  onNew?: (img: Phaser.GameObjects.Image) => void;
+  private readonly baked = new Set<string>();
+
+  /** Bake the whole region: ground chunks (exact rectangles, no overlap, so no seams) under object chunks (transparent, padded for tall objects). */
   build(): void {
     const { col0, row0, cols, rows } = this.region;
-    for (let r = row0; r < row0 + rows; r += this.chunk) for (let c = col0; c < col0 + cols; c += this.chunk) {
-      const nc = Math.min(this.chunk, col0 + cols - c), nr = Math.min(this.chunk, row0 + rows - r);
-      this.bakeGround(c, r, nc, nr, c === col0, r === row0, c + nc === col0 + cols, r + nr === row0 + rows);
-    }
-    for (let r = row0; r < row0 + rows; r += this.chunk) for (let c = col0; c < col0 + cols; c += this.chunk) this.bakeObjects(c, r, Math.min(this.chunk, col0 + cols - c), Math.min(this.chunk, row0 + rows - r));
+    for (let r = row0; r < row0 + rows; r += this.chunk) for (let c = col0; c < col0 + cols; c += this.chunk) this.bakeAt(c, r, 'ground');
+    for (let r = row0; r < row0 + rows; r += this.chunk) for (let c = col0; c < col0 + cols; c += this.chunk) this.bakeAt(c, r, 'objects');
+  }
+
+  /** Bake only the chunks touching this world-space rectangle, once each (the campaign map: a phone never bakes what nobody looks at). */
+  show(left: number, top: number, right: number, bottom: number): void {
+    const { col0, row0, cols, rows } = this.region, C = this.chunk;
+    const cc = (x: number): number => Math.floor((Math.floor(x / HEX_W) - col0) / C), rc = (y: number): number => Math.floor((Math.floor(y / (1.5 * R)) - row0) / C);
+    // One extra chunk below: tall objects (mountains, trees) of the next rows reach up into the view.
+    const c0 = Math.max(0, cc(left) - 1), c1 = Math.min(Math.ceil(cols / C) - 1, cc(right) + 1), r0 = Math.max(0, rc(top) - 1), r1 = Math.min(Math.ceil(rows / C) - 1, rc(bottom) + 1);
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { this.bakeAt(col0 + c * C, row0 + r * C, 'ground'); this.bakeAt(col0 + c * C, row0 + r * C, 'objects'); }
+  }
+
+  private bakeAt(c: number, r: number, part: 'ground' | 'objects'): void {
+    const key = `${part}:${c},${r}`; if (this.baked.has(key)) return; this.baked.add(key);
+    const { col0, row0, cols, rows } = this.region, nc = Math.min(this.chunk, col0 + cols - c), nr = Math.min(this.chunk, row0 + rows - r);
+    if (part === 'ground') this.bakeGround(c, r, nc, nr, c === col0, r === row0, c + nc === col0 + cols, r + nr === row0 + rows);
+    else this.bakeObjects(c, r, nc, nr);
   }
 
   private cellsAround(c0: number, r0: number, nc: number, nr: number, margin: number): { col: number; row: number; t: TerrainId; x: number; y: number }[] {
@@ -161,10 +178,11 @@ export class TerrainLayer {
   private addChunk(key: string, cv: HTMLCanvasElement, x: number, y: number, depth: number): void {
     if (this.scene.textures.exists(key)) this.scene.textures.remove(key);
     this.scene.textures.addCanvas(key, cv);
-    this.images.push(this.scene.add.image(x, y, key).setOrigin(0, 0).setScale(1 / this.k).setDepth(depth));
+    const img = this.scene.add.image(x, y, key).setOrigin(0, 0).setScale(1 / this.k).setDepth(depth);
+    this.images.push(img); this.onNew?.(img);
   }
 
-  destroy(): void { for (const i of this.images) i.destroy(); this.images.length = 0; }
+  destroy(): void { for (const i of this.images) i.destroy(); this.images.length = 0; this.baked.clear(); }
 }
 
 /** All terrain art ids the manifest knows (for checklists). */

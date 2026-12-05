@@ -1,7 +1,10 @@
 import Phaser from 'phaser';
 import { hexToPixel, pixelToHex } from '../sim/campaign/hex';
 import { hexesWithin, index, inBounds, MAP, TERRAIN_IDS, type World } from '../sim/campaign/world';
-import { HEX_W, WORLD_H, WORLD_W, WorldRenderer } from '../render/WorldRenderer';
+import { HEX_W, WORLD_H, WORLD_W } from '../render/WorldRenderer';
+import { TERRAIN_ASSETS, TerrainLayer } from '../render/campaign/TerrainLayer';
+import { hasSettlementArt, SETTLEMENT_ASSETS, SettlementLayer } from '../render/campaign/SettlementLayer';
+import { preloadArt } from '../render/campaign/assetRegistry';
 import { bake } from '../ui/bake';
 import { Button } from '../ui/Button';
 import { TITLE_FONT, UI, UI_FONT } from '../ui/theme';
@@ -41,7 +44,7 @@ export class WorldScene extends Phaser.Scene {
   settlementPanel?: SettlementPanel;
   /** Campaign Mode keeps the original save slots; Conquer Mode has its own, so neither can overwrite the other. */
   private saves = new SaveManager(new IndexedDbSaveStorage());
-  private settleImgs: { id: string; img: Phaser.GameObjects.Image; label: Phaser.GameObjects.Text }[] = [];
+  private settleImgs: { id: string; img?: Phaser.GameObjects.Image; label: Phaser.GameObjects.Text }[] = [];
   private settleView = { detail: '' as string, zoom: 0 };
   /** Visual only: the settlements show their night look (lit windows). It is not campaign state and changes no rule. */
   night = new URLSearchParams(location.search).has('night');
@@ -70,7 +73,8 @@ export class WorldScene extends Phaser.Scene {
   private saving = false;
   private playbackTimer?: Phaser.Time.TimerEvent;
   selected?: { col: number; row: number };
-  private terrainView!: WorldRenderer;
+  private terrainView!: TerrainLayer;
+  private settleLayer?: SettlementLayer;
   private ui!: Phaser.Cameras.Scene2D.Camera;
   private worldObjects: Phaser.GameObjects.GameObject[] = [];
   /** Fog of war: the player's current vision and one overlay image per hex (created once, retextured on change). */
@@ -89,6 +93,9 @@ export class WorldScene extends Phaser.Scene {
   /** A finished battle handed back by the battle scene. */
   private incoming?: { id: string; field: import('../sim/field/types').FieldState };
   init(data?: { overworldResult?: { id: string; field: import('../sim/field/types').FieldState } }): void { this.incoming = data?.overworldResult; }
+  /** The painted terrain and village art (visual overhaul). */
+  preload(): void { preloadArt(this, [...TERRAIN_ASSETS, ...SETTLEMENT_ASSETS]); }
+
   create(): void {
     // Phaser reuses this scene object when it is started again: forget everything of the previous run (its display objects are already destroyed).
     this.worldObjects = []; this.recoverBtns = []; this.uiObjects = []; this.settleImgs = []; this.settleView = { detail: '', zoom: 0 }; this.armyMarkers = []; this.reachImgs = []; this.corruptImgs = []; this.improvImgs = []; this.terrImgs = []; this.fogImgs = []; this.fogVis = new Set(); this.territoryBtns = []; this.btns = [];
@@ -123,7 +130,10 @@ export class WorldScene extends Phaser.Scene {
     const cam = this.cameras.main;
     cam.setBackgroundColor(0x1a2430);
     cam.setBounds(-120, -120, WORLD_W + 240, WORLD_H + 240);
-    this.terrainView = new WorldRenderer(this, this.world, (img) => { this.worldObjects.push(img); this.ui?.ignore(img); });
+    // Visual overhaul (director: bring the painted world into the game): painted terrain, baked lazily around the view. No trees on settlement hexes.
+    const clear = new Set(Object.values(this.game_state.settlements).map((s) => `${s.col},${s.row}`));
+    this.terrainView = new TerrainLayer(this, this.world, { col0: 0, row0: 0, cols: this.world.cols, rows: this.world.rows }, clear);
+    this.terrainView.onNew = (img) => { this.worldObjects.push(img); this.ui?.ignore(img); };
     this.ui = this.cameras.add(0, 0, width, height); this.ui.setName('ui');
     for (const o of this.worldObjects) this.ui.ignore(o);
     this.buildInterface(width, height);
@@ -504,15 +514,21 @@ export class WorldScene extends Phaser.Scene {
 
   /** Settlement art: one baked image per settlement (tier, faction, detail and day/night pick the texture) and a name label. Rebuilt when a settlement changes; only retextured/rescaled when the zoom crosses a threshold. */
   drawSettlements(): void {
-    for (const s of this.settleImgs) { s.img.destroy(); s.label.destroy(); } this.settleImgs = [];
+    for (const s of this.settleImgs) { s.img?.destroy(); s.label.destroy(); } this.settleImgs = [];
+    this.settleLayer?.destroy(); this.settleLayer = new SettlementLayer(this);
     const zoom = this.cameras.main.zoom, detail = detailFor(zoom);
     for (const s of Object.values(this.game_state.settlements)) {
       const shown = this.shownSettlement(s); if (!shown) continue;
-      const p = hexToPixel(s, MAP.hexSize), img = this.add.image(p.x - 6, p.y - 4, settlementTexture(this, shown.faction, shown.tier as typeof s.tier, detail, this.night)).setDepth(4).setScale(markerScale(zoom));
+      const p = hexToPixel(s, MAP.hexSize), tier = shown.tier as typeof s.tier;
+      let img: Phaser.GameObjects.Image | undefined;
+      // Painted village (visual overhaul) where the art exists; the older settlement icon for tiers and factions not painted yet.
+      if (hasSettlementArt(shown.faction, tier)) this.settleLayer.add({ faction: shown.faction, tier, x: p.x, y: p.y + 6, seed: Number(s.id.replace(/\D/g, '')) || 0, terrain: this.world.terrain[index(this.world, s)] });
+      else img = this.add.image(p.x - 6, p.y - 4, settlementTexture(this, shown.faction, tier, detail, this.night)).setDepth(4).setScale(markerScale(zoom));
       const label = this.add.text(p.x, p.y + 40, shown.name, { fontFamily: UI_FONT, fontSize: '15px', fontStyle: 'bold', color: UI.text, stroke: '#0c0a12', strokeThickness: 4 }).setOrigin(0.5, 0).setDepth(4).setVisible(labelsVisible(zoom));
-      for (const o of [img, label]) { this.ui.ignore(o); this.worldObjects.push(o); }
+      for (const o of img ? [img, label] : [label]) { this.ui.ignore(o); this.worldObjects.push(o); }
       this.settleImgs.push({ id: s.id, img, label });
     }
+    for (const o of this.settleLayer.objects) { this.ui.ignore(o); this.worldObjects.push(o); }
     this.settleView = { detail, zoom };
   }
 
@@ -522,8 +538,8 @@ export class WorldScene extends Phaser.Scene {
     const detail = detailFor(zoom), sc = markerScale(zoom);
     for (const e of this.settleImgs) {
       const live = this.game_state.settlements[e.id], s = live && this.shownSettlement(live); if (!live || !s) continue;
-      if (detail !== this.settleView.detail) e.img.setTexture(settlementTexture(this, s.faction, s.tier as typeof live.tier, detail, this.night));
-      e.img.setScale(sc); e.label.setVisible(labelsVisible(zoom));
+      if (e.img && detail !== this.settleView.detail) e.img.setTexture(settlementTexture(this, s.faction, s.tier as typeof live.tier, detail, this.night));
+      e.img?.setScale(sc); e.label.setVisible(labelsVisible(zoom));
     }
     this.settleView = { detail, zoom };
   }

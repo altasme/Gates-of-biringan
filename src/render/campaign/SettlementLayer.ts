@@ -33,6 +33,11 @@ const LAYOUT: Partial<Record<TierId, [number, number, number][]>> = {
   smallVillage: [[0, -4, -1], [-27, -13, 0], [25, -15, 1], [-22, 13, 1], [21, 12, 0]],
 };
 
+/** True when this faction and tier have painted art (the campaign map falls back to the older settlement icon otherwise). */
+export const hasSettlementArt = (faction: string, tier: TierId): boolean => !!PARTS[faction] && !!LAYOUT[tier];
+/** Every settlement art id (for preloading). */
+export const SETTLEMENT_ASSETS = [...new Set([...Object.values(PARTS).flatMap((p) => [p.hall, ...p.houses]), ...Object.values(GROUND)])];
+
 export class SettlementLayer {
   readonly objects: Phaser.GameObjects.GameObject[] = [];
   readonly missing = new Set<string>();

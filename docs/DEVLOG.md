@@ -582,3 +582,11 @@ Director approved the seven prototypes and asked to mass-produce the rest (BV-95
   - **Loading:** atlases load on demand, and the old faction shield stands in until a figure's atlas has loaded.
   - **No double load:** the map's loading never adds an atlas that a battle's loader has already queued (`QUEUED_ATLASES` in `unitArt.ts`).
 - **Deploys:** the CI smoke test failed intermittently at 1640x720 because it tapped the map during the opening AI turn banner, while input is locked. Every deploy since `0f04578` was skipped, BV-102 included. The smoke test now waits for the player's turn before tapping.
+
+## Session — Visual overhaul: painted world in the live game (visual session)
+- **Director:** the live game still looked old, because the painted art had only lived in the visual prototype. Asked to bring it into the game (BV-103).
+- **Terrain:** `WorldScene` draws `TerrainLayer` in place of the flat `WorldRenderer`: painted ground and objects over the whole world. `TerrainLayer.show()` bakes only the chunks around the view, once each. No trees on settlement hexes.
+- **Villages:** painted Small Villages for the four human factions through `SettlementLayer`. Other tiers and the Aswang keep the older icon (`hasSettlementArt`).
+- **Loading:** the terrain and village art is preloaded by `WorldScene.preload`.
+- **Smoke test:** accepts a painted village, which has no icon texture.
+- **Review:** `docs/visual-overhaul/reviews/live-map-painted-near.png` and `-far.png`.
