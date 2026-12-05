@@ -14,6 +14,9 @@ export interface SettlementView { faction: string; tier: TierId; x: number; y: n
  * Director (BV-96): a village in forest stands in a clearing cut out of the jungle; on plains, hills, swamp, coast and river banks the stilt houses
  * stand directly on the land or in the water, with no clearing. Terrains the director has not ruled on (mountains) also get none, until asked.
  */
+/** Director (BV-97): villages drawn bigger on the overworld map. Every part, gap and shadow scales together, from the settlement's centre. */
+export const SETTLEMENT_SCALE = 1.5;
+
 export const CLEARING_TERRAINS: readonly string[] = ['forest'];
 export const clearingOn = (terrain: string | undefined): boolean => !!terrain && CLEARING_TERRAINS.includes(terrain);
 
@@ -69,18 +72,18 @@ export class SettlementLayer {
 
   add(v: SettlementView): void {
     const parts = PARTS[v.faction], layout = LAYOUT[v.tier], ground = GROUND[v.tier];
-    const base = v.y * 0.001 + 3;
+    const base = v.y * 0.001 + 3, S = SETTLEMENT_SCALE;
     if (ground && v.ground !== false && clearingOn(v.terrain) && this.delivered(ground)) {
       const e = assetEntry(ground);
-      this.objects.push(this.scene.add.image(v.x, v.y, this.groundTexture(ground)).setOrigin(e.anchor?.[0] ?? 0.5, e.anchor?.[1] ?? 0.5).setScale(1 / texelsOf(e)).setDepth(base));
+      this.objects.push(this.scene.add.image(v.x, v.y, this.groundTexture(ground)).setOrigin(e.anchor?.[0] ?? 0.5, e.anchor?.[1] ?? 0.5).setScale(S / texelsOf(e)).setDepth(base));
     }
-    if (!parts || !layout) { this.placeholder(v.x, v.y, 40, `${v.faction} ${v.tier}`, base + 0.5); return; }
+    if (!parts || !layout) { this.placeholder(v.x, v.y, 40 * S, `${v.faction} ${v.tier}`, base + 0.5); return; }
     // Back to front, so nearer buildings overlap the ones behind.
     for (const [dx, dy, hi] of [...layout].sort((a, b) => a[1] - b[1])) {
-      const id = hi < 0 ? parts.hall : parts.houses[(hi + v.seed) % parts.houses.length]!, x = v.x + dx, y = v.y + dy, e = assetEntry(id), want = e.size?.w ?? 24, d = base + 0.1 + (dy + 40) * 0.001;
+      const id = hi < 0 ? parts.hall : parts.houses[(hi + v.seed) % parts.houses.length]!, x = v.x + dx * S, y = v.y + dy * S, e = assetEntry(id), want = (e.size?.w ?? 24) * S, d = base + 0.1 + (dy + 40) * 0.001;
       this.objects.push(this.scene.add.image(x + want * 0.12, y + 1.5, this.shadowTexture()).setDisplaySize(want * 1.15, want * 0.34).setDepth(d - 0.0005));
       if (!this.delivered(id)) { this.placeholder(x, y, want, id.replace('settle_', ''), d); continue; }
-      this.objects.push(this.scene.add.image(x, y, textureKey(id)).setOrigin(e.anchor?.[0] ?? 0.5, e.anchor?.[1] ?? 1).setScale(1 / texelsOf(e)).setDepth(d));
+      this.objects.push(this.scene.add.image(x, y, textureKey(id)).setOrigin(e.anchor?.[0] ?? 0.5, e.anchor?.[1] ?? 1).setScale(S / texelsOf(e)).setDepth(d));
     }
   }
 
