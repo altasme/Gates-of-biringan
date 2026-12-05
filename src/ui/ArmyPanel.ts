@@ -11,7 +11,7 @@ import { UI, UI_FONT } from './theme';
 export const armyName = (a: Army): string => `Army ${a.id.replace('army-', '')}`;
 const PER_PAGE = 4;
 
-export interface ArmyPanelHooks { present: () => void; color: (faction: string) => number; onChange: () => void; onDeselect: () => void; onSelect: (id: string) => void; onNext: () => void; onSettlement: (id: string) => void; settlementAt: (a: Army) => string | undefined; isPlayer: (a: Army) => boolean; message: () => string }
+export interface ArmyPanelHooks { present: () => void; color: (faction: string) => number; onChange: () => void; onDeselect: () => void; onSelect: (id: string) => void; onNext: () => void; onSettlement: (id: string) => void; settlementAt: (a: Army) => string | undefined; isPlayer: (a: Army) => boolean; message: () => string; /** Could this hex be a settlement site (the approved site rules)? */ canFoundHere: (a: Army) => boolean; onFound: (a: Army) => void }
 
 /** The selected army's information card and actions (docked on the interface camera), plus the merge and transfer dialogs. All rules live in src/sim/campaign/armies.ts. */
 export class ArmyPanel {
@@ -47,6 +47,7 @@ export class ArmyPanel {
     if (mine) {
       if (friends.length) { actions.push({ label: 'MERGE', icon: 'merge', fn: () => this.openDialog('merge', a), group: 'army' }); actions.push({ label: 'TRANSFER', icon: 'transfer', fn: () => this.openDialog('transfer', a), group: 'army' }); }
       const st = this.hooks.settlementAt(a); if (st) actions.push({ label: 'SETTLEMENT', icon: 'manage', fn: () => this.hooks.onSettlement(st), group: 'army' });
+      if (!st && this.hooks.canFoundHere(a)) actions.push({ label: 'FOUND SETTLEMENT', icon: 'manage', fn: () => this.hooks.onFound(a), group: 'army' });
       if (armiesAt(this.state, a).length > 1) actions.push({ label: 'NEXT ARMY', icon: 'next', fn: () => this.hooks.onNext(), group: 'army' });
     }
     actions.push({ label: 'DESELECT', icon: 'close', fn: () => this.hooks.onDeselect(), group: 'army' });

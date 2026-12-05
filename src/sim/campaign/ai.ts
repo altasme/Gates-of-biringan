@@ -10,6 +10,7 @@ import behaviourJson from '../../data/aiBehaviour.json';
 import { defendersAt } from './battles';
 import { knowledgeFor, type Knowledge } from './fog';
 import { aiSpend, type SpendingProfile } from './aiSpending';
+import { aiFound } from './aiFounding';
 import { objectiveHex, planObjectives, sameHex, strengthOf } from './strategy';
 import type { Army, OverworldState } from './state';
 export { strengthOf };
@@ -124,12 +125,15 @@ export function aiRecruit(ctx: AiContext): { queued: number; assigned: number; f
  */
 export function campaignAi(state: OverworldState, faction: string): { attacks: number; moves: number; idle: number; recruited: number; defended: number; retreated: number; declined: number; developed: number } {
   const ctx = aiContext(state, faction), result = { attacks: 0, moves: 0, idle: 0, recruited: 0, defended: 0, retreated: 0, declined: 0, developed: 0 }, b = behaviourFor(ctx.config);
+  let settler: string | undefined; // human AI only: a deliberate founding decision (aiFounding.ts), taken before the turn's spending so the cost is still there; the army off founding gets no military order this turn
+  if (faction !== ASWANG) { const f = aiFound(state, faction, ctx.know, BEHAVIOUR.threatRadius, stepToward); settler = f.busy; if (f.founded) result.developed++; }
   if (faction !== ASWANG) { // spending in priority order, re-evaluated every turn (aiSpending.ts); the Aswang do not recruit or develop
     const sp = aiSpend(state, { faction, know: ctx.know, profile: b.spending, attackMargin: BEHAVIOUR.attackMargin, recruitPerSettlementPerTurn: b.recruitPerSettlementPerTurn, develop: b.developSettlements });
     result.developed = sp.essential + sp.lower; result.recruited = sp.urgent + sp.minimum + sp.additional;
   }
   const plan = faction !== ASWANG && b.planning ? planObjectives(state, faction, { threatRadius: BEHAVIOUR.threatRadius, weakArmyFraction: BEHAVIOUR.weakArmyFraction, attackMargin: BEHAVIOUR.attackMargin, reinforceAllies: b.reinforceAllies, retreatWeak: b.retreatWhenOutmatched, know: ctx.know, targetSelection: b.targetSelection }) : undefined;
-  const ids = armiesList(state).filter((a) => a.faction === faction).map((a) => a.id);
+  if (settler && plan) delete plan[settler];
+  const ids = armiesList(state).filter((a) => a.faction === faction && a.id !== settler).map((a) => a.id);
   for (const id of ids) {
     const army = state.armies[id]; if (!army || army.remainingMovement < 1) { result.idle++; continue; } // a battle may have removed it
     if (occupiedHexBy(state, faction, army)) { result.idle++; continue; } // hold the settlement until the occupation completes

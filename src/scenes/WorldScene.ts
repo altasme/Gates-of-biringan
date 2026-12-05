@@ -33,6 +33,7 @@ import { ContextPanel, type CtxAction, type CtxSpec } from '../ui/hud/ContextPan
 import { Drawer, type DrawerRow, type DrawerSpec } from '../ui/hud/Drawer';
 import { deriveAlerts } from '../ui/hud/alerts';
 import { armyName } from '../ui/ArmyPanel';
+import { foundSettlement, siteProblems } from '../sim/campaign/founding';
 import { tierDef } from '../sim/campaign/catalog';
 
 /** A faction's colour (its first unit's banner colour), as the territory borders use it. */
@@ -240,6 +241,8 @@ export class WorldScene extends Phaser.Scene {
       onSettlement: (id) => { this.openSettlement(id); },
       settlementAt: (a) => Object.values(this.game_state.settlements).find((s) => s.col === a.col && s.row === a.row)?.id,
       isPlayer: (a) => a.faction === this.game_state.faction, message: () => this.armyMsg,
+      canFoundHere: (a) => siteProblems(this.game_state, a.faction, a).length === 0,
+      onFound: (a) => { const r = foundSettlement(this.game_state, a.faction, a); if (!r.ok) { this.armyMsg = r.reasons.join(' '); this.armyPanel.show(a.id); return; } this.say(`${r.settlement!.name} founded.`); this.afterArmyChange(); void this.autosave(); },
     });
     this.drawFog(); this.drawImprovements(); this.drawTerritory(); this.drawCorruption(); this.drawSettlements(); this.drawArmies();
     this.select({ col: first.col, row: first.row });

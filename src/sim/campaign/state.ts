@@ -56,7 +56,7 @@ export interface Settlement {
 /** One squad: soldiers of ONE unit type (a faction unit id from units.json); occupies one army slot however many soldiers it has. */
 export interface Squad { id: string; unitId: string; soldiers: number }
 /** A campaign army. `remainingMovement` never exceeds `movementAllowance`; `refreshedTurn` is the campaign turn on which movement was last refreshed (so a turn never refreshes twice). */
-export interface Army { id: string; faction: string; col: number; row: number; squads: Squad[]; movementAllowance: number; remainingMovement: number; refreshedTurn: number }
+export interface Army { id: string; faction: string; col: number; row: number; squads: Squad[]; movementAllowance: number; remainingMovement: number; refreshedTurn: number; /** An Aswang army spawned by a Portal remembers which one (tracking and debugging; absent otherwise). */ originPortal?: string }
 
 export interface OverworldState {
   kind: 'overworld'; v: 4; seed: number; turn: number; faction: string;

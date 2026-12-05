@@ -45,7 +45,7 @@ export function buildReport(state: OverworldState, c: ReportCycle): TurnReport {
       preRetreats: pick(ev, 'preRetreat').filter(own), armiesCreated: pick(ev, 'armyCreated').filter(own),
     },
     territory: {
-      captured: pick(ev, 'captured').filter((e) => e.to === me || e.from === me || e.seen), occupations: pick(ev, 'occupation').filter((e) => e.occupier === me || e.seen || state.settlements[e.settlement]?.faction === me),
+      founded: pick(ev, 'founded').filter((e) => e.faction === me || e.seen), captured: pick(ev, 'captured').filter((e) => e.to === me || e.from === me || e.seen), occupations: pick(ev, 'occupation').filter((e) => e.occupier === me || e.seen || state.settlements[e.settlement]?.faction === me),
       spotted: pick(ev, 'spotted'), blightHexes: pick(ev, 'blight').reduce((n, e) => n + e.hexes.length, 0), newlyCorrupted: pick(ev, 'blight').reduce((n, e) => n + e.corrupted, 0), newlyBlighted: pick(ev, 'blight').reduce((n, e) => n + e.blighted, 0),
       portalsDestroyed: pick(ev, 'portalDestroyed').filter((e) => e.by === me || e.seen),
     },

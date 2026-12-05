@@ -44,6 +44,7 @@ export function reportSections(r: TurnReport): ReportSection[] {
   for (const x of m.armiesCreated) mil.push({ text: `New army formed at (${x.hex.col}, ${x.hex.row}) with ${plural(x.squads, 'squad')}`, tone: 'dim' });
   out.push({ id: 'military', title: 'Military', rows: mil });
   const t = r.territory, ter: ReportRow[] = [];
+  for (const f of t.founded) ter.push({ text: `${fname(f.faction)} founded ${f.name}`, tone: f.faction === me ? 'good' : 'warn' });
   for (const c of t.captured) ter.push({ text: `${c.name} captured by ${fname(c.to)}${c.from ? ` from ${fname(c.from)}` : ''}`, tone: c.to === me ? 'good' : c.from === me ? 'bad' : 'warn' });
   for (const o of t.occupations) ter.push({ text: o.change === 'started' ? `${o.name}: occupation by ${fname(o.occupier)} begins` : o.change === 'progress' ? `${o.name}: occupied by ${fname(o.occupier)}, ${o.turns} of 3 turns` : o.change === 'completed' ? `${o.name}: occupation complete, it changes hands` : `${o.name}: occupation by ${fname(o.occupier)} interrupted after ${plural(o.turns, 'turn')}`, tone: o.occupier === me ? (o.change === 'interrupted' ? 'bad' : 'good') : o.change === 'interrupted' ? 'good' : 'warn' });
   for (const s of t.spotted) ter.push({ text: `${fname(s.faction)} army spotted at (${s.hex.col}, ${s.hex.row})`, tone: 'warn' });

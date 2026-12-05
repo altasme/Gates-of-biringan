@@ -638,3 +638,6 @@ Director approved the seven prototypes and asked to mass-produce the rest (BV-95
 ## Session - Aswang/Human AI audit (BV-112)
 - Audit with seeded Conquest runs; fixed Portal self-destruction and the frozen AI (own-hex vision); Conquest display name; tests `aswangRework.test.ts`, `conquestName.test.ts`.
 - **BV-113:** battle set-piece brief (B2, 10 images): fortress and camp per faction, Gate to Biringan, summoning circle, chosen by battle type. Backdrop (B3) deferred until the battlefield length is settled.
+
+## Session - Horde spawning and settlement founding (BV-113)
+- Per-Portal horde spawning with the approved size table; founding rules, AI founding and the FOUND SETTLEMENT action. Cost and population left unapproved.

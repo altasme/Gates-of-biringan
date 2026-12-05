@@ -30,3 +30,6 @@ Method: read the code and ran seeded Conquest games (4 humans, player Tagalog, f
 4. Last-known-enemy memory per faction (saved, updated only when seen), used by the Aswang to hunt and by humans to respond; Portals as human targets.
 5. Human expansion: founding new settlements has no rule yet; need the rules (cost, placement, limits).
 6. Visible Portal presentation: a destroyed Portal is not drawn at all and the inspect panel shows no Portal HP; proposed marker and panel.
+
+## Update (BV-113)
+Proposals 1, 2, 3 (spawn size, escalation, per-Portal state) and 5 (founding rules) are now implemented per the director addendum; see BV-113. Still open: last-known-enemy memory, Portals as human targets, destroyed-Portal marker and Portal HP panel, and the founding cost and population values.
