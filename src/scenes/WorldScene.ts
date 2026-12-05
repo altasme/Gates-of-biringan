@@ -21,11 +21,28 @@ import { createOverworld, migrateOverworld, worldFor, type OverworldState } from
 import { factionStock } from '../sim/campaign/inventory';
 import { activePortals } from '../sim/campaign/corruption';
 import { MESSENGER } from '../render/gameArt';
+import { HUD, hudText, iconKey, type IconId } from '../ui/hud/hudStyle';
+import { IconButton } from '../ui/hud/IconButton';
+import { ContextPanel, type CtxAction, type CtxSpec } from '../ui/hud/ContextPanel';
+import { Drawer, type DrawerRow, type DrawerSpec } from '../ui/hud/Drawer';
+import { deriveAlerts } from '../ui/hud/alerts';
+import { armyName } from '../ui/ArmyPanel';
+import { tierDef } from '../sim/campaign/catalog';
+
+/** A faction's colour (its first unit's banner colour), as the territory borders use it. */
+const factionColor = (f: string): number => rosterOf(f)[0]?.color ?? 0x888888;
+
+type NavId = 'settlements' | 'armies' | 'recruit' | 'territory' | 'reports';
+/** (B) The empire management views, in rail order. Diplomacy is absent: the game has no diplomacy. */
+const NAV: { id: NavId; icon: IconId; label: string }[] = [
+  { id: 'settlements', icon: 'settlements', label: 'TOWNS' }, { id: 'armies', icon: 'armies', label: 'ARMIES' }, { id: 'recruit', icon: 'recruit', label: 'RECRUIT' },
+  { id: 'territory', icon: 'territory', label: 'LANDS' }, { id: 'reports', icon: 'reports', label: 'REPORTS' },
+];
 import { settlementTexture } from '../render/SettlementArt';
 import { detailFor, labelsVisible, markerScale } from '../render/settlementVisual';
 import { playerMayManage, populationCapacity } from '../sim/campaign/buildings';
 import { applyBattleResult, attackTargets, battleSetupFor, startBattle } from '../sim/campaign/battles';
-import { armiesAt, armiesList, armyMarkerLabel, moveArmy, reachable } from '../sim/campaign/armies';
+import { armiesAt, armiesList, armyMarkerLabel, MAX_SQUADS, moveArmy, reachable, totalSoldiers } from '../sim/campaign/armies';
 import { ArmyPanel } from '../ui/ArmyPanel';
 import { ART_H, improvementTexture } from '../render/ImprovementArt';
 import { depositMarker } from '../sim/campaign/deposits';
@@ -90,10 +107,20 @@ export class WorldScene extends Phaser.Scene {
   private uiObjects: Phaser.GameObjects.GameObject[] = [];
   private cursor?: Phaser.GameObjects.Image;
   private topBar!: Phaser.GameObjects.Text;
-  private panel!: Phaser.GameObjects.Text;
+  /** BV-106 HUD: the chrome (top bar, navigation rail, bell, campaign controls), rebuilt on resize; the context panel; one drawer. */
+  private hudObjs: Phaser.GameObjects.GameObject[] = [];
+  private ctx!: ContextPanel;
+  private drawer!: Drawer;
+  private navBtns: Partial<Record<NavId, IconButton>> = {};
+  private bell?: IconButton;
+  private status: { chip?: Phaser.GameObjects.Arc; name?: Phaser.GameObjects.Text; round?: Phaser.GameObjects.Text; day?: Phaser.GameObjects.Image; pill?: Phaser.GameObjects.Text } = {};
+  /** Region name by hex index (context panel titles). */
+  private regionAt = new Map<number, string>();
+  /** Reports: this session's campaign history, newest last (turns, AI messages, battles, your messages). Presentation only, not saved. */
+  reports: { round: number; title: string; text: string; at?: { col: number; row: number } }[] = [];
   private drag?: { x: number; y: number; moved: boolean };
   private pinch?: { dist: number; zoom: number };
-  btns: Button[] = [];
+  btns: (Button | IconButton)[] = [];
 
   constructor() { super('World'); }
 
@@ -106,7 +133,7 @@ export class WorldScene extends Phaser.Scene {
 
   create(): void {
     // Phaser reuses this scene object when it is started again: forget everything of the previous run (its display objects are already destroyed).
-    this.worldObjects = []; this.recoverBtns = []; this.uiObjects = []; this.settleImgs = []; this.settleView = { detail: '', zoom: 0 }; this.armyMarkers = []; this.regionLabels = []; this.labelZoom = 0; this.reachImgs = []; this.corruptImgs = []; this.improvImgs = []; this.terrImgs = []; this.fogImgs = []; this.fogVis = new Set(); this.territoryBtns = []; this.btns = [];
+    this.worldObjects = []; this.recoverBtns = []; this.uiObjects = []; this.settleImgs = []; this.settleView = { detail: '', zoom: 0 }; this.armyMarkers = []; this.regionLabels = []; this.labelZoom = 0; this.reachImgs = []; this.corruptImgs = []; this.improvImgs = []; this.terrImgs = []; this.fogImgs = []; this.fogVis = new Set(); this.territoryBtns = []; this.btns = []; this.hudObjs = []; this.navBtns = {}; this.bell = undefined; this.status = {}; this.reports = []; this.regionAt = new Map();
     this.selectedArmy = undefined; this.selected = undefined; this.armyMsg = ''; this.locked = false; this.nightNow = false; this.settlementPanel = undefined; this.drag = undefined; this.pinch = undefined; this.playbackTimer = undefined;
     this.alive = true; this.events.once('shutdown', () => { this.alive = false; this.world = undefined as unknown as World; this.game_state = undefined as unknown as OverworldState; }); void this.start(); }
 
@@ -142,7 +169,8 @@ export class WorldScene extends Phaser.Scene {
     const clear = new Set(Object.values(this.game_state.settlements).map((s) => `${s.col},${s.row}`));
     this.terrainView = new TerrainLayer(this, this.world, { col0: 0, row0: 0, cols: this.world.cols, rows: this.world.rows }, clear);
     this.terrainView.onNew = (img) => { this.worldObjects.push(img); this.ui?.ignore(img); };
-    this.regionLabels = regionsOf(this.world).map((r) => {
+    const regions = regionsOf(this.world); for (const r of regions) for (const h of r.hexes) this.regionAt.set(index(this.world, h), r.name);
+    this.regionLabels = regions.map((r) => {
       const p = hexToPixel(r.at, MAP.hexSize), water = r.kind === 'river' || r.kind === 'lake', big = r.hexes.length >= 40 ? 22 : r.hexes.length >= 12 ? 18 : 15;
       const text = this.add.text(p.x, p.y - MAP.hexSize * 0.35, r.name, { fontFamily: TITLE_FONT, fontStyle: 'italic bold', fontSize: `${big}px`, color: water ? '#d6ecf7' : '#f6ecd2', stroke: '#1a1410', strokeThickness: 4 })
         .setOrigin(0.5).setDepth(5.8).setAlpha(0.92).setVisible(false); // over the land and villages, under the armies (5.9+) and the fog (9)
@@ -154,9 +182,10 @@ export class WorldScene extends Phaser.Scene {
     const first = Object.values(this.game_state.settlements)[0]!, s = hexToPixel(first, MAP.hexSize);
     cam.setZoom(1); cam.centerOn(s.x, s.y);
     this.armyPanel = new ArmyPanel(this, this.game_state, (o) => { this.uiObjects.push(o); this.cameras.main.ignore(o); }, {
+      present: () => this.renderContext(), color: (f) => factionColor(f),
       onChange: () => { this.afterArmyChange(); },
       onDeselect: () => this.selectArmy(undefined), onSelect: (id) => this.selectArmy(id), onNext: () => this.nextArmy(),
-      onSettlement: (id) => this.openSettlement(id),
+      onSettlement: (id) => { this.openSettlement(id); },
       settlementAt: (a) => Object.values(this.game_state.settlements).find((s) => s.col === a.col && s.row === a.row)?.id,
       isPlayer: (a) => a.faction === this.game_state.faction, message: () => this.armyMsg,
     });
@@ -170,31 +199,19 @@ export class WorldScene extends Phaser.Scene {
 
   private addUi<T extends Phaser.GameObjects.GameObject>(o: T): T { this.uiObjects.push(o); this.cameras.main.ignore(o); return o; }
 
+  /** The HUD (BV-106, docs/visual-overhaul/HUD.md): screen-wide overlays and the context panel and drawer once; the chrome per screen size. */
   private buildInterface(width: number, height: number): void {
-    const bar = this.addUi(this.add.rectangle(0, 0, width, 54, 0x0b0816, 0.82).setOrigin(0, 0).setDepth(10));
-    this.topBar = this.addUi(this.add.text(18, 14, '', { fontFamily: UI_FONT, fontSize: '22px', fontStyle: 'bold', color: UI.text, stroke: '#0c0a12', strokeThickness: 4 }).setDepth(11));
-    // Painted resource icons (icon_resources) with their amounts; the plain text line above stays as the fallback when the icons are not loaded.
-    this.resRow = [];
-    if (partFrame(this, 'icon_resources', 'gold')) {
-      this.topBar.setVisible(false);
-      for (const r of ['gold', 'food', 'lumber', 'iron', 'population']) {
-        const icon = this.addUi(this.add.image(0, 27, textureKey('icon_resources'), partFrame(this, 'icon_resources', r)).setDepth(11));
-        icon.setScale(34 / icon.height);
-        const text = this.addUi(this.add.text(0, 27, '', { fontFamily: UI_FONT, fontSize: '22px', fontStyle: 'bold', color: UI.text, stroke: '#0c0a12', strokeThickness: 4 }).setOrigin(0, 0.5).setDepth(11));
-        this.resRow.push({ icon, text });
-      }
-    }
-    this.panel = this.addUi(this.add.text(18, height - 196, '', { fontFamily: UI_FONT, fontSize: '19px', color: UI.text, stroke: '#0c0a12', strokeThickness: 4, lineSpacing: 4, backgroundColor: '#0b0816cc', padding: { x: 12, y: 8 } }).setDepth(11));
-    const back = this.addUi(new Button(this, width - 110, height - 56, 'MENU', () => this.scene.start('MainMenu'), { width: 180, fontSize: 26 }).setDepth(12));
-    const zin = this.addUi(new Button(this, width - 60, 130, '+', () => this.zoomTo(this.cameras.main.zoom * 1.25), { width: 96, fontSize: 40 }).setDepth(12));
-    const zout = this.addUi(new Button(this, width - 60, 238, '−', () => this.zoomTo(this.cameras.main.zoom / 1.25), { width: 96, fontSize: 40 }).setDepth(12));
-    this.turnInfo = this.addUi(this.add.text(width - 18, 15, '', { fontFamily: UI_FONT, fontSize: '19px', fontStyle: 'bold', color: UI.goldText, stroke: '#0c0a12', strokeThickness: 4 }).setOrigin(1, 0).setDepth(11));
     this.nightOverlay = this.addUi(this.add.rectangle(0, 0, width, height, parseInt(SETUP_RULES.visual.nightOverlay.slice(1), 16), 1).setOrigin(0, 0).setDepth(9).setBlendMode(Phaser.BlendModes.MULTIPLY).setAlpha(0));
     this.nightFog = this.addUi(this.add.rectangle(0, 0, width, height, 0xb8c8ff, 1).setOrigin(0, 0).setDepth(9).setAlpha(0));
     this.banner = this.addUi(this.add.text(width / 2, height / 2 - 40, '', { fontFamily: TITLE_FONT, fontSize: '54px', fontStyle: 'bold', color: '#f2e9d0', stroke: '#0c0a12', strokeThickness: 8, backgroundColor: '#0b0816cc', padding: { x: 28, y: 14 } }).setOrigin(0.5).setDepth(20).setVisible(false));
-    const end = this.addUi(new Button(this, width - 110, height - 120, 'END TURN', () => this.endTurn(), { width: 180, fontSize: 24 }).setDepth(12));
-    const save = this.addUi(new Button(this, width - 295, height - 56, 'SAVE', () => { void this.saveGame(); }, { width: 170, fontSize: 24 }).setDepth(12));
-    this.btns = [back, zin, zout, end, save]; this.endBtn = end; void bar;
+    // Test hooks kept from the earlier HUD: the plain resource line and the turn line (hidden; the HUD draws the same facts).
+    this.topBar = this.addUi(this.add.text(18, 14, '', { fontFamily: UI_FONT, fontSize: '22px' }).setVisible(false));
+    this.turnInfo = this.addUi(this.add.text(width - 18, 15, '', { fontFamily: UI_FONT, fontSize: '19px' }).setOrigin(1, 0).setVisible(false));
+    const reg = <T extends Phaser.GameObjects.GameObject>(o: T): T => this.addUi(o);
+    this.ctx = new ContextPanel(this, reg, () => { const { width: w } = this.scale.gameSize, l = this.layout(w); return { x: l.ctxX, bottom: l.bottom, w: l.ctxW, top: l.top }; });
+    this.drawer = new Drawer(this, reg, (side) => { const { width: w } = this.scale.gameSize, l = this.layout(w); return side === 'left' ? { x: l.ctxX, y: l.top, w: HUD.drawerW, h: l.bottom - l.top } : { x: w - HUD.space - HUD.drawerW, y: l.top, w: HUD.drawerW, h: l.bottom - l.top }; }, () => { this.markNav(); this.ctx.visible = true; this.renderContext(); });
+    this.input.keyboard?.on('keydown-ESC', () => this.escape());
+    this.buildChrome(width, height);
     this.cursor = this.add.image(0, 0, bake(this, 'world:cursor', HEX_W + 16, 2 * MAP.hexSize + 16, (g) => {
       const pts = Array.from({ length: 6 }, (_, i) => { const a = (Math.PI / 180) * (60 * i - 30); return new Phaser.Math.Vector2(HEX_W / 2 + 8 + MAP.hexSize * Math.cos(a), MAP.hexSize + 8 + MAP.hexSize * Math.sin(a)); });
       g.lineStyle(5, 0xf0d48a, 1).strokePoints(pts, true, true); g.lineStyle(2, 0x140f1c, 0.7).strokePoints(pts.map((p) => new Phaser.Math.Vector2(HEX_W / 2 + 8 + (p.x - HEX_W / 2 - 8) * 0.92, MAP.hexSize + 8 + (p.y - MAP.hexSize - 8) * 0.92)), true, true);
@@ -202,7 +219,56 @@ export class WorldScene extends Phaser.Scene {
     this.worldObjects.push(this.cursor); this.ui.ignore(this.cursor);
   }
 
-  private onResize(): void { const { width, height } = this.scale.gameSize; this.ui.setSize(width, height); this.cameras.main.setSize(width, height); this.refreshView(); }
+  /** HUD regions for a screen width (height is always 720): top bar, navigation rail, context panel, campaign controls. */
+  private layout(width: number): { top: number; bottom: number; railX: number; ctxX: number; ctxW: number; ctrlX: number; ctrlW: number } {
+    const ctrlW = 4 * HUD.touch + 3 * HUD.space, ctrlX = width - HUD.space - ctrlW, railX = HUD.space, ctxX = railX + HUD.touch + HUD.space;
+    return { top: HUD.topBarH + HUD.space, bottom: this.scale.gameSize.height - HUD.space, railX, ctxX, ctxW: Math.min(860, ctrlX - HUD.space * 2 - ctxX), ctrlX, ctrlW };
+  }
+
+  /** The HUD chrome: (A) top bar, (B) navigation rail, (C) notification bell, (F) campaign controls. */
+  private buildChrome(width: number, height: number): void {
+    for (const o of this.hudObjs) o.destroy(); this.hudObjs = []; this.resRow = []; this.navBtns = {};
+    const keep = <T extends Phaser.GameObjects.GameObject>(o: T): T => { this.hudObjs.push(o); return this.addUi(o); };
+    const L = this.layout(width), d = HUD.depth;
+    // A. Top bar: empire status and resources.
+    keep(this.add.image(0, 0, bake(this, `hud:topbar:${width}`, width, HUD.topBarH + 6, (g) => {
+      g.fillStyle(HUD.surface, 0.95).fillRect(0, 0, width, HUD.topBarH); g.fillStyle(0x1b2036, 0.6).fillRect(0, 0, width, HUD.topBarH * 0.45);
+      g.lineStyle(2, HUD.rim, 1).lineBetween(0, HUD.topBarH - 1, width, HUD.topBarH - 1); g.lineStyle(4, 0x000000, 0.3).lineBetween(0, HUD.topBarH + 2, width, HUD.topBarH + 2);
+    })).setOrigin(0, 0).setDepth(d.bar));
+    for (const r of ['gold', 'food', 'lumber', 'iron', 'population']) {
+      const fr = partFrame(this, 'icon_resources', r);
+      const icon = keep(fr ? this.add.image(0, 28, textureKey('icon_resources'), fr) : this.add.image(0, 28, iconKey(this, 'settlements'))).setDepth(d.bar + 1);
+      icon.setScale(32 / icon.height);
+      const text = keep(hudText(this, 0, 28, '', 'number').setOrigin(0, 0.5).setDepth(d.bar + 1));
+      this.resRow.push({ icon, text });
+    }
+    this.status = {
+      chip: keep(this.add.circle(0, 28, 9, 0x888888).setStrokeStyle(2, HUD.rimBright).setDepth(d.bar + 1)),
+      name: keep(hudText(this, 0, 28, '', 'title').setOrigin(0, 0.5).setDepth(d.bar + 1)),
+      round: keep(hudText(this, 0, 28, '', 'number', 0, HUD.gold).setOrigin(0, 0.5).setDepth(d.bar + 1)),
+      day: keep(this.add.image(0, 28, iconKey(this, 'sun')).setScale(0.8).setDepth(d.bar + 1)),
+      pill: keep(this.add.text(0, 28, '', { fontFamily: UI_FONT, fontSize: '15px', fontStyle: 'bold', color: '#140f1c', backgroundColor: '#e9cf8a', padding: { x: 10, y: 5 } }).setOrigin(1, 0.5).setDepth(d.bar + 1)),
+    };
+    // B. Navigation rail: empire management views (each opens one drawer).
+    NAV.forEach((n, i) => { this.navBtns[n.id] = keep(new IconButton(this, L.railX + HUD.touch / 2, L.top + HUD.touch / 2 + i * (HUD.touch + HUD.space), n.icon, n.label, () => this.toggleNav(n.id)).setDepth(d.control)); });
+    // C. Notification center.
+    this.bell = keep(new IconButton(this, width - HUD.space - HUD.touch / 2, L.top + HUD.touch / 2, 'bell', 'ALERTS', () => this.toggleAlerts()).setDepth(d.control));
+    // F. Campaign controls: END TURN first (the strongest), then the compact row.
+    const rowY = L.bottom - HUD.touch - HUD.space - HUD.touch / 2, sq = (i: number): number => L.ctrlX + HUD.touch / 2 + i * (HUD.touch + HUD.space);
+    const zout = keep(new IconButton(this, sq(0), rowY, 'zoomOut', 'ZOOM OUT', () => this.zoomTo(this.cameras.main.zoom / 1.25)).setDepth(d.control));
+    const zin = keep(new IconButton(this, sq(1), rowY, 'zoomIn', 'ZOOM IN', () => this.zoomTo(this.cameras.main.zoom * 1.25)).setDepth(d.control));
+    const save = keep(new IconButton(this, sq(2), rowY, 'save', 'SAVE', () => { void this.saveGame(); }).setDepth(d.control));
+    const menu = keep(new IconButton(this, sq(3), rowY, 'menu', 'MENU', () => this.scene.start('MainMenu')).setDepth(d.control));
+    const end = keep(new Button(this, L.ctrlX + L.ctrlW / 2, L.bottom - HUD.touch / 2, 'END TURN', () => this.endTurn(), { width: L.ctrlW, height: HUD.touch, fontSize: 30 }).setDepth(d.control));
+    this.btns = [menu, zin, zout, end, save]; this.endBtn = end; // order kept for the tests: [3] is END TURN
+    void height;
+  }
+
+  private onResize(): void {
+    const { width, height } = this.scale.gameSize; this.ui.setSize(width, height); this.cameras.main.setSize(width, height);
+    this.nightOverlay.setSize(width, height); this.nightFog.setSize(width, height); this.banner.setPosition(width / 2, height / 2 - 40);
+    this.buildChrome(width, height); if (this.drawer.isOpen) this.drawer.close(); this.renderContext(); this.refreshView();
+  }
 
   /** Draw whatever part of the world the camera now sees. */
   private refreshView(): void {
@@ -210,13 +276,27 @@ export class WorldScene extends Phaser.Scene {
     this.updateSettlementZoom();
     this.terrainView.show(mx - hw - 60, my - hh - 60, mx + hw + 60, my + hh + 60);
     const g = this.game_state, f = g.faction, pop = Object.values(g.settlements).filter((s) => s.faction === f);
-    const af = activeFaction(g), mine = af === g.setup.playerFaction, name = FACTIONS[af]?.name ?? af;
-    this.turnInfo.setText(g.finalResult ? `GAME OVER  |  ${g.finalResult.kind === 'victory' ? 'VICTORY' : 'DEFEAT'}  |  Round ${g.finalResult.round}` : `Round ${g.turn}  |  ${name} (${mine ? 'you' : 'AI'})  |  ${isNight(g) ? 'Night' : 'Day'}`).setColor(g.finalResult ? (g.finalResult.kind === 'victory' ? '#9ee08a' : '#f08a8a') : af === 'aswang' ? '#c9a0ff' : UI.goldText);
-    this.endBtn.setEnabled(!this.locked && isPlayerTurn(g));
+    const af = activeFaction(g), mine = af === g.setup.playerFaction;
+    this.setStatus(af, g.turn, isNight(g), mine);
+    this.endBtn.setEnabled(!this.locked && isPlayerTurn(g)).setHighlighted(!this.locked && isPlayerTurn(g) && !g.finalResult);
     this.topBar.setText(`Gold ${factionStock(g, f, 'gold')}  Food ${factionStock(g, f, 'food')}  Lumber ${factionStock(g, f, 'lumber')}  Iron ${factionStock(g, f, 'iron')}  Pop ${pop.reduce((n, s) => n + s.population, 0)}/${pop.reduce((n, s) => n + populationCapacity(s), 0)}`);
     const amounts = [factionStock(g, f, 'gold'), factionStock(g, f, 'food'), factionStock(g, f, 'lumber'), factionStock(g, f, 'iron'), `${pop.reduce((n, s) => n + s.population, 0)}/${pop.reduce((n, s) => n + populationCapacity(s), 0)}`];
     let rx = 18;
-    this.resRow.forEach((e, i) => { e.icon.setX(rx + e.icon.displayWidth / 2); rx += e.icon.displayWidth + 5; e.text.setText(String(amounts[i])).setX(rx); rx += e.text.width + 18; });
+    this.resRow.forEach((e, i) => { e.icon.setX(rx + e.icon.displayWidth / 2); rx += e.icon.displayWidth + 6; e.text.setText(String(amounts[i])).setX(rx); rx += e.text.width + 22; });
+    this.refreshAlerts();
+  }
+
+  /** Top bar status (faction, round, day/night, whose turn); also the hidden turn line the tests read. */
+  private setStatus(faction: string, round: number, night: boolean, mine: boolean): void {
+    const g = this.game_state, name = FACTIONS[faction]?.name ?? faction, over = g.finalResult, W = this.scale.gameSize.width;
+    this.turnInfo.setText(over ? `GAME OVER  |  ${over.kind === 'victory' ? 'VICTORY' : 'DEFEAT'}  |  Round ${over.round}` : `Round ${round}  |  ${name} (${mine ? 'you' : 'AI'})  |  ${night ? 'Night' : 'Day'}`);
+    const st = this.status; if (!st.pill) return;
+    st.pill.setText(over ? (over.kind === 'victory' ? 'VICTORY' : 'DEFEAT') : this.locked && !mine ? 'AI TURN' : mine ? 'YOUR TURN' : 'AI TURN')
+      .setBackgroundColor(over ? (over.kind === 'victory' ? '#9ee08a' : '#f08a8a') : faction === 'aswang' ? '#c9a0ff' : mine ? '#e9cf8a' : '#9aa0b0').setX(W - HUD.space - HUD.touch - HUD.space * 2);
+    st.day!.setTexture(iconKey(this, night ? 'moon' : 'sun', night ? 0xc9d4ff : UI.goldBright)).setX(st.pill.x - st.pill.width - 26);
+    st.round!.setText(`Round ${over ? over.round : round}`).setX(st.day!.x - 22 - st.round!.width);
+    st.name!.setText(FACTIONS[g.faction]?.name ?? g.faction).setX(st.round!.x - 24 - st.name!.width);
+    st.chip!.setFillStyle(factionColor(g.faction)).setX(st.name!.x - 16);
   }
 
   zoomTo(z: number, around?: { x: number; y: number }): void {
@@ -286,7 +366,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   selectArmy(id: string | undefined): void {
-    this.selectedArmy = id; this.armyMsg = ''; this.drawArmies(); this.drawReach(); this.armyPanel.show(id); this.panel.setVisible(!id);
+    this.selectedArmy = id; this.armyMsg = ''; this.drawArmies(); this.drawReach(); this.armyPanel.show(id); if (id) this.drawer.close();
     const a = id ? this.game_state.armies[id] : undefined; if (a) this.select({ col: a.col, row: a.row });
   }
   private nextArmy(): void {
@@ -344,46 +424,83 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
-  /** The selected hex's territory text and its single build / upgrade button (only on the player's own territory, on the player's turn). */
-  private territoryInfo(i: number): string {
+  /** The selected hex's build / upgrade improvement actions (only on the player's own territory, on the player's turn); returns why any is unavailable. */
+  private territoryActions(i: number, out: CtxAction[]): string {
     const st = this.game_state, owner = territoryOwner(st, i);
-    const dm = depositMarker(st, i, st.faction, this.fogOf({ col: i % this.world.cols, row: Math.floor(i / this.world.cols) })), dep = dm ? `\nIron deposit: ${dm.state === 'open' ? 'can be developed (Iron Diggings)' : dm.state === 'known' ? 'remembered, not in view' : `not available to you yet - ${dm.reasons.join(' ')}`}` : '';
-    if (!owner) return `Territory: none${dep}`;
-    const here = Object.values(st.settlements).find((s) => s.col + s.row * this.world.cols === i), occ = here ? st.occupations?.[here.id] : undefined;
-    const occupied = occ ? `   OCCUPIED by ${FACTIONS[occ.faction]?.name ?? occ.faction}: ${occ.turns} of 3 turns` : '';
-    const im = st.improvements?.[i], ring = ringOf(st, i);
-    return `Territory: ${owner.name} (${FACTIONS[owner.faction]?.name ?? owner.faction}), ring ${ring}${occupied}   Improvement: ${im ? `${improvementDef(im.id).name} L${im.level}${im.build ? ` (building to L${im.build.toLevel}, ${im.build.turnsLeft} turns left)` : ''}${improvementActive(st, i) ? '' : ` - INACTIVE (${st.corruption?.[i]?.level ?? 'corrupted'} hex, produces nothing)`}` : 'none'}` + dep;
-  }
-  /** Recovery of legacy improvements a save migration could not place: one PLACE button per matching unplaced record that can go on the selected hex. */
-  private refreshRecoverButtons(i: number): string {
-    for (const b of this.recoverBtns) b.destroy(); this.recoverBtns = []; const st = this.game_state, owner = territoryOwner(st, i);
-    if (!owner || owner.faction !== st.faction) return '';
-    const list = unplacedOf(st, owner.id); if (!list.length) return '';
-    const { height } = this.scale.gameSize; let y = height - 276;
-    list.forEach((u) => {
-      if (!canPlaceUnplaced(st, u.id, i, st.faction).ok || !isPlayerTurn(st) || this.selectedArmy || this.locked) return;
-      const def = improvementDef(u.kind); this.recoverBtns.push(this.addUi(new Button(this, 18 + 180, y, `PLACE ${def.name.toUpperCase()} L${u.level} (RECOVERED)`, () => { if (placeUnplaced(st, u.id, i, st.faction).ok) { this.drawImprovements(); this.drawTerritory(); this.refreshView(); this.select(this.selected!); void this.autosave(); } }, { width: 360, fontSize: 20 }).setDepth(12))); y -= 50;
-    });
-    return `\nUnplaced (recovered) improvements of ${owner.name}: ${list.map((u) => `${improvementDef(u.kind).name} L${u.level}${u.build ? ` (work to L${u.build.toLevel} kept)` : ''}`).join(', ')} - they produce nothing until placed on an eligible hex of this settlement's territory.`;
-  }
-  private refreshTerritoryButton(i: number): string {
-    for (const b of this.territoryBtns) b.destroy(); this.territoryBtns = []; const st = this.game_state, owner = territoryOwner(st, i);
     if (!owner || owner.faction !== st.faction || !isPlayerTurn(st) || this.selectedArmy || this.locked) return '';
     if (Object.values(st.settlements).some((s) => s.col + s.row * this.world.cols === i)) return '';
     const im = st.improvements?.[i], cost = (c: Record<string, number | undefined>): string => Object.entries(c).map(([r, n]) => `${n} ${r}`).join(', ');
     // an existing improvement offers its upgrade; an empty hex offers every improvement this faction may build there (e.g. Rice Terraces and a Gold Mine on Mountains)
     const options = im ? [improvementDef(im.id)] : IMPROVEMENTS.filter((d) => availableTo(d, st.faction) && eligibleTerrain(st, d, i));
-    const { height } = this.scale.gameSize; let y = height - 226, why = '';
+    const why: string[] = [];
     for (const def of options) {
       const upgrade = !!im, check = upgrade ? canUpgradeImprovement(st, i, st.faction) : canBuildImprovement(st, i, def.id, st.faction), next = def.levels[upgrade ? im!.level : 0]!;
       if (upgrade && (im!.build || im!.level >= def.levels.length)) continue;
-      const btn = this.addUi(new Button(this, 18 + 180, y, `${upgrade ? 'UPGRADE' : 'BUILD'} ${def.name.toUpperCase()} (${cost(next.cost as Record<string, number>)})`, () => {
+      out.push({ group: 'territory', enabled: check.ok, label: `${upgrade ? 'UPGRADE' : 'BUILD'} ${def.name.toUpperCase()}\n${cost(next.cost as Record<string, number>)}`, fn: () => {
         const r = upgrade ? upgradeImprovement(st, i, st.faction) : buildImprovement(st, i, def.id, st.faction);
         if (r.ok) { this.drawImprovements(); this.drawTerritory(); this.refreshView(); this.select(this.selected!); void this.autosave(); }
-      }, { width: 360, fontSize: 20 }).setDepth(12)); btn.setEnabled(check.ok); this.territoryBtns.push(btn); y -= 50;
-      if (!check.ok) why += `\n${check.reasons.join(' ')}`;
+      } });
+      if (!check.ok && !why.includes(check.reasons.join(' '))) why.push(check.reasons.join(' '));
     }
-    return why;
+    return why.join(' ');
+  }
+  /** Recovery of legacy improvements a save migration could not place: one PLACE action per matching unplaced record that can go on the selected hex. */
+  private recoverActions(i: number, out: CtxAction[]): string {
+    const st = this.game_state, owner = territoryOwner(st, i);
+    if (!owner || owner.faction !== st.faction) return '';
+    const list = unplacedOf(st, owner.id); if (!list.length) return '';
+    for (const u of list) {
+      if (!canPlaceUnplaced(st, u.id, i, st.faction).ok || !isPlayerTurn(st) || this.selectedArmy || this.locked) continue;
+      const def = improvementDef(u.kind);
+      out.push({ group: 'recover', label: `PLACE ${def.name.toUpperCase()} L${u.level}\n(recovered)`, fn: () => { if (placeUnplaced(st, u.id, i, st.faction).ok) { this.drawImprovements(); this.drawTerritory(); this.refreshView(); this.select(this.selected!); void this.autosave(); } } });
+    }
+    return `Unplaced (recovered) improvements of ${owner.name}: ${list.map((u) => `${improvementDef(u.kind).name} L${u.level}${u.build ? ` (work to L${u.build.toLevel} kept)` : ''}`).join(', ')} - they produce nothing until placed on an eligible hex of this settlement's territory.`;
+  }
+
+  /** (B) Navigation: one drawer per management view; a second tap on the same icon closes it. */
+  private toggleNav(id: NavId): void {
+    if (this.locked) return;
+    if (this.drawer.id === id) { this.drawer.close(); return; }
+    this.openNav(id);
+  }
+  private openNav(id: NavId, keepPage = false): void {
+    const g = this.game_state, me = g.faction, mine = Object.values(g.settlements).filter((s) => s.faction === me), go = (h: { col: number; row: number }): void => { const p = hexToPixel(h, MAP.hexSize); this.cameras.main.centerOn(p.x, p.y); this.refreshView(); };
+    const color = factionColor(me);
+    let spec: DrawerSpec;
+    if (id === 'settlements') spec = { id, title: 'Settlements', rows: mine.map((s) => ({ title: s.name, chip: color, text: `${tierDef(s.tier).name}  -  population ${s.population}/${populationCapacity(s)}  -  ${s.projects.length} project${s.projects.length === 1 ? '' : 's'}${s.status !== 'normal' ? `  -  ${s.status}` : ''}`, fn: () => { this.drawer.close(); go(s); this.select(s); this.openSettlement(s.id); } })), empty: 'You hold no settlement.' };
+    else if (id === 'armies') spec = { id, title: 'Armies', rows: Object.values(g.armies).filter((a) => a.faction === me).map((a) => ({ title: armyName(a), chip: color, text: `${totalSoldiers(a)} soldiers  -  ${a.squads.length}/${MAX_SQUADS} squads  -  movement ${a.remainingMovement}/${a.movementAllowance}  -  hex (${a.col}, ${a.row})`, fn: () => { this.drawer.close(); go(a); this.selectArmy(a.id); } })), empty: 'You have no army in the field. Form one in a settlement (RECRUIT).' };
+    else if (id === 'recruit') spec = { id, title: 'Population & recruitment', rows: mine.map((s) => ({ title: s.name, chip: color, text: `population ${s.population}/${populationCapacity(s)}  -  ${(s.recruiting ?? []).length} in training  -  ${(s.garrison ?? []).length} squads waiting`, fn: () => { this.drawer.close(); go(s); this.select(s); if (this.openSettlement(s.id)) this.settlementPanel?.setMode('recruit'); } })), empty: 'You hold no settlement.' };
+    else if (id === 'territory') spec = { id, title: 'Territory', rows: mine.map((s) => { const hexes = Object.entries(g.territory ?? {}).filter(([, v]) => v === s.id).map(([k]) => Number(k)), ims = hexes.filter((k) => g.improvements?.[k]), bad = hexes.filter((k) => g.corruption?.[k]); return { title: s.name, chip: color, text: `${hexes.length} hexes  -  ${ims.length} improvement${ims.length === 1 ? '' : 's'}${bad.length ? `  -  ${bad.length} corrupted` : ''}`, fn: () => { this.drawer.close(); go(s); this.select(s); } }; }), empty: 'You hold no territory.' };
+    else spec = { id, title: 'Reports', subtitle: 'This session, newest first', rows: [...this.reports].reverse().map((r) => ({ title: `Round ${r.round}: ${r.title}`, text: r.text, fn: r.at ? () => { this.drawer.close(); go(r.at!); this.select(r.at!); } : undefined })), empty: 'Nothing has happened yet this session.' };
+    this.drawer.open('left', spec, keepPage); this.ctx.visible = false; this.ctx.render(undefined); this.markNav();
+  }
+  private markNav(): void { for (const n of NAV) this.navBtns[n.id]?.setHighlighted(this.drawer.id === n.id); this.bell?.setHighlighted(this.drawer.id === 'alerts'); }
+
+  /** (C) Notification center: alerts by priority (fog respected) and this round's messages. */
+  private alertList(): DrawerRow[] {
+    const g = this.game_state, alerts = deriveAlerts(g, (h) => this.visibleHex(h));
+    const rows: DrawerRow[] = alerts.map((a) => ({ title: a.title, text: a.text, stripe: HUD.priority[a.priority], fn: a.at ? () => { this.drawer.close(); const p = hexToPixel(a.at!, MAP.hexSize); this.cameras.main.centerOn(p.x, p.y); this.select(a.at!); this.refreshView(); } : undefined }));
+    for (const r of [...this.reports].reverse().filter((x) => x.round === g.turn && x.text && x.title === 'Message')) rows.push({ title: r.text, stripe: HUD.priority.info });
+    return rows;
+  }
+  private toggleAlerts(): void {
+    if (this.drawer.id === 'alerts') { this.drawer.close(); return; }
+    this.drawer.open('right', { id: 'alerts', title: 'Alerts', rows: this.alertList(), empty: 'All is quiet.' }); this.ctx.visible = false; this.ctx.render(undefined); this.markNav();
+  }
+  private refreshAlerts(): void {
+    if (!this.bell || !this.game_state) return;
+    const a = deriveAlerts(this.game_state, (h) => this.visibleHex(h)), crit = a.filter((x) => x.priority === 'critical').length, threat = a.filter((x) => x.priority === 'threat').length;
+    this.bell.setBadge(crit + threat || a.length, crit ? HUD.priority.critical : threat ? HUD.priority.threat : HUD.priority.event);
+    if (this.drawer.id === 'alerts') this.drawer.open('right', { id: 'alerts', title: 'Alerts', rows: this.alertList(), empty: 'All is quiet.' }, true);
+  }
+  private report(round: number, title: string, text: string, at?: { col: number; row: number }): void { this.reports.push({ round, title, text, at }); if (this.reports.length > 200) this.reports.shift(); }
+
+  /** Esc (desktop): close the top-most drawer, dialog or panel. */
+  private escape(): void {
+    if (this.drawer.isOpen) { this.drawer.close(); return; }
+    if (this.armyPanel.closeOpenDialog()) return;
+    if (this.settlementPanel) { this.settlementPanel.destroy(); this.settlementPanel = undefined; this.refreshView(); this.renderContext(); return; }
+    if (this.selectedArmy) this.selectArmy(undefined);
   }
 
   /** Completed and in-construction improvements on their real hex (faction art per asset, level, state). Only on hexes the player currently sees; an improvement on a Corrupted or Blighted hex is drawn inactive, never removed. */
@@ -479,8 +596,9 @@ export class WorldScene extends Phaser.Scene {
   /** The player ends their turn: the engine runs every faction until the player's next turn, the result is saved at once (a stable state), then the turns are played as banners and the day/night fade. */
   endTurn(): void {
     if (this.locked || !isPlayerTurn(this.game_state)) return;
-    this.settlementPanel?.destroy(); this.settlementPanel = undefined; this.armyPanel.hide(); this.selectedArmy = undefined; this.armyMsg = '';
-    const events = advanceTurn(this.game_state); this.world = worldFor(this.game_state);
+    this.settlementPanel?.destroy(); this.settlementPanel = undefined; this.drawer.close(); this.armyPanel.hide(); this.selectedArmy = undefined; this.armyMsg = '';
+    const events = advanceTurn(this.game_state);
+    for (const e of events) if (e.message && (e.type === 'aiAction' || e.type === 'aiFailed')) this.report(e.round, FACTIONS[e.faction]?.name ?? e.faction, e.message); this.world = worldFor(this.game_state);
     const pb = this.game_state.pendingBattle; if (pb) { void this.autosave().then(() => { if (this.alive) this.scene.start('Field', { setup: battleSetupFor(this.game_state, pb), overworld: { id: pb.id } }); }); return; } // an enemy attacked the player: the player fights the defence
     this.drawFog(); this.drawImprovements(); this.drawArmies(); this.drawReach(); this.drawTerritory(); this.drawCorruption(); this.drawSettlements(); if (this.selected) this.select(this.selected); void this.autosave();
     this.playTurns(events);
@@ -507,7 +625,7 @@ export class WorldScene extends Phaser.Scene {
     const next = (): void => {
       const e = steps[i++]; if (!e) { done(); return; }
       const mine = e.faction === g.setup.playerFaction, name = FACTIONS[e.faction]?.name ?? e.faction;
-      this.turnInfo.setText(`Round ${e.round}  |  ${name} (${mine ? 'you' : 'AI'})  |  ${e.night ? 'Night' : 'Day'}`).setColor(e.faction === 'aswang' ? '#c9a0ff' : UI.goldText);
+      this.setStatus(e.faction, e.round, e.night, mine); this.report(e.round, mine ? 'Your turn' : `${name}'s turn${e.night ? ' (night)' : ''}`, '');
       this.applyNight(e.night); this.banner.setText(mine ? `Your turn - Round ${e.round}` : `${name.toUpperCase()}${e.faction === 'aswang' ? ' - NIGHT' : ''}`).setColor(e.faction === 'aswang' ? '#c9a0ff' : '#f2e9d0').setVisible(true);
       this.bannerIcon?.destroy(); this.bannerIcon = this.messengerImage(e.faction, 110); this.bannerIcon?.setPosition(this.banner.x - this.banner.width / 2 - 62, this.banner.y).setDepth(20);
       this.time.delayedCall(mine ? v.bannerMs * 0.7 : v.bannerMs, () => (mine ? done() : next()));
@@ -523,12 +641,14 @@ export class WorldScene extends Phaser.Scene {
     catch { this.say('Save failed. Your game is unchanged; try again.'); return false; }
     finally { this.saving = false; }
   }
+  /** A routine message: a slip under the top bar for 2.5 s (with your messenger), kept in Reports and this round's alerts. */
   private say(text: string): void {
-    const { width, height } = this.scale.gameSize; this.toast?.destroy(); this.toastIcon?.destroy(); this.toastIcon = undefined;
-    this.toast = this.addUi(this.add.text(width / 2, height - 150, text, { fontFamily: UI_FONT, fontSize: '22px', color: UI.text, stroke: '#0c0a12', strokeThickness: 4, backgroundColor: '#0b0816dd', padding: { x: 14, y: 8 } }).setOrigin(0.5).setDepth(30));
-    // The player's messenger delivers the message (painted portrait beside the toast).
-    this.toastIcon = this.messengerImage(this.game_state?.faction, 64);
-    if (this.toastIcon) { this.toast.setX(width / 2 + 34); this.toastIcon.setPosition(this.toast.x - this.toast.width / 2 - 36, this.toast.y).setDepth(30); }
+    const { width } = this.scale.gameSize; this.toast?.destroy(); this.toastIcon?.destroy(); this.toastIcon = undefined;
+    if (this.game_state) this.report(this.game_state.turn, 'Message', text);
+    const L = this.layout(width), left = this.drawer.isOpen && this.drawer.side === 'left' ? L.ctxX + HUD.drawerW + HUD.space : L.ctxX, right = this.drawer.isOpen && this.drawer.side === 'right' ? width - HUD.drawerW - HUD.space * 2 : width - HUD.touch - HUD.space * 2, cx = (left + right) / 2;
+    this.toast = this.addUi(this.add.text(cx, HUD.topBarH + 40, text, { fontFamily: UI_FONT, fontSize: '20px', color: HUD.text, stroke: '#0a0910', strokeThickness: 3, backgroundColor: '#0e1120f0', padding: { x: 16, y: 10 }, wordWrap: { width: Math.max(240, right - left - 80) } }).setOrigin(0.5, 0.5).setDepth(HUD.depth.toast));
+    this.toastIcon = this.messengerImage(this.game_state?.faction, 56);
+    if (this.toastIcon) { this.toast.setX(cx + 30); this.toastIcon.setPosition(this.toast.x - this.toast.width / 2 - 30, this.toast.y).setDepth(HUD.depth.toast); }
     const t = this.toast, ti = this.toastIcon;
     this.time.delayedCall(2500, () => { if (this.toast === t) { t.destroy(); ti?.destroy(); this.toast = undefined; this.toastIcon = undefined; } });
   }
@@ -542,7 +662,7 @@ export class WorldScene extends Phaser.Scene {
   checkGameOver(): void {
     const g = this.game_state; if (!g?.finalResult || !markGameOverShown(g)) return;
     const { width, height } = this.scale.gameSize, r = g.finalResult, text = GAME_OVER_TEXT[r.reason], win = r.kind === 'victory';
-    this.settlementPanel?.destroy(); this.settlementPanel = undefined; this.armyPanel.hide(); this.selectedArmy = undefined;
+    this.settlementPanel?.destroy(); this.settlementPanel = undefined; this.drawer.close(); this.armyPanel.hide(); this.selectedArmy = undefined;
     const add = <T extends Phaser.GameObjects.GameObject>(o: T): T => { this.overObjs.push(o); return this.addUi(o); };
     add(this.add.rectangle(0, 0, width, height, 0x07050d, 0.9).setOrigin(0, 0).setDepth(60).setInteractive());
     add(this.add.text(width / 2, height * 0.26, text.title, { fontFamily: TITLE_FONT, fontSize: '88px', fontStyle: 'bold', color: win ? '#f0d48a' : '#e08080', stroke: '#140f1c', strokeThickness: 10 }).setOrigin(0.5).setDepth(61));
@@ -556,8 +676,8 @@ export class WorldScene extends Phaser.Scene {
   /** Open the building panel of a settlement. Changes autosave. */
   openSettlement(id: string): boolean {
     const may = playerMayManage(this.game_state, id); if (!may.ok) { this.say(may.reasons.join(' ')); return false; } // another faction's settlement is never managed by the player
-    this.settlementPanel?.destroy();
-    this.settlementPanel = new SettlementPanel(this, this.game_state, id, (o) => { this.uiObjects.push(o); this.cameras.main.ignore(o); }, () => { this.afterArmyChange(); }, () => { this.settlementPanel = undefined; this.refreshView(); }, new URLSearchParams(location.search).has('dev'));
+    this.settlementPanel?.destroy(); if (this.drawer.isOpen) this.drawer.close();
+    this.settlementPanel = new SettlementPanel(this, this.game_state, id, (o) => { this.uiObjects.push(o); this.cameras.main.ignore(o); }, () => { this.afterArmyChange(); }, () => { this.settlementPanel = undefined; this.refreshView(); this.renderContext(); }, new URLSearchParams(location.search).has('dev'));
     return true;
   }
 
@@ -614,20 +734,53 @@ export class WorldScene extends Phaser.Scene {
   /** Day/night look of the settlements (visual only). */
   setNight(on: boolean): void { this.night = on; this.drawSettlements(); }
 
-  /** Inspect a hex: the cursor moves to it and the panel describes it. */
+  /** Inspect a hex: the cursor moves to it and the context panel describes it. */
   select(h: { col: number; row: number }): void {
     this.selected = h; const p = hexToPixel(h, MAP.hexSize);
     this.cursor?.setPosition(p.x - HEX_W / 2 - 8, p.y - MAP.hexSize - 8).setVisible(true);
-    const i = index(this.world, h), t = MAP.terrains[this.world.terrain[i]!], fog = this.fogOf(h);
+    this.renderContext();
+  }
+
+  /** (D + E) The one context panel: the selected army if any, else the selected hex (with its settlement, territory, Portal), and its valid actions. */
+  private renderContext(): void {
+    if (!this.ctx || !this.game_state) return;
+    const spec = this.armyPanel?.contextSpec() ?? (this.selected ? this.hexSpec(this.selected) : undefined);
+    this.ctx.render(spec);
+    const of = (g: string): (Button | IconButton)[] => this.ctx.buttons.filter((b) => b.group === g).map((b) => b.btn);
+    this.territoryBtns = of('territory') as Button[]; this.recoverBtns = of('recover') as Button[];
+    if (this.armyPanel) this.armyPanel.btns = of('army');
+  }
+
+  private hexSpec(h: { col: number; row: number }): CtxSpec {
+    const g = this.game_state, i = index(this.world, h), t = MAP.terrains[this.world.terrain[i]!], fog = this.fogOf(h), key = `hex:${i}`, region = this.regionAt.get(i);
+    const place = `Hex (${h.col}, ${h.row})   elevation ${this.world.elevation[i]}`;
     if (fog !== 'visible') { // nothing current is known about this hex: no owner, armies, corruption, improvement or territory (no leaks)
-      for (const b of this.recoverBtns) b.destroy(); this.recoverBtns = []; this.refreshTerritoryButton(i);
-      const mem = fog === 'explored' ? this.game_state.fogMemory?.[i] : undefined;
-      this.panel.setText(fog === 'unexplored' ? `Hex (${h.col}, ${h.row})   Unexplored` : [`Hex (${h.col}, ${h.row})   ${t.name}   Explored (not currently visible)`, mem ? `Last seen: ${mem.name} (${FACTIONS[mem.faction]?.name ?? mem.faction})` : 'Current information unavailable'].join('\n')).setVisible(!this.selectedArmy);
-      return;
+      const mem = fog === 'explored' ? g.fogMemory?.[i] : undefined;
+      if (fog === 'unexplored') return { key, title: 'Unexplored land', subtitle: `Hex (${h.col}, ${h.row})`, lines: ['Nothing is known about this hex.'], actions: [] };
+      return { key, title: mem ? mem.name : t.name, chip: mem ? factionColor(mem.faction) : undefined, subtitle: 'Explored - not in sight now', lines: [mem ? `Last seen: ${mem.name} (${FACTIONS[mem.faction]?.name ?? mem.faction})` : `${t.name}${region ? ` - ${region}` : ''}. Current information unavailable.`], details: [place], actions: [] };
     }
-    const lines = [`Hex (${h.col}, ${h.row})   ${t.name}   elevation ${this.world.elevation[i]}`, `Corruption: ${this.game_state.corruption?.[i]?.level ?? 'pure'}   Owner: ${this.world.owner[i] ? FACTIONS[this.world.owner[i]!]?.name ?? this.world.owner[i] : 'none'}   Settlement: ${this.world.settlement[i] ?? 'none'}`, `Armies: ${(this.world.armies[i] ?? []).length}   Resource: ${this.world.resource[i] ?? 'none'}   Objective: ${this.world.objective[i] ?? 'none'}`, `Exploration: ${fogActive(this.game_state) ? 'visible' : 'fog of war off'}`];
-    lines.push(this.territoryInfo(i)); const why = this.refreshTerritoryButton(i); if (why) lines.push(why.trim()); const rec = this.refreshRecoverButtons(i); if (rec) lines.push(rec.trim());
-    this.panel.setText(lines.join('\n')).setVisible(!this.selectedArmy);
+    const actions: CtxAction[] = [], lines: string[] = [], details: string[] = [place];
+    const st = Object.values(g.settlements).find((s) => s.col === h.col && s.row === h.row), shown = st ? this.shownSettlement(st) : undefined;
+    const owner = territoryOwner(g, i), im = g.improvements?.[i], cor = g.corruption?.[i]?.level, portal = activePortals(g).find((q) => q.col === h.col && q.row === h.row);
+    let title = `${t.name}${region ? ` - ${region}` : ''}`, subtitle = owner ? `Territory of ${owner.name} (${FACTIONS[owner.faction]?.name ?? owner.faction})` : 'Unclaimed land', chip: number | undefined;
+    if (st && shown) {
+      const mine = st.faction === g.faction, occ = g.occupations?.[st.id];
+      title = shown.name; chip = factionColor(shown.faction); subtitle = `${tierDef(shown.tier as typeof st.tier).name} - ${FACTIONS[shown.faction]?.name ?? shown.faction}${mine ? '' : '  -  not yours'}`;
+      if (mine) lines.push(`Population ${st.population}/${populationCapacity(st)}    Projects ${st.projects.length}    Squads waiting ${(st.garrison ?? []).length}`);
+      if (occ) lines.push(`OCCUPIED by ${FACTIONS[occ.faction]?.name ?? occ.faction}: ${occ.turns} of 3 turns`);
+      details.push(`${t.name}${region ? ` - ${region}` : ''}`);
+      if (mine && isPlayerTurn(g) && !this.locked) { actions.push({ label: 'MANAGE', icon: 'manage', fn: () => { this.openSettlement(st.id); } }); actions.push({ label: 'RECRUIT', icon: 'recruit', fn: () => { if (this.openSettlement(st.id)) this.settlementPanel?.setMode('recruit'); } }); }
+    }
+    if (portal) lines.push('Aswang Portal: raises Aswang forces and spreads corruption.');
+    if (cor) lines.push(`Corruption: ${cor}${im ? ' - the improvement here produces nothing' : ''}`);
+    if (im) lines.push(`Improvement: ${improvementDef(im.id).name} L${im.level}${im.build ? ` (building to L${im.build.toLevel}, ${im.build.turnsLeft} turns left)` : ''}${improvementActive(g, i) ? '' : ' - INACTIVE'}`);
+    const dm = depositMarker(g, i, g.faction, fog); if (dm) lines.push(`Iron deposit: ${dm.state === 'open' ? 'can be developed (Iron Diggings)' : dm.state === 'known' ? 'remembered, not in view' : `not available yet - ${dm.reasons.join(' ')}`}`);
+    const armies = (this.world.armies[i] ?? []).length;
+    details.push(`Armies here: ${armies}   Resource: ${this.world.resource[i] ?? 'none'}   Objective: ${this.world.objective[i] ?? 'none'}`, `Exploration: ${fogActive(g) ? 'visible' : 'fog of war off'}${owner ? `   Territory ring ${ringOf(g, i)}` : ''}`);
+    const why = this.territoryActions(i, actions); if (why && !lines.some((l) => l.includes(why))) lines.push(why);
+    const rec = this.recoverActions(i, actions); if (rec) details.push(rec);
+    if (!lines.length) lines.push(owner ? 'No improvement on this hex.' : 'Open land.');
+    return { key, title, subtitle, chip, lines, details, actions };
   }
 
   /** Test hook: hexes the selected hex can reach in N steps (movement range display comes with the armies). */

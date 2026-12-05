@@ -4,7 +4,7 @@ import { bake } from './bake';
 import { assetEntry, isDelivered, textureKey } from '../render/campaign/assetRegistry';
 import { UI_FONT, UI } from './theme';
 
-export interface ButtonOptions { width?: number; height?: number; fontSize?: number }
+export interface ButtonOptions { width?: number; height?: number; fontSize?: number; /** the lacquer body only, no painted plaque (dense HUD rows) */ plain?: boolean }
 
 /**
  * Touch button: never smaller than MIN_TOUCH (48 dp equivalent). Drawn as a carved panel: dark lacquer body with a lighter
@@ -31,7 +31,7 @@ export class Button extends Phaser.GameObjects.Container {
     this.text = scene.add.text(0, 0, label, { fontFamily: UI_FONT, fontSize: `${opts.fontSize ?? 34}px`, fontStyle: 'bold', color: UI.text, align: 'center', stroke: '#0c0a12', strokeThickness: 3 }).setOrigin(0.5);
     this.text.setShadow(0, 2, '#000000', 3, false, true);
     this.add([this.bg, this.text]);
-    if (isDelivered(assetEntry('ui_button')) && scene.textures.exists(textureKey('ui_button'))) { this.art = scene.add.nineslice(0, 0, textureKey('ui_button'), undefined, 10, 10, 1, 1, 0, 0); this.addAt(this.art, 1); }
+    if (!opts.plain && isDelivered(assetEntry('ui_button')) && scene.textures.exists(textureKey('ui_button'))) { this.art = scene.add.nineslice(0, 0, textureKey('ui_button'), undefined, 10, 10, 1, 1, 0, 0); this.addAt(this.art, 1); }
     this.setSize(this.boxW, this.boxH);
     this.setInteractive({ useHandCursor: true });
     this.on('pointerdown', () => { if (this.enabled) { this.pressed = true; this.paint(); } });
@@ -65,7 +65,7 @@ export class Button extends Phaser.GameObjects.Container {
       if (plaque) this.art.setSize(w / sx, th).setSlices(w / sx, th, end, end, 0, 0).setScale(sx, z).setY(pressed ? 2 : 0).setTint(hi ? 0xc8f0a8 : pressed ? 0xb0a890 : 0xffffff);
     }
     this.bg.setVisible(!plaque);
-    if (!this.icon) { this.text.setScale(1); const room = plaque ? w - 2 * end * sx * 0.7 - 6 : w - 16; if (this.text.width > room) this.text.setScale(room / this.text.width); }
+    if (!this.icon) { this.text.setScale(1); const room = plaque ? w - 2 * end * sx * 0.7 - 6 : w - 16, fit = Math.min(room / this.text.width, (h - 10) / this.text.height); if (fit < 1) this.text.setScale(fit); }
     this.text.setY(pressed ? 2 : 0);
     if (this.icon) this.icon.setY(h / 2 - 6 + (pressed ? 2 : 0));
     this.setAlpha(this.enabled ? 1 : 0.5);

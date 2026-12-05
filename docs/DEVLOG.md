@@ -603,3 +603,12 @@ Director approved the seven prototypes and asked to mass-produce the rest (BV-95
   - **Settlement panel:** the painted frame, plus building art at the right of the slot view (barracks, granary, palisade; the scaffold while under construction).
   - **Campaign map:** resource icons in the top bar (the plain text line stays as the fallback and the test hook), messenger portraits beside toasts and turn banners, and active Portals with a pulsing glow on visible hexes.
 - **Review:** `docs/visual-overhaul/reviews/bv105-*.png`.
+
+## Session — Visual overhaul: complete campaign HUD (visual session)
+- **BV-106 (director's brief "Complete HUD architecture and information design"):** audit of every campaign HUD component, then one HUD system. The inventory (before and after, with whether each function was preserved) and the design system are in `docs/visual-overhaul/HUD.md`.
+  - **New modules:** `src/ui/hud/` holds `hudStyle.ts` (tokens, surfaces, gold line icons), `IconButton.ts`, `ContextPanel.ts`, `Drawer.ts` and `alerts.ts` (unit-tested; reads only visible state).
+  - **WorldScene changes:** builds the regions, routes hex and army selection into the one context panel, lists empire data in drawers, keeps a session report log, and relays out on resize.
+  - **ArmyPanel** now supplies a context spec instead of drawing its own card; its dialogs keep their logic and gain the painted frame.
+  - **SettlementPanel** can open straight into recruitment. `Button` gains a `plain` option.
+  - **Test hooks kept:** the hidden `topBar` and `turnInfo` text and `btns[3]` = END TURN. `territoryBtns` and `armyPanel.btns` now come from the context panel.
+- **Review:** `docs/visual-overhaul/reviews/bv106-*.png` (1280 and 1640 wide).

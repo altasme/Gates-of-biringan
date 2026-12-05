@@ -35,6 +35,9 @@ export class SettlementPanel {
 
   constructor(private scene: Phaser.Scene, private state: OverworldState, private id: string, private reg: (o: Phaser.GameObjects.GameObject) => void, private onChange: () => void, private onClose: () => void, private dev = false) { this.render(); }
 
+  /** Open a view directly (the HUD's RECRUIT navigation opens the recruitment view). */
+  setMode(m: Mode): void { this.mode = m; this.msg = ''; this.render(); }
+
   private get s(): Settlement { return this.state.settlements[this.id]!; }
   destroy(): void { for (const o of this.objs) o.destroy(); this.objs = []; this.btns = []; closePrompt(); }
   /** The painted frame around the whole panel (ui_panel_frame), over the dark backdrop. */

@@ -1,0 +1,62 @@
+import Phaser from 'phaser';
+import { IconButton } from './IconButton';
+import { bake } from '../bake';
+import { HUD, hudText, surface } from './hudStyle';
+
+export interface DrawerRow { title: string; text?: string; /** priority stripe colour on the left */ stripe?: number; /** faction colour dot */ chip?: number; fn?: () => void }
+export interface DrawerSpec { id: string; title: string; subtitle?: string; rows: DrawerRow[]; empty: string }
+
+/**
+ * A drawer (BV-106): the one list surface used by the navigation views (left) and the notification center (right). One drawer is open at a
+ * time; it never covers the whole map, has a CLOSE control and pages its rows (touch-sized, 96 px).
+ */
+export class Drawer {
+  private objs: Phaser.GameObjects.GameObject[] = [];
+  private page = 0;
+  spec?: DrawerSpec; side: 'left' | 'right' = 'left';
+  rowButtons: Phaser.GameObjects.Zone[] = [];
+  constructor(private scene: Phaser.Scene, private reg: <T extends Phaser.GameObjects.GameObject>(o: T) => T, private area: (side: 'left' | 'right') => { x: number; y: number; w: number; h: number }, private onClosed: () => void) {}
+
+  get isOpen(): boolean { return !!this.spec; }
+  get id(): string | undefined { return this.spec?.id; }
+  private add<T extends Phaser.GameObjects.GameObject>(o: T): T { this.objs.push(o); return this.reg(o); }
+  private clear(): void { for (const o of this.objs) { this.scene.tweens.killTweensOf(o); o.destroy(); } this.objs = []; this.rowButtons = []; }
+
+  open(side: 'left' | 'right', spec: DrawerSpec, keepPage = false): void {
+    const animate = !this.spec || this.spec.id !== spec.id; if (!keepPage || animate) this.page = 0;
+    this.side = side; this.spec = spec; this.render(animate);
+  }
+  close(): void { if (!this.spec) return; this.clear(); this.spec = undefined; this.onClosed(); }
+
+  private render(animate: boolean): void {
+    this.clear(); const spec = this.spec!; const { x, y, w, h } = this.area(this.side), pad = HUD.pad, d = HUD.depth.drawer, all: Phaser.GameObjects.GameObject[] = [];
+    const push = <T extends Phaser.GameObjects.GameObject>(o: T): T => { all.push(o); return this.add(o); };
+    push(surface(this.scene, x, y, w, h).setDepth(d));
+    push(this.scene.add.zone(x, y, w, h).setOrigin(0, 0).setInteractive().setDepth(d));
+    const headH = HUD.touch, rowH = HUD.touch, gap = HUD.space, per = Math.max(1, Math.floor((h - headH - pad * 3) / (rowH + gap))), pages = Math.max(1, Math.ceil(spec.rows.length / per));
+    if (this.page >= pages) this.page = pages - 1;
+    push(hudText(this.scene, x + pad, y + pad + 4, spec.title, 'heading').setDepth(d + 0.1));
+    push(hudText(this.scene, x + pad, y + pad + 40, spec.subtitle ?? (pages > 1 ? `Page ${this.page + 1} of ${pages}` : `${spec.rows.length || 'No'} ${spec.rows.length === 1 ? 'entry' : 'entries'}`), 'caption').setDepth(d + 0.1));
+    let bx = x + w - pad - HUD.touch / 2;
+    push(new IconButton(this.scene, bx, y + pad + HUD.touch / 2, 'close', 'CLOSE', () => this.close()).setDepth(d + 0.2)); bx -= HUD.touch + gap;
+    if (pages > 1) push(new IconButton(this.scene, bx, y + pad + HUD.touch / 2, 'page', 'MORE', () => { this.page = (this.page + 1) % pages; this.render(false); }).setDepth(d + 0.2));
+    let ry = y + pad * 2 + headH;
+    if (!spec.rows.length) push(hudText(this.scene, x + pad, ry + 8, spec.empty, 'body', w - pad * 2, HUD.dim).setDepth(d + 0.1));
+    for (const r of spec.rows.slice(this.page * per, this.page * per + per)) {
+      const rw = w - pad * 2, key = bake(this.scene, `hud:row:${rw}x${rowH}`, rw, rowH, (g) => { g.fillStyle(0x181c30, 0.92).fillRoundedRect(0, 0, rw, rowH, 8); g.lineStyle(1, HUD.rim, 0.45).strokeRoundedRect(0.5, 0.5, rw - 1, rowH - 1, 8); });
+      const bg = push(this.scene.add.image(x + pad, ry, key).setOrigin(0, 0).setDepth(d + 0.05));
+      if (r.stripe !== undefined) push(this.scene.add.rectangle(x + pad + 3, ry + 6, 6, rowH - 12, r.stripe, 1).setOrigin(0, 0).setDepth(d + 0.1));
+      let tx = x + pad + 18;
+      if (r.chip !== undefined) { push(this.scene.add.circle(tx + 8, ry + 24, 8, r.chip).setStrokeStyle(2, HUD.rimBright).setDepth(d + 0.1)); tx += 24; }
+      const t = push(hudText(this.scene, tx, ry + 10, r.title, 'body', rw - (tx - x - pad) - 12, HUD.parchment).setFontStyle('bold').setDepth(d + 0.1));
+      if (r.text) { const s = push(hudText(this.scene, x + pad + 18, ry + 12 + t.height, r.text, 'caption', rw - 30).setDepth(d + 0.1)); if (s.y + s.height > ry + rowH - 4) s.setFontSize(12); }
+      if (r.fn) {
+        const fn = r.fn, z = push(this.scene.add.zone(x + pad, ry, rw, rowH).setOrigin(0, 0).setInteractive({ useHandCursor: true }).setDepth(d + 0.3));
+        z.on('pointerdown', () => bg.setTint(0xc8b890)); z.on('pointerout', () => bg.clearTint()); z.on('pointerup', () => { bg.clearTint(); fn(); });
+        this.rowButtons.push(z);
+      }
+      ry += rowH + gap;
+    }
+    if (animate) for (const o of all.filter((q) => typeof (q as unknown as { alpha?: number }).alpha === 'number')) { const t = o as unknown as { x: number; alpha: number }; const tx = t.x, ta = t.alpha; t.alpha = 0; t.x = tx + (this.side === 'left' ? -16 : 16); this.scene.tweens.add({ targets: o, x: tx, alpha: ta, duration: HUD.ms, ease: 'Cubic.easeOut' }); }
+  }
+}

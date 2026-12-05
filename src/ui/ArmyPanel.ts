@@ -1,6 +1,9 @@
 import Phaser from 'phaser';
-import { armiesAt, armyCardLines, canMerge, canTransfer, friendsHere, MAX_SQUADS, mergeArmies, totalSoldiers, transferSquad, type Result } from '../sim/campaign/armies';
-import { getDef } from '../sim/battle/defs';
+import { armiesAt, canMerge, compositionOf, canTransfer, friendsHere, MAX_SQUADS, mergeArmies, totalSoldiers, transferSquad, type Result } from '../sim/campaign/armies';
+import { FACTIONS, getDef } from '../sim/battle/defs';
+import { IconButton } from './hud/IconButton';
+import type { CtxAction, CtxSpec } from './hud/ContextPanel';
+import { panelFrame } from '../render/gameArt';
 import type { Army, OverworldState } from '../sim/campaign/state';
 import { Button } from './Button';
 import { UI, UI_FONT } from './theme';
@@ -8,13 +11,13 @@ import { UI, UI_FONT } from './theme';
 export const armyName = (a: Army): string => `Army ${a.id.replace('army-', '')}`;
 const PER_PAGE = 4;
 
-export interface ArmyPanelHooks { onChange: () => void; onDeselect: () => void; onSelect: (id: string) => void; onNext: () => void; onSettlement: (id: string) => void; settlementAt: (a: Army) => string | undefined; isPlayer: (a: Army) => boolean; message: () => string }
+export interface ArmyPanelHooks { present: () => void; color: (faction: string) => number; onChange: () => void; onDeselect: () => void; onSelect: (id: string) => void; onNext: () => void; onSettlement: (id: string) => void; settlementAt: (a: Army) => string | undefined; isPlayer: (a: Army) => boolean; message: () => string }
 
 /** The selected army's information card and actions (docked on the interface camera), plus the merge and transfer dialogs. All rules live in src/sim/campaign/armies.ts. */
 export class ArmyPanel {
   private objs: Phaser.GameObjects.GameObject[] = [];
   private dialog: Phaser.GameObjects.GameObject[] = [];
-  btns: Button[] = []; dialogBtns: Button[] = [];
+  btns: (Button | IconButton)[] = []; dialogBtns: Button[] = [];
   private mode: 'none' | 'merge' | 'transfer' = 'none';
   private pick?: string; private squad?: string; private page = 0; private msg = '';
   constructor(private scene: Phaser.Scene, private state: OverworldState, private reg: (o: Phaser.GameObjects.GameObject) => void, private hooks: ArmyPanelHooks) {}
@@ -22,26 +25,32 @@ export class ArmyPanel {
   private track<T extends Phaser.GameObjects.GameObject>(list: Phaser.GameObjects.GameObject[], o: T): T { list.push(o); this.reg(o); return o; }
   private clear(): void { for (const o of this.objs) o.destroy(); this.objs = []; this.btns = []; }
   private clearDialog(): void { for (const o of this.dialog) o.destroy(); this.dialog = []; this.dialogBtns = []; }
-  hide(): void { this.clear(); this.clearDialog(); this.mode = 'none'; }
+  hide(): void { this.clear(); this.clearDialog(); this.mode = 'none'; this.current = undefined; }
+  /** Esc: close an open Merge / Transfer dialog. */
+  closeOpenDialog(): boolean { if (this.mode === 'none' || !this.current) return false; this.closeDialog(this.current); return true; }
   get open(): boolean { return this.mode !== 'none'; }
 
-  /** Show the card for an army (or hide it). Called whenever the selection, position, composition or movement changes. */
-  show(armyId: string | undefined): void {
-    this.clear(); const a = armyId ? this.state.armies[armyId] : undefined; if (!a) { this.hide(); return; }
-    const { height } = this.scene.scale.gameSize;
-    const mine = this.hooks.isPlayer(a), friends = friendsHere(this.state, a), notes: string[] = [];
-    if (mine && !friends.length) notes.push('Merge and Transfer need another friendly army on this hex.');
-    const m = this.hooks.message(); if (m) notes.push(m);
-    this.track(this.objs, this.scene.add.text(16, 64, [...armyCardLines(a, !this.hooks.isPlayer(a)), ...(notes.length ? ['', ...notes] : [])].join('\n'), { fontFamily: UI_FONT, fontSize: '19px', color: UI.text, stroke: '#0c0a12', strokeThickness: 3, lineSpacing: 4, backgroundColor: '#0b0816dd', padding: { x: 12, y: 8 }, wordWrap: { width: 600 } }).setDepth(11));
-    let x = 16; const y = height - 110;
-    const add = (label: string, fn: () => void, w: number, on = true, hi = false): void => { const b = this.track(this.objs, new Button(this.scene, x + w / 2, y + 48, label, fn, { width: w, height: 96, fontSize: 22 }).setDepth(12).setHighlighted(hi).setEnabled(on)); this.btns.push(b); x += w + 12; };
+  /** The army shown in the context panel (BV-106: the card and its actions live in the HUD's one selection panel). */
+  current?: string;
+  /** Show an army in the context panel (or none). Called whenever the selection, position, composition or movement changes. */
+  show(armyId: string | undefined): void { this.current = armyId && this.state.armies[armyId] ? armyId : undefined; if (!this.current) this.clearDialog(); this.hooks.present(); }
+
+  /** The context panel's content for the shown army: what matters now, the composition behind DETAILS, and only the valid actions. */
+  contextSpec(): CtxSpec | undefined {
+    const a = this.current ? this.state.armies[this.current] : undefined; if (!a) return undefined;
+    const mine = this.hooks.isPlayer(a), friends = friendsHere(this.state, a), m = this.hooks.message();
+    const lines = [`Movement ${a.remainingMovement}/${a.movementAllowance}    ${a.squads.length}/${MAX_SQUADS} squads    ${totalSoldiers(a)} soldiers`];
+    if (m) lines.push(m);
+    const details = ['Army composition', ...compositionOf(a).map((g) => `${g.name} (${g.classLabel}): ${g.squads} ${g.squads === 1 ? 'squad' : 'squads'}, ${g.soldiers}/${g.maxSoldiers} soldiers`), `Hex (${a.col}, ${a.row})`];
+    if (mine && !friends.length) details.push('Merge and Transfer appear when another of your armies shares this hex.');
+    const actions: CtxAction[] = [];
     if (mine) {
-      add('MERGE', () => this.openDialog('merge', a), 170, friends.length > 0);
-      add('TRANSFER', () => this.openDialog('transfer', a), 200, friends.length > 0);
-      const st = this.hooks.settlementAt(a); if (st) add('SETTLEMENT', () => this.hooks.onSettlement(st), 230);
-      if (armiesAt(this.state, a).length > 1) add('NEXT ARMY', () => this.hooks.onNext(), 210);
+      if (friends.length) { actions.push({ label: 'MERGE', icon: 'merge', fn: () => this.openDialog('merge', a), group: 'army' }); actions.push({ label: 'TRANSFER', icon: 'transfer', fn: () => this.openDialog('transfer', a), group: 'army' }); }
+      const st = this.hooks.settlementAt(a); if (st) actions.push({ label: 'SETTLEMENT', icon: 'manage', fn: () => this.hooks.onSettlement(st), group: 'army' });
+      if (armiesAt(this.state, a).length > 1) actions.push({ label: 'NEXT ARMY', icon: 'next', fn: () => this.hooks.onNext(), group: 'army' });
     }
-    add('DESELECT', () => this.hooks.onDeselect(), 190);
+    actions.push({ label: 'DESELECT', icon: 'close', fn: () => this.hooks.onDeselect(), group: 'army' });
+    return { key: `army:${a.id}`, title: armyName(a), chip: this.hooks.color(a.faction), subtitle: `${FACTIONS[a.faction]?.name ?? a.faction}${mine ? '' : '  -  not yours: inspect only'}`, subtitleColor: mine ? undefined : '#f0b080', lines, details, actions };
   }
 
   private openDialog(mode: 'merge' | 'transfer', a: Army): void { this.mode = mode; this.pick = undefined; this.squad = undefined; this.page = 0; this.msg = ''; this.renderDialog(a.id); }
@@ -52,6 +61,7 @@ export class ArmyPanel {
     const { width, height } = this.scene.scale.gameSize, friends = friendsHere(this.state, a), T = (x: number, y: number, t: string, size = 20, color: string = UI.text, wrap = 0) => this.track(this.dialog, this.scene.add.text(x, y, t, { fontFamily: UI_FONT, fontSize: `${size}px`, color, stroke: '#0c0a12', strokeThickness: 3, lineSpacing: 3, wordWrap: wrap ? { width: wrap } : undefined }).setDepth(41));
     const B = (x: number, y: number, label: string, fn: () => void, w: number, hi = false, on = true, size = 20): void => { const b = this.track(this.dialog, new Button(this.scene, x + w / 2, y + 48, label, fn, { width: w, height: 96, fontSize: size }).setDepth(42).setHighlighted(hi).setEnabled(on)); this.dialogBtns.push(b); };
     this.track(this.dialog, this.scene.add.rectangle(0, 0, width, height, 0x07050d, 1).setOrigin(0, 0).setDepth(40).setInteractive());
+    const frame = panelFrame(this.scene, 0, 0, width, height); if (frame) this.track(this.dialog, frame.setDepth(40.5));
     const merge = this.mode === 'merge', other = this.pick ? this.state.armies[this.pick] : undefined;
     T(24, 14, `${merge ? 'Merge armies' : 'Transfer squads'} - hex (${a.col}, ${a.row})`, 30, UI.goldText);
     T(24, 54, `${armyName(a)}: ${a.squads.length}/${MAX_SQUADS} squads   Movement ${a.remainingMovement}/${a.movementAllowance}`, 20, UI.textDim);

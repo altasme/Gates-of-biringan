@@ -1,0 +1,101 @@
+# Campaign HUD: inventory, architecture and design system (BV-106)
+
+Director's brief: "Complete HUD architecture and information design". References for quality only (Endless Legend, Crusader Kings III,
+Age of Wonders); nothing is copied. Presentation only: no rule, data, save or action logic changes.
+
+## 1. Inventory of the HUD before the redesign (audit)
+
+Everything the campaign screen (`WorldScene`) and its panels drew before BV-106:
+
+| # | Component | Where it was | What it showed / did | Problems found |
+|---|---|---|---|---|
+| 1 | Resource line | top-left, plain text, then icons (BV-105) | Gold, Food, Lumber, Iron, Pop a/b | fine; no faction identity next to it |
+| 2 | Turn line | top-right text | `Round N | Faction (you/AI) | Day/Night`, GAME OVER result | text only; no visual weight for "your turn" |
+| 3 | Top bar backdrop | full-width strip | dark band | no rim, not part of a system |
+| 4 | Hex inspection panel | bottom-left text block, always on | coords, terrain, elevation, corruption, owner, settlement id, armies, resource, objective, exploration, territory, improvement, deposits, build reasons | everything at once; raw ids; overlapped the toast and the build buttons |
+| 5 | Territory BUILD/UPGRADE buttons | stacked above the hex panel (y = h-226, upward) | build or upgrade the hex's improvement | floated over the map, overlapped the hex panel when several options |
+| 6 | Recovered-improvement PLACE buttons | stacked higher (y = h-276) | place a migrated improvement | same; could overlap the BUILD buttons |
+| 7 | Army card | top-left text block (y 64) | army name, hex, movement, composition, summary, notes | a second, separate info panel; covered the map's top-left |
+| 8 | Army actions | bottom-left row | MERGE, TRANSFER, SETTLEMENT, NEXT ARMY, DESELECT | shared the bottom-left with the hex panel (hidden by toggling) |
+| 9 | Merge / Transfer dialogs | full-screen modal | choose army / squad, confirm | no frame; otherwise fine |
+| 10 | Settlement panel | full-screen modal | slots, build, upgrade, tier, projects, recruit, rename, close | painted frame since BV-105; reachable only by tapping the village on the map |
+| 11 | Recruitment | inside the settlement panel (RECRUIT) | recruit, assign squads, form armies | only reachable through a village tap |
+| 12 | Rename prompt | HTML overlay | rename a settlement | fine |
+| 13 | Zoom + / − | right edge, y 130 / 238 | zoom | far from the other controls |
+| 14 | END TURN | bottom-right | ends the turn | same size and style as MENU |
+| 15 | SAVE | bottom-right row | manual save | fine |
+| 16 | MENU | bottom-right | back to the main menu | fine |
+| 17 | Toast | bottom-centre (y h-150) | one message for 2.5 s, messenger portrait | lost after 2.5 s; overlapped the hex panel |
+| 18 | Turn banner | centre | each faction's turn, messenger portrait | fine |
+| 19 | Night overlay / fog tint | full screen | day and night look | fine |
+| 20 | Game-over screen | full-screen modal | result, MAIN MENU, NEW CONQUER GAME | fine |
+| 21 | Hex cursor | on the map | selected hex | fine |
+| 22 | Reach overlay | on the map | the selected army's reachable hexes | fine |
+| 23 | Pinch / drag / wheel | map | pan and zoom | fine |
+| — | Diplomacy | — | does not exist in the game (`armies.ts`: "no diplomacy exists yet") | not added (no invented systems) |
+| — | Tooltips, context menus | — | none exist | not added; the context panel's DETAILS covers "more information" |
+| — | Notifications / alerts | — | only the toast | no history, no priorities |
+
+## 2. Architecture (where every component now lives)
+
+| Region | Contents |
+|---|---|
+| **A. Top bar** (0–56 px) | Resource icons and amounts; faction crest colour and name; Round; Day/Night symbol; turn status pill (YOUR TURN / AI TURN / GAME OVER). |
+| **B. Left navigation** (rail, 96 px icons) | SETTLEMENTS, ARMIES, RECRUIT (population and recruitment), TERRITORY, REPORTS. Each opens one drawer (a list); a row opens the existing panel or selects on the map. Diplomacy is absent because the game has none. |
+| **C. Notification center** (right) | Bell with a count badge (red when something critical); the drawer lists alerts by priority: military threats, settlement threats, campaign events, routine messages. Only what the player can see (fog respected). A row centres the map on its hex. |
+| **D. Context panel** (bottom-left, one panel) | Adapts to the selection: hex (terrain, region name, owner, improvement, portal), own settlement, other settlement (last seen), own army, enemy army. Short by default; DETAILS expands. |
+| **E. Action area** (the context panel's bottom row) | Only valid actions for the selection: MERGE, TRANSFER, SETTLEMENT, NEXT ARMY, DESELECT; MANAGE, RECRUIT; BUILD / UPGRADE improvement; PLACE recovered improvement; DETAILS. |
+| **F. Campaign controls** (bottom-right) | END TURN (largest, painted plaque, glows on your turn); zoom − / +, SAVE, MENU as one row of square icon buttons. |
+| Modals | Settlement panel, Merge/Transfer dialogs, game over, rename: full screen, painted frame, CLOSE always top-right, Esc closes. |
+
+Behaviour rules: one drawer at a time (opening one closes the other); a drawer hides the context panel while open and restores it on close
+(the selection is kept); opening a modal closes any drawer; selecting something on the map closes the drawer; Esc closes the top-most
+drawer or modal. Drawers and the context panel fade and slide in (160 ms).
+
+## 3. Design system (`src/ui/hud/hudStyle.ts`)
+
+- **Surfaces:** deep navy-charcoal (`#0e1120`, 94 %), 1.5 px antique-gold rim, 1 px inner highlight; large modals use the painted frame.
+- **Type:** titles Georgia bold 22 px (parchment `#efe2c4`), body Trebuchet 18 px (`#f2e9d0`), captions 14 px (`#b9ae94`), numbers 20 px bold.
+- **Spacing:** 8 px grid; panel padding 14 px; gap between buttons 8 px.
+- **Touch:** every control at least 96 × 96 logical px (48 dp on the target phone); END TURN 240 × 96.
+- **Icons:** gold line icons in a 40 px box on 96 px lacquer squares, caption under the icon; resource icons 30 px.
+- **Buttons:** primary = painted plaque (END TURN, wide actions); secondary = lacquer square with icon; selected = green-gold; disabled = 45 % alpha.
+- **Notifications:** colour stripe per priority (critical red `#d0544a`, threat amber `#e08a3c`, event gold `#e9cf8a`, info grey `#9aa0b0`).
+- **Motion:** 160 ms fade + 16 px slide for drawers and panels; banners as before.
+
+## 4. Mobile adaptation
+
+The game always runs at 720 logical px high and 1280–1640 wide (landscape only), so the same layout serves the phone and the desktop
+window: navigation is a rail of large icons whose lists open as drawers, details are behind DETAILS, alerts are behind the bell (with a
+count always visible), and nothing is smaller than the 96 px touch minimum or 14 px text. The layout is rebuilt on resize.
+
+## 5. Component inventory after the redesign
+
+| # | Component (from §1) | Now | Function preserved |
+|---|---|---|---|
+| 1 | Resource line | A. Top bar, painted icons + amounts (plain line kept hidden as the test hook) | Yes |
+| 2 | Turn line | A. Top bar: faction colour + name, Round, sun/moon, YOUR TURN / AI TURN / VICTORY / DEFEAT pill; follows each faction during turn playback (hidden turn line kept as the test hook) | Yes |
+| 3 | Top bar backdrop | A. Navy surface with a gold rim | Yes |
+| 4 | Hex inspection | D. Context panel: terrain and region name, territory, improvement, corruption, Portal, iron deposit, build reasons; coordinates, elevation, armies, resource, objective, exploration, ring behind DETAILS. Fog rules unchanged (unexplored: nothing; explored: last seen only) | Yes, all facts kept |
+| 5 | Territory BUILD / UPGRADE | E. Action row of the context panel (name and cost on two lines; disabled with the reason shown) | Yes, same checks and calls |
+| 6 | Recovered PLACE | E. Action row; the unplaced list behind DETAILS | Yes |
+| 7 | Army card | D. Context panel: name, faction, movement, squads, soldiers, messages; composition and hex behind DETAILS | Yes |
+| 8 | Army actions | E. Action row: MERGE and TRANSFER (shown only when another of your armies shares the hex; DETAILS says so otherwise), SETTLEMENT, NEXT ARMY, DESELECT | Yes (unusable buttons are hidden instead of greyed) |
+| 9 | Merge / Transfer dialogs | Modal, painted frame; Esc closes | Yes |
+| 10 | Settlement panel | Modal (painted frame); also reachable from TOWNS and from MANAGE in the context panel; Esc closes | Yes, plus new routes |
+| 11 | Recruitment | Inside the settlement panel; also RECRUIT in the rail and in the context panel open it directly in the recruitment view | Yes, plus new routes |
+| 12 | Rename prompt | Unchanged | Yes |
+| 13 | Zoom + / − | F. Campaign controls row (ZOOM OUT, ZOOM IN); pinch and wheel unchanged | Yes |
+| 14 | END TURN | F. Widest control, painted plaque, highlighted on your turn, disabled during AI turns | Yes |
+| 15 | SAVE | F. Controls row | Yes |
+| 16 | MENU | F. Controls row | Yes |
+| 17 | Toast | A slip under the top bar centred in the free map space (with your messenger); also kept in REPORTS and in this round's ALERTS | Yes, and no longer lost |
+| 18 | Turn banner | Unchanged (centre, messenger portrait) | Yes |
+| 19 | Night overlay / fog tint | Unchanged; resized with the screen | Yes |
+| 20 | Game-over screen | Unchanged (closes any drawer first) | Yes |
+| 21 | Hex cursor | Unchanged | Yes |
+| 22 | Reach overlay | Unchanged | Yes |
+| 23 | Pinch / drag / wheel | Unchanged; taps on HUD surfaces never reach the map | Yes |
+| new | Navigation rail | B. TOWNS, ARMIES, RECRUIT, LANDS, REPORTS: lists built from existing state; a row opens the existing panel or selects on the map | Organises existing functions only |
+| new | Notification center | C. ALERTS bell with badge; prioritised alerts derived from visible state (`src/ui/hud/alerts.ts`, unit-tested, fog respected) | Read-only |
+| — | Diplomacy | Not shown: the game has no diplomacy | — |
