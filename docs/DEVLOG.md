@@ -630,3 +630,6 @@ Director approved the seven prototypes and asked to mass-produce the rest (BV-95
 
 ## Session - End-of-Turn Report and pre-battle preparation (BV-111)
 - Recorder, aggregator, selectors, overlays (report, briefing, result) and the preview/commit battle split; WorldScene wiring; smoke updated (taps wait for the map to unlock; FIGHT waits for the new Field start, since an earlier Field instance stays alive).
+## Session — Visual overhaul: briefs for all remaining art (visual session)
+- **BV-111:** briefs `batch-12` to `batch-24` written; every production batch now has a brief. Buildings 74 images at level 1 plus 154 level images (on hold, BV-100); 91 images outside the buildings (P12 to P19) ready to generate.
+- `PRODUCTION_PLAN.md` rows point at the briefs; B1 marked excluded (BV-102).
