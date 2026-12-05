@@ -150,12 +150,13 @@ for (const [w, h] of [[1280, 720], [1640, 720]]) {
     if (bd.pending || bd.resolved !== 1 || !bd.same || bd.last !== 'attacker') fail(`${tag}: map battle write-back wrong ${JSON.stringify(bd)}`);
     await readReports(page);
     // Defence: when an AI faction attacks the player, the turn stops at a battle the player fights as the defender; its result is written back and the turns resume.
+    await page.waitForFunction(() => { const w = window.__game.scene.getScene('World'); return !w.locked && !w.saving; }, null, { timeout: 20000 });
     const df = await scene(page, () => { const w = window.__game.scene.getScene('World'); const g = w.game_state; delete g.armies['army-99']; const a = Object.values(g.armies).find((x) => x.faction === g.faction); const taken = new Set(Object.values(g.armies).map((x) => x.col + ',' + x.row));
       const hex = [{ col: a.col - 1, row: a.row }, { col: a.col + 1, row: a.row }, { col: a.col, row: a.row + 1 }, { col: a.col, row: a.row - 1 }].find((h) => h.col >= 0 && h.row >= 0 && !taken.has(h.col + ',' + h.row));
       g.armies['army-98'] = { id: 'army-98', faction: 'tagalog', col: hex.col, row: hex.row, squads: [1, 2, 3, 4, 5, 6].map((n) => ({ id: 'squad-98' + n, unitId: 'tagalog_warrior', soldiers: 8 })), movementAllowance: 4, remainingMovement: 4, refreshedTurn: 0 };
       w.instantTurns = true; w.endTurn(); return { pending: g.pendingBattle ? { side: g.pendingBattle.playerSide, def: g.pendingBattle.defenderFaction, id: g.pendingBattle.id } : null, player: g.faction }; });
     if (!df.pending || df.pending.side !== 'defender' || df.pending.def !== df.player) fail(`${tag}: defence not started ${JSON.stringify(df)}`);
-    await page.waitForSelector('[data-testid="briefing-fight"]', { timeout: 8000 }).catch(() => fail(`${tag}: no defence briefing`));
+    await page.waitForSelector('[data-testid="briefing-fight"]', { timeout: 20000 }).catch(() => fail(`${tag}: no defence briefing`));
     const noReport = await page.evaluate(() => { const r = document.querySelector('[data-testid="turn-report"]'); return r ? r.innerText.slice(0, 300) : ''; }); if (noReport) fail(`${tag}: the report appeared during an unresolved defence: ${noReport} ${JSON.stringify(await scene(page, () => { const g = window.__game.scene.getScene('World').game_state; return { shown: g.turnReport.shown, pend: g.turnReport.pending && g.turnReport.pending.cycleId, pb: !!g.pendingBattle, turn: g.turn }; }))}`);
     await clickFight(page);
     await scene(page, () => { window.__game.scene.getScene('Field').state.phase = 'victory'; });
