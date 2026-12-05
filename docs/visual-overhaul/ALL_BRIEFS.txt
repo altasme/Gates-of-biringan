@@ -1995,3 +1995,32 @@ Transparent background, antique gold with a dark outline like the delivered HUD 
 
 **Acceptance:** portraits and cards match the messengers' painting style; humans look human; the medallion, minimap and portrait frames
 have empty transparent windows; the ribbon's middle is plain; no text anywhere.
+
+## Checklist (every id in this batch)
+- [ ] `portrait_ruler_lusong`
+- [ ] `portrait_ruler_pintado`
+- [ ] `portrait_ruler_sultanates`
+- [ ] `portrait_ruler_highland`
+- [ ] `portrait_ruler_aswang`
+- [ ] `portrait_general_lusong`
+- [ ] `portrait_general_pintado`
+- [ ] `portrait_general_sultanates`
+- [ ] `portrait_general_highland`
+- [ ] `portrait_general_aswang`
+- [ ] `card_settlement_lusong`
+- [ ] `card_settlement_pintado`
+- [ ] `card_settlement_sultanates`
+- [ ] `card_settlement_highland`
+- [ ] `card_portal`
+- [ ] `card_terrain_plains`
+- [ ] `card_terrain_forest`
+- [ ] `card_terrain_mountains`
+- [ ] `card_terrain_hills`
+- [ ] `card_terrain_river`
+- [ ] `card_terrain_coast`
+- [ ] `card_terrain_swamp`
+- [ ] `hud_medallion_ring`
+- [ ] `hud_turn_medallion`
+- [ ] `hud_minimap_frame`
+- [ ] `hud_portrait_frame`
+- [ ] `hud_ribbon`
