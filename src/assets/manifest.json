@@ -2453,24 +2453,6 @@
           "object 695x1024 px in a 1088x1088 image"
         ]
       }
-    },
-    {
-      "status": "missing",
-      "id": "battle_tagalog_warrior_ref",
-      "category": "battle",
-      "kind": "concept",
-      "brief": "batch-09-battle-pilot-lusong-warrior.md",
-      "faction": "tagalog",
-      "entity": "tagalog_warrior"
-    },
-    {
-      "status": "missing",
-      "id": "battle_tagalog_warrior_parts",
-      "category": "battle",
-      "kind": "parts",
-      "brief": "batch-09-battle-pilot-lusong-warrior.md",
-      "faction": "tagalog",
-      "entity": "tagalog_warrior"
     }
   ]
 }

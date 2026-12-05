@@ -1,6 +1,21 @@
 import Phaser from 'phaser';
 import { effectiveQuality } from '../../platform/settings';
 import { assetEntry, isDelivered, textureKey } from './assetRegistry';
+import { animKey, artPx, textureKey as unitTextureKey, UNIT_ART } from '../unitArt';
+
+/**
+ * Director (BV-102): the world-map army is drawn as its unit's battle silhouette, the same figure and animations as in battle.
+ * Army art id -> battle figure (the faction's basic warrior; the Aswang armies are their creature).
+ */
+export const ARMY_BATTLER: Record<string, string> = {
+  lusong: 'tagalog_warrior', pintado: 'pintado_warrior', sultanates: 'moro_infantry', highland: 'bontoc_warrior',
+  kapre: 'kapre', corrupted_soul: 'corrupted_soul', manananggal: 'manananggal', tikbalang: 'tikbalang', mangkukulam: 'mangkukulam',
+};
+export const battlerFor = (artId: string): string | undefined => ARMY_BATTLER[artId.replace(/^army_/, '').replace(/_(base|piece|walk|walk_up|walk_down)$/, '')];
+/** Height of a battler on the map in world px (head top to feet; all the same, like the pieces were, BV-99). */
+const BATTLER_H = 40;
+/** Art units from head top to feet of the drawn human figures. */
+const FIGURE_UNITS = 92;
 
 /**
  * Campaign army miniature as a cut-out puppet (visual overhaul, prototypes 3 and 7). The art is one part sheet (head, torso, arms, legs, shield,
@@ -102,7 +117,9 @@ export class ArmyPuppet extends Phaser.GameObjects.Container {
 }
 
 /**
- * Campaign army miniature from painted art only, so its anatomy is always as painted (the cut-out puppet above came out wrong and is unused).
+ * Campaign army miniature. Director (BV-102): every army is drawn as its unit's battle silhouette (`battlerFor`), playing the battle's idle
+ * clip when standing and its walk clip while moving; the painted paths below (chess piece, standing figure, walk strips) are kept unused.
+ * Earlier: from painted art only, so its anatomy is always as painted (the cut-out puppet above came out wrong and is unused).
  * Standing: the approved standing figure with a slow breath. Turn: a quick flip.
  * Moving (director, BV-98): like a chess piece. The standing figure itself is lifted a little, glides to the next hex with a slight forward lean,
  * and is set down; the caller drives the step's progress (`stepT`, 0 to 1 per hex). No walk cycle, so every faction moves the same way.
@@ -115,6 +132,9 @@ export class ArmyMiniature extends Phaser.GameObjects.Container {
   ok: boolean;
   /** True when the chess-piece art (`<army>_piece`, BV-99) is drawn instead of the standing figure. */
   isPiece = false;
+  /** The battle figure drawn on the map (BV-102), when its atlas is loaded. */
+  battler?: string;
+  private battleSprite?: Phaser.GameObjects.Sprite;
   /** True when the standing art is not delivered and a walk pose stands in for it (shown as such by review views). */
   standIn = false;
   private readonly img?: Phaser.GameObjects.Image;
@@ -142,6 +162,16 @@ export class ArmyMiniature extends Phaser.GameObjects.Container {
 
   constructor(scene: Phaser.Scene, x: number, y: number, artId: string) {
     super(scene, x, y);
+    // BV-102: the battle silhouette, when its atlas is loaded (the caller preloads it with preloadUnitArt and createUnitAnims).
+    const bid = battlerFor(artId);
+    if (bid && UNIT_ART[bid] && scene.textures.exists(unitTextureKey(bid))) {
+      this.battler = bid; this.ok = true; this.baseKey = unitTextureKey(bid); this.anchorStand = UNIT_ART[bid]!.origin; this.scaleStand = BATTLER_H / (FIGURE_UNITS * artPx(bid));
+      this.battleSprite = scene.add.sprite(0, 0, this.baseKey, 'idle_0').setOrigin(...this.anchorStand);
+      this.battleSprite.play({ key: animKey(bid, 'idle'), startFrame: Math.floor(Math.random() * UNIT_ART[bid]!.clips.idle!.frames) });
+      this.add(this.battleSprite); this.setScale(this.scaleStand);
+      scene.add.existing(this);
+      return;
+    }
     const low = effectiveQuality() === 'low', dens = (a: { files?: { density?: number }; density?: number }): number => (a.files?.density ?? a.density ?? 2) / (low ? 2 : 1);
     // Director (BV-99): the army is a chess piece, a painted figurine on a carved base (`<army>_piece`). Until it is delivered, the standing figure is used.
     const pieceId = artId.replace(/_base$/, '_piece'), piece = pieceId !== artId ? (() => { try { return assetEntry(pieceId); } catch { return undefined; } })() : undefined;
@@ -184,9 +214,16 @@ export class ArmyMiniature extends Phaser.GameObjects.Container {
   }
   get hasWalkFrames(): boolean { return !!this.strips.side; }
   /** Drawn size in world px (width and height of the standing art or piece), so overlays such as the count plate can sit beside it. */
-  get artSize(): { w: number; h: number } { return this.img ? { w: this.img.width * this.scaleStand, h: this.img.height * this.scaleStand } : { w: 18, h: 40 }; }
+  get artSize(): { w: number; h: number } { if (this.battleSprite) { const h = Math.max(BATTLER_H, this.scene.textures.getFrame(this.baseKey, 'idle_0').height * this.scaleStand); return { w: h, h }; } /* the idle figure's height (big creatures are taller); as wide as tall so overlays clear the raised weapon */ return this.img ? { w: this.img.width * this.scaleStand, h: this.img.height * this.scaleStand } : { w: 18, h: 40 }; }
 
   tick(dtMs: number): void {
+    if (this.battleSprite && this.battler) {
+      // The battle clips: idle when standing, the battle walk while moving from hex to hex.
+      const want = animKey(this.battler, this.gait === 'walk' ? 'walk' : 'idle');
+      if (this.battleSprite.anims.currentAnim?.key !== want) this.battleSprite.play(want);
+      this.setScale(this.scaleStand * this.flip, this.scaleStand);
+      return;
+    }
     if (!this.img || !this.blend) return;
     const walking = this.gait === 'walk', t = this.scene.time.now / 1000, st = this.motion === 'walk' ? this.strips[this.dir] ?? this.strips.side : undefined;
     if (st) {

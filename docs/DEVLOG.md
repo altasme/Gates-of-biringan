@@ -570,3 +570,8 @@ Director approved the seven prototypes and asked to mass-produce the rest (BV-95
 ## Session — Visual overhaul: battle pilot brief (visual session)
 - **Method:** the director asked to keep today's smooth battle animation but paint the soldiers. The plan is painted cut-outs on the existing skeleton (`tools/art/figures.mjs`, `anim.mjs`): the same poses, rendered into the same frame atlases, with no game-code change.
 - **Pilot brief:** `briefs/batch-09-battle-pilot-lusong-warrior.md` asks for a reference figure plus a parts sheet for the Lusong warrior. The pose guide is `briefs/ref/battle-pose-tagalog-warrior.png`.
+
+## Session — Visual overhaul: silhouette battlers everywhere (visual session)
+- **Battle pilot dropped:** the painted Lusong warrior parts were cut and assembled on the battle skeleton; the director judged the result wrong and chose to keep the silhouette style for all units (BV-102). No pilot code, parts or atlases were kept; the battle art is unchanged.
+- **World map (BV-102):** `ArmyMiniature` now draws each army as its unit's battle silhouette (`ARMY_BATTLER` in `src/render/campaign/ArmyPuppet.ts`: Lusong = tagalog_warrior, Pintado = pintado_warrior, Sultanates = moro_infantry, Highland = bontoc_warrior, the Aswang armies = their creature), 40 px tall, with the battle idle clip when standing and the battle walk while moving. The prototype preloads those atlases. The chess pieces stay in the manifest, unused.
+- **Manifest:** removed the two pilot entries (`battle_tagalog_warrior_ref`, `_parts`).

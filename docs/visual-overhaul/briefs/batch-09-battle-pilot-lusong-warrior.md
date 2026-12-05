@@ -1,5 +1,7 @@
 # Batch 9: Battle Pilot, the Painted Lusong Warrior
 
+> **Dropped (BV-102).** The pilot was delivered and assembled; the director chose to keep the silhouette battlers everywhere. Kept for the record.
+
 > **Gates of Biringan, visual overhaul** · Decision BV-101 · 2 images, in one chat · Generated in ChatGPT ImageGen
 
 ## Overview

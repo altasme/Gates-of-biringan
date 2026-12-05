@@ -5,7 +5,8 @@ import { generateWorld, index, type TerrainId, type World } from '../sim/campaig
 import { assetEntry, isDelivered, MANIFEST, missingOf, preloadArt, texelsOf, textureKey } from '../render/campaign/assetRegistry';
 import { TERRAIN_ASSETS, TerrainLayer, type Region } from '../render/campaign/TerrainLayer';
 import { SettlementLayer } from '../render/campaign/SettlementLayer';
-import { ArmyMiniature } from '../render/campaign/ArmyPuppet';
+import { ARMY_BATTLER, ArmyMiniature } from '../render/campaign/ArmyPuppet';
+import { createUnitAnims, preloadUnitArt } from '../render/unitArt';
 import { neighboursOf } from '../sim/campaign/world';
 import { constructionScreen, hud } from './screens';
 
@@ -46,9 +47,10 @@ export class VisualPrototypeScene extends Phaser.Scene {
 
   constructor() { super('VisualPrototype'); }
 
-  preload(): void { preloadArt(this, MANIFEST.assets.filter((a) => a.kind !== 'concept').map((a) => a.id)); }
+  preload(): void { preloadArt(this, MANIFEST.assets.filter((a) => a.kind !== 'concept').map((a) => a.id)); preloadUnitArt(this, Object.values(ARMY_BATTLER)); }
 
   create(): void {
+    createUnitAnims(this, Object.values(ARMY_BATTLER));
     const q = new URLSearchParams(location.search);
     this.world = generateWorld(Number(q.get('seed') ?? 1));
     this.region = this.pickRegion(18, 12);

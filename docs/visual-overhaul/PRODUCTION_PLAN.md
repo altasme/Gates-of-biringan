@@ -8,8 +8,8 @@ The director approved the visual direction on 2026-12-05 (BV-95). The seven prot
 | P1 | The Pintado Confederacy: village parts, army figure and 3 walks, messenger | 8 | `briefs/prod-pintado-faction-set.md` | integrated; standing figure still to come |
 | P2 | The Sultanates of the South: same set | 8 | `briefs/prod-sultanates-faction-set.md` | integrated |
 | P3 | The Highland Clans: same set | 8 | `briefs/prod-highland-faction-set.md` | integrated |
-| P3b | Army chess pieces: Lusong, Pintado, Sultanates, Highland and the Kapre (BV-99) | 5 | `briefs/batch-07-army-chess-pieces.md` | integrated |
-| P4 | Aswang chess pieces: Corrupted Soul, Tikbalang, Mangkukulam, Manananggal, on the stone base (BV-99) | 4 | `briefs/batch-08-aswang-chess-pieces.md` | integrated |
+| P3b | Army chess pieces: Lusong, Pintado, Sultanates, Highland and the Kapre (BV-99) | 5 | `briefs/batch-07-army-chess-pieces.md` | integrated, unused since BV-102 |
+| P4 | Aswang chess pieces: Corrupted Soul, Tikbalang, Mangkukulam, Manananggal, on the stone base (BV-99) | 4 | `briefs/batch-08-aswang-chess-pieces.md` | integrated, unused since BV-102 |
 | P5 | (merged into P4: armies no longer need walk or flight strips) | 0 | | |
 | P6 | Lusong shared buildings A: Housing, Warehouse, Watchtower, Archery Range, Training Grounds, Fortifications, Garrison, Armory | 8 | to write | |
 | P7 | Lusong shared buildings B and exclusives: Warrior Academy, Marketplace, Transport Hub, Administrative Hall, Treasury, Royal Guardhouse, Royal Military Council, Royal Mint, Royal Palace | 9 | to write | |
@@ -21,8 +21,10 @@ The director approved the visual direction on 2026-12-05 (BV-95). The seven prot
 | P15 | Tile improvements: 8 types (rice paddies to iron diggings), level 1 | 8 | to write | |
 | P16 | Iron deposit markers, Aswang messenger, building-category icons | about 10 | to write | |
 | P17 | Event illustrations (capture, destruction, Portal discovery, corruption, war, elimination and others) | about 11 | to write | |
-| B0 | Battle pilot: the Lusong warrior as a painted cut-out on the existing skeleton (reference figure plus parts sheet) | 2 | `briefs/batch-09-battle-pilot-lusong-warrior.md` | ready, next |
+| B0 | Battle pilot: the Lusong warrior as a painted cut-out on the existing skeleton (reference figure plus parts sheet) | 2 | `briefs/batch-09-battle-pilot-lusong-warrior.md` | dropped (BV-102: silhouettes stay) |
 | B1 onward | Battle units as painted cut-outs (one parts sheet per unit: 25 units and 5 commanders), and a painted battlefield | about 35 | after the pilot | |
+
+**BV-102:** armies on the map are now their battle silhouettes, so armies need no images; the chess pieces (P3b, P4) are kept but unused.
 
 About 190 images in total for the campaign, in about 16 batches. Since BV-98 armies move like chess pieces, so an army needs only one image: since BV-99 that is its chess piece (a painted figurine on a carved base). The standing figures and walk strips already delivered are kept as fallbacks but are not the target look.
 
