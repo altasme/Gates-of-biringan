@@ -8,7 +8,14 @@ import { assetEntry, isDelivered, texelsOf, textureKey } from './assetRegistry';
  * from the caller (later the campaign's authoritative settlement data, filtered by fog) and never decides anything.
  * Light from the upper left: one soft contact shadow per building, offset down-right. Missing parts are drawn as labelled placeholder blocks.
  */
-export interface SettlementView { faction: string; tier: TierId; x: number; y: number; seed: number; /** false: no ground clearing under the buildings */ ground?: boolean }
+export interface SettlementView { faction: string; tier: TierId; x: number; y: number; seed: number; /** the settlement hex's terrain: decides the ground clearing (see clearingOn) */ terrain?: string; /** override: false = never a clearing */ ground?: boolean }
+
+/**
+ * Director (BV-96): a village in forest stands in a clearing cut out of the jungle; on plains, hills, swamp, coast and river banks the stilt houses
+ * stand directly on the land or in the water, with no clearing. Terrains the director has not ruled on (mountains) also get none, until asked.
+ */
+export const CLEARING_TERRAINS: readonly string[] = ['forest'];
+export const clearingOn = (terrain: string | undefined): boolean => !!terrain && CLEARING_TERRAINS.includes(terrain);
 
 /** Art ids per faction (parts not yet delivered fall back to labelled placeholders). */
 const PARTS: Record<string, { hall: string; houses: string[] }> = {
@@ -63,7 +70,7 @@ export class SettlementLayer {
   add(v: SettlementView): void {
     const parts = PARTS[v.faction], layout = LAYOUT[v.tier], ground = GROUND[v.tier];
     const base = v.y * 0.001 + 3;
-    if (ground && v.ground !== false && this.delivered(ground)) {
+    if (ground && v.ground !== false && clearingOn(v.terrain) && this.delivered(ground)) {
       const e = assetEntry(ground);
       this.objects.push(this.scene.add.image(v.x, v.y, this.groundTexture(ground)).setOrigin(e.anchor?.[0] ?? 0.5, e.anchor?.[1] ?? 0.5).setScale(1 / texelsOf(e)).setDepth(base));
     }

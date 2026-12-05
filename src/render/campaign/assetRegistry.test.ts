@@ -21,3 +21,11 @@ describe('visual overhaul asset manifest (BV-93)', () => {
     expect(MANIFEST.assets.filter((a) => a.status === 'final')).toEqual([]);
   });
 });
+
+describe('settlement ground clearing by terrain (BV-96)', () => {
+  it('only forest villages stand in a clearing', async () => {
+    const { clearingOn } = await import('./SettlementLayer');
+    expect(clearingOn('forest')).toBe(true);
+    for (const t of ['plains', 'hills', 'swamp', 'coast', 'river', 'mountains', undefined]) expect(clearingOn(t), String(t)).toBe(false);
+  });
+});

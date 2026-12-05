@@ -187,7 +187,7 @@ export class VisualPrototypeScene extends Phaser.Scene {
     this.settlements?.destroy(); this.settlements = new SettlementLayer(this);
     if (!this.villageHex) return;
     const p = hexToPixel(this.villageHex, R);
-    this.settlements.add({ faction: 'tagalog', tier: 'smallVillage', x: p.x, y: p.y, seed: 0, ground: !new URLSearchParams(location.search).has('noground') });
+    this.settlements.add({ faction: 'tagalog', tier: 'smallVillage', x: p.x, y: p.y, seed: 0, terrain: this.world.terrain[index(this.world, this.villageHex)] as TerrainId, ground: !new URLSearchParams(location.search).has('noground') });
     for (const o of this.settlements.objects) this.addWorld(o);
     this.addWorld(this.add.text(p.x, p.y + 30, 'Small Village (Lusong): placed for the prototype only', { fontFamily: B_FONT, fontSize: '7px', color: '#f4ecd8', stroke: '#140f1c', strokeThickness: 3 }).setOrigin(0.5, 0).setDepth(9));
   }
