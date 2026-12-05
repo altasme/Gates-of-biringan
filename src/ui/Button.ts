@@ -42,6 +42,11 @@ export class Button extends Phaser.GameObjects.Container {
     this.setInteractive({ useHandCursor: true });
     this.on('pointerdown', () => { if (this.enabled) { this.pressed = true; this.paint(); } });
     this.on('pointerout', () => { this.pressed = false; this.paint(); });
+    // Hover: the control lifts slightly toward the player (desktop; on touch it shows while the finger is down). Only its own tween is stopped.
+    let base = 1, lifted = false, hov: Phaser.Tweens.Tween | undefined;
+    const lift = (on: boolean): void => { if (on === lifted) return; if (on) base = this.scaleX; lifted = on; hov?.stop(); hov = this.scene.tweens.add({ targets: this, scale: on ? base * 1.03 : base, duration: on ? 110 : 140, ease: 'Quad.easeOut' }); };
+    this.on('pointerover', () => { if (this.enabled) lift(true); });
+    this.on('pointerout', () => lift(false));
     this.on('pointerup', () => { this.pressed = false; this.paint(); if (this.enabled) onPress(); });
     this.paint();
     scene.add.existing(this);

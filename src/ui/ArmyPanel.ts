@@ -9,6 +9,7 @@ import { Button } from './Button';
 import { TITLE_FONT, UI, UI_FONT } from './theme';
 import { bake } from './bake';
 import { HUD } from './hud/hudStyle';
+import { artFaction } from './hud/premium';
 
 export const armyName = (a: Army): string => `Army ${a.id.replace('army-', '')}`;
 const PER_PAGE = 4;
@@ -53,7 +54,7 @@ export class ArmyPanel {
       if (armiesAt(this.state, a).length > 1) actions.push({ label: 'NEXT ARMY', icon: 'next', fn: () => this.hooks.onNext(), group: 'army' });
     }
     actions.push({ label: 'DESELECT', icon: 'deselect', fn: () => this.hooks.onDeselect(), group: 'army' });
-    return { key: `army:${a.id}`, title: armyName(a), chip: this.hooks.color(a.faction), crest: a.faction, subtitle: `${FACTIONS[a.faction]?.name ?? a.faction}${mine ? '' : '  -  not yours: inspect only'}`, subtitleColor: mine ? undefined : '#f0b080', lines, details, actions };
+    return { key: `army:${a.id}`, portrait: `portrait_general_${artFaction(a.faction)}`, title: armyName(a), chip: this.hooks.color(a.faction), crest: a.faction, subtitle: `${FACTIONS[a.faction]?.name ?? a.faction}${mine ? '' : '  -  not yours: inspect only'}`, subtitleColor: mine ? undefined : '#f0b080', lines, details, actions };
   }
 
   private openDialog(mode: 'merge' | 'transfer', a: Army): void { this.mode = mode; this.pick = undefined; this.squad = undefined; this.page = 0; this.msg = ''; this.renderDialog(a.id); }

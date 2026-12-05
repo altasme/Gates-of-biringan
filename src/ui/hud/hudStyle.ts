@@ -54,14 +54,14 @@ export function fitText(t: Phaser.GameObjects.Text, maxW: number, maxH: number, 
 
 /* ---------- Painted HUD kit (BV-108, briefs/batch-10-hud-kit.md). Each piece falls back to the drawn version until its art is loaded. ---------- */
 
-type Img = CanvasImageSource & { width: number; height: number };
+export type Img = CanvasImageSource & { width: number; height: number };
 /** The loaded image of a delivered HUD asset, or undefined (the drawn fallback is used). */
-function art(scene: Phaser.Scene, id: string): Img | undefined {
+export function art(scene: Phaser.Scene, id: string): Img | undefined {
   if (!isDelivered(assetEntry(id)) || !scene.textures.exists(textureKey(id))) return undefined;
   return scene.textures.get(textureKey(id)).getSourceImage() as unknown as Img;
 }
 /** Bake a canvas drawing into a texture once (like bake(), for painted pieces drawn with the 2D canvas). */
-function canvasKey(scene: Phaser.Scene, key: string, w: number, h: number, draw: (c: CanvasRenderingContext2D) => void): string {
+export function canvasKey(scene: Phaser.Scene, key: string, w: number, h: number, draw: (c: CanvasRenderingContext2D) => void): string {
   if (scene.textures.exists(key)) return key;
   const t = scene.textures.createCanvas(key, Math.max(1, Math.ceil(w)), Math.max(1, Math.ceil(h)));
   if (!t) return key;

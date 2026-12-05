@@ -3037,6 +3037,460 @@
           "5 pieces found"
         ]
       }
+    },
+    {
+      "status": "missing",
+      "id": "portrait_ruler_lusong",
+      "category": "portrait",
+      "kind": "portrait",
+      "brief": "batch-26-premium-hud.md",
+      "faction": "tagalog",
+      "size": {
+        "w": 128,
+        "h": 128
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "portrait_ruler_pintado",
+      "category": "portrait",
+      "kind": "portrait",
+      "brief": "batch-26-premium-hud.md",
+      "faction": "pintado",
+      "size": {
+        "w": 128,
+        "h": 128
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "portrait_ruler_sultanates",
+      "category": "portrait",
+      "kind": "portrait",
+      "brief": "batch-26-premium-hud.md",
+      "faction": "moro",
+      "size": {
+        "w": 128,
+        "h": 128
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "portrait_ruler_highland",
+      "category": "portrait",
+      "kind": "portrait",
+      "brief": "batch-26-premium-hud.md",
+      "faction": "cordillera",
+      "size": {
+        "w": 128,
+        "h": 128
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "portrait_ruler_aswang",
+      "category": "portrait",
+      "kind": "portrait",
+      "brief": "batch-26-premium-hud.md",
+      "faction": "aswang",
+      "size": {
+        "w": 128,
+        "h": 128
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "portrait_general_lusong",
+      "category": "portrait",
+      "kind": "portrait",
+      "brief": "batch-26-premium-hud.md",
+      "faction": "tagalog",
+      "size": {
+        "w": 128,
+        "h": 160
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "portrait_general_pintado",
+      "category": "portrait",
+      "kind": "portrait",
+      "brief": "batch-26-premium-hud.md",
+      "faction": "pintado",
+      "size": {
+        "w": 128,
+        "h": 160
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "portrait_general_sultanates",
+      "category": "portrait",
+      "kind": "portrait",
+      "brief": "batch-26-premium-hud.md",
+      "faction": "moro",
+      "size": {
+        "w": 128,
+        "h": 160
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "portrait_general_highland",
+      "category": "portrait",
+      "kind": "portrait",
+      "brief": "batch-26-premium-hud.md",
+      "faction": "cordillera",
+      "size": {
+        "w": 128,
+        "h": 160
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "portrait_general_aswang",
+      "category": "portrait",
+      "kind": "portrait",
+      "brief": "batch-26-premium-hud.md",
+      "faction": "aswang",
+      "size": {
+        "w": 128,
+        "h": 160
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "card_settlement_lusong",
+      "category": "portrait",
+      "kind": "portrait",
+      "brief": "batch-26-premium-hud.md",
+      "faction": "tagalog",
+      "size": {
+        "w": 128,
+        "h": 160
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "card_settlement_pintado",
+      "category": "portrait",
+      "kind": "portrait",
+      "brief": "batch-26-premium-hud.md",
+      "faction": "pintado",
+      "size": {
+        "w": 128,
+        "h": 160
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "card_settlement_sultanates",
+      "category": "portrait",
+      "kind": "portrait",
+      "brief": "batch-26-premium-hud.md",
+      "faction": "moro",
+      "size": {
+        "w": 128,
+        "h": 160
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "card_settlement_highland",
+      "category": "portrait",
+      "kind": "portrait",
+      "brief": "batch-26-premium-hud.md",
+      "faction": "cordillera",
+      "size": {
+        "w": 128,
+        "h": 160
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "card_portal",
+      "category": "portrait",
+      "kind": "portrait",
+      "brief": "batch-26-premium-hud.md",
+      "faction": "aswang",
+      "size": {
+        "w": 128,
+        "h": 160
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "card_terrain_plains",
+      "category": "portrait",
+      "kind": "portrait",
+      "brief": "batch-26-premium-hud.md",
+      "terrain": "plains",
+      "size": {
+        "w": 128,
+        "h": 160
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "card_terrain_forest",
+      "category": "portrait",
+      "kind": "portrait",
+      "brief": "batch-26-premium-hud.md",
+      "terrain": "forest",
+      "size": {
+        "w": 128,
+        "h": 160
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "card_terrain_mountains",
+      "category": "portrait",
+      "kind": "portrait",
+      "brief": "batch-26-premium-hud.md",
+      "terrain": "mountains",
+      "size": {
+        "w": 128,
+        "h": 160
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "card_terrain_hills",
+      "category": "portrait",
+      "kind": "portrait",
+      "brief": "batch-26-premium-hud.md",
+      "terrain": "hills",
+      "size": {
+        "w": 128,
+        "h": 160
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "card_terrain_river",
+      "category": "portrait",
+      "kind": "portrait",
+      "brief": "batch-26-premium-hud.md",
+      "terrain": "river",
+      "size": {
+        "w": 128,
+        "h": 160
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "card_terrain_coast",
+      "category": "portrait",
+      "kind": "portrait",
+      "brief": "batch-26-premium-hud.md",
+      "terrain": "coast",
+      "size": {
+        "w": 128,
+        "h": 160
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "card_terrain_swamp",
+      "category": "portrait",
+      "kind": "portrait",
+      "brief": "batch-26-premium-hud.md",
+      "terrain": "swamp",
+      "size": {
+        "w": 128,
+        "h": 160
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "density": 4
+    },
+    {
+      "status": "missing",
+      "id": "hud_medallion_ring",
+      "category": "ui",
+      "kind": "ui",
+      "brief": "batch-26-premium-hud.md",
+      "size": {
+        "w": 120,
+        "h": 120
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "density": 2
+    },
+    {
+      "status": "missing",
+      "id": "hud_turn_medallion",
+      "category": "ui",
+      "kind": "ui",
+      "brief": "batch-26-premium-hud.md",
+      "size": {
+        "w": 120,
+        "h": 120
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "density": 2
+    },
+    {
+      "status": "missing",
+      "id": "hud_minimap_frame",
+      "category": "ui",
+      "kind": "ui",
+      "brief": "batch-26-premium-hud.md",
+      "size": {
+        "w": 240,
+        "h": 200
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "density": 2
+    },
+    {
+      "status": "missing",
+      "id": "hud_portrait_frame",
+      "category": "ui",
+      "kind": "ui",
+      "brief": "batch-26-premium-hud.md",
+      "size": {
+        "w": 128,
+        "h": 160
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "density": 2
+    },
+    {
+      "status": "missing",
+      "id": "hud_ribbon",
+      "category": "ui",
+      "kind": "ui",
+      "brief": "batch-26-premium-hud.md",
+      "size": {
+        "w": 360,
+        "h": 60
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "density": 2
     }
   ]
 }

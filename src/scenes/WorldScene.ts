@@ -24,11 +24,14 @@ import { SETUP_RULES } from '../sim/campaign/gameSetup';
 import { GAME_OVER_TEXT, markGameOverShown } from '../sim/campaign/gameOver';
 import { FACTIONS } from '../sim/battle/defs';
 import { createOverworld, migrateOverworld, worldFor, type OverworldState } from '../sim/campaign/state';
-import { factionStock } from '../sim/campaign/inventory';
+import { factionCeiling, factionStock } from '../sim/campaign/inventory';
 import { portalStatusFor } from '../sim/campaign/intel';
 import { MESSENGER } from '../render/gameArt';
 import { crestKey, HUD, hudText, iconKey, plateKey, scrollKey, topBarKey, type IconId } from '../ui/hud/hudStyle';
 import { IconButton } from '../ui/hud/IconButton';
+import { artFaction, displayText, glowKey, medallionKey, ribbonKey, slotKey, socketKey, spineKey, vignetteKey } from '../ui/hud/premium';
+import { incomeProjection } from '../sim/campaign/strategy';
+import { Minimap, type MiniCell, type MiniDot } from '../ui/hud/Minimap';
 import { ContextPanel, type CtxAction, type CtxSpec } from '../ui/hud/ContextPanel';
 import { Drawer, type DrawerRow, type DrawerSpec } from '../ui/hud/Drawer';
 import { deriveAlerts } from '../ui/hud/alerts';
@@ -41,6 +44,8 @@ const factionColor = (f: string): number => rosterOf(f)[0]?.color ?? 0x888888;
 
 type NavId = 'settlements' | 'armies' | 'recruit' | 'territory' | 'reports';
 /** (B) The empire management views, in rail order. Diplomacy is absent: the game has no diplomacy. */
+/** The faction medallion at the top-left (BV-117): diameter and top-left corner. */
+const MEDAL = { x: 4, y: 4, d: 104 } as const;
 const NAV: { id: NavId; icon: IconId; label: string }[] = [
   { id: 'settlements', icon: 'settlements', label: 'TOWNS' }, { id: 'armies', icon: 'armies', label: 'ARMIES' }, { id: 'recruit', icon: 'recruit', label: 'RECRUIT' },
   { id: 'territory', icon: 'territory', label: 'LANDS' }, { id: 'reports', icon: 'reports', label: 'REPORTS' },
@@ -106,7 +111,8 @@ export class WorldScene extends Phaser.Scene {
   selected?: { col: number; row: number };
   private terrainView!: TerrainLayer;
   private settleLayer?: SettlementLayer;
-  private resRow: { icon: Phaser.GameObjects.Image; text: Phaser.GameObjects.Text }[] = [];
+  private resRow: { icon: Phaser.GameObjects.Image; text: Phaser.GameObjects.Text; delta: Phaser.GameObjects.Text; socket: Phaser.GameObjects.Image }[] = [];
+  private medal: { portrait?: Phaser.GameObjects.Image; crest?: Phaser.GameObjects.Image; faction?: string } = {};
   /** Names of the land's regions (made up from the world seed), each shown once its label hex has been explored. */
   regionLabels: { at: { col: number; row: number }; text: Phaser.GameObjects.Text; known: boolean }[] = [];
   private ui!: Phaser.Cameras.Scene2D.Camera;
@@ -122,6 +128,10 @@ export class WorldScene extends Phaser.Scene {
   private drawer!: Drawer;
   private navBtns: Partial<Record<NavId, IconButton>> = {};
   private bell?: IconButton;
+  private turnDial: { round?: Phaser.GameObjects.Text; label?: Phaser.GameObjects.Text; day?: Phaser.GameObjects.Image } = {};
+  private minimap?: Minimap;
+  private endGlow?: Phaser.GameObjects.Image;
+  private ribbon: { bg?: Phaser.GameObjects.Image; text?: Phaser.GameObjects.Text } = {};
   private status: { crest?: Phaser.GameObjects.Image; chip?: Phaser.GameObjects.Arc; name?: Phaser.GameObjects.Text; round?: Phaser.GameObjects.Text; day?: Phaser.GameObjects.Image; pill?: Phaser.GameObjects.Text; plate?: Phaser.GameObjects.Image } = {};
   /** Region name by hex index (context panel titles). */
   private regionAt = new Map<number, string>();
@@ -277,25 +287,40 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /** HUD regions for a screen width (height is always 720): top bar, navigation rail, context panel, campaign controls. */
-  private layout(width: number): { top: number; bottom: number; railX: number; ctxX: number; ctxW: number; ctrlX: number; ctrlW: number } {
+  private layout(width: number): { top: number; bottom: number; railX: number; railTop: number; ctxX: number; ctxW: number; ctrlX: number; ctrlW: number } {
     const ctrlW = 4 * HUD.touch + 3 * HUD.space, ctrlX = width - HUD.space - ctrlW, railX = HUD.space, ctxX = railX + HUD.touch + HUD.space;
-    return { top: HUD.topBarH + HUD.space, bottom: this.scale.gameSize.height - HUD.space, railX, ctxX, ctxW: Math.min(860, ctrlX - HUD.space * 2 - ctxX), ctrlX, ctrlW };
+    return { top: HUD.topBarH + HUD.space, bottom: this.scale.gameSize.height - HUD.space, railX, railTop: MEDAL.y + MEDAL.d + HUD.space, ctxX, ctxW: Math.min(860, ctrlX - HUD.space * 2 - ctxX), ctrlX, ctrlW };
   }
 
   /** The HUD chrome: (A) top bar, (B) navigation rail, (C) notification bell, (F) campaign controls. */
   private buildChrome(width: number, height: number): void {
-    for (const o of this.hudObjs) o.destroy(); this.hudObjs = []; this.resRow = []; this.navBtns = {};
+    for (const o of this.hudObjs) { this.tweens.killTweensOf(o); o.destroy(); } this.hudObjs = []; this.resRow = []; this.navBtns = {};
     const keep = <T extends Phaser.GameObjects.GameObject>(o: T): T => { this.hudObjs.push(o); return this.addUi(o); };
     const L = this.layout(width), d = HUD.depth;
     // A. Top bar: empire status and resources.
+    // Premium layer (BV-117): a vignette over the map's edges, the navigation spine behind the rail.
+    keep(this.add.image(0, 0, vignetteKey(this, width, height)).setOrigin(0, 0).setDepth(9.5));
+    const spineH = L.railTop + NAV.length * (HUD.touch + HUD.space) + 34 - MEDAL.y;
+    keep(this.add.image(L.railX + HUD.touch / 2, MEDAL.y, spineKey(this, HUD.touch + 14, spineH)).setOrigin(0.5, 0).setDepth(d.bar - 0.5));
     keep(this.add.image(0, 0, topBarKey(this, width)).setOrigin(0, 0).setDepth(d.bar));
     for (const r of ['gold', 'food', 'lumber', 'iron', 'population']) {
+      const socket = keep(this.add.image(0, 28, socketKey(this, 100, 38)).setOrigin(0, 0.5).setDepth(d.bar + 0.5));
       const fr = partFrame(this, 'icon_resources', r);
       const icon = keep(fr ? this.add.image(0, 28, textureKey('icon_resources'), fr) : this.add.image(0, 28, iconKey(this, 'settlements'))).setDepth(d.bar + 1);
-      icon.setScale(32 / icon.height);
+      icon.setScale(34 / icon.height);
       const text = keep(hudText(this, 0, 28, '', 'number').setOrigin(0, 0.5).setDepth(d.bar + 1));
-      this.resRow.push({ icon, text });
+      const delta = keep(this.add.text(0, 29, '', { fontFamily: UI_FONT, fontSize: '13px', fontStyle: 'bold', color: '#9fd67a', stroke: '#0a0910', strokeThickness: 3 }).setOrigin(0, 0.5).setDepth(d.bar + 1));
+      this.resRow.push({ icon, text, delta, socket });
     }
+    // The faction ribbon hangs from the bar's centre (its width follows the name in setStatus).
+    this.ribbon = { bg: keep(this.add.image(width / 2, HUD.topBarH - 6, '__DEFAULT').setOrigin(0.5, 0).setDepth(d.bar - 0.2)), text: keep(displayText(this, width / 2, HUD.topBarH + 12, '', 19).setOrigin(0.5).setDepth(d.bar - 0.1)) };
+    // The faction medallion: the ruler's portrait in a gold ring hanging from the top bar's left end, the faction crest on its rim.
+    const mx = L.railX + HUD.touch / 2, my = MEDAL.y + MEDAL.d / 2;
+    this.medal = {
+      portrait: keep(this.add.image(mx, my, '__DEFAULT').setDepth(d.bar + 1.2)),
+      crest: keep(this.add.image(mx + MEDAL.d * 0.36, my + MEDAL.d * 0.36, '__DEFAULT').setDepth(d.bar + 1.4).setVisible(false)),
+    };
+    keep(this.add.image(mx, my + 1, medallionKey(this, MEDAL.d)).setDepth(d.bar + 1.3));
     this.status = {
       chip: keep(this.add.circle(0, 28, 9, 0x888888).setStrokeStyle(2, HUD.rimBright).setDepth(d.bar + 1)),
       crest: keep(this.add.image(0, 28, '__DEFAULT').setVisible(false).setDepth(d.bar + 1)),
@@ -306,7 +331,7 @@ export class WorldScene extends Phaser.Scene {
       pill: keep(this.add.text(0, 28, '', { fontFamily: UI_FONT, fontSize: '15px', fontStyle: 'bold', color: HUD.gold, stroke: '#0a0910', strokeThickness: 3, padding: { x: 14, y: 6 } }).setOrigin(1, 0.5).setDepth(d.bar + 2)),
     };
     // B. Navigation rail: empire management views (each opens one drawer).
-    NAV.forEach((n, i) => { this.navBtns[n.id] = keep(new IconButton(this, L.railX + HUD.touch / 2, L.top + HUD.touch / 2 + i * (HUD.touch + HUD.space), n.icon, n.label, () => this.toggleNav(n.id)).setDepth(d.control)); });
+    NAV.forEach((n, i) => { this.navBtns[n.id] = keep(new IconButton(this, L.railX + HUD.touch / 2, L.railTop + HUD.touch / 2 + i * (HUD.touch + HUD.space), n.icon, n.label, () => this.toggleNav(n.id)).setDepth(d.control)); });
     // C. Notification center.
     this.bell = keep(new IconButton(this, width - HUD.space - HUD.touch / 2, L.top + HUD.touch / 2, 'bell', 'ALERTS', () => this.toggleAlerts()).setDepth(d.control));
     // F. Campaign controls: END TURN first (the strongest), then the compact row.
@@ -315,9 +340,24 @@ export class WorldScene extends Phaser.Scene {
     const zin = keep(new IconButton(this, sq(1), rowY, 'zoomIn', 'ZOOM IN', () => this.zoomTo(this.cameras.main.zoom * 1.25)).setDepth(d.control));
     const save = keep(new IconButton(this, sq(2), rowY, 'save', 'SAVE', () => { void this.saveGame(); }).setDepth(d.control));
     const menu = keep(new IconButton(this, sq(3), rowY, 'menu', 'MENU', () => this.scene.start('MainMenu')).setDepth(d.control));
+    // A slow gold pulse behind END TURN while it is the player's move (shown in refreshView).
+    this.endGlow = keep(this.add.image(L.ctrlX + L.ctrlW / 2, L.bottom - HUD.touch / 2, glowKey(this, L.ctrlW + 120, HUD.touch + 90)).setDepth(d.control - 0.3).setAlpha(0.35).setBlendMode(Phaser.BlendModes.ADD).setVisible(false));
+    this.tweens.add({ targets: this.endGlow, alpha: 0.95, duration: 1100, ease: 'Sine.easeInOut', yoyo: true, repeat: -1 });
     const end = keep(new Button(this, L.ctrlX + L.ctrlW / 2, L.bottom - HUD.touch / 2, 'END TURN', () => this.endTurn(), { width: L.ctrlW, height: HUD.touch, fontSize: 30, art: 'hud_end_turn', artEnd: 0.15 }).setDepth(d.control));
     this.btns = [menu, zin, zout, end, save]; this.endBtn = end; // order kept for the tests: [3] is END TURN
-    void height;
+    // The strategic minimap in its gold frame, above the campaign controls on the right.
+    const mmW = 232, mmH = 194, mmX = width - HUD.space - 8 - mmW, mmY = rowY - HUD.touch / 2 - 18 - mmH;
+    this.minimap = new Minimap(this, keep, mmX, mmY, mmW, mmH, { cols: this.world.cols, rows: this.world.rows, width: WORLD_W, height: WORLD_H, hexSize: MAP.hexSize }, (wx, wy) => { this.cameras.main.centerOn(wx, wy); this.refreshView(); });
+    if (this.game_state) this.drawMinimap();
+    // The turn medallion on the plaque's left end: the round number on a dark dial, day or night on its crown (not a button: taps fall through to END TURN).
+    const tx = L.ctrlX + 46, ty = L.bottom - HUD.touch / 2, TD = 100;
+    keep(this.add.circle(tx, ty, TD * 0.41, 0x0c0f1e, 1).setDepth(d.control + 0.5));
+    keep(this.add.image(tx, ty + 1, medallionKey(this, TD, 'hud_turn_medallion')).setDepth(d.control + 0.6));
+    this.turnDial = {
+      label: keep(this.add.text(tx, ty - 17, 'ROUND', { fontFamily: UI_FONT, fontSize: '11px', fontStyle: 'bold', color: '#c9a95e', stroke: '#05040a', strokeThickness: 2 }).setOrigin(0.5).setDepth(d.control + 0.7)),
+      round: keep(displayText(this, tx, ty + 6, '1', 30).setOrigin(0.5).setDepth(d.control + 0.7)),
+      day: keep(this.add.image(tx, ty - TD / 2 + 2, iconKey(this, 'sun')).setScale(0.62).setDepth(d.control + 0.8)),
+    };
   }
 
   private onResize(): void {
@@ -335,13 +375,46 @@ export class WorldScene extends Phaser.Scene {
     const af = activeFaction(g), mine = af === g.setup.playerFaction;
     this.setStatus(af, g.turn, isNight(g), mine);
     this.endBtn.setEnabled(!this.locked && isPlayerTurn(g)).setHighlighted(!this.locked && isPlayerTurn(g) && !g.finalResult);
+    this.endGlow?.setVisible(!this.locked && isPlayerTurn(g) && !g.finalResult);
     this.topBar.setText(`Gold ${factionStock(g, f, 'gold')}  Food ${factionStock(g, f, 'food')}  Lumber ${factionStock(g, f, 'lumber')}  Iron ${factionStock(g, f, 'iron')}  Pop ${pop.reduce((n, s) => n + s.population, 0)}/${pop.reduce((n, s) => n + populationCapacity(s), 0)}`);
     const amounts = [factionStock(g, f, 'gold'), factionStock(g, f, 'food'), factionStock(g, f, 'lumber'), factionStock(g, f, 'iron'), `${pop.reduce((n, s) => n + s.population, 0)}/${pop.reduce((n, s) => n + populationCapacity(s), 0)}`];
-    let rx = 18;
-    this.resRow.forEach((e, i) => { e.icon.setX(rx + e.icon.displayWidth / 2); rx += e.icon.displayWidth + 6; e.text.setText(String(amounts[i])).setX(rx); rx += e.text.width + 22; });
+    // Resource sockets: icon, stock and the projected production per turn (the same projection the AI plans with), each in a recessed well.
+    // Storage counts: what would not fit under the faction's ceiling is lost, so the socket shows the gain that will really land (amber when capped, FULL when none).
+    const per = (['gold', 'food', 'lumber', 'iron'] as const).map((r) => { const inc = incomeProjection(g, f, r), room = Math.max(0, factionCeiling(g, f, r) - factionStock(g, f, r)); return { inc: Math.min(inc, room), capped: inc > room }; });
+    let rx = MEDAL.x + MEDAL.d + 10;
+    this.resRow.forEach((e, i) => {
+      const p = per[i]; e.text.setText(String(amounts[i]));
+      e.delta.setText(!p ? '' : p.capped && p.inc <= 0 ? 'FULL' : p.inc > 0 ? `+${p.inc}` : '').setColor(p?.capped ? '#e8a54a' : '#9fd67a');
+      const w = Math.ceil((e.icon.displayWidth + 10 + e.text.width + (e.delta.text ? 6 + e.delta.width : 0) + 18) / 8) * 8;
+      e.socket.setTexture(socketKey(this, w, 38)).setX(rx);
+      e.icon.setX(rx + 6 + e.icon.displayWidth / 2); e.text.setX(rx + 6 + e.icon.displayWidth + 6); e.delta.setX(e.text.x + e.text.width + 5);
+      rx += w + 8;
+    });
+    this.paintMedal(g.faction);
     this.refreshAlerts();
+    this.minimap?.showView(mx - hw, my - hh, hw * 2, hh * 2);
   }
 
+  /** Repaint the minimap from what the map shows: explored terrain, known territory, seen settlements and armies, discovered Portals. */
+  private drawMinimap(): void {
+    const g = this.game_state, mm = this.minimap; if (!mm || !g || !this.world) return;
+    const { cols, rows } = this.world, color = (f: string): number => factionColor(f), cells: MiniCell[] = [], dots: MiniDot[] = [];
+    for (let i = 0; i < cols * rows; i++) {
+      const h = { col: i % cols, row: Math.floor(i / cols) }, fog = this.fogOf(h), own = fog === 'unexplored' ? undefined : territoryOwner(g, i);
+      cells.push({ terrain: parseInt(MAP.terrains[this.world.terrain[i] as keyof typeof MAP.terrains].color.slice(1), 16), fog, owner: own ? color(own.faction) : undefined });
+    }
+    for (const s of Object.values(g.settlements)) if (this.fogOf(s) !== 'unexplored') dots.push({ col: s.col, row: s.row, color: color(s.faction), kind: 'settlement', mine: s.faction === g.faction });
+    for (const p of g.portals ?? []) if (this.portalShown(p.id, p) === 'active') dots.push({ col: p.col, row: p.row, color: 0xc04fb5, kind: 'portal', mine: false });
+    for (const a of armiesList(g)) if (a.faction === g.faction || this.visibleHex(a)) dots.push({ col: a.col, row: a.row, color: color(a.faction), kind: 'army', mine: a.faction === g.faction });
+    mm.draw(cells, dots);
+  }
+
+  /** The faction medallion: the ruler's portrait (a labelled placeholder until it is painted) and the faction crest on the rim. */
+  private paintMedal(faction: string): void {
+    const m = this.medal; if (!m.portrait || m.faction === faction) return; m.faction = faction;
+    m.portrait.setTexture(slotKey(this, `portrait_ruler_${artFaction(faction)}`, MEDAL.d * 0.82, MEDAL.d * 0.82, true));
+    const ck = crestKey(this, faction, 40); m.crest!.setVisible(!!ck); if (ck) m.crest!.setTexture(ck);
+  }
   /** Top bar status (faction, round, day/night, whose turn); also the hidden turn line the tests read. */
   private setStatus(faction: string, round: number, night: boolean, mine: boolean): void {
     const g = this.game_state, name = FACTIONS[faction]?.name ?? faction, over = g.finalResult, W = this.scale.gameSize.width;
@@ -354,11 +427,11 @@ export class WorldScene extends Phaser.Scene {
     // Status icon: the result when the game is over, the hourglass while the other factions move, otherwise day or night.
     const statusIcon: IconId = over ? (over.kind === 'victory' ? 'victory' : 'defeat') : !mine ? 'hourglass' : night ? 'moon' : 'sun';
     st.day!.setTexture(iconKey(this, statusIcon, statusIcon === 'moon' ? 0xc9d4ff : UI.goldBright)).setX(st.pill.x - st.pill.width - 26);
-    st.round!.setText(`Round ${over ? over.round : round}`).setX(st.day!.x - 22 - st.round!.width);
-    st.name!.setText(FACTIONS[g.faction]?.name ?? g.faction).setX(st.round!.x - 24 - st.name!.width);
-    st.chip!.setFillStyle(factionColor(g.faction)).setX(st.name!.x - 16);
-    const crest = crestKey(this, g.faction, 38); // the painted faction crest replaces the colour dot once loaded
-    st.chip!.setVisible(!crest); if (crest) st.crest!.setTexture(crest).setVisible(true).setX(st.name!.x - 24);
+    // Round and day/night live on the turn medallion by END TURN; the bar keeps the faction name, the status icon and the turn state.
+    st.round!.setVisible(false); st.chip!.setVisible(false); st.crest!.setVisible(false);
+    st.name!.setVisible(false);
+    const rb = this.ribbon; if (rb.text) { rb.text.setText(FACTIONS[g.faction]?.name ?? g.faction); rb.bg!.setTexture(ribbonKey(this, Math.ceil((rb.text.width + 90) / 16) * 16, 38)); }
+    const td = this.turnDial; if (td.round) { td.round.setText(String(over ? over.round : round)); td.day!.setTexture(iconKey(this, night ? 'moon' : 'sun', night ? 0xc9d4ff : UI.goldBright)); }
   }
 
   zoomTo(z: number, around?: { x: number; y: number }): void {
@@ -368,7 +441,8 @@ export class WorldScene extends Phaser.Scene {
     cam.scrollX += before.x - after.x; cam.scrollY += before.y - after.y; this.refreshView();
   }
 
-  private down(p: Phaser.Input.Pointer): void {
+  private down(p: Phaser.Input.Pointer, over: unknown[] = []): void {
+    if (this.minimap && over.includes(this.minimap.zone)) { this.drag = undefined; return; } // dragging on the minimap moves the view there, not the map
     const two = this.input.pointer1.isDown && this.input.pointer2.isDown;
     if (two) { this.pinch = { dist: Phaser.Math.Distance.Between(this.input.pointer1.x, this.input.pointer1.y, this.input.pointer2.x, this.input.pointer2.y), zoom: this.cameras.main.zoom }; this.drag = undefined; return; }
     this.drag = { x: p.x, y: p.y, moved: false };
@@ -620,7 +694,7 @@ export class WorldScene extends Phaser.Scene {
    * loaded, the baked faction shield stands in. Rebuilt only when armies change.
    */
   private drawArmies(): void {
-    for (const o of this.armyMarkers) o.destroy(); this.armyMarkers = [];
+    for (const o of this.armyMarkers) o.destroy(); this.armyMarkers = []; this.drawMinimap();
     const stacks = new Map<string, number>();
     const shown = armiesList(this.game_state).filter((a) => a.faction === this.game_state.faction || this.visibleHex(a)); // other factions' armies only where the player currently sees
     const ready = ensureBattlers(this, shown.map(battlerForArmy), () => { if (this.scene.isActive()) this.drawArmies(); });
@@ -730,7 +804,7 @@ export class WorldScene extends Phaser.Scene {
     this.toast?.destroy(); this.toastIcon?.destroy(); this.toastIcon = undefined; this.toastBg?.destroy(); this.toastBg = undefined;
     if (this.game_state) this.report(this.game_state.turn, 'Message', text);
     const { left, right } = this.toastLane(), cx = (left + right) / 2; this.toastCx = cx;
-    this.toast = this.addUi(this.add.text(cx, HUD.topBarH + 40, text, { fontFamily: UI_FONT, fontSize: '20px', color: HUD.text, stroke: '#0a0910', strokeThickness: 3, backgroundColor: '#0e1120f0', padding: { x: 16, y: 10 }, wordWrap: { width: Math.max(240, right - left - 80) } }).setOrigin(0.5, 0.5).setDepth(HUD.depth.toast));
+    this.toast = this.addUi(this.add.text(cx, HUD.topBarH + 80, text, { fontFamily: UI_FONT, fontSize: '20px', color: HUD.text, stroke: '#0a0910', strokeThickness: 3, backgroundColor: '#0e1120f0', padding: { x: 16, y: 10 }, wordWrap: { width: Math.max(240, right - left - 80) } }).setOrigin(0.5, 0.5).setDepth(HUD.depth.toast));
     this.toastIcon = this.messengerImage(this.game_state?.faction, 56);
     if (this.toastIcon) { this.toast.setX(cx + 30); this.toastIcon.setPosition(this.toast.x - this.toast.width / 2 - 30, this.toast.y).setDepth(HUD.depth.toast); }
     // Painted message scroll (BV-108): the notice is written in ink on parchment between the rollers.
@@ -845,10 +919,12 @@ export class WorldScene extends Phaser.Scene {
   private hexSpec(h: { col: number; row: number }): CtxSpec {
     const g = this.game_state, i = index(this.world, h), t = MAP.terrains[this.world.terrain[i]!], fog = this.fogOf(h), key = `hex:${i}`, region = this.regionAt.get(i);
     const place = `Hex (${h.col}, ${h.row})   elevation ${this.world.elevation[i]}`;
+    // The card's picture: the settlement, the Portal or the land itself (BV-117).
+    const land = `card_terrain_${this.world.terrain[i]}`, town = (f: string): string => (f === 'aswang' ? 'card_portal' : `card_settlement_${artFaction(f)}`);
     if (fog !== 'visible') { // nothing current is known about this hex: no owner, armies, corruption, improvement or territory (no leaks)
       const mem = fog === 'explored' ? g.fogMemory?.[i] : undefined;
       if (fog === 'unexplored') return { key, title: 'Unexplored land', subtitle: `Hex (${h.col}, ${h.row})`, lines: ['Nothing is known about this hex.'], actions: [] };
-      return { key, title: mem ? mem.name : t.name, chip: mem ? factionColor(mem.faction) : undefined, crest: mem?.faction, subtitle: 'Explored - not in sight now', lines: [mem ? `Last seen: ${mem.name} (${FACTIONS[mem.faction]?.name ?? mem.faction})` : `${t.name}${region ? ` - ${region}` : ''}. Current information unavailable.`], details: [place], actions: [] };
+      return { key, title: mem ? mem.name : t.name, chip: mem ? factionColor(mem.faction) : undefined, crest: mem?.faction, portrait: mem ? town(mem.faction) : land, subtitle: 'Explored - not in sight now', lines: [mem ? `Last seen: ${mem.name} (${FACTIONS[mem.faction]?.name ?? mem.faction})` : `${t.name}${region ? ` - ${region}` : ''}. Current information unavailable.`], details: [place], actions: [] };
     }
     const actions: CtxAction[] = [], lines: string[] = [], details: string[] = [place];
     const st = Object.values(g.settlements).find((s) => s.col === h.col && s.row === h.row), shown = st ? this.shownSettlement(st) : undefined;
@@ -874,7 +950,8 @@ export class WorldScene extends Phaser.Scene {
     const why = this.territoryActions(i, actions); if (why && !lines.some((l) => l.includes(why))) lines.push(why);
     const rec = this.recoverActions(i, actions); if (rec) details.push(rec);
     if (!lines.length) lines.push(owner ? 'No improvement on this hex.' : 'Open land.');
-    return { key, title, subtitle, chip, crest, lines, details, actions };
+    const portrait = portal ? 'card_portal' : st && shown ? town(shown.faction) : land;
+    return { key, title, subtitle, chip, crest, lines, details, actions, portrait };
   }
 
   /** Test hook: hexes the selected hex can reach in N steps (movement range display comes with the armies). */
