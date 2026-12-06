@@ -1,3 +1,4 @@
+import { meetAll, meetFromSight } from './diplomacy';
 import { updateIntelFor } from './intel';
 import { mapDims, rulesFor } from './gameSetup';
 import armiesJson from '../../data/armies.json';
@@ -55,13 +56,14 @@ export function fogAt(state: OverworldState, faction: string, h: Offset, vis = v
 
 /** Fold what each (or the given) faction currently sees into its explored set, and remember the player's sightings of other factions' settlements. Exploration only ever grows. */
 export function updateExploration(state: OverworldState, factions?: string[]): void {
-  if (!fogActive(state)) return;
+  if (!fogActive(state)) { meetAll(state); return; } // no fog: the whole map is known, so every human faction has met every other
   const list = factions ?? [...state.setup.humanFactions, state.setup.aswang];
   state.explored ??= {};
   for (const f of list) {
     const vis = visibleSet(state, f), have = new Set(state.explored[f] ?? []); let grew = false;
     for (const i of vis) if (!have.has(i)) { have.add(i); grew = true; }
     if (grew || !state.explored[f]) state.explored[f] = [...have].sort((a, b) => a - b);
+    meetFromSight(state, f, vis, (s) => indexOf(state, s));
     updateIntelFor(state, f, vis); // last-known enemy positions and discovered Portals, per faction
     if (f === state.faction) {
       const mem = (state.fogMemory ??= {});

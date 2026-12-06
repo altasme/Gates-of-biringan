@@ -62,7 +62,7 @@ const hexIndex = (state: OverworldState, h: Offset): number => h.row * 1000 + h.
 export function targetsFor(ctx: AiContext, army: Army): Target[] {
   const { state, profile } = ctx;
   const settlements = Object.values(state.settlements).filter((s) => hostile(army.faction, s.faction) && ctx.know.knows(s)).map((s): Target => ({ kind: 'settlement', id: s.id, hex: { col: s.col, row: s.row }, distance: hexDistance(army, s) }));
-  const armies = armiesList(state).filter((a) => a.id !== army.id && isEnemy(army, a) && ctx.know.sees(a)).map((a): Target => ({ kind: 'army', id: a.id, hex: { col: a.col, row: a.row }, distance: hexDistance(army, a) }));
+  const armies = armiesList(state).filter((a) => a.id !== army.id && isEnemy(state, army, a) && ctx.know.sees(a)).map((a): Target => ({ kind: 'army', id: a.id, hex: { col: a.col, row: a.row }, distance: hexDistance(army, a) }));
   const sort = (l: Target[]): Target[] => l.sort((a, b) => a.distance - b.distance || (a.kind === b.kind ? (a.id < b.id ? -1 : 1) : a.kind < b.kind ? -1 : 1));
   const scout = (): Target[] => exploreTarget(ctx, army);
   // Hunting from memory (no omniscience): the hex where this faction last SAW an enemy army, never where it is now. Only with fog of war on (otherwise everything is seen).

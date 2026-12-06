@@ -56,7 +56,7 @@ export function retreatHex(state: OverworldState, faction: string, from: Offset)
 
 /** What stands against an attacker on a hex: enemy armies (of one faction), an enemy settlement, an Aswang Portal. Undefined if nothing hostile is there. */
 export function defendersAt(state: OverworldState, attacker: Army, hex: Offset): { faction: string; armies: Army[]; settlementId?: string; portalId?: string } | undefined {
-  const enemies = armiesAt(state, hex).filter((a) => isEnemy(attacker, a)), s = settlementAt(state, hex), portal = attacker.faction === ASWANG ? undefined : activePortals(state).find((p) => p.col === hex.col && p.row === hex.row); // an Aswang army never attacks its own Portal (it used to, and destroyed it)
+  const enemies = armiesAt(state, hex).filter((a) => isEnemy(state, attacker, a)), s = settlementAt(state, hex), portal = attacker.faction === ASWANG ? undefined : activePortals(state).find((p) => p.col === hex.col && p.row === hex.row); // an Aswang army never attacks its own Portal (it used to, and destroyed it)
   const hostileSettlement = s && s.faction !== attacker.faction ? s : undefined, faction = enemies[0]?.faction ?? hostileSettlement?.faction ?? (portal ? ASWANG : undefined);
   if (!faction) return undefined;
   return { faction, armies: enemies.filter((a) => a.faction === faction), settlementId: hostileSettlement?.faction === faction ? hostileSettlement.id : undefined, portalId: portal && faction === ASWANG ? portal.id : undefined };

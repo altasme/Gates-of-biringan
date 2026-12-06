@@ -1,3 +1,4 @@
+import { initDiplomacy } from './diplomacy';
 import type { TurnReportState } from './turnReport/types';
 import { generateWorld, index, type World } from './world';
 import { generateSettlementName, cleanName, NAME_MAX } from './names';
@@ -103,6 +104,8 @@ export interface OverworldState {
   fogMemory?: Record<number, { id: string; faction: string; tier: string; name: string }>;
   /** The human AI's current objective per army (strategy.ts), revised each AI turn. Optional: absent means none. */
   objectives?: Record<string, Objective>;
+  /** Human faction diplomacy (diplomacy.ts): scores, wars, treaties, discovery, incidents, history. Absent in older saves: migrated once with every human pair at war (their state until now). */
+  diplomacy?: import('./diplomacy').DiplomacyState;
   /** The campaign round of the last Aswang horde generation (0 = none yet); saved so a reload never double-generates. */
   hordeLastRound?: number;
   /** Legacy improvements a migration could not place on a hex (kept, producing nothing, until the player places them). Absent means none. */
@@ -172,6 +175,7 @@ export function createOverworld(seed = 1, setupOptions?: SetupOptions): Overworl
   }
   ensureTerritory(st); st.improvements = {}; ensureDeposits(st);
   if (rulesFor(setup).aiStarts) applyAswangStart(st); // Conquest only; does nothing while the Aswang start is undecided
+  initDiplomacy(st); // every human pair Neutral and at peace (the test setup switches the default to the old all-war assumption)
   updateExploration(st); // fog of war: what each faction sees at the start
   runUntilPlayer(st); return st;
 }
@@ -215,6 +219,7 @@ export function migrateOverworld(raw: unknown): OverworldState | undefined {
     else if (c && typeof c === 'object') r = { ...r, corruption: Object.fromEntries(Object.entries(c as Record<string, unknown>).map(([k, v]) => [k, typeof v === 'string' ? { level: v, age: 0 } : v])) };
   }
   if (r.v === 4 && isOverworldState(r) && !r.territory && !validateArmies(r).length) migrateToTerritory(r); // BV-69: territory and improvements, once
+  if (r.v === 4 && isOverworldState(r) && !r.diplomacy) initDiplomacy(r, 'war'); // an older campaign: every human pair keeps the war it has been in; never auto-converted to peace
   if (r.v === 4 && isOverworldState(r) && !validateArmies(r).length) { migrateGenericFarms(r); ensureBuiltInStructures(r); ensureDeposits(r); sanitizeFog(r); if (!r.explored) { ensureTerritory(r); updateExploration(r); } } // generic Farms become faction agriculture; older saves: only what is visible now is explored, never the whole map
   if (r.v === 4 && isOverworldState(r)) return validateArmies(r).length || validateTerritory(r).length || validateOccupations(r).length || validateTurnState(r).length || validateGameSetup(r.setup).length || validateVictoryFields(r).length || validateBattles(r).length ? undefined : r;
   return undefined;
