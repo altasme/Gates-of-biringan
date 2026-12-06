@@ -691,15 +691,16 @@ export class WorldScene extends Phaser.Scene {
       spec = { id: 'diplomacy', title: 'Diplomacy', subtitle: list.length ? `${list.length} faction${list.length === 1 ? '' : 's'} met${unread ? `  -  ${unread} unread` : ''}` : undefined, rows, empty: 'You have not met any other faction yet. Explore to find them.' };
     } else {
       const row = factionRows(g, me).find((r) => r.faction === faction); if (!row) { this.openDiplomacy(); return; }
+      // A waiting offer comes first, before even the back row, so its terms (shown in full: the rows grow, nothing is cut) and ACCEPT / Reject share the first page.
+      for (const c of cards(g, me, faction).filter((x) => x.offerId)) {
+        rows.push({ title: c.title, text: c.effects, stripe: HUD.priority.threat, mark: 'threat', crest: faction, full: true });
+        rows.push({ title: 'Limits and duration', text: c.limits, stripe: HUD.priority.info, full: true });
+        rows.push({ title: 'ACCEPT', text: 'Signs the agreement now.', stripe: HUD.priority.event, fn: () => this.diploAnswer(c.offerId!, true, faction) });
+        rows.push({ title: 'Reject', text: 'Or close this screen to answer later; an offer stays open until answered.', stripe: HUD.priority.threat, fn: () => this.diploAnswer(c.offerId!, false, faction) });
+      }
       rows.push({ title: '< All factions', fn: () => { this.warConfirm = undefined; this.openDiplomacy(); } });
       rows.push({ title: `${sign(row.score)}  ${row.label}`, text: `Relationship with ${row.name}. ${row.status === 'War' ? (row.unjust ? 'At war (declared unjustly).' : 'At war.') : 'At peace.'}`, chip: factionColor(faction), crest: faction, stripe: row.status === 'War' ? HUD.priority.critical : undefined });
-      for (const c of cards(g, me, faction).filter((x) => x.offerId)) {
-        rows.push({ title: c.title, text: c.effects, stripe: HUD.priority.threat, mark: 'threat', crest: faction });
-        rows.push({ title: 'Limits and duration', text: c.limits, stripe: HUD.priority.info });
-        rows.push({ title: 'ACCEPT', text: 'Signs the agreement now.', stripe: HUD.priority.event, fn: () => this.diploAnswer(c.offerId!, true, faction) });
-        rows.push({ title: 'Reject', text: 'Or close this screen to review it later.', stripe: HUD.priority.threat, fn: () => this.diploAnswer(c.offerId!, false, faction) });
-      }
-      for (const t of row.treaties) rows.push({ title: `${t.name}${t.remaining !== undefined ? `  -  ${t.remaining} turn${t.remaining === 1 ? '' : 's'} left` : ''}`, text: t.note, stripe: HUD.priority.event });
+      for (const t of row.treaties) rows.push({ title: `${t.name}${t.remaining !== undefined ? `  -  ${t.remaining} turn${t.remaining === 1 ? '' : 's'} left after this round` : ''}`, text: t.note, stripe: HUD.priority.event });
       for (const a of actionsFor(g, me, faction)) {
         if (a.enabled) rows.push({ title: a.id === 'war' && this.warConfirm === faction ? 'TAP AGAIN TO DECLARE WAR' : a.label, text: a.id === 'war' ? 'An open war: your armies may attack each other.' : 'Sent now; they answer on their turn.', stripe: a.id === 'war' ? HUD.priority.critical : HUD.priority.event, fn: () => this.diploAct(a.id, faction) });
         else rows.push({ title: a.label, text: a.id === 'gift' ? (a.reason ?? '') : `Unavailable: ${a.reason ?? ''}`, stripe: HUD.priority.info });

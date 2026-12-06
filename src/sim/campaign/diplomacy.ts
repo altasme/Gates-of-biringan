@@ -10,7 +10,7 @@ import type { OverworldState } from './state';
 export const DIPLO = cfg as unknown as {
   scoreMin: number; scoreMax: number; labels: { min: number; label: string }[];
   durations: { nap: number; access: number; truce: number }; tradeIncomeBonus: number;
-  proposed: { migratedWarScore: number; borderWarning: number; borderLingerEvery: number; borderLingerPenalty: number; unjustWarOwner: number; unjustWarOthers: number; treatyBreach: number; warDeclaredOwner: number; minScore: Record<TreatyKind, number>; treatyStartBonus: Record<TreatyKind, number>; allianceBrokenPenalty: number; aiWarPolicy: { enabled: boolean }; offers: { lifetimeRounds: number; allianceRejectStrengthRatio: number; truceAcceptStrengthRatio: number; aiProposals: { enabled: boolean } } };
+  proposed: { migratedWarScore: number; borderWarning: number; borderLingerEvery: number; borderLingerPenalty: number; unjustWarOwner: number; unjustWarOthers: number; treatyBreach: number; warDeclaredOwner: number; minScore: Record<TreatyKind, number>; treatyStartBonus: Record<TreatyKind, number>; allianceBrokenPenalty: number; aiWarPolicy: { enabled: boolean }; offers: { allianceRejectStrengthRatio: number; truceAcceptStrengthRatio: number; aiProposals: { enabled: boolean } } };
 };
 /** Overridable for tests (durations and the trade bonus are approved; the rest are proposals). */
 export const setDiplomacyConfig = (patch: Partial<Pick<typeof DIPLO, 'durations' | 'tradeIncomeBonus'>> & { proposed?: Partial<typeof DIPLO.proposed> }): void => { const { proposed, ...rest } = patch; Object.assign(DIPLO, rest); if (proposed) Object.assign(DIPLO.proposed, proposed); };
@@ -25,7 +25,7 @@ export interface Treaty {
 }
 export type DiploEventType =
   | 'met' | 'borderWarning' | 'borderResolved' | 'territoryViolation' | 'warDeclared' | 'unjustWar' | 'treatyProposed' | 'treatyAccepted' | 'treatyRejected'
-  | 'treatyEnded' | 'treatyExpired' | 'treatyBreach' | 'tradeEstablished' | 'allianceFormed' | 'allianceBroken' | 'truceAgreed' | 'truceExpired' | 'giftSent' | 'giftRejected' | 'relationChange' | 'graceStarted' | 'graceResolved' | 'graceExpired' | 'offerExpired';
+  | 'treatyEnded' | 'treatyExpired' | 'treatyBreach' | 'tradeEstablished' | 'allianceFormed' | 'allianceBroken' | 'truceAgreed' | 'truceExpired' | 'giftSent' | 'giftRejected' | 'relationChange' | 'graceStarted' | 'graceResolved' | 'graceExpired' | 'offerExpired' | 'offerInvalid';
 export interface DiploEvent { id: string; turn: number; from: string; to: string; type: DiploEventType; delta: number; treaty?: string; /** The agreement kind involved, when there is one (optional: older saves lack it). */ kind?: TreatyKind; reason: string; source: string }
 export interface WarRecord { since: number; unjust?: boolean; aggressor?: string }
 export interface BorderIncident { armyId: string; owner: string; trespasser: string; since: number; warned: boolean; lastLingerPenalty: number }
@@ -163,7 +163,7 @@ export function declareWar(state: OverworldState, aggressor: string, target: str
   const k = pairKey(aggressor, target); if (d.war[k]) return false;
   d.war[k] = { since: state.turn, aggressor, ...(unjust ? { unjust: true } : {}) };
   for (const t of treatiesBetween(state, aggressor, target)) if (t.kind !== 'truce') endTreaty(state, t.id, t.kind === 'alliance' ? 'allianceBroken' : 'treatyEnded', 'War was declared.');
-  d.offers = d.offers.filter((o) => pairKey(o.from, o.to) !== k); if (d.graces) d.graces = d.graces.filter((g) => pairKey(g.grantee, g.granter) !== k); // at war, a withdrawal grace has no meaning
+  /* pending offers between the pair are NOT deleted here: invalidateOffers removes them and records each once */ if (d.graces) d.graces = d.graces.filter((g) => pairKey(g.grantee, g.granter) !== k); // at war, a withdrawal grace has no meaning
   changeRelation(state, aggressor, target, unjust ? DIPLO.proposed.unjustWarOwner : DIPLO.proposed.warDeclaredOwner, unjust ? 'unjustWar' : 'warDeclared', reason, source);
   return true;
 }

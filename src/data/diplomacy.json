@@ -75,7 +75,6 @@
       "_note": "PLACEHOLDER policy, OFF until approved: when on, an AI faction deliberately declares war (before any army enters) on the nearest met human faction whose settlement it knows of, when it is at war with no human faction."
     },
     "offers": {
-      "lifetimeRounds": 5,
       "allianceRejectStrengthRatio": 2,
       "truceAcceptStrengthRatio": 1.5,
       "aiProposals": {

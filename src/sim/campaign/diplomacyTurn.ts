@@ -1,5 +1,5 @@
 import { DIPLO, atWar, endTreaty, type Treaty, changeRelation, hasAccess, hasTreaty, isHuman, logEvent, meet, processTreatyExpiry } from './diplomacy';
-import { expireOffers } from './diplomacyOffers';
+import { invalidateOffers } from './diplomacyOffers';
 import { onArmyEntered, territoryFactionAt } from './diplomacyTerritory';
 import { fogActive, visibleSet } from './fog';
 import { neighboursOf } from './world';
@@ -50,7 +50,7 @@ export function processDiplomacyRound(state: OverworldState): void {
   d.processedRound = state.turn;
   const access = d.treaties.filter((t) => t.kind === 'access'); processTreatyExpiry(state);
   for (const t of access) if (!d.treaties.some((x) => x.id === t.id)) openGraces(state, t); // Military Access that expired: visiting armies get the withdrawal grace
-  expireOffers(state); processGraces(state); processBorderIncidents(state);
+  invalidateOffers(state); processGraces(state); processBorderIncidents(state);
 }
 
 /** An access pact ended (expired or terminated): every army of the grantee inside the granter's land gets one full faction turn to withdraw (spec 7.5). Not renewed access. */

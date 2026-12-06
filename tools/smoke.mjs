@@ -137,9 +137,15 @@ for (const [w, h] of SIZES) {
       w.toggleDiplomacy(); out.rows = w.drawer.spec.rows.map((r) => r.title); out.hasAswang = JSON.stringify(w.drawer.spec).toLowerCase().includes('aswang');
       w.openDiplomacy('tagalog'); out.detail = w.drawer.spec.rows.map((r) => r.title + ' | ' + (r.text ?? ''));
       w.diploAct('nap', 'tagalog'); out.offers = g.diplomacy.offers.length; w.diploAct('war', 'tagalog'); out.warAfterOneTap = Object.keys(g.diplomacy.war).length;
+      // An incoming Military Access offer (long terms and a duration): all its text is shown (nothing ends in an ellipsis) and ACCEPT / Reject are visible controls on screen, on whichever page holds them.
+      g.diplomacy.offers = [{ id: 'o-900', kind: 'access', from: 'tagalog', to: g.faction, turn: g.turn }]; w.openDiplomacy('tagalog');
+      const texts = w.drawer.objs.filter((o) => typeof o.text === 'string').map((o) => Object.assign(o, { flat: o.text.replace(/\s+/g, ' ') })), area = { r: W, b: H };
+      out.cut = texts.filter((o) => o.text.endsWith('\u2026')).map((o) => o.text); out.hasTerms = texts.some((o) => o.flat.includes('may enter and travel through')) && texts.some((o) => o.flat.includes('signing round is not counted'));
+      out.accept = texts.some((o) => o.text === 'ACCEPT' && o.y + o.height <= area.b) && texts.some((o) => o.text === 'Reject' && o.y + o.height <= area.b);
+      out.dbg = texts.map((o) => `${o.flat.slice(0, 24)}@${Math.round(o.y)}+${Math.round(o.height)}`); out.minFont = Math.min(...texts.map((o) => parseInt(String(o.style.fontSize), 10)));
       g.diplomacy.offers = []; g.diplomacy.events.length = 0; w.drawer.close(); out.closed = !w.drawer.isOpen; return out;
     });
-    if (dip.noMet !== 0 || dip.rows.length !== 1 || dip.hasAswang || !dip.onScreen || dip.btn.y - dip.bell.y < 96 || !dip.detail.some((r) => r === 'Send Gift | Not yet available.') || dip.offers !== 1 || dip.warAfterOneTap !== 0 || !dip.closed) fail(`${tag}: diplomacy HUD wrong ${JSON.stringify(dip)}`);
+    if (dip.noMet !== 0 || dip.rows.length !== 1 || dip.hasAswang || !dip.onScreen || dip.btn.y - dip.bell.y < 96 || !dip.detail.some((r) => r === 'Send Gift | Not yet available.') || dip.offers !== 1 || dip.warAfterOneTap !== 0 || !dip.closed || dip.cut.length || !dip.hasTerms || !dip.accept || dip.minFont < 11) fail(`${tag}: diplomacy HUD wrong ${JSON.stringify(dip)}`);
     else { const wid = await scene(page, () => window.__game.scale.gameSize.width); void wid; }
     // Battle from the map: attacking an adjacent enemy army starts a field battle from the real armies; finishing it writes the result back once.
     // The game opens with the AI turn banners (the map is locked until the player's turn); wait for the player's turn before tapping.

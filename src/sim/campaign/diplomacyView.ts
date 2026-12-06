@@ -1,6 +1,6 @@
 import { FACTIONS } from '../battle/defs';
 import { DIPLO, atWar, canDeclareWar, declareWar, discoveredBy, isHuman, labelOf, pairKey, scoreOf, treatiesBetween, type DiploEvent, type DiploEventType, type TreatyKind } from './diplomacy';
-import { canPropose, proposeOffer, respondOffer } from './diplomacyOffers';
+import { canPropose, invalidateOffers, offerStillValid, proposeOffer, respondOffer } from './diplomacyOffers';
 import type { OverworldState } from './state';
 
 /**
@@ -37,7 +37,7 @@ const readThrough = (state: OverworldState): number => state.diplomacy?.readThro
 
 function treatyLines(state: OverworldState, me: string, other: string): TreatyLine[] {
   return treatiesBetween(state, me, other).map((t) => {
-    const remaining = t.until === undefined ? undefined : Math.max(0, t.until - state.turn); // turns left after this one: the full duration on the day it is signed
+    const remaining = t.until === undefined ? undefined : Math.max(0, t.until - state.turn); // full turns left AFTER the signing round: a new 20-turn treaty shows 20 (the signing round is not counted)
     const note = t.kind === 'access' ? (t.grantee === me ? `${nameOf(me)} may enter ${nameOf(other)} land.` : `${nameOf(other)} may enter ${nameOf(me)} land.`) : KIND_EFFECTS[t.kind].effects;
     return { id: t.id, kind: t.kind, name: KIND_NAME[t.kind], ...(remaining !== undefined ? { remaining } : {}), note };
   });
@@ -64,7 +64,7 @@ export function actionsFor(state: OverworldState, me: string, other: string): Di
 export interface Card { id: string; eventId?: string; offerId?: string; round: number; priority: CardPriority; title: string; text: string; faction: string; delta?: number; unread: boolean; kind?: TreatyKind; actions?: ('accept' | 'reject')[]; /** Offers: what it does, and what it does not (with the duration), shown as separate lines. */ effects?: string; limits?: string }
 const CRIT: DiploEventType[] = ['warDeclared', 'unjustWar', 'territoryViolation', 'graceExpired'];
 const IMPORTANT: DiploEventType[] = ['borderWarning', 'graceStarted', 'treatyExpired', 'allianceBroken', 'treatyBreach', 'treatyProposed', 'truceExpired'];
-const INFO: DiploEventType[] = ['relationChange', 'met', 'borderResolved', 'graceResolved', 'offerExpired'];
+const INFO: DiploEventType[] = ['relationChange', 'met', 'borderResolved', 'graceResolved', 'offerExpired', 'offerInvalid'];
 export const priorityOf = (e: DiploEvent): CardPriority => CRIT.includes(e.type) ? 'critical' : IMPORTANT.includes(e.type) ? 'important' : INFO.includes(e.type) ? 'info' : 'event';
 
 function cardFor(state: OverworldState, e: DiploEvent, me: string): Card {
@@ -92,15 +92,16 @@ function cardFor(state: OverworldState, e: DiploEvent, me: string): Card {
     case 'graceResolved': return mk('ARMY WITHDRAWN', e.reason);
     case 'borderResolved': return mk('BORDER CALM', e.reason);
     case 'met': return mk('FIRST CONTACT', `${nameOf(other)} has been met. Diplomacy is now open.`);
-    case 'offerExpired': return mk('OFFER LAPSED', e.reason);
+    case 'offerExpired': return mk('OFFER LAPSED', e.reason); // legacy letters from earlier saves
+    case 'offerInvalid': return mk('OFFER NO LONGER POSSIBLE', e.reason);
     default: return e.source === 'border incident' ? mk('BORDER TENSION CONTINUES', e.reason) : mk('RELATIONSHIP CHANGED', e.reason);
   }
 }
 /** Pending offers addressed to the player, as cards with their effects and Accept / Reject. */
 export function offerCards(state: OverworldState, me: string): Card[] {
   const met = new Set(discoveredBy(state, me));
-  return (state.diplomacy?.offers ?? []).filter((o) => o.to === me && met.has(o.from)).map((o): Card => {
-    const info = KIND_EFFECTS[o.kind], dur = info.duration ? ` Lasts ${info.duration} turns.` : '';
+  return (state.diplomacy?.offers ?? []).filter((o) => o.to === me && met.has(o.from) && offerStillValid(state, o)).map((o): Card => {
+    const info = KIND_EFFECTS[o.kind], dur = info.duration ? ` Lasts ${info.duration} full turns after the round it is signed; the signing round is not counted.` : '';
     return { id: `offer:${o.id}`, offerId: o.id, round: o.turn, priority: 'important', title: `${KIND_NAME[o.kind].toUpperCase()} PROPOSED`, kind: o.kind, faction: o.from, unread: true, actions: ['accept', 'reject'], effects: info.effects, limits: `${info.limits}${dur}`,
       text: `${nameOf(o.from)} ${o.kind === 'access' ? 'asks to enter your territory' : `proposes ${o.kind === 'truce' ? 'a truce' : `a ${KIND_NAME[o.kind]}`}`}. ${info.effects} ${info.limits}${dur}` };
   });
@@ -121,7 +122,7 @@ export function playerPropose(state: OverworldState, me: string, other: string, 
 }
 export function playerDeclareWar(state: OverworldState, me: string, other: string): { ok: boolean; reason?: string } {
   const r = canDeclareWar(state, me, other); if (!r.ok) return r;
-  return declareWar(state, me, other, `${nameOf(me)} declared war on ${nameOf(other)}.`) ? { ok: true } : { ok: false, reason: 'War could not be declared.' };
+  if (declareWar(state, me, other, `${nameOf(me)} declared war on ${nameOf(other)}.`)) { invalidateOffers(state); return { ok: true }; } return { ok: false, reason: 'War could not be declared.' };
 }
 /** The player answers an offer addressed to it (validated again: an offer that is gone or no longer signable changes nothing). */
 export function playerRespond(state: OverworldState, me: string, offerId: string, accept: boolean): { ok: boolean; reason?: string } {

@@ -100,3 +100,19 @@ describe('Trade Pact fractional carryover', () => {
 });
 void moveArmy;
 
+describe('treaty duration convention', () => {
+  it('the signing round is not counted: a new 20 / 20 / 10 turn agreement shows 20 / 20 / 10, is active that round and the next N full turns, and ends after', () => {
+    for (const [kind, n] of [['nap', 20], ['access', 20], ['truce', 10]] as const) {
+      expect(DIPLO.durations[kind]).toBe(n);
+      const s = game(); const start = s.turn; if (kind === 'truce') declareWar(s, 'pintado', 'tagalog', 'x'); addTreaty(s, kind, 'pintado', 'tagalog', kind === 'access' ? { grantee: 'pintado' } : {});
+      const line = () => factionRows(s, 'pintado').find((r) => r.faction === 'tagalog')!.treaties.find((t) => t.kind === kind);
+      expect(line()!.remaining).toBe(n);
+      for (let i = 1; i <= n; i++) { s.turn = start + i; processDiplomacyRound(s); expect(line()!.remaining).toBe(n - i); }
+      expect(line()).toBeDefined(); // still in force on its last day (0 turns remain after it)
+      s.turn = start + n + 1; processDiplomacyRound(s); expect(line()).toBeUndefined();
+    }
+  });
+  it('an offer states the same convention in words', () => {
+    const s = game(); proposeOffer(s, 'tagalog', 'pintado', 'nap'); expect(offerCards(s, 'pintado')[0]!.limits).toMatch(/20 full turns after the round it is signed; the signing round is not counted/);
+  });
+});

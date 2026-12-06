@@ -678,5 +678,10 @@ Director approved the seven prototypes and asked to mass-produce the rest (BV-95
 - **HUD:** a Diplomacy button under the notification bell (the navigation rail has no room for a sixth), opening the existing drawer: faction list, then a faction detail (relationship, offers with effects and limits, treaties, actions with disabled reasons, history). Unread important letters and pending offers also appear in the bell. Declare War needs a second tap. Send Gift is shown disabled: "Not yet available."
 - **Trade Pact carryover (approved):** `tradeBonusUnits` carries the fraction in integer basis points in the one saved field `diplomacy.tradeRemainder`; the bonus is exact over time, applied once per faction, and dropped when the pact ends.
 - **Left off:** gifts, AI war policy, AI offers (switch still off), AI treaty ending, Alliance grace, "End agreement" action.
+## Session — Diplomacy HUD decision update (BV-121)
+- **Offers never expire (approved):** the 5-round placeholder and `expireOffers` are gone. An offer stays until answered, or until a war, truce or agreement already in force makes it impossible (`offerStillValid` / `invalidateOffers`: removed once, one `offerInvalid` letter, checked each round and before any answer; an invalid offer can never be signed). `declareWar` no longer deletes offers silently. Old `offerExpired` letters from earlier saves still display.
+- **Treaty duration convention kept:** the signing round is active and not counted; a new 20/20/10-turn agreement shows 20/20/10 and stays in force through the next N full turns. The HUD now says "after this round" and offers say "the signing round is not counted".
+- **Offer text:** Drawer rows can be `full` (grow to show all their text, no clamp, no shrink below 14); an offer's terms come first, then ACCEPT / Reject.
+
 ## Session — Visual overhaul: HUD and map motion (visual session)
 - **BV-122:** gleams on the medallions, END TURN embers, ribbon sway, breathing selection, Portal motes, unrolling message scroll, resource count-up and badge pop (`premium.ts`: `addGleam`, `sparkKey`).

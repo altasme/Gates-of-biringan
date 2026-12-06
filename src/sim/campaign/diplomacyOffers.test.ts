@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createOverworld, migrateOverworld, type OverworldState } from './state';
-import { DIPLO, atWar, declareWar, hasAccess, hasTreaty, resetDiplomacyDefault, setDiplomacyConfig, changeRelation } from './diplomacy';
-import { aiProposeOffers, aiRespondToOffers, aiWouldAccept, canPropose, expireOffers, proposeOffer, respondOffer } from './diplomacyOffers';
+import { DIPLO, atWar, declareWar, hasAccess, hasTreaty, resetDiplomacyDefault, setDiplomacyConfig, changeRelation, pairKey } from './diplomacy';
+import { aiProposeOffers, aiRespondToOffers, aiWouldAccept, canPropose, invalidateOffers, offerStillValid, proposeOffer, respondOffer } from './diplomacyOffers';
 import { aiContext, setAiEnabled } from './ai';
 import { processDiplomacyRound } from './diplomacyTurn';
 import { createArmy } from './armies';
@@ -28,10 +28,25 @@ describe('treaty offers', () => {
     const s = game(); declareWar(s, 'pintado', 'moro', 'x'); const o = proposeOffer(s, 'pintado', 'moro', 'truce')!; expect(respondOffer(s, o.id, true)).toBe(true); expect(atWar(s, 'pintado', 'moro')).toBe(false); expect(respondOffer(s, o.id, true)).toBe(false);
     const back = migrateOverworld(JSON.parse(JSON.stringify(s)))!; expect(back.diplomacy!.treaties.length).toBe(1);
   });
-  it('pending offers persist through save and load and lapse after the configured lifetime, once', () => {
-    const s = game(); proposeOffer(s, 'pintado', 'tagalog', 'trade'); const back = migrateOverworld(JSON.parse(JSON.stringify(s)))!; expect(back.diplomacy!.offers).toEqual(s.diplomacy!.offers);
-    back.turn += DIPLO.proposed.offers.lifetimeRounds + 1; expireOffers(back); expireOffers(back); expect(back.diplomacy!.offers.length).toBe(0); expect(ev(back, 'offerExpired').length).toBe(1);
-    const s2 = game(); proposeOffer(s2, 'pintado', 'tagalog', 'trade'); s2.turn += DIPLO.proposed.offers.lifetimeRounds + 1; processDiplomacyRound(s2); expect(ev(s2, 'offerExpired').length).toBe(1);
+  it('an offer never lapses: it stays pending across many rounds and through save and load, with no expiry event', () => {
+    const s = game(); const o = proposeOffer(s, 'pintado', 'tagalog', 'trade')!;
+    for (let i = 0; i < 12; i++) { s.turn += 1; processDiplomacyRound(s); }
+    expect(s.diplomacy!.offers.map((x) => x.id)).toEqual([o.id]); expect(ev(s, 'offerExpired').length).toBe(0); expect(ev(s, 'offerInvalid').length).toBe(0); expect(ev(s, 'treatyProposed').length).toBe(1);
+    const back = migrateOverworld(JSON.parse(JSON.stringify(s)))!; expect(back.diplomacy!.offers).toEqual(s.diplomacy!.offers);
+    back.turn += 8; processDiplomacyRound(back); expect(back.diplomacy!.offers.length).toBe(1); expect(respondOffer(back, o.id, true)).toBe(true); expect(hasTreaty(back, 'pintado', 'tagalog', 'trade')).toBe(true);
+    expect(DIPLO.proposed.offers).not.toHaveProperty('lifetimeRounds');
+  });
+  it('a war makes pending offers invalid: they are removed once, noted once, and can never be accepted', () => {
+    const s = game(); const o = proposeOffer(s, 'pintado', 'tagalog', 'nap')!; const t = proposeOffer(s, 'pintado', 'moro', 'trade')!;
+    declareWar(s, 'pintado', 'tagalog', 'x'); expect(offerStillValid(s, o)).toBe(false); expect(offerStillValid(s, t)).toBe(true);
+    expect(respondOffer(s, o.id, true)).toBe(false); expect(hasTreaty(s, 'pintado', 'tagalog', 'nap')).toBe(false); expect(ev(s, 'offerInvalid').length).toBe(1);
+    expect(respondOffer(s, o.id, true)).toBe(false); invalidateOffers(s); invalidateOffers(s); processDiplomacyRound(s); expect(ev(s, 'offerInvalid').length).toBe(1); expect(s.diplomacy!.offers.map((x) => x.id)).toEqual([t.id]);
+  });
+  it('a truce offer becomes invalid once the war is over, and an offer for an agreement already in force is invalid', () => {
+    const s = game(); declareWar(s, 'pintado', 'moro', 'x'); const o = proposeOffer(s, 'pintado', 'moro', 'truce')!; const other = proposeOffer(s, 'tagalog', 'moro', 'nap')!;
+    const back = migrateOverworld(JSON.parse(JSON.stringify(s)))!; expect(offerStillValid(back, o)).toBe(true);
+    delete s.diplomacy!.war[pairKey('pintado', 'moro')]; expect(offerStillValid(s, o)).toBe(false); expect(respondOffer(s, o.id, true)).toBe(false);
+    respondOffer(s, other.id, true); const dup = { ...other, id: 'o-x' }; s.diplomacy!.offers.push(dup); expect(offerStillValid(s, dup)).toBe(false); invalidateOffers(s); expect(s.diplomacy!.offers.length).toBe(0);
   });
 });
 

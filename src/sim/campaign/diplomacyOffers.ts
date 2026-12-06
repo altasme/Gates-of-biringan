@@ -30,16 +30,31 @@ export function proposeOffer(state: OverworldState, from: string, to: string, ki
 /** The receiver's answer. Acceptance signs the agreement (a truce ends the war); rejection records it. Returns false when the offer no longer exists or can no longer be signed. */
 export function respondOffer(state: OverworldState, id: string, accept: boolean): boolean {
   const d = state.diplomacy; const i = d?.offers.findIndex((o) => o.id === id) ?? -1; if (!d || i < 0) return false;
+  if (!offerStillValid(state, d.offers[i]!)) { invalidateOffers(state); return false; } // an invalid offer can never be signed
   const o = d.offers[i]!; d.offers.splice(i, 1);
   if (!accept) { logEvent(state, { from: o.to, to: o.from, type: 'treatyRejected', delta: 0, reason: `${o.to} declines ${NAME[o.kind]}.`, source: 'offer', treaty: o.id }); return true; }
   if (o.kind === 'truce') { if (!makeTruce(state, o.from, o.to, `${o.to} accepts a truce.`)) return false; }
   else { if (atWar(state, o.from, o.to) || !addTreaty(state, o.kind, o.from, o.to, { ...(o.kind === 'access' ? { grantee: o.from } : {}), reason: `${o.to} accepts ${NAME[o.kind]}.` })) return false; }
   return true; // signing records its own event (treatyAccepted, tradeEstablished, allianceFormed or truceAgreed)
 }
-/** Offers nobody answered within the configured lifetime lapse (once per round, from processDiplomacyRound). */
-export function expireOffers(state: OverworldState): void {
-  const d = state.diplomacy; if (!d?.offers.length) return;
-  for (const o of [...d.offers]) if (state.turn - o.turn > DIPLO.proposed.offers.lifetimeRounds) { d.offers = d.offers.filter((x) => x !== o); logEvent(state, { from: o.from, to: o.to, type: 'offerExpired', delta: 0, reason: `The offer of ${NAME[o.kind]} went unanswered.`, source: 'offer', treaty: o.id }); }
+/**
+ * Can this pending offer still be signed? Offers have NO time limit (approved): they stay until answered, withdrawn or made impossible by a diplomatic change
+ * (a war, a truce, or the same agreement already in force).
+ */
+export function offerStillValid(state: OverworldState, o: Offer): boolean {
+  if (!state.diplomacy || !isHuman(state, o.from) || !isHuman(state, o.to)) return false;
+  const war = atWar(state, o.from, o.to);
+  if (o.kind === 'truce') return war;
+  if (war) return false;
+  if (o.kind === 'access') return !(treatiesBetween(state, o.from, o.to).some((t) => t.kind === 'access' && t.grantee === o.from) || hasTreaty(state, o.from, o.to, 'alliance'));
+  if (hasTreaty(state, o.from, o.to, o.kind)) return false;
+  return !(o.kind === 'alliance' && hasTreaty(state, o.from, o.to, 'truce'));
+}
+/** Removes offers a diplomatic change made impossible, each recorded once as an 'offerInvalid' letter (idempotent; runs each round and before any answer). Nothing is ever auto-accepted or auto-rejected. */
+export function invalidateOffers(state: OverworldState): number {
+  const d = state.diplomacy; if (!d?.offers.length) return 0; let n = 0;
+  for (const o of [...d.offers]) if (!offerStillValid(state, o)) { d.offers = d.offers.filter((x) => x !== o); n++; logEvent(state, { from: o.from, to: o.to, type: 'offerInvalid', delta: 0, reason: `The offer of ${NAME[o.kind]} is no longer possible.`, source: 'offer', treaty: o.id }); }
+  return n;
 }
 
 const soldiers = (state: OverworldState, f: string, sees: (h: { col: number; row: number }) => boolean, own: boolean): number =>
