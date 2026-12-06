@@ -148,3 +148,15 @@ Pieces in `src/ui/hud/premium.ts` (drawn; each takes its painted art from batch 
 | Pop-ups | End-of-Turn Report, battle briefing and result | (CSS) | crimson header, double gold frame, serif titles, metal buttons |
 
 **Placeholders:** `slotKey()` shows a delivered painting cover-fitted into its slot; until then it draws a hatched slot with "IMAGE NEEDED", the asset id and the aspect ratio, so the slot itself is the brief.
+
+## 9. Motion (BV-122)
+| Motion | Where | How |
+|---|---|---|
+| Gleam | faction medallion (every 9 s), turn medallion (offset) | `addGleam()`: 16 baked frames of a diagonal light streak cut to the ring's own pixels, played additively |
+| Embers | END TURN, while it is the player's move | particle emitter, gold sparks rising, about 7 alive |
+| Sway | faction ribbon | angle ±0.7°, 2.8 s |
+| Breathing | hex selection | alpha 1 to 0.55, 0.85 s |
+| Motes | live Portals on the map | magenta particles rising from the arch |
+| Unroll | message scroll | the scroll opens from 20 % width, the writing fades in, all fade out at the end |
+| Count-up | resource sockets | the number counts to its new value (0.65 s), the icon bounces, the number flashes gold (gain) or red (loss) |
+| Pop | alert badges | a higher count pops in from 170 % |

@@ -672,3 +672,6 @@ Director approved the seven prototypes and asked to mass-produce the rest (BV-95
 - **Alliance vision:** `fog.ts` `visibleSet` = own vision + each ally's current vision, derived each call; explored history and first contact use own vision only.
 - **Trade:** `processFactionEconomy` multiplies each resource's income by `tradeMultiplier` (once for any active pact), rounded to whole units.
 - **Tests:** `diplomacy.test.ts`, `diplomacyPhase2.test.ts`; test setup starts new campaigns at war (the old assumption), diplomacy tests use the peace default. `tools/smoke.mjs` puts the two factions at war before its map battle.
+
+## Session — Visual overhaul: HUD and map motion (visual session)
+- **BV-122:** gleams on the medallions, END TURN embers, ribbon sway, breathing selection, Portal motes, unrolling message scroll, resource count-up and badge pop (`premium.ts`: `addGleam`, `sparkKey`).
