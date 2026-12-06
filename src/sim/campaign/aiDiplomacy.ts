@@ -1,5 +1,7 @@
 import { DIPLO, atWar, canDeclareWar, declareWar, discoveredBy } from './diplomacy';
 import { hexDistance } from './world';
+import { armiesList, moveArmy, reachable } from './armies';
+import { depthIn, graceOf } from './diplomacyTerritory';
 import type { Knowledge } from './fog';
 import type { OverworldState } from './state';
 
@@ -25,4 +27,19 @@ export function aiConsiderWar(state: OverworldState, faction: string, know: Know
   }
   if (!best) return undefined;
   return declareIntendedWar(state, faction, best.f, `${faction} judged an attack on ${best.f} worthwhile.`) ? best.f : undefined;
+}
+
+/**
+ * Withdrawal grace (spec 7.5) for an AI faction: each army on grace heads for the hex that leaves the granter's land (or gets shallowest) this turn, before anything else it
+ * would do. Returns the ids it handled, so the normal orders skip them. The same movement rules apply (only toward the exit).
+ */
+export function aiWithdrawGrace(state: OverworldState, faction: string): Set<string> {
+  const handled = new Set<string>(); if (!state.diplomacy?.graces?.length) return handled;
+  for (const a of armiesList(state).filter((x) => x.faction === faction)) {
+    const g = graceOf(state, a); if (!g) continue; handled.add(a.id); if (a.remainingMovement < 1) continue;
+    let best: { hex: { col: number; row: number }; depth: number; steps: number } | undefined;
+    for (const r of reachable(state, a).values()) { const depth = depthIn(state, g.granter, r.hex); if (!best || depth < best.depth || (depth === best.depth && r.steps < best.steps)) best = { hex: r.hex, depth, steps: r.steps }; }
+    if (best && best.depth < depthIn(state, g.granter, a)) moveArmy(state, a.id, best.hex);
+  }
+  return handled;
 }

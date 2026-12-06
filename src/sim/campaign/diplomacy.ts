@@ -25,10 +25,12 @@ export interface Treaty {
 }
 export type DiploEventType =
   | 'met' | 'borderWarning' | 'borderResolved' | 'territoryViolation' | 'warDeclared' | 'unjustWar' | 'treatyProposed' | 'treatyAccepted' | 'treatyRejected'
-  | 'treatyEnded' | 'treatyExpired' | 'treatyBreach' | 'tradeEstablished' | 'allianceFormed' | 'allianceBroken' | 'truceAgreed' | 'truceExpired' | 'giftSent' | 'giftRejected' | 'relationChange';
+  | 'treatyEnded' | 'treatyExpired' | 'treatyBreach' | 'tradeEstablished' | 'allianceFormed' | 'allianceBroken' | 'truceAgreed' | 'truceExpired' | 'giftSent' | 'giftRejected' | 'relationChange' | 'graceStarted' | 'graceResolved' | 'graceExpired';
 export interface DiploEvent { id: string; turn: number; from: string; to: string; type: DiploEventType; delta: number; treaty?: string; reason: string; source: string }
 export interface WarRecord { since: number; unjust?: boolean; aggressor?: string }
 export interface BorderIncident { armyId: string; owner: string; trespasser: string; since: number; warned: boolean; lastLingerPenalty: number }
+/** Military Access withdrawal grace (spec 7.5): a visiting army whose access ended may leave within one faction turn, moving only toward the exit. It is withdrawal permission, never access. */
+export interface Grace { id: string; armyId: string; grantee: string; granter: string; start: number; /** The last round the army may still be inside. */ until: number }
 export interface Offer { id: string; kind: TreatyKind; from: string; to: string; turn: number; reason?: string }
 export interface DiplomacyState {
   /** Bilateral score per faction pair (key 'a|b', sorted). */
@@ -41,6 +43,8 @@ export interface DiplomacyState {
   incidents: BorderIncident[];
   events: DiploEvent[]; nextEvent: number;
   offers: Offer[]; nextOffer: number;
+  /** Active withdrawal graces (optional: absent means none). */
+  graces?: Grace[]; nextGrace?: number;
   /** The last round treaty expiry and incidents were processed (a turn is never processed twice, even after a reload). */
   processedRound?: number;
 }
@@ -155,7 +159,7 @@ export function declareWar(state: OverworldState, aggressor: string, target: str
   const k = pairKey(aggressor, target); if (d.war[k]) return false;
   d.war[k] = { since: state.turn, aggressor, ...(unjust ? { unjust: true } : {}) };
   for (const t of treatiesBetween(state, aggressor, target)) if (t.kind !== 'truce') endTreaty(state, t.id, t.kind === 'alliance' ? 'allianceBroken' : 'treatyEnded', 'War was declared.');
-  d.offers = d.offers.filter((o) => pairKey(o.from, o.to) !== k);
+  d.offers = d.offers.filter((o) => pairKey(o.from, o.to) !== k); if (d.graces) d.graces = d.graces.filter((g) => pairKey(g.grantee, g.granter) !== k); // at war, a withdrawal grace has no meaning
   changeRelation(state, aggressor, target, unjust ? DIPLO.proposed.unjustWarOwner : DIPLO.proposed.warDeclaredOwner, unjust ? 'unjustWar' : 'warDeclared', reason, source);
   return true;
 }

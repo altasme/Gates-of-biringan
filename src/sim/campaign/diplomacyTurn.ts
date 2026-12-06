@@ -1,5 +1,5 @@
-import { DIPLO, atWar, changeRelation, hasAccess, hasTreaty, isHuman, logEvent, meet, processTreatyExpiry } from './diplomacy';
-import { territoryFactionAt } from './diplomacyTerritory';
+import { DIPLO, atWar, endTreaty, type Treaty, changeRelation, hasAccess, hasTreaty, isHuman, logEvent, meet, processTreatyExpiry } from './diplomacy';
+import { onArmyEntered, territoryFactionAt } from './diplomacyTerritory';
 import { fogActive, visibleSet } from './fog';
 import { neighboursOf } from './world';
 import { mapDims } from './gameSetup';
@@ -46,5 +46,33 @@ export function processBorderIncidents(state: OverworldState): void {
 /** The diplomacy part of a campaign round: treaty expiry, then border incidents. Runs once per round (`processedRound`), so a reload or an interrupted turn never repeats it. */
 export function processDiplomacyRound(state: OverworldState): void {
   const d = state.diplomacy; if (!d || d.processedRound === state.turn) return;
-  d.processedRound = state.turn; processTreatyExpiry(state); processBorderIncidents(state);
+  d.processedRound = state.turn;
+  const access = d.treaties.filter((t) => t.kind === 'access'); processTreatyExpiry(state);
+  for (const t of access) if (!d.treaties.some((x) => x.id === t.id)) openGraces(state, t); // Military Access that expired: visiting armies get the withdrawal grace
+  processGraces(state); processBorderIncidents(state);
+}
+
+/** An access pact ended (expired or terminated): every army of the grantee inside the granter's land gets one full faction turn to withdraw (spec 7.5). Not renewed access. */
+export function openGraces(state: OverworldState, t: Treaty): void {
+  const d = state.diplomacy; if (!d || !t.grantee) return; const granter = t.a === t.grantee ? t.b : t.a;
+  if (atWar(state, t.grantee, granter) || hasAccess(state, t.grantee, granter)) return; // war or another route to access: no grace needed
+  for (const a of Object.values(state.armies).sort((x, y) => (x.id < y.id ? -1 : 1))) {
+    if (a.faction !== t.grantee || territoryFactionAt(state, a) !== granter) continue;
+    const g = { id: `g-${d.nextGrace ?? 1}`, armyId: a.id, grantee: t.grantee, granter, start: state.turn, until: state.turn }; d.nextGrace = (d.nextGrace ?? 1) + 1; (d.graces ??= []).push(g);
+    logEvent(state, { from: granter, to: t.grantee, type: 'graceStarted', delta: 0, reason: `Our agreement has ended. Your army must leave our lands this turn.`, source: 'military access grace', treaty: t.id });
+  }
+}
+/** Each round: a grace whose army has left is resolved quietly (no war); one still inside after its turn is an unauthorised presence (the usual unjust-war consequences). */
+export function processGraces(state: OverworldState): void {
+  const d = state.diplomacy; if (!d?.graces?.length) return;
+  for (const g of [...d.graces]) {
+    const a = state.armies[g.armyId];
+    if (!a || territoryFactionAt(state, a) !== g.granter || atWar(state, g.grantee, g.granter)) { d.graces = d.graces.filter((x) => x !== g); if (a && !atWar(state, g.grantee, g.granter)) logEvent(state, { from: g.granter, to: g.grantee, type: 'graceResolved', delta: 0, reason: 'The army withdrew in time.', source: 'military access grace' }); else if (!a) logEvent(state, { from: g.granter, to: g.grantee, type: 'graceResolved', delta: 0, reason: 'The army is no longer in our lands.', source: 'military access grace' }); continue; }
+    if (state.turn > g.until) { d.graces = d.graces.filter((x) => x !== g); logEvent(state, { from: g.granter, to: g.grantee, type: 'graceExpired', delta: 0, reason: 'The army did not leave in time.', source: 'military access grace' }); onArmyEntered(state, a); }
+  }
+}
+/** The player (or AI) ends an access pact on purpose: same grace as an expiry. */
+export function endAccessPact(state: OverworldState, id: string, reason: string): boolean {
+  const d = state.diplomacy; const t = d?.treaties.find((x) => x.id === id && x.kind === 'access'); if (!t) return false;
+  endTreaty(state, id, 'treatyEnded', reason); openGraces(state, t); return true;
 }
