@@ -1,5 +1,6 @@
 import { atWar } from './diplomacy';
 import { aiConsiderWar, aiWithdrawGrace } from './aiDiplomacy';
+import { aiProposeOffers, aiRespondToOffers } from './diplomacyOffers';
 import { attackAndResolve, attackTargets } from './battles';
 import { armiesList, isEnemy, moveArmy, reachable } from './armies';
 import { aiConfigFor, ASWANG, rulesFor, type AiConfig } from './gameSetup';
@@ -146,7 +147,7 @@ export function campaignAi(state: OverworldState, faction: string): { attacks: n
   }
   const plan = faction !== ASWANG && b.planning ? planObjectives(state, faction, { threatRadius: BEHAVIOUR.threatRadius, weakArmyFraction: BEHAVIOUR.weakArmyFraction, attackMargin: BEHAVIOUR.attackMargin, reinforceAllies: b.reinforceAllies, retreatWeak: b.retreatWhenOutmatched, know: ctx.know, targetSelection: b.targetSelection, portals: fogActive(state) ? knownActivePortals(state, faction) : activePortals(state) }) : undefined;
   if (settler && plan) delete plan[settler];
-  if (faction !== ASWANG) aiConsiderWar(state, faction, ctx.know); // a deliberate war is declared BEFORE any army moves, so entering the target's land is no violation
+  if (faction !== ASWANG) { aiRespondToOffers(state, faction, ctx.know); aiProposeOffers(state, faction, ctx.know); aiConsiderWar(state, faction, ctx.know); } // answer waiting offers, then (policies off until approved) offer and declare // a deliberate war is declared BEFORE any army moves, so entering the target's land is no violation
   const withdrawing = faction !== ASWANG ? aiWithdrawGrace(state, faction) : new Set<string>(); // armies on a Military Access withdrawal grace leave first
   const ids = armiesList(state).filter((a) => a.faction === faction && a.id !== settler && !withdrawing.has(a.id)).map((a) => a.id);
   for (const id of ids) {
