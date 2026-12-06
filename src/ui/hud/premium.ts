@@ -67,11 +67,11 @@ function wrapId(c: CanvasRenderingContext2D, id: string, maxW: number, size: num
 }
 
 /** A round gold medallion ring (outer bevel, beaded inner rim, four notches), transparent inside; the painted ring once delivered. */
-export function medallionKey(scene: Phaser.Scene, d: number, artId = 'hud_medallion_ring'): string {
+export function medallionKey(scene: Phaser.Scene, d: number, artId = 'hud_medallion_ring', shadow = true): string {
   d = Math.round(d); const img = art(scene, artId);
-  return canvasKey(scene, `prem:medal:${artId}:${d}:${img ? 1 : 0}`, d + 12, d + 14, (c) => {
+  return canvasKey(scene, `prem:medal:${artId}:${d}:${img ? 1 : 0}:${shadow ? 1 : 0}`, d + 12, d + 14, (c) => {
     const cx = d / 2 + 6, cy = d / 2 + 6, R = d / 2;
-    c.fillStyle = 'rgba(0,0,0,0.45)'; c.beginPath(); c.arc(cx, cy + 4, R + 2, 0, Math.PI * 2); c.fill();
+    if (shadow) { c.fillStyle = 'rgba(0,0,0,0.45)'; c.beginPath(); c.arc(cx, cy + 4, R + 2, 0, Math.PI * 2); c.fill(); }
     if (img) { c.drawImage(img, 6, 6, d, d); return; }
     const ring = (r0: number, r1: number, fill: CanvasGradient | string): void => { c.beginPath(); c.arc(cx, cy, r0, 0, Math.PI * 2); c.arc(cx, cy, r1, 0, Math.PI * 2, true); c.fillStyle = fill; c.fill(); };
     ring(R, R * 0.8, metal(c, cx - R, cy - R, cx + R, cy + R));
@@ -168,5 +168,44 @@ export function glowKey(scene: Phaser.Scene, w: number, h: number, rgb = '243,20
     c.save(); c.translate(w / 2, h / 2); c.scale(1, h / w); const g = c.createRadialGradient(0, 0, 0, 0, 0, w / 2);
     g.addColorStop(0, `rgba(${rgb},0.55)`); g.addColorStop(0.55, `rgba(${rgb},0.22)`); g.addColorStop(1, `rgba(${rgb},0)`);
     c.fillStyle = g; c.beginPath(); c.arc(0, 0, w / 2, 0, Math.PI * 2); c.fill(); c.restore();
+  });
+}
+
+/* ---------- Motion (BV-121): light, looping touches that make the HUD feel alive. Cheap enough for a phone: baked frames, few particles. ---------- */
+
+/**
+ * A light gleam that sweeps across a baked gold piece now and then. The band is cut to the piece's own shape (baked frames, drawn additively
+ * on top), so it never spills outside the gold. `every` ms between sweeps, the first after `delay` ms.
+ */
+export function addGleam(scene: Phaser.Scene, keep: <T extends Phaser.GameObjects.GameObject>(o: T) => T, x: number, y: number, baseKey: string, depth: number, every = 7000, delay = 1500): Phaser.GameObjects.Sprite | undefined {
+  if (!scene.textures.exists(baseKey)) return undefined;
+  const src = scene.textures.get(baseKey).getSourceImage() as unknown as Img, w = src.width, h = src.height, N = 16, key = `gleam:${baseKey}`;
+  if (!scene.textures.exists(key)) {
+    const t = scene.textures.createCanvas(key, w * N, h); if (!t) return undefined;
+    const c = t.context, tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h; const tc = tmp.getContext('2d')!;
+    for (let i = 0; i < N; i++) {
+      const bw = 0.07 * (w + h), cx = -bw + ((w + h + 2 * bw) * i) / (N - 1); // the band's centre, measured as x + y (lines of equal x + y are the diagonals)
+      tc.clearRect(0, 0, w, h); tc.globalCompositeOperation = 'source-over'; tc.drawImage(src, 0, 0);
+      tc.globalCompositeOperation = 'source-in';
+      const g = tc.createLinearGradient((cx - bw) / 2, (cx - bw) / 2, (cx + bw) / 2, (cx + bw) / 2); // a soft band across the diagonal
+      g.addColorStop(0, 'rgba(255,246,214,0)'); g.addColorStop(0.5, 'rgba(255,248,224,0.95)'); g.addColorStop(1, 'rgba(255,246,214,0)');
+      tc.fillStyle = g; tc.fillRect(0, 0, w, h);
+      c.drawImage(tmp, i * w, 0); t.add(i, 0, i * w, 0, w, h);
+    }
+    t.refresh();
+  }
+  const anim = `${key}:sweep`;
+  if (!scene.anims.exists(anim)) scene.anims.create({ key: anim, frames: Array.from({ length: N }, (_, i) => ({ key, frame: i })), frameRate: 26 });
+  const s = keep(scene.add.sprite(x, y, key, 0).setDepth(depth).setBlendMode(Phaser.BlendModes.ADD).setVisible(false));
+  s.on('animationcomplete', () => s.setVisible(false));
+  const ev = scene.time.addEvent({ delay: every, startAt: Math.max(0, every - delay), loop: true, callback: () => { if (!s.active) { ev.remove(); return; } s.setVisible(true).play(anim); } });
+  return s;
+}
+
+/** A small soft dot for sparks, embers and motes. */
+export function sparkKey(scene: Phaser.Scene): string {
+  return canvasKey(scene, 'prem:spark', 16, 16, (c) => {
+    const g = c.createRadialGradient(8, 8, 0, 8, 8, 8); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,0.7)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = g; c.fillRect(0, 0, 16, 16);
   });
 }

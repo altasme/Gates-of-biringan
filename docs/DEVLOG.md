@@ -678,3 +678,5 @@ Director approved the seven prototypes and asked to mass-produce the rest (BV-95
 - **HUD:** a Diplomacy button under the notification bell (the navigation rail has no room for a sixth), opening the existing drawer: faction list, then a faction detail (relationship, offers with effects and limits, treaties, actions with disabled reasons, history). Unread important letters and pending offers also appear in the bell. Declare War needs a second tap. Send Gift is shown disabled: "Not yet available."
 - **Trade Pact carryover (approved):** `tradeBonusUnits` carries the fraction in integer basis points in the one saved field `diplomacy.tradeRemainder`; the bonus is exact over time, applied once per faction, and dropped when the pact ends.
 - **Left off:** gifts, AI war policy, AI offers (switch still off), AI treaty ending, Alliance grace, "End agreement" action.
+## Session — Visual overhaul: HUD and map motion (visual session)
+- **BV-122:** gleams on the medallions, END TURN embers, ribbon sway, breathing selection, Portal motes, unrolling message scroll, resource count-up and badge pop (`premium.ts`: `addGleam`, `sparkKey`).

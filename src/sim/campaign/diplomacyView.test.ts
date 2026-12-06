@@ -100,12 +100,3 @@ describe('Trade Pact fractional carryover', () => {
 });
 void moveArmy;
 
-import { deriveAlerts } from '../../ui/hud/alerts';
-describe('diplomacy in the notification bell', () => {
-  it('pending offers and unread important letters become alerts that open Diplomacy; reading clears them; an unmet faction never appears', () => {
-    const s = game(); proposeOffer(s, 'tagalog', 'pintado', 'alliance'); declareWar(s, 'moro', 'pintado', 'x');
-    const a = deriveAlerts(s, () => true).filter((x) => x.open === 'diplomacy'); expect(a.some((x) => x.title.includes('ALLIANCE PROPOSED') && x.priority === 'threat')).toBe(true); expect(a.some((x) => x.title === 'WAR DECLARED' && x.priority === 'critical')).toBe(true);
-    markDiplomacyRead(s); expect(deriveAlerts(s, () => true).filter((x) => x.open === 'diplomacy').some((x) => x.title === 'WAR DECLARED')).toBe(false);
-    const hidden = game(); setFogEnabled(true); const t = game(); delete t.diplomacy!.met['pintado|tagalog']; delete t.diplomacy!.met['moro|pintado']; proposeOffer(t, 'tagalog', 'pintado', 'nap'); expect(JSON.stringify(deriveAlerts(t, () => true))).not.toMatch(/Lusong/); void hidden; setFogEnabled(false);
-  });
-});

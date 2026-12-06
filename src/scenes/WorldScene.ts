@@ -29,7 +29,7 @@ import { portalStatusFor } from '../sim/campaign/intel';
 import { MESSENGER } from '../render/gameArt';
 import { crestKey, HUD, hudText, iconKey, plateKey, scrollKey, topBarKey, type IconId } from '../ui/hud/hudStyle';
 import { IconButton } from '../ui/hud/IconButton';
-import { artFaction, displayText, glowKey, medallionKey, ribbonKey, slotKey, socketKey, spineKey, vignetteKey } from '../ui/hud/premium';
+import { addGleam, artFaction, displayText, glowKey, medallionKey, ribbonKey, sparkKey, slotKey, socketKey, spineKey, vignetteKey } from '../ui/hud/premium';
 import { incomeProjection } from '../sim/campaign/strategy';
 import { Minimap, type MiniCell, type MiniDot } from '../ui/hud/Minimap';
 import { ContextPanel, type CtxAction, type CtxSpec } from '../ui/hud/ContextPanel';
@@ -112,7 +112,7 @@ export class WorldScene extends Phaser.Scene {
   selected?: { col: number; row: number };
   private terrainView!: TerrainLayer;
   private settleLayer?: SettlementLayer;
-  private resRow: { icon: Phaser.GameObjects.Image; text: Phaser.GameObjects.Text; delta: Phaser.GameObjects.Text; socket: Phaser.GameObjects.Image }[] = [];
+  private resRow: { icon: Phaser.GameObjects.Image; text: Phaser.GameObjects.Text; delta: Phaser.GameObjects.Text; socket: Phaser.GameObjects.Image; shown?: string; count?: Phaser.Tweens.Tween }[] = [];
   private medal: { portrait?: Phaser.GameObjects.Image; crest?: Phaser.GameObjects.Image; faction?: string } = {};
   /** Names of the land's regions (made up from the world seed), each shown once its label hex has been explored. */
   regionLabels: { at: { col: number; row: number }; text: Phaser.GameObjects.Text; known: boolean }[] = [];
@@ -135,6 +135,8 @@ export class WorldScene extends Phaser.Scene {
   private minimap?: Minimap;
   private minimapQueued = false;
   private endGlow?: Phaser.GameObjects.Image;
+  private endEmbers?: Phaser.GameObjects.Particles.ParticleEmitter;
+  private embersOn = false;
   private ribbon: { bg?: Phaser.GameObjects.Image; text?: Phaser.GameObjects.Text } = {};
   private status: { crest?: Phaser.GameObjects.Image; chip?: Phaser.GameObjects.Arc; name?: Phaser.GameObjects.Text; round?: Phaser.GameObjects.Text; day?: Phaser.GameObjects.Image; pill?: Phaser.GameObjects.Text; plate?: Phaser.GameObjects.Image } = {};
   /** Region name by hex index (context panel titles). */
@@ -287,6 +289,7 @@ export class WorldScene extends Phaser.Scene {
       const pts = Array.from({ length: 6 }, (_, i) => { const a = (Math.PI / 180) * (60 * i - 30); return new Phaser.Math.Vector2(HEX_W / 2 + 8 + MAP.hexSize * Math.cos(a), MAP.hexSize + 8 + MAP.hexSize * Math.sin(a)); });
       g.lineStyle(5, 0xf0d48a, 1).strokePoints(pts, true, true); g.lineStyle(2, 0x140f1c, 0.7).strokePoints(pts.map((p) => new Phaser.Math.Vector2(HEX_W / 2 + 8 + (p.x - HEX_W / 2 - 8) * 0.92, MAP.hexSize + 8 + (p.y - MAP.hexSize - 8) * 0.92)), true, true);
     })).setOrigin(0, 0).setDepth(5).setVisible(false);
+    this.tweens.add({ targets: this.cursor, alpha: { from: 1, to: 0.55 }, duration: 850, ease: 'Sine.easeInOut', yoyo: true, repeat: -1 }); // the selection breathes
     this.worldObjects.push(this.cursor); this.ui.ignore(this.cursor);
   }
 
@@ -318,13 +321,15 @@ export class WorldScene extends Phaser.Scene {
     }
     // The faction ribbon hangs from the bar's centre (its width follows the name in setStatus).
     this.ribbon = { bg: keep(this.add.image(width / 2, HUD.topBarH - 6, '__DEFAULT').setOrigin(0.5, 0).setDepth(d.bar - 0.2)), text: keep(displayText(this, width / 2, HUD.topBarH + 12, '', 19).setOrigin(0.5).setDepth(d.bar - 0.1)) };
+    this.tweens.add({ targets: [this.ribbon.bg, this.ribbon.text], angle: { from: -0.7, to: 0.7 }, duration: 2800, ease: 'Sine.easeInOut', yoyo: true, repeat: -1 }); // the banner sways a little
     // The faction medallion: the ruler's portrait in a gold ring hanging from the top bar's left end, the faction crest on its rim.
     const mx = L.railX + HUD.touch / 2, my = MEDAL.y + MEDAL.d / 2;
     this.medal = {
       portrait: keep(this.add.image(mx, my, '__DEFAULT').setDepth(d.bar + 1.2)),
       crest: keep(this.add.image(mx + MEDAL.d * 0.36, my + MEDAL.d * 0.36, '__DEFAULT').setDepth(d.bar + 1.4).setVisible(false)),
     };
-    keep(this.add.image(mx, my + 1, medallionKey(this, MEDAL.d)).setDepth(d.bar + 1.3));
+    const medalKey = medallionKey(this, MEDAL.d); keep(this.add.image(mx, my + 1, medalKey).setDepth(d.bar + 1.3));
+    addGleam(this, keep, mx, my + 1, medallionKey(this, MEDAL.d, undefined, false), d.bar + 1.35, 9000, 2500); // now and then a gleam runs across the gold
     this.status = {
       chip: keep(this.add.circle(0, 28, 9, 0x888888).setStrokeStyle(2, HUD.rimBright).setDepth(d.bar + 1)),
       crest: keep(this.add.image(0, 28, '__DEFAULT').setVisible(false).setDepth(d.bar + 1)),
@@ -358,7 +363,13 @@ export class WorldScene extends Phaser.Scene {
     // The turn medallion on the plaque's left end: the round number on a dark dial, day or night on its crown (not a button: taps fall through to END TURN).
     const tx = L.ctrlX + 46, ty = L.bottom - HUD.touch / 2, TD = 100;
     keep(this.add.circle(tx, ty, TD * 0.41, 0x0c0f1e, 1).setDepth(d.control + 0.5));
-    keep(this.add.image(tx, ty + 1, medallionKey(this, TD, 'hud_turn_medallion')).setDepth(d.control + 0.6));
+    const turnKey = medallionKey(this, TD, 'hud_turn_medallion'); keep(this.add.image(tx, ty + 1, turnKey).setDepth(d.control + 0.6));
+    addGleam(this, keep, tx, ty + 1, medallionKey(this, TD, 'hud_turn_medallion', false), d.control + 0.65, 9000, 7000);
+    // Embers drift up from END TURN while it is the player's move (started and stopped in refreshView).
+    this.endEmbers = keep(this.add.particles(L.ctrlX + L.ctrlW / 2 + 40, L.bottom - HUD.touch + 18, sparkKey(this), {
+      x: { min: -150, max: 150 }, y: { min: -2, max: 8 }, speedY: { min: -40, max: -14 }, speedX: { min: -10, max: 10 }, lifespan: { min: 900, max: 1800 },
+      scale: { start: 0.5, end: 0 }, alpha: { start: 0.9, end: 0 }, tint: [0xffd27a, 0xffb347, 0xfff0c0], frequency: 150, blendMode: 'ADD', emitting: false,
+    }).setDepth(d.control + 0.9)); this.embersOn = false;
     this.turnDial = {
       label: keep(this.add.text(tx, ty - 17, 'ROUND', { fontFamily: UI_FONT, fontSize: '11px', fontStyle: 'bold', color: '#c9a95e', stroke: '#05040a', strokeThickness: 2 }).setOrigin(0.5).setDepth(d.control + 0.7)),
       round: keep(displayText(this, tx, ty + 6, '1', 30).setOrigin(0.5).setDepth(d.control + 0.7)),
@@ -381,7 +392,8 @@ export class WorldScene extends Phaser.Scene {
     const af = activeFaction(g), mine = af === g.setup.playerFaction;
     this.setStatus(af, g.turn, isNight(g), mine);
     this.endBtn.setEnabled(!this.locked && isPlayerTurn(g)).setHighlighted(!this.locked && isPlayerTurn(g) && !g.finalResult);
-    this.endGlow?.setVisible(!this.locked && isPlayerTurn(g) && !g.finalResult);
+    const ready = !this.locked && isPlayerTurn(g) && !g.finalResult; this.endGlow?.setVisible(ready);
+    if (this.endEmbers && ready !== this.embersOn) { this.embersOn = ready; if (ready) this.endEmbers.start(); else this.endEmbers.stop(); }
     this.topBar.setText(`Gold ${factionStock(g, f, 'gold')}  Food ${factionStock(g, f, 'food')}  Lumber ${factionStock(g, f, 'lumber')}  Iron ${factionStock(g, f, 'iron')}  Pop ${pop.reduce((n, s) => n + s.population, 0)}/${pop.reduce((n, s) => n + populationCapacity(s), 0)}`);
     const amounts = [factionStock(g, f, 'gold'), factionStock(g, f, 'food'), factionStock(g, f, 'lumber'), factionStock(g, f, 'iron'), `${pop.reduce((n, s) => n + s.population, 0)}/${pop.reduce((n, s) => n + populationCapacity(s), 0)}`];
     // Resource sockets: icon, stock and the projected production per turn (the same projection the AI plans with), each in a recessed well.
@@ -389,7 +401,9 @@ export class WorldScene extends Phaser.Scene {
     const per = (['gold', 'food', 'lumber', 'iron'] as const).map((r) => { const inc = incomeProjection(g, f, r), room = Math.max(0, factionCeiling(g, f, r) - factionStock(g, f, r)); return { inc: Math.min(inc, room), capped: inc > room }; });
     let rx = MEDAL.x + MEDAL.d + 10;
     this.resRow.forEach((e, i) => {
-      const p = per[i]; e.text.setText(String(amounts[i]));
+      const p = per[i], val = String(amounts[i]), before = e.shown; e.text.setText(val);
+      if (before !== undefined && before !== val) this.tickResource(e, before, val);
+      e.shown = val;
       e.delta.setText(!p ? '' : p.capped && p.inc <= 0 ? 'FULL' : p.inc > 0 ? `+${p.inc}` : '').setColor(p?.capped ? '#e8a54a' : '#9fd67a');
       const w = Math.ceil((e.icon.displayWidth + 10 + e.text.width + (e.delta.text ? 6 + e.delta.width : 0) + 18) / 8) * 8;
       e.socket.setTexture(socketKey(this, w, 38)).setX(rx);
@@ -401,6 +415,15 @@ export class WorldScene extends Phaser.Scene {
     this.minimap?.showView(mx - hw, my - hh, hw * 2, hh * 2);
   }
 
+  /** A resource changed: the number counts to its new value and the socket's icon gives a small bounce (gold for a gain, red for a loss). */
+  private tickResource(e: (typeof this.resRow)[number], from: string, to: string): void {
+    const a = Number(from), b = Number(to);
+    e.count?.stop();
+    if (Number.isFinite(a) && Number.isFinite(b)) e.count = this.tweens.addCounter({ from: a, to: b, duration: 650, ease: 'Cubic.easeOut', onUpdate: (tw) => { if (e.text.active) e.text.setText(String(Math.round(tw.getValue() ?? b))); }, onComplete: () => { if (e.text.active) e.text.setText(to); } });
+    const up = !(Number.isFinite(a) && Number.isFinite(b)) || b >= a, s0 = 34 / e.icon.height; // the icon's resting scale (as built), so bounces never compound
+    this.tweens.add({ targets: e.icon, scale: s0 * 1.28, duration: 120, yoyo: true, ease: 'Quad.easeOut', onComplete: () => e.icon.setScale(s0) });
+    e.text.setTint(up ? 0xfff0b0 : 0xff9a8a); this.time.delayedCall(700, () => { if (e.text.active) e.text.clearTint(); });
+  }
   /** Repaint the minimap from what the map shows: explored terrain, known territory, seen settlements and armies, discovered Portals. */
   private drawMinimap(): void {
     // Many redraws can land in one frame (a turn moves every army): repaint once, on the next frame.
@@ -756,6 +779,7 @@ export class WorldScene extends Phaser.Scene {
       }
       if (!(isDelivered(pe) && this.textures.exists(textureKey(pe.id)))) continue;
       const glow = keep(this.add.ellipse(p.x, p.y - 22, 96, 72, 0xc04fb5, 0.2).setDepth(3.6).setBlendMode(Phaser.BlendModes.ADD).setVisible(live));
+      if (live) keep(this.add.particles(p.x, p.y - 18, sparkKey(this), { x: { min: -24, max: 24 }, speedY: { min: -32, max: -12 }, speedX: { min: -6, max: 6 }, lifespan: { min: 1200, max: 2000 }, scale: { start: 0.45, end: 0 }, alpha: { start: 0.85, end: 0 }, tint: [0xc04fb5, 0xb070c8, 0xff7ae0], frequency: 230, blendMode: 'ADD' }).setDepth(3.75)); // motes rise from a live Portal
       if (live) this.tweens.add({ targets: glow, alpha: 0.4, scaleX: 1.12, scaleY: 1.12, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       keep(this.add.image(p.x, p.y + 8, textureKey(pe.id)).setOrigin(0.5, 1).setScale(1 / texelsOf(pe)).setDepth(3.7).setAlpha(live ? 1 : 0.6));
     }
@@ -888,6 +912,10 @@ export class WorldScene extends Phaser.Scene {
       if (this.toastIcon) this.toastBg.setX(this.toast.x - 30);
     }
     const t = this.toast, ti = this.toastIcon, tb = this.toastBg;
+    // The scroll unrolls, the writing fades in; at the end all of it fades out.
+    if (tb) { tb.setScale(0.2, 1); this.tweens.add({ targets: tb, scaleX: 1, duration: 260, ease: 'Back.easeOut' }); }
+    for (const o of [t, ti]) if (o) { o.setAlpha(0); this.tweens.add({ targets: o, alpha: 1, delay: tb ? 150 : 0, duration: 180 }); }
+    this.time.delayedCall(2300, () => { if (this.toast === t) this.tweens.add({ targets: [t, ti, tb].filter(Boolean), alpha: 0, duration: 200 }); });
     this.time.delayedCall(2500, () => { if (this.toast === t) { t.destroy(); ti?.destroy(); tb?.destroy(); this.toast = undefined; this.toastIcon = undefined; this.toastBg = undefined; } });
   }
   /** A faction's painted messenger portrait (UI camera); undefined if the faction has none or it is not loaded. */
