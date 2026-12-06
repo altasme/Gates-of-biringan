@@ -1,0 +1,87 @@
+{
+  "_note": "Human faction diplomacy (BV-121). APPROVED by the director: treaty durations (NAP 20, Military Access 20, Truce 10 turns) and the Trade Pact income bonus (+5%). Every value under 'proposed' is a PLACEHOLDER awaiting approval (spec section 17: do not lock border/unjust-war penalties, thresholds or AI numbers without a proposal). Gifts are NOT configured here: the formula is pending approval and Send Gift stays disabled.",
+  "scoreMin": -100,
+  "scoreMax": 100,
+  "labels": [
+    {
+      "min": -100,
+      "label": "Extremely Hostile"
+    },
+    {
+      "min": -75,
+      "label": "Hostile"
+    },
+    {
+      "min": -40,
+      "label": "Unfriendly"
+    },
+    {
+      "min": -10,
+      "label": "Wary"
+    },
+    {
+      "min": 0,
+      "label": "Neutral"
+    },
+    {
+      "min": 25,
+      "label": "Friendly"
+    },
+    {
+      "min": 50,
+      "label": "Very Friendly"
+    },
+    {
+      "min": 75,
+      "label": "Strongly Friendly"
+    },
+    {
+      "min": 100,
+      "label": "Excellent"
+    }
+  ],
+  "durations": {
+    "nap": 20,
+    "access": 20,
+    "truce": 10
+  },
+  "tradeIncomeBonus": 0.05,
+  "proposed": {
+    "migratedWarScore": -40,
+    "borderWarning": -3,
+    "borderLingerEvery": 3,
+    "borderLingerPenalty": -2,
+    "unjustWarOwner": -40,
+    "unjustWarOthers": -10,
+    "treatyBreach": -30,
+    "warDeclaredOwner": -25,
+    "minScore": {
+      "nap": -10,
+      "access": 25,
+      "trade": 10,
+      "alliance": 50,
+      "truce": -100
+    },
+    "treatyStartBonus": {
+      "nap": 3,
+      "access": 5,
+      "trade": 8,
+      "alliance": 15,
+      "truce": 5
+    },
+    "allianceBrokenPenalty": -35,
+    "aiWarPolicy": {
+      "enabled": false,
+      "_note": "PLACEHOLDER policy, OFF until approved: when on, an AI faction deliberately declares war (before any army enters) on the nearest met human faction whose settlement it knows of, when it is at war with no human faction."
+    },
+    "offers": {
+      "lifetimeRounds": 5,
+      "allianceRejectStrengthRatio": 2,
+      "truceAcceptStrengthRatio": 1.5,
+      "aiProposals": {
+        "enabled": false,
+        "_note": "PLACEHOLDER, OFF until approved: when on, an AI faction offers a Non-Aggression Pact to the nearest met faction it has no agreement or war with, one offer at a time."
+      }
+    }
+  }
+}

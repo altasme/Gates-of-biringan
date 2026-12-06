@@ -4,6 +4,8 @@ import { FACTIONS, getDef, rosterOf } from '../battle/defs';
 import { DIRECTIONS, hexKey, toAxial, toOffset, type Offset } from './hex';
 import { MAP, inBounds, index, type TerrainId } from './world';
 import { terrainGrid } from './terrainCache';
+import { atWar } from './diplomacy';
+import { forbiddenHexes, onArmyEntered } from './diplomacyTerritory';
 import { isExplored, updateExploration } from './fog';
 import type { Army, OverworldState, Settlement, Squad } from './state';
 
@@ -25,7 +27,8 @@ export const totalSoldiers = (a: Army): number => a.squads.reduce((n, s) => n + 
 export const armyMarkerLabel = (a: Army): { soldiers: number; squads: number } => ({ soldiers: totalSoldiers(a), squads: a.squads.length });
 export const armiesList = (state: OverworldState): Army[] => Object.values(state.armies).sort((a, b) => (a.id < b.id ? -1 : 1));
 export const armiesAt = (state: OverworldState, h: Offset): Army[] => armiesList(state).filter((a) => a.col === h.col && a.row === h.row);
-export const isEnemy = (a: Army, other: Army): boolean => a.faction !== other.faction; // no diplomacy exists yet: every other faction is an enemy (flagged for approval)
+/** Hostile when the two factions are at war (diplomacy.ts is the one source of truth; the Aswang are at war with every human, and a legacy campaign has every different pair at war). */
+export const isEnemy = (state: OverworldState, a: Army, other: Army): boolean => atWar(state, a.faction, other.faction);
 
 /** Create an army with its squads (full-strength unless soldiers are given). IDs come from the state's counters, so they are stable across saves. */
 export function createArmy(state: OverworldState, faction: string, at: Offset, units: { unitId: string; soldiers?: number }[]): Army {
@@ -68,7 +71,8 @@ export const isWater = (state: OverworldState, hex: Offset): boolean => ARMY_RUL
 /** Cheapest-cost search over adjacent hexes (Dijkstra, deterministic: cost, then row, then column). Enemy-occupied hexes and water are never entered; `steps` is the movement cost to get there. */
 export function reachable(state: OverworldState, a: Army, limit = a.remainingMovement): Map<string, { hex: Offset; steps: number; from?: string }> {
   const start = hexKey(a), seen = new Map<string, { hex: Offset; steps: number; from?: string }>([[start, { hex: { col: a.col, row: a.row }, steps: 0 }]]);
-  const blocked = new Set(armiesList(state).filter((o) => isEnemy(a, o)).map((o) => hexKey(o))), done = new Set<string>();
+  const blocked = new Set(armiesList(state).filter((o) => isEnemy(state, a, o)).map((o) => hexKey(o))), done = new Set<string>();
+  if (a.faction !== state.setup.playerFaction) for (const k of forbiddenHexes(state, a.faction, a)) blocked.add(k); // an AI faction never paths through foreign territory it has no permission for (no accidental wars); the player may, and bears the consequence
   const heap: { steps: number; row: number; col: number }[] = [{ steps: 0, row: a.row, col: a.col }]; // binary min-heap ordered by cost, then row, then column (deterministic)
   const less = (x: { steps: number; row: number; col: number }, y: { steps: number; row: number; col: number }): boolean => x.steps !== y.steps ? x.steps < y.steps : x.row !== y.row ? x.row < y.row : x.col < y.col;
   const push = (v: (typeof heap)[number]): void => { heap.push(v); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (!less(heap[i]!, heap[p]!)) break; [heap[i], heap[p]] = [heap[p]!, heap[i]!]; i = p; } };
@@ -90,7 +94,7 @@ export function reachable(state: OverworldState, a: Army, limit = a.remainingMov
 export function pathTo(state: OverworldState, a: Army, dest: Offset): { ok: true; path: Offset[]; cost: number } | { ok: false; reasons: string[] } {
   if (!inBounds(GRID, dest)) return { ok: false, reasons: ['That hex is outside the world.'] };
   if (dest.col === a.col && dest.row === a.row) return { ok: false, reasons: ['The army is already there.'] };
-  if (armiesAt(state, dest).some((o) => isEnemy(a, o))) return { ok: false, reasons: ['An enemy army is there. Use an attack instead.'] };
+  if (armiesAt(state, dest).some((o) => isEnemy(state, a, o))) return { ok: false, reasons: ['An enemy army is there. Use an attack instead.'] };
   if (isWater(state, dest)) return { ok: false, reasons: ['Armies cannot enter water.'] };
   if (moveCost(state, a.faction, dest) > a.movementAllowance) return { ok: false, reasons: ['This army is too large to enter that terrain.'] };
   const all = reachable(state, a, a.remainingMovement), hit = all.get(hexKey(dest));
@@ -109,6 +113,7 @@ export function moveArmy(state: OverworldState, armyId: string, dest: Offset): R
   const p = pathTo(state, a, dest); if (!p.ok) return fail(...p.reasons);
   const from = { col: a.col, row: a.row }; a.col = dest.col; a.row = dest.row; a.remainingMovement = 0;
   { const sf = seenByPlayer(state, from, a.faction), st = seenByPlayer(state, dest, a.faction); if (a.faction !== state.setup.playerFaction && (sf || st)) rec(state, { t: 'moved', faction: a.faction, armyId: a.id, from, to: { col: dest.col, row: dest.row }, seenFrom: sf, seenTo: st }); }
+  { let prev: Offset = from; for (const h of p.path) { if (onArmyEntered(state, a, h, prev)) break; prev = h; } } // diplomacy: the first hex of the route that is foreign territory without permission is an unjust declaration of war (later hexes are then at war)
   updateExploration(state, [a.faction]); return { ok: true, reasons: [], steps: p.path.length };
 }
 

@@ -174,9 +174,9 @@ const FIVE = ['tagalog', 'pintado', 'moro', 'cordillera', 'aswang'];
 const unitsOf = (f: string, n: number) => Array.from({ length: n }, () => ({ unitId: rosterOf(f)[0]!.id }));
 
 describe('BV-52 (approved): enemy identification', () => {
-  it('every faction other than the army\'s own is an enemy, for all five factions; there is no neutral or allied state', () => {
+  it('every faction other than the army\'s own is an enemy when diplomacy is the all-war legacy default (diplomacy.test.ts covers peace and treaties)', () => {
     const s = fresh(); const armies = FIVE.map((f, i) => createArmy(s, f, at(10 + i, 10), unitsOf(f, 1)));
-    for (const a of armies) for (const b of armies) expect(isEnemy(a, b)).toBe(a.faction !== b.faction);
+    for (const a of armies) for (const b of armies) expect(isEnemy(s, a, b)).toBe(a.faction !== b.faction);
   });
   it('an army of any faction refuses to enter or cross any other faction\'s army, and may stack with its own', () => {
     for (const mover of FIVE) for (const foe of FIVE) {
