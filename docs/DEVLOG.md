@@ -672,3 +672,9 @@ Director approved the seven prototypes and asked to mass-produce the rest (BV-95
 - **Alliance vision:** `fog.ts` `visibleSet` = own vision + each ally's current vision, derived each call; explored history and first contact use own vision only.
 - **Trade:** `processFactionEconomy` multiplies each resource's income by `tradeMultiplier` (once for any active pact), rounded to whole units.
 - **Tests:** `diplomacy.test.ts`, `diplomacyPhase2.test.ts`; test setup starts new campaigns at war (the old assumption), diplomacy tests use the peace default. `tools/smoke.mjs` puts the two factions at war before its map battle.
+
+## Session — Diplomacy HUD and event response, Trade Pact carryover (BV-121, Phase 3C)
+- **Sim presentation layer:** `diplomacyView.ts` (pure selectors: discovered-faction rows, treaty lines with remaining turns, action availability with reasons, event and offer cards with priorities, unread count) and the player's own actions (propose, answer, declare war, mark read) through the same validated simulation functions the AI uses. `DiploEvent.kind` and `DiplomacyState.readThrough` are optional saved fields; nothing is deleted when letters are read.
+- **HUD:** a Diplomacy button under the notification bell (the navigation rail has no room for a sixth), opening the existing drawer: faction list, then a faction detail (relationship, offers with effects and limits, treaties, actions with disabled reasons, history). Unread important letters and pending offers also appear in the bell. Declare War needs a second tap. Send Gift is shown disabled: "Not yet available."
+- **Trade Pact carryover (approved):** `tradeBonusUnits` carries the fraction in integer basis points in the one saved field `diplomacy.tradeRemainder`; the bonus is exact over time, applied once per faction, and dropped when the pact ends.
+- **Left off:** gifts, AI war policy, AI offers (switch still off), AI treaty ending, Alliance grace, "End agreement" action.

@@ -141,9 +141,11 @@ export function tileKey(scene: Phaser.Scene, w: number, h: number, state: 'n' | 
 }
 
 /** Gold line icons (40 px box), drawn once. Every HUD icon comes from here so the set stays consistent. */
-export type IconId = 'settlements' | 'armies' | 'recruit' | 'territory' | 'reports' | 'bell' | 'save' | 'menu' | 'zoomIn' | 'zoomOut' | 'merge' | 'transfer' | 'next' | 'close' | 'details' | 'manage' | 'sun' | 'moon' | 'center' | 'page' | 'deselect' | 'build' | 'hourglass' | 'victory' | 'defeat';
+export type IconId = 'diplomacy' | 'settlements' | 'armies' | 'recruit' | 'territory' | 'reports' | 'bell' | 'save' | 'menu' | 'zoomIn' | 'zoomOut' | 'merge' | 'transfer' | 'next' | 'close' | 'details' | 'manage' | 'sun' | 'moon' | 'center' | 'page' | 'deselect' | 'build' | 'hourglass' | 'victory' | 'defeat';
 const S = 40;
 const ICONS: Record<IconId, (g: Phaser.GameObjects.Graphics) => void> = {
+  // diplomacy: a sealed letter (drawn until a painted version is delivered)
+  diplomacy: (g) => { g.strokeRect(6, 10, 28, 22); g.beginPath(); g.moveTo(6, 10); g.lineTo(20, 22); g.lineTo(34, 10); g.strokePath(); g.strokeCircle(20, 30, 4); },
   settlements: (g) => { g.strokeTriangle(6, 20, 20, 6, 34, 20); g.strokeRect(10, 20, 20, 14); g.strokeRect(17, 26, 6, 8); g.lineBetween(4, 36, 36, 36); },
   armies: (g) => { g.lineBetween(8, 34, 30, 6); g.lineBetween(32, 34, 10, 6); g.strokeTriangle(30, 6, 26, 7, 29, 10); g.strokeTriangle(10, 6, 14, 7, 11, 10); g.strokeCircle(20, 26, 7); },
   recruit: (g) => { g.strokeCircle(16, 12, 6); g.beginPath(); g.arc(16, 34, 12, Math.PI, 0); g.strokePath(); g.lineBetween(31, 10, 31, 22); g.lineBetween(25, 16, 37, 16); },

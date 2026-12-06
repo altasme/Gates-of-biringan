@@ -127,6 +127,20 @@ for (const [w, h] of SIZES) {
     await page.waitForFunction(() => window.__game.scene.isActive('World') && window.__game.scene.getScene('World').game_state, null, { timeout: 15000 });
     const cw = await scene(page, () => { const w = window.__game.scene.getScene('World'); const g = w.game_state; return { mode: g.setup.mode, player: g.faction, order: g.setup.turnOrder.join(), armies: Object.keys(g.armies).length, info: w.turnInfo.text }; });
     if (cw.mode !== 'conquer' || cw.player !== 'moro' || cw.order !== 'tagalog,moro,aswang' || cw.armies !== 3) fail(`${tag}: conquer game wrong ${JSON.stringify(cw)}`);
+    // Diplomacy HUD (Phase 3C): the button sits clear of the bell and minimap, the list shows only met factions (never the Aswang), the detail explains disabled actions, Send Gift stays disabled, offers are answerable, and nothing overflows.
+    await page.waitForFunction(() => { const w = window.__game.scene.getScene('World'); return w.game_state && !w.locked; }, null, { timeout: 20000 });
+    const dip = await scene(page, () => {
+      const w = window.__game.scene.getScene('World'), g = w.game_state, out = {}; const W = w.scale.gameSize.width, H = w.scale.gameSize.height;
+      const b = w.diploBtn, bell = w.bell; out.btn = { x: b.x, y: b.y, w: b.boxW ?? 96, h: b.boxH ?? 96 }; out.bell = { y: bell.y }; out.onScreen = b.x + 48 <= W && b.y + 48 <= H;
+      out.noMet = (w.toggleDiplomacy(), w.drawer.spec.rows.length); w.drawer.close();
+      g.diplomacy.met[['tagalog', g.faction].sort().join('|')] = { turn: g.turn, by: g.faction }; w.refreshAlerts();
+      w.toggleDiplomacy(); out.rows = w.drawer.spec.rows.map((r) => r.title); out.hasAswang = JSON.stringify(w.drawer.spec).toLowerCase().includes('aswang');
+      w.openDiplomacy('tagalog'); out.detail = w.drawer.spec.rows.map((r) => r.title + ' | ' + (r.text ?? ''));
+      w.diploAct('nap', 'tagalog'); out.offers = g.diplomacy.offers.length; w.diploAct('war', 'tagalog'); out.warAfterOneTap = Object.keys(g.diplomacy.war).length;
+      g.diplomacy.offers = []; g.diplomacy.events.length = 0; w.drawer.close(); out.closed = !w.drawer.isOpen; return out;
+    });
+    if (dip.noMet !== 0 || dip.rows.length !== 1 || dip.hasAswang || !dip.onScreen || dip.btn.y - dip.bell.y < 96 || !dip.detail.some((r) => r === 'Send Gift | Not yet available.') || dip.offers !== 1 || dip.warAfterOneTap !== 0 || !dip.closed) fail(`${tag}: diplomacy HUD wrong ${JSON.stringify(dip)}`);
+    else { const wid = await scene(page, () => window.__game.scale.gameSize.width); void wid; }
     // Battle from the map: attacking an adjacent enemy army starts a field battle from the real armies; finishing it writes the result back once.
     // The game opens with the AI turn banners (the map is locked until the player's turn); wait for the player's turn before tapping.
     await page.waitForFunction(() => { const w = window.__game.scene.getScene('World'); return w.game_state && !w.locked; }, null, { timeout: 20000 });

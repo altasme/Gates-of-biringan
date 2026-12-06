@@ -35,6 +35,7 @@ import { Minimap, type MiniCell, type MiniDot } from '../ui/hud/Minimap';
 import { ContextPanel, type CtxAction, type CtxSpec } from '../ui/hud/ContextPanel';
 import { Drawer, type DrawerRow, type DrawerSpec } from '../ui/hud/Drawer';
 import { deriveAlerts } from '../ui/hud/alerts';
+import { actionsFor, cards, factionRows, markDiplomacyRead, nameOf as dipName, playerDeclareWar, playerPropose, playerRespond, unreadCount, type Card, type CardPriority } from '../sim/campaign/diplomacyView';
 import { armyName } from '../ui/ArmyPanel';
 import { foundSettlement, siteProblems } from '../sim/campaign/founding';
 import { tierDef } from '../sim/campaign/catalog';
@@ -43,7 +44,7 @@ import { tierDef } from '../sim/campaign/catalog';
 const factionColor = (f: string): number => rosterOf(f)[0]?.color ?? 0x888888;
 
 type NavId = 'settlements' | 'armies' | 'recruit' | 'territory' | 'reports';
-/** (B) The empire management views, in rail order. Diplomacy is absent: the game has no diplomacy. */
+/** (B) The empire management views, in rail order. Diplomacy has its own button under the notification bell (the rail has no room for a sixth). */
 /** The faction medallion at the top-left (BV-117): diameter and top-left corner. */
 const MEDAL = { x: 4, y: 4, d: 104 } as const;
 const NAV: { id: NavId; icon: IconId; label: string }[] = [
@@ -127,6 +128,8 @@ export class WorldScene extends Phaser.Scene {
   private ctx!: ContextPanel;
   private drawer!: Drawer;
   private navBtns: Partial<Record<NavId, IconButton>> = {};
+  /** Diplomacy: its button, the faction whose War declaration awaits a second tap, and the last letter announced. */
+  private diploBtn?: IconButton; private warConfirm?: string; private lastDiploNote = '';
   private bell?: IconButton;
   private turnDial: { round?: Phaser.GameObjects.Text; label?: Phaser.GameObjects.Text; day?: Phaser.GameObjects.Image } = {};
   private minimap?: Minimap;
@@ -335,6 +338,8 @@ export class WorldScene extends Phaser.Scene {
     NAV.forEach((n, i) => { this.navBtns[n.id] = keep(new IconButton(this, L.railX + HUD.touch / 2, L.railTop + HUD.touch / 2 + i * (HUD.touch + HUD.space), n.icon, n.label, () => this.toggleNav(n.id)).setDepth(d.control)); });
     // C. Notification center.
     this.bell = keep(new IconButton(this, width - HUD.space - HUD.touch / 2, L.top + HUD.touch / 2, 'bell', 'ALERTS', () => this.toggleAlerts()).setDepth(d.control));
+    // Diplomacy: its own button under the bell (a drawer like the navigation views).
+    this.diploBtn = keep(new IconButton(this, width - HUD.space - HUD.touch / 2, L.top + HUD.touch + HUD.space + HUD.touch / 2, 'diplomacy', 'DIPLOMACY', () => this.toggleDiplomacy()).setDepth(d.control));
     // F. Campaign controls: END TURN first (the strongest), then the compact row.
     const rowY = L.bottom - HUD.touch - HUD.space - HUD.touch / 2, sq = (i: number): number => L.ctrlX + HUD.touch / 2 + i * (HUD.touch + HUD.space);
     const zout = keep(new IconButton(this, sq(0), rowY, 'zoomOut', 'ZOOM OUT', () => this.zoomTo(this.cameras.main.zoom / 1.25)).setDepth(d.control));
@@ -621,12 +626,12 @@ export class WorldScene extends Phaser.Scene {
     else spec = { id, title: 'Reports', subtitle: 'This session, newest first', rows: [...this.reports].reverse().map((r) => ({ title: `Round ${r.round}: ${r.title}`, text: r.text, fn: r.at ? () => { this.drawer.close(); go(r.at!); this.select(r.at!); } : undefined })), empty: 'Nothing has happened yet this session.' };
     this.drawer.open('left', spec, keepPage); this.ctx.visible = false; this.ctx.render(undefined); this.markNav(); this.placeToast();
   }
-  private markNav(): void { for (const n of NAV) this.navBtns[n.id]?.setHighlighted(this.drawer.id === n.id); this.bell?.setHighlighted(this.drawer.id === 'alerts'); }
+  private markNav(): void { for (const n of NAV) this.navBtns[n.id]?.setHighlighted(this.drawer.id === n.id); this.bell?.setHighlighted(this.drawer.id === 'alerts'); this.diploBtn?.setHighlighted(!!this.drawer.id?.startsWith('diplomacy')); }
 
   /** (C) Notification center: alerts by priority (fog respected) and this round's messages. */
   private alertList(): DrawerRow[] {
     const g = this.game_state, alerts = deriveAlerts(g, (h) => this.visibleHex(h));
-    const rows: DrawerRow[] = alerts.map((a) => ({ title: a.title, text: a.text, stripe: HUD.priority[a.priority], mark: a.priority, fn: a.at ? () => { this.drawer.close(); const p = hexToPixel(a.at!, MAP.hexSize); this.cameras.main.centerOn(p.x, p.y); this.select(a.at!); this.refreshView(); } : undefined }));
+    const rows: DrawerRow[] = alerts.map((a) => ({ title: a.title, text: a.text, stripe: HUD.priority[a.priority], mark: a.priority, fn: a.open === 'diplomacy' ? () => { this.drawer.close(); this.openDiplomacy(); } : a.at ? () => { this.drawer.close(); const p = hexToPixel(a.at!, MAP.hexSize); this.cameras.main.centerOn(p.x, p.y); this.select(a.at!); this.refreshView(); } : undefined }));
     for (const r of [...this.reports].reverse().filter((x) => x.round === g.turn && x.text && x.title === 'Message')) rows.push({ title: r.text, stripe: HUD.priority.info, mark: 'info' });
     return rows;
   }
@@ -639,7 +644,69 @@ export class WorldScene extends Phaser.Scene {
     const a = deriveAlerts(this.game_state, (h) => this.visibleHex(h)), crit = a.filter((x) => x.priority === 'critical').length, threat = a.filter((x) => x.priority === 'threat').length;
     this.bell.setBadge(crit + threat || a.length, crit ? HUD.priority.critical : threat ? HUD.priority.threat : HUD.priority.event);
     if (this.drawer.id === 'alerts') this.drawer.open('right', { id: 'alerts', title: 'Alerts', rows: this.alertList(), empty: 'All is quiet.' }, true);
+    const unread = unreadCount(this.game_state, this.game_state.faction); this.diploBtn?.setBadge(unread, unread && cards(this.game_state, this.game_state.faction).some((c) => c.unread && c.priority === 'critical') ? HUD.priority.critical : HUD.priority.event);
   }
+
+  /** Diplomacy (Phase 3C): the discovered factions, then one faction's detail. The simulation owns every event; this only shows them and relays the player's choices. */
+  private toggleDiplomacy(): void {
+    if (this.locked) return;
+    if (this.drawer.id?.startsWith('diplomacy')) { this.drawer.close(); this.warConfirm = undefined; return; }
+    this.openDiplomacy();
+  }
+  private openDiplomacy(faction?: string, keepPage = false): void {
+    const g = this.game_state, me = g.faction; if (!g.diplomacy) return;
+    const stripe = (p: CardPriority): number => p === 'critical' ? HUD.priority.critical : p === 'important' ? HUD.priority.threat : p === 'event' ? HUD.priority.event : HUD.priority.info;
+    const mark = (p: CardPriority): keyof typeof HUD.priority => p === 'important' ? 'threat' : p;
+    const sign = (n: number): string => (n > 0 ? `+${n}` : `${n}`);
+    const letter = (c: Card): DrawerRow => ({ title: `Round ${c.round}: ${c.title}${c.delta ? `  (${sign(c.delta)})` : ''}`, text: c.text, stripe: stripe(c.priority), mark: mark(c.priority), crest: c.faction });
+    const rows: DrawerRow[] = []; let spec: DrawerSpec;
+    if (!faction) {
+      const list = factionRows(g, me), unread = unreadCount(g, me);
+      for (const c of cards(g, me).filter((x) => x.offerId)) rows.push({ ...letter(c), title: c.title, fn: () => this.openDiplomacy(c.faction) });
+      for (const r of list) rows.push({ title: `${r.name}   ${sign(r.score)} ${r.label}`, chip: factionColor(r.faction), crest: r.faction, stripe: r.status === 'War' ? HUD.priority.critical : undefined, text: `${r.status}${r.unjust ? ' (unjust)' : ''}${r.treaties.length ? '  -  ' + r.treaties.map((t) => t.name + (t.remaining !== undefined ? ` (${t.remaining} left)` : '')).join(', ') : ''}${r.unread ? `  -  ${r.unread} unread` : ''}`, fn: () => this.openDiplomacy(r.faction) });
+      if (unread) rows.push({ title: 'Mark all letters read', text: 'The history is kept.', fn: () => { markDiplomacyRead(g); void this.autosave(); this.refreshAlerts(); this.openDiplomacy(undefined, true); } });
+      spec = { id: 'diplomacy', title: 'Diplomacy', subtitle: list.length ? `${list.length} faction${list.length === 1 ? '' : 's'} met${unread ? `  -  ${unread} unread` : ''}` : undefined, rows, empty: 'You have not met any other faction yet. Explore to find them.' };
+    } else {
+      const row = factionRows(g, me).find((r) => r.faction === faction); if (!row) { this.openDiplomacy(); return; }
+      rows.push({ title: '< All factions', fn: () => { this.warConfirm = undefined; this.openDiplomacy(); } });
+      rows.push({ title: `${sign(row.score)}  ${row.label}`, text: `Relationship with ${row.name}. ${row.status === 'War' ? (row.unjust ? 'At war (declared unjustly).' : 'At war.') : 'At peace.'}`, chip: factionColor(faction), crest: faction, stripe: row.status === 'War' ? HUD.priority.critical : undefined });
+      for (const c of cards(g, me, faction).filter((x) => x.offerId)) {
+        rows.push({ title: c.title, text: c.effects, stripe: HUD.priority.threat, mark: 'threat', crest: faction });
+        rows.push({ title: 'Limits and duration', text: c.limits, stripe: HUD.priority.info });
+        rows.push({ title: 'ACCEPT', text: 'Signs the agreement now.', stripe: HUD.priority.event, fn: () => this.diploAnswer(c.offerId!, true, faction) });
+        rows.push({ title: 'Reject', text: 'Or close this screen to review it later.', stripe: HUD.priority.threat, fn: () => this.diploAnswer(c.offerId!, false, faction) });
+      }
+      for (const t of row.treaties) rows.push({ title: `${t.name}${t.remaining !== undefined ? `  -  ${t.remaining} turn${t.remaining === 1 ? '' : 's'} left` : ''}`, text: t.note, stripe: HUD.priority.event });
+      for (const a of actionsFor(g, me, faction)) {
+        if (a.enabled) rows.push({ title: a.id === 'war' && this.warConfirm === faction ? 'TAP AGAIN TO DECLARE WAR' : a.label, text: a.id === 'war' ? 'An open war: your armies may attack each other.' : 'Sent now; they answer on their turn.', stripe: a.id === 'war' ? HUD.priority.critical : HUD.priority.event, fn: () => this.diploAct(a.id, faction) });
+        else rows.push({ title: a.label, text: a.id === 'gift' ? (a.reason ?? '') : `Unavailable: ${a.reason ?? ''}`, stripe: HUD.priority.info });
+      }
+      for (const c of cards(g, me, faction).filter((x) => !x.offerId).slice(0, 12)) rows.push(letter(c));
+      spec = { id: `diplomacy:${faction}`, title: row.name, subtitle: `${sign(row.score)} ${row.label}  -  ${row.status}`, rows, empty: '' };
+    }
+    this.drawer.open('left', spec, keepPage); this.ctx.visible = false; this.ctx.render(undefined); this.markNav(); this.placeToast();
+  }
+  private diploAnswer(offerId: string, accept: boolean, faction: string): void {
+    const r = playerRespond(this.game_state, this.game_state.faction, offerId, accept);
+    if (!r.ok) this.say(r.reason ?? 'That offer is no longer open.'); else void this.autosave();
+    this.refreshAlerts(); this.afterDiplomacyChange(); this.openDiplomacy(faction);
+  }
+  private diploAct(id: string, faction: string): void {
+    const g = this.game_state, me = g.faction;
+    if (id === 'war') {
+      if (this.warConfirm !== faction) { this.warConfirm = faction; this.openDiplomacy(faction, true); return; } // a second tap confirms
+      this.warConfirm = undefined; const r = playerDeclareWar(g, me, faction); if (!r.ok) this.say(r.reason ?? 'War could not be declared.'); else this.say(`You declared war on ${dipName(faction)}.`);
+    } else { const r = playerPropose(g, me, faction, id as 'nap' | 'access' | 'trade' | 'alliance' | 'truce'); this.say(r.ok ? 'Your proposal has been sent.' : (r.reason ?? 'The offer could not be made.')); }
+    void this.autosave(); this.refreshAlerts(); this.afterDiplomacyChange(); this.openDiplomacy(faction, true);
+  }
+  /** After any change of war or treaties the map's threat picture may differ. */
+  private afterDiplomacyChange(): void { this.drawFog(); this.drawArmies(); this.drawReach(); this.refreshView(); }
+  /** Announce the newest unread important letter once, after the turns have played (a message slip, not a modal). */
+  private noteDiplomacy(): void {
+    const g = this.game_state; if (!g?.diplomacy) return; const top = cards(g, g.faction).find((c) => c.unread && c.priority !== 'info' && c.priority !== 'event'); if (!top || top.id === this.lastDiploNote) return;
+    this.lastDiploNote = top.id; this.say(`${top.title}: ${dipName(top.faction)}. See Diplomacy.`);
+  }
+
   private report(round: number, title: string, text: string, at?: { col: number; row: number }): void { this.reports.push({ round, title, text, at }); if (this.reports.length > 200) this.reports.shift(); }
 
   /** Esc (desktop): close the top-most drawer, dialog or panel. */
@@ -769,9 +836,9 @@ export class WorldScene extends Phaser.Scene {
   /** Play the turn sequence: a banner per other faction's turn (the Aswang turn at night), then the player's turn. Always ends unlocked, even if a timer is lost. */
   private playTurns(events: TurnEvent[]): void {
     const steps = events.filter((e) => e.type === 'turnStart'), g = this.game_state, v = SETUP_RULES.visual;
-    if (this.instantTurns || !steps.length) { this.applyNight(isNight(g), true); this.afterArmyChange(); this.checkGameOver(); this.maybeShowReport(); return; }
+    if (this.instantTurns || !steps.length) { this.applyNight(isNight(g), true); this.afterArmyChange(); this.checkGameOver(); this.maybeShowReport(); this.noteDiplomacy(); return; }
     this.locked = true; this.endBtn.setEnabled(false);
-    const done = (): void => { this.playbackTimer?.remove(); this.banner.setVisible(false); this.bannerIcon?.destroy(); this.bannerIcon = undefined; this.locked = false; this.applyNight(isNight(g), true); this.refreshView(); this.checkGameOver(); this.maybeShowReport(); };
+    const done = (): void => { this.playbackTimer?.remove(); this.banner.setVisible(false); this.bannerIcon?.destroy(); this.bannerIcon = undefined; this.locked = false; this.applyNight(isNight(g), true); this.refreshView(); this.checkGameOver(); this.maybeShowReport(); this.noteDiplomacy(); };
     this.playbackTimer = this.time.delayedCall(steps.length * (v.bannerMs + v.transitionMs) + 1500, done); // failsafe: never stuck locked
     let i = 0;
     const next = (): void => {

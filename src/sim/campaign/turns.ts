@@ -1,4 +1,4 @@
-import { tradeMultiplier } from './diplomacy';
+import { tradeBonusUnits } from './diplomacy';
 import { knownByPlayer, rec } from './turnReport/recorder';
 import { updateExploration } from './fog';
 import { RESOURCES, type Resource } from './catalog';
@@ -43,8 +43,8 @@ export function processFactionEconomy(state: OverworldState, faction: string): v
       const prod = { ...productionOf(s) };
       for (const [r, n] of Object.entries(improvementProduction(state, s.id))) prod[r as Resource] = (prod[r as Resource] ?? 0) + n; // tile improvements on the territory this settlement controls now
       const pi = passiveIncomeOf(s.tier); prod.gold = (prod.gold ?? 0) + pi.gold; prod.lumber = (prod.lumber ?? 0) + pi.lumber; // passive income, once per owner turn (this function runs once per faction per round)
-      const trade = tradeMultiplier(state, faction); // Trade Pact: one configurable bonus on this faction's income when any pact is active (derived from the treaties each time, so a reload or a repeated call never stacks it)
-      for (const r of RESOURCES) credit(state, s, r as Resource, Math.round((prod[r] ?? 0) * trade), 'production');
+      // Trade Pact: the configured bonus on this faction's income when any pact is active, with the fraction carried between turns (diplomacy.ts tradeBonusUnits)
+      for (const r of RESOURCES) credit(state, s, r as Resource, (prod[r] ?? 0) + tradeBonusUnits(state, faction, r, prod[r] ?? 0), 'production');
     }
     progressConstruction(state, s);
     if (!occupied) processRecruitment(state, s); // squads in training advance once per owner turn

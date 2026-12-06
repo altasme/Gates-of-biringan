@@ -26,7 +26,7 @@ export interface Treaty {
 export type DiploEventType =
   | 'met' | 'borderWarning' | 'borderResolved' | 'territoryViolation' | 'warDeclared' | 'unjustWar' | 'treatyProposed' | 'treatyAccepted' | 'treatyRejected'
   | 'treatyEnded' | 'treatyExpired' | 'treatyBreach' | 'tradeEstablished' | 'allianceFormed' | 'allianceBroken' | 'truceAgreed' | 'truceExpired' | 'giftSent' | 'giftRejected' | 'relationChange' | 'graceStarted' | 'graceResolved' | 'graceExpired' | 'offerExpired';
-export interface DiploEvent { id: string; turn: number; from: string; to: string; type: DiploEventType; delta: number; treaty?: string; reason: string; source: string }
+export interface DiploEvent { id: string; turn: number; from: string; to: string; type: DiploEventType; delta: number; treaty?: string; /** The agreement kind involved, when there is one (optional: older saves lack it). */ kind?: TreatyKind; reason: string; source: string }
 export interface WarRecord { since: number; unjust?: boolean; aggressor?: string }
 export interface BorderIncident { armyId: string; owner: string; trespasser: string; since: number; warned: boolean; lastLingerPenalty: number }
 /** Military Access withdrawal grace (spec 7.5): a visiting army whose access ended may leave within one faction turn, moving only toward the exit. It is withdrawal permission, never access. */
@@ -45,6 +45,10 @@ export interface DiplomacyState {
   offers: Offer[]; nextOffer: number;
   /** Active withdrawal graces (optional: absent means none). */
   graces?: Grace[]; nextGrace?: number;
+  /** The highest event number the player has read (unread = a newer event). Presentation state only; the history itself is never removed. */
+  readThrough?: number;
+  /** Trade Pact fractional income carried between turns, per faction and resource, in basis points (hundredths of a percent of one unit; 0..9999). The ONE saved field of the carryover. */
+  tradeRemainder?: Record<string, Record<string, number>>;
   /** The last round treaty expiry and incidents were processed (a turn is never processed twice, even after a reload). */
   processedRound?: number;
 }
@@ -85,10 +89,10 @@ export function logEvent(state: OverworldState, e: Omit<DiploEvent, 'id' | 'turn
   const ev: DiploEvent = { id: `d-${d.nextEvent++}`, turn: state.turn, ...e }; d.events.push(ev); return ev;
 }
 /** Change a pair's score. Every change is recorded with a reason and an event source; a zero change records nothing. Returns the applied delta. */
-export function changeRelation(state: OverworldState, a: string, b: string, delta: number, type: DiploEventType, reason: string, source: string, treaty?: string): number {
+export function changeRelation(state: OverworldState, a: string, b: string, delta: number, type: DiploEventType, reason: string, source: string, treaty?: string, kind?: TreatyKind): number {
   const d = state.diplomacy; if (!d || a === b || !isHuman(state, a) || !isHuman(state, b)) return 0;
   const k = pairKey(a, b), before = d.rel[k] ?? 0, after = clamp(before + delta), applied = after - before; d.rel[k] = after;
-  if (applied !== 0 || type !== 'relationChange') logEvent(state, { from: a, to: b, type, delta: applied, reason, source, ...(treaty ? { treaty } : {}) });
+  if (applied !== 0 || type !== 'relationChange') logEvent(state, { from: a, to: b, type, delta: applied, reason, source, ...(treaty ? { treaty } : {}), ...(kind ? { kind } : {}) });
   return applied;
 }
 
@@ -129,13 +133,13 @@ export function addTreaty(state: OverworldState, kind: TreatyKind, a: string, b:
   const t: Treaty = { id: `t-${d.nextTreaty++}`, kind, a: x, b: y, start: state.turn, ...(opts.grantee ? { grantee: opts.grantee } : {}), ...(dur ? { until: state.turn + dur } : {}) };
   d.treaties.push(t);
   const type: DiploEventType = kind === 'alliance' ? 'allianceFormed' : kind === 'trade' ? 'tradeEstablished' : kind === 'truce' ? 'truceAgreed' : 'treatyAccepted';
-  changeRelation(state, a, b, DIPLO.proposed.treatyStartBonus[kind], type, opts.reason ?? `${kind} signed.`, 'treaty', t.id);
+  changeRelation(state, a, b, DIPLO.proposed.treatyStartBonus[kind], type, opts.reason ?? `${kind} signed.`, 'treaty', t.id, kind);
   return t;
 }
 export function endTreaty(state: OverworldState, id: string, type: DiploEventType, reason: string, penalty = 0): Treaty | undefined {
   const d = state.diplomacy; if (!d) return undefined; const i = d.treaties.findIndex((t) => t.id === id); if (i < 0) return undefined;
   const t = d.treaties[i]!; d.treaties.splice(i, 1);
-  if (penalty) changeRelation(state, t.a, t.b, penalty, type, reason, 'treaty', t.id); else logEvent(state, { from: t.a, to: t.b, type, delta: 0, reason, source: 'treaty', treaty: t.id });
+  if (penalty) changeRelation(state, t.a, t.b, penalty, type, reason, 'treaty', t.id, t.kind); else logEvent(state, { from: t.a, to: t.b, type, delta: 0, reason, source: 'treaty', treaty: t.id, kind: t.kind });
   return t;
 }
 /** Treaties end on the round after their last round: effects (access, trade, vision, truce) disappear immediately. Once per round, so a reload repeats nothing. */
@@ -171,6 +175,18 @@ export function makeTruce(state: OverworldState, a: string, b: string, reason = 
 
 /** The Trade Pact income multiplier for a faction: 1 plus the configured bonus (the bonus applies once if ANY Trade Pact is active: stacking per partner would be a new, unapproved rule). */
 export const tradeMultiplier = (state: OverworldState, f: string): number => ((state.diplomacy?.treaties ?? []).some((t) => t.kind === 'trade' && (t.a === f || t.b === f)) ? 1 + DIPLO.tradeIncomeBonus : 1);
+/**
+ * Trade Pact income with fractional carryover (approved): the whole units of bonus earned on `income` of one resource this turn. The 5% is exact over time because the
+ * fraction is carried, in integer basis points (no floating-point drift), in the one saved field `tradeRemainder`. With no pact active nothing accrues and the leftover
+ * fraction is dropped, so a finished pact leaves no bonus behind. The modifier is applied once per faction, however many partners it has.
+ */
+export function tradeBonusUnits(state: OverworldState, faction: string, resource: string, income: number): number {
+  const d = state.diplomacy; if (!d) return 0;
+  const bp = Math.round((tradeMultiplier(state, faction) - 1) * 10000);
+  if (bp <= 0) { if (d.tradeRemainder?.[faction]) delete d.tradeRemainder[faction]; return 0; }
+  const store = ((d.tradeRemainder ??= {})[faction] ??= {}), total = (store[resource] ?? 0) + Math.round(income) * bp, whole = Math.floor(total / 10000);
+  store[resource] = total - whole * 10000; return whole;
+}
 
 /** Territory permission: may a faction's armies stand on this hex without violating anyone? Own land, unowned land, or a Military Access Pact or Alliance. A faction already at war with the owner may enter (it has declared war). */
 export function entryAllowed(state: OverworldState, faction: string, owner: string | undefined): boolean {

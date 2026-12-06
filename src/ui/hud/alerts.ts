@@ -3,10 +3,11 @@ import { activePortals } from '../../sim/campaign/corruption';
 import type { Offset } from '../../sim/campaign/hex';
 import type { OverworldState } from '../../sim/campaign/state';
 import { hexDistance } from '../../sim/campaign/world';
+import { unreadCards } from '../../sim/campaign/diplomacyView';
 
 export type Priority = 'critical' | 'threat' | 'event' | 'info';
 export const PRIORITY_ORDER: Priority[] = ['critical', 'threat', 'event', 'info'];
-export interface Alert { id: string; priority: Priority; title: string; text: string; at?: Offset }
+export interface Alert { id: string; priority: Priority; title: string; text: string; at?: Offset; /** Opens a screen instead of centring the map. */ open?: 'diplomacy' }
 
 const name = (f: string): string => FACTIONS[f]?.name ?? f;
 const armyLabel = (id: string): string => `Army ${id.replace('army-', '')}`;
@@ -45,6 +46,8 @@ export function deriveAlerts(state: OverworldState, visible: (h: Offset) => bool
     out.push({ id: `battle:${b.id}`, priority: 'event', title: won ? 'Battle won' : 'Battle lost', text: `Round ${b.round}: ${name(b.attackerFaction)} attacked ${name(b.defenderFaction)} at (${b.hex.col}, ${b.hex.row}).`, at: b.hex });
   }
   for (const p of activePortals(state)) if (visible(p)) out.push({ id: `portal:${p.id}`, priority: 'event', title: 'Aswang Portal in sight', text: `At (${p.col}, ${p.row}): it raises Aswang forces and spreads corruption.`, at: { col: p.col, row: p.row } });
+  // Diplomacy: pending offers and unread, non-routine letters (the simulation's events; discovery already filters out unmet factions).
+  for (const c of unreadCards(state, me).slice(0, 6)) out.push({ id: `dip:${c.id}`, priority: c.priority === 'critical' ? 'critical' : c.priority === 'important' ? 'threat' : 'event', title: c.title, text: c.text, open: 'diplomacy' });
   if (state.finalResult) out.push({ id: 'over', priority: 'event', title: state.finalResult.kind === 'victory' ? 'Victory' : 'Defeat', text: `The game ended in round ${state.finalResult.round}.` });
   return out.sort((a, b2) => PRIORITY_ORDER.indexOf(a.priority) - PRIORITY_ORDER.indexOf(b2.priority));
 }
