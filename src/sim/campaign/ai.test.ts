@@ -37,8 +37,8 @@ describe('AI turn execution', () => {
 });
 
 describe('relations and targets', () => {
-  it('every faction is hostile to every other (free for all): humans to humans, humans to the Aswang, the player to the AI, with no alliances', () => {
-    const ids = Object.keys(FACTIONS); for (const a of ids) for (const b of ids) expect(hostile(a, b)).toBe(a !== b);
+  it('with the all-war default every faction is hostile to every other: humans to humans, humans to the Aswang, the player to the AI, with no alliances', () => {
+    const s0 = game(), ids = Object.keys(FACTIONS); for (const a of ids) for (const b of ids) expect(hostile(s0, a, b)).toBe(a !== b);
     const s = game(['pintado', 'tagalog']); expect(isEnemy(s, of(s, 'tagalog'), of(s, 'pintado'))).toBe(true); const w = createArmy(s, ASWANG, { col: 3, row: 3 }, [{ unitId: rosterOf(ASWANG)[0]!.id }]); expect(isEnemy(s, of(s, 'tagalog'), w)).toBe(true); expect(isEnemy(s, of(s, 'pintado'), w)).toBe(true);
   });
   it('the human AI picks the nearest enemy settlement or army, never its own or a friendly one, the same way every time', () => {

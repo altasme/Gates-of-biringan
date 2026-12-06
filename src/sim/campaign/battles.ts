@@ -10,6 +10,8 @@ import { activePortals, type Portal } from './corruption';
 import { beginOccupation, reviewOccupation } from './occupation';
 import { DIRECTIONS, toAxial, toOffset, hexKey, type Offset } from './hex';
 import { updateExploration } from './fog';
+import { atWar } from './diplomacy';
+import { mayEnter, territoryFactionAt } from './diplomacyTerritory';
 import { isEnemy, rebalanceMovement, reachable, armiesAt, moveCost } from './armies';
 import { ASWANG, mapDims } from './gameSetup';
 import type { Army, OverworldState } from './state';
@@ -57,7 +59,7 @@ export function retreatHex(state: OverworldState, faction: string, from: Offset)
 /** What stands against an attacker on a hex: enemy armies (of one faction), an enemy settlement, an Aswang Portal. Undefined if nothing hostile is there. */
 export function defendersAt(state: OverworldState, attacker: Army, hex: Offset): { faction: string; armies: Army[]; settlementId?: string; portalId?: string } | undefined {
   const enemies = armiesAt(state, hex).filter((a) => isEnemy(state, attacker, a)), s = settlementAt(state, hex), portal = attacker.faction === ASWANG ? undefined : activePortals(state).find((p) => p.col === hex.col && p.row === hex.row); // an Aswang army never attacks its own Portal (it used to, and destroyed it)
-  const hostileSettlement = s && s.faction !== attacker.faction ? s : undefined, faction = enemies[0]?.faction ?? hostileSettlement?.faction ?? (portal ? ASWANG : undefined);
+  const hostileSettlement = s && atWar(state, attacker.faction, s.faction) ? s : undefined, faction = enemies[0]?.faction ?? hostileSettlement?.faction ?? (portal ? ASWANG : undefined);
   if (!faction) return undefined;
   return { faction, armies: enemies.filter((a) => a.faction === faction), settlementId: hostileSettlement?.faction === faction ? hostileSettlement.id : undefined, portalId: portal && faction === ASWANG ? portal.id : undefined };
 }
@@ -66,7 +68,7 @@ export function defendersAt(state: OverworldState, attacker: Army, hex: Offset):
 export function attackTargets(state: OverworldState, army: Army): Offset[] {
   if (state.pendingBattle || army.remainingMovement < 1) return [];
   const reach = reachable(state, army, army.remainingMovement - 1), starts = [{ hex: { col: army.col, row: army.row }, steps: 0 }, ...reach.values()], seen = new Map<string, Offset>();
-  for (const st of starts) for (const n of ADJACENT(state, st.hex)) if (!seen.has(hexKey(n)) && !(n.col === army.col && n.row === army.row) && st.steps + moveCost(state, army.faction, n) <= army.remainingMovement && defendersAt(state, army, n)) seen.set(hexKey(n), n); // entering the battle hex costs its terrain (water is never entered)
+  for (const st of starts) for (const n of ADJACENT(state, st.hex)) if (!seen.has(hexKey(n)) && !(n.col === army.col && n.row === army.row) && st.steps + moveCost(state, army.faction, n) <= army.remainingMovement && mayEnter(state, army.faction, n) && defendersAt(state, army, n)) seen.set(hexKey(n), n); // entering the battle hex costs its terrain (water is never entered)
   const d = mapDims(state.setup.mapSize); return [...seen.values()].sort((a, b) => a.row * d.cols + a.col - (b.row * d.cols + b.col));
 }
 
@@ -82,6 +84,7 @@ export function planBattle(state: OverworldState, armyId: string, hex: Offset): 
   if (state.pendingBattle) return { ok: false, reasons: ['A battle is already waiting to be resolved.'] };
   const id = battleIdFor(state, armyId, hex); if (state.resolvedBattles?.includes(id)) return { ok: false, reasons: ['That encounter was already fought this round.'] };
   const def = defendersAt(state, a, hex); if (!def) return { ok: false, reasons: ['Nothing hostile is on that hex.'] };
+  if (!mayEnter(state, a.faction, hex)) return { ok: false, reasons: [`That hex is inside ${territoryFactionAt(state, hex)} territory and you have no permission to enter it.`] };
   if (!attackTargets(state, a).some((t) => t.col === hex.col && t.row === hex.row)) return { ok: false, reasons: ['That hex is out of reach this turn.'] };
   // the defender: every squad of its armies on the hex, frozen
   const defSnapshot: ArmySnapshot = Object.freeze({ armyId: def.armies[0]?.id ?? `garrison-${hex.col}x${hex.row}`, faction: def.faction, squads: Object.freeze(def.armies.flatMap((x) => snapshotArmy(x).squads)) });

@@ -5,7 +5,7 @@ import { DIRECTIONS, hexKey, toAxial, toOffset, type Offset } from './hex';
 import { MAP, inBounds, index, type TerrainId } from './world';
 import { terrainGrid } from './terrainCache';
 import { atWar } from './diplomacy';
-import { onArmyEntered } from './diplomacyTerritory';
+import { forbiddenHexes, onArmyEntered } from './diplomacyTerritory';
 import { isExplored, updateExploration } from './fog';
 import type { Army, OverworldState, Settlement, Squad } from './state';
 
@@ -72,6 +72,7 @@ export const isWater = (state: OverworldState, hex: Offset): boolean => ARMY_RUL
 export function reachable(state: OverworldState, a: Army, limit = a.remainingMovement): Map<string, { hex: Offset; steps: number; from?: string }> {
   const start = hexKey(a), seen = new Map<string, { hex: Offset; steps: number; from?: string }>([[start, { hex: { col: a.col, row: a.row }, steps: 0 }]]);
   const blocked = new Set(armiesList(state).filter((o) => isEnemy(state, a, o)).map((o) => hexKey(o))), done = new Set<string>();
+  if (a.faction !== state.setup.playerFaction) for (const k of forbiddenHexes(state, a.faction)) blocked.add(k); // an AI faction never paths through foreign territory it has no permission for (no accidental wars); the player may, and bears the consequence
   const heap: { steps: number; row: number; col: number }[] = [{ steps: 0, row: a.row, col: a.col }]; // binary min-heap ordered by cost, then row, then column (deterministic)
   const less = (x: { steps: number; row: number; col: number }, y: { steps: number; row: number; col: number }): boolean => x.steps !== y.steps ? x.steps < y.steps : x.row !== y.row ? x.row < y.row : x.col < y.col;
   const push = (v: (typeof heap)[number]): void => { heap.push(v); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (!less(heap[i]!, heap[p]!)) break; [heap[i], heap[p]] = [heap[p]!, heap[i]!]; i = p; } };
@@ -112,7 +113,7 @@ export function moveArmy(state: OverworldState, armyId: string, dest: Offset): R
   const p = pathTo(state, a, dest); if (!p.ok) return fail(...p.reasons);
   const from = { col: a.col, row: a.row }; a.col = dest.col; a.row = dest.row; a.remainingMovement = 0;
   { const sf = seenByPlayer(state, from, a.faction), st = seenByPlayer(state, dest, a.faction); if (a.faction !== state.setup.playerFaction && (sf || st)) rec(state, { t: 'moved', faction: a.faction, armyId: a.id, from, to: { col: dest.col, row: dest.row }, seenFrom: sf, seenTo: st }); }
-  onArmyEntered(state, a); // diplomacy: unauthorised entry into another human faction's territory is an unjust declaration of war
+  for (const h of p.path) if (onArmyEntered(state, a, h)) break; // diplomacy: the first hex of the route that is foreign territory without permission is an unjust declaration of war (later hexes are then at war)
   updateExploration(state, [a.faction]); return { ok: true, reasons: [], steps: p.path.length };
 }
 

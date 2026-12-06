@@ -3,17 +3,48 @@
   "scoreMin": -100,
   "scoreMax": 100,
   "labels": [
-    { "min": -100, "label": "Extremely Hostile" },
-    { "min": -75, "label": "Hostile" },
-    { "min": -40, "label": "Unfriendly" },
-    { "min": -10, "label": "Wary" },
-    { "min": 0, "label": "Neutral" },
-    { "min": 25, "label": "Friendly" },
-    { "min": 50, "label": "Very Friendly" },
-    { "min": 75, "label": "Strongly Friendly" },
-    { "min": 100, "label": "Excellent" }
+    {
+      "min": -100,
+      "label": "Extremely Hostile"
+    },
+    {
+      "min": -75,
+      "label": "Hostile"
+    },
+    {
+      "min": -40,
+      "label": "Unfriendly"
+    },
+    {
+      "min": -10,
+      "label": "Wary"
+    },
+    {
+      "min": 0,
+      "label": "Neutral"
+    },
+    {
+      "min": 25,
+      "label": "Friendly"
+    },
+    {
+      "min": 50,
+      "label": "Very Friendly"
+    },
+    {
+      "min": 75,
+      "label": "Strongly Friendly"
+    },
+    {
+      "min": 100,
+      "label": "Excellent"
+    }
   ],
-  "durations": { "nap": 20, "access": 20, "truce": 10 },
+  "durations": {
+    "nap": 20,
+    "access": 20,
+    "truce": 10
+  },
   "tradeIncomeBonus": 0.05,
   "proposed": {
     "migratedWarScore": -40,
@@ -24,8 +55,24 @@
     "unjustWarOthers": -10,
     "treatyBreach": -30,
     "warDeclaredOwner": -25,
-    "minScore": { "nap": -10, "access": 25, "trade": 10, "alliance": 50, "truce": -100 },
-    "treatyStartBonus": { "nap": 3, "access": 5, "trade": 8, "alliance": 15, "truce": 5 },
-    "allianceBrokenPenalty": -35
+    "minScore": {
+      "nap": -10,
+      "access": 25,
+      "trade": 10,
+      "alliance": 50,
+      "truce": -100
+    },
+    "treatyStartBonus": {
+      "nap": 3,
+      "access": 5,
+      "trade": 8,
+      "alliance": 15,
+      "truce": 5
+    },
+    "allianceBrokenPenalty": -35,
+    "aiWarPolicy": {
+      "enabled": false,
+      "_note": "PLACEHOLDER policy, OFF until approved: when on, an AI faction deliberately declares war (before any army enters) on the nearest met human faction whose settlement it knows of, when it is at war with no human faction."
+    }
   }
 }

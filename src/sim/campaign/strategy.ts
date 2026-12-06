@@ -1,3 +1,4 @@
+import { atWar } from './diplomacy';
 import { armiesAt, armiesList } from './armies';
 import { getDef } from '../battle/defs';
 import { hexKey, type Offset } from './hex';
@@ -32,7 +33,7 @@ export interface PlanSettings { threatRadius: number; weakArmyFraction: number; 
 export const strengthOf = (a: Army): number => a.squads.reduce((n, q) => n + q.soldiers, 0);
 const fullStrength = (a: Army): number => a.squads.reduce((n, q) => n + getDef(q.unitId).troops, 0);
 const byId = <T extends { id: string }>(a: T, b: T): number => (a.id < b.id ? -1 : 1);
-const near = (state: OverworldState, faction: string, h: Offset, radius: number, sees: (h: Offset) => boolean): Army[] => armiesList(state).filter((e) => e.faction !== faction && hexDistance(e, h) <= radius && sees(e));
+const near = (state: OverworldState, faction: string, h: Offset, radius: number, sees: (h: Offset) => boolean): Army[] => armiesList(state).filter((e) => atWar(state, faction, e.faction) && hexDistance(e, h) <= radius && sees(e));
 const hex = (o: Offset): Offset => ({ col: o.col, row: o.row });
 
 /** Plan every army of one human faction: returns (and saves) one objective per army. Deterministic: ties break by id. */
@@ -53,9 +54,9 @@ export function planObjectives(state: OverworldState, faction: string, cfg: Plan
     while (cover < t.threat) { const a = nearest(t.s, freeArmies()); if (!a) break; take(a, 'defend', target); cover += strengthOf(a); }
   }
   // 3. attack: enemy settlements (else enemy armies) ordered by the difficulty's target selection; send the nearest free armies until the force is adequate; skip targets the free forces cannot take
-  const foeStrength = (h: Offset): number => armiesAt(state, h).filter((a) => a.faction !== faction && sees(h)).reduce((n, a) => n + strengthOf(a), 0); // an army on an unseen hex is unknown to this faction
-  const fromSettlements = Object.values(state.settlements).filter((s) => s.faction !== faction && knows(s)).map((s) => ({ id: s.id, kind: 'settlement' as const, ...hex(s) }));
-  const targets = fromSettlements.length ? fromSettlements : armiesList(state).filter((a) => a.faction !== faction && sees(a)).map((a) => ({ id: a.id, kind: 'army' as const, ...hex(a) }));
+  const foeStrength = (h: Offset): number => armiesAt(state, h).filter((a) => atWar(state, faction, a.faction) && sees(h)).reduce((n, a) => n + strengthOf(a), 0); // an army on an unseen hex is unknown to this faction
+  const fromSettlements = Object.values(state.settlements).filter((s) => atWar(state, faction, s.faction) && knows(s)).map((s) => ({ id: s.id, kind: 'settlement' as const, ...hex(s) }));
+  const targets = fromSettlements.length ? fromSettlements : armiesList(state).filter((a) => atWar(state, faction, a.faction) && sees(a)).map((a) => ({ id: a.id, kind: 'army' as const, ...hex(a) }));
   const dist = (t: Offset): number => Math.min(...mine.map((a) => hexDistance(a, t)), Infinity);
   const need = (t: Offset & { kind: string }): number => Math.max(1, Math.ceil(foeStrength(t) * cfg.attackMargin));
   // Aswang Portals the faction has discovered come first (survival and the Aswang threat outrank rivalry): they are attacked like any siege target

@@ -1,3 +1,5 @@
+import { atWar } from './diplomacy';
+import { aiConsiderWar } from './aiDiplomacy';
 import { attackAndResolve, attackTargets } from './battles';
 import { armiesList, isEnemy, moveArmy, reachable } from './armies';
 import { aiConfigFor, ASWANG, rulesFor, type AiConfig } from './gameSetup';
@@ -35,8 +37,8 @@ export const HUMAN_PROFILE: AiProfile = { id: 'human', description: 'nearest ene
 export const ASWANG_PROFILE: AiProfile = { id: 'aswang', description: 'nearest human settlement, then nearest human army', targetPriority: ['humanSettlement', 'humanArmy'] };
 export const profileFor = (faction: string): AiProfile => (faction === ASWANG ? ASWANG_PROFILE : HUMAN_PROFILE);
 
-/** Free-for-all: every faction is hostile to every other one. */
-export const hostile = (a: string, b: string): boolean => a !== b;
+/** Hostility is the war state (diplomacy.ts): peace and treaties are not hostile; the Aswang are hostile to everyone. */
+export const hostile = (state: OverworldState, a: string, b: string): boolean => atWar(state, a, b);
 
 /** What an AI faction can see and do: the state, its own config and profile, and the recruitment interface (exposed for later strategy; used by no rule here). */
 export interface AiContext {
@@ -61,7 +63,7 @@ const hexIndex = (state: OverworldState, h: Offset): number => h.row * 1000 + h.
 /** The targets for one army, nearest first (ties by kind, then id): the human profile takes the nearest enemy settlement or army; the Aswang profile the human settlements, or with none the human armies. */
 export function targetsFor(ctx: AiContext, army: Army): Target[] {
   const { state, profile } = ctx;
-  const settlements = Object.values(state.settlements).filter((s) => hostile(army.faction, s.faction) && ctx.know.knows(s)).map((s): Target => ({ kind: 'settlement', id: s.id, hex: { col: s.col, row: s.row }, distance: hexDistance(army, s) }));
+  const settlements = Object.values(state.settlements).filter((s) => hostile(state, army.faction, s.faction) && ctx.know.knows(s)).map((s): Target => ({ kind: 'settlement', id: s.id, hex: { col: s.col, row: s.row }, distance: hexDistance(army, s) }));
   const armies = armiesList(state).filter((a) => a.id !== army.id && isEnemy(state, army, a) && ctx.know.sees(a)).map((a): Target => ({ kind: 'army', id: a.id, hex: { col: a.col, row: a.row }, distance: hexDistance(army, a) }));
   const sort = (l: Target[]): Target[] => l.sort((a, b) => a.distance - b.distance || (a.kind === b.kind ? (a.id < b.id ? -1 : 1) : a.kind < b.kind ? -1 : 1));
   const scout = (): Target[] => exploreTarget(ctx, army);
@@ -72,7 +74,7 @@ export function targetsFor(ctx: AiContext, army: Army): Target[] {
     const portals = (fogActive(state) ? knownActivePortals(state, army.faction) : activePortals(state)).map((p): Target => ({ kind: 'hex', id: `portal:${p.id}`, hex: { col: p.col, row: p.row }, distance: hexDistance(army, p) }));
     const aswangArmies = armies.filter((t) => state.armies[t.id]!.faction === ASWANG);
     const first = sort([...aswangArmies, ...portals]); if (first.length) return first;
-    return settlements.length + armies.length ? sort([...settlements, ...armies]) : (() => { const h = hunt(() => true); return h.length ? h : scout(); })();
+    return settlements.length + armies.length ? sort([...settlements, ...armies]) : (() => { const h = hunt((f) => hostile(state, army.faction, f)); return h.length ? h : scout(); })();
   }
   const humanSettlements = settlements.filter((t) => state.settlements[t.id]!.faction !== ASWANG), humanArmies = armies.filter((t) => state.armies[t.id]!.faction !== ASWANG);
   const known = humanSettlements.length ? humanSettlements : humanArmies; if (known.length) return sort(known);
@@ -104,7 +106,7 @@ export function stepToward(state: OverworldState, army: Army, target: Offset): O
 export interface Behaviour { attackMinStrengthRatio: number; defendSettlements: boolean; retreatWhenOutmatched: boolean; recruitPerSettlementPerTurn: number; planning: boolean; reinforceAllies: boolean; developSettlements: boolean; targetSelection: 'nearest' | 'weakest'; /** Spending-priority quality (Doc 4). */ spending: SpendingProfile }
 export const BEHAVIOUR = behaviourJson as unknown as { threatRadius: number; outmatchedRatio: number; weakArmyFraction: number; attackMargin: number; difficulty: Record<string, Behaviour> };
 export const behaviourFor = (config: AiConfig): Behaviour => BEHAVIOUR.difficulty[config.difficulty] ?? BEHAVIOUR.difficulty.normal!;
-const enemyArmiesNear = (state: OverworldState, faction: string, h: Offset, radius: number, sees: (h: Offset) => boolean = () => true): Army[] => armiesList(state).filter((e) => e.faction !== faction && hexDistance(e, h) <= radius && sees(e));
+const enemyArmiesNear = (state: OverworldState, faction: string, h: Offset, radius: number, sees: (h: Offset) => boolean = () => true): Army[] => armiesList(state).filter((e) => atWar(state, faction, e.faction) && hexDistance(e, h) <= radius && sees(e));
 
 /**
  * Recruitment: each owned settlement (ascending id) queues up to `recruitPerSettlementPerTurn` squads of the strongest class it can afford, with the full
@@ -144,6 +146,7 @@ export function campaignAi(state: OverworldState, faction: string): { attacks: n
   }
   const plan = faction !== ASWANG && b.planning ? planObjectives(state, faction, { threatRadius: BEHAVIOUR.threatRadius, weakArmyFraction: BEHAVIOUR.weakArmyFraction, attackMargin: BEHAVIOUR.attackMargin, reinforceAllies: b.reinforceAllies, retreatWeak: b.retreatWhenOutmatched, know: ctx.know, targetSelection: b.targetSelection, portals: fogActive(state) ? knownActivePortals(state, faction) : activePortals(state) }) : undefined;
   if (settler && plan) delete plan[settler];
+  if (faction !== ASWANG) aiConsiderWar(state, faction, ctx.know); // a deliberate war is declared BEFORE any army moves, so entering the target's land is no violation
   const ids = armiesList(state).filter((a) => a.faction === faction && a.id !== settler).map((a) => a.id);
   for (const id of ids) {
     const army = state.armies[id]; if (!army || army.remainingMovement < 1) { result.idle++; continue; } // a battle may have removed it

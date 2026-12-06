@@ -4,6 +4,7 @@ import { updateEliminations } from './elimination';
 import { concludeGame } from './gameOver';
 import { campaignAi, campaignAiActive } from './ai';
 import { processFactionEconomy } from './turns';
+import { processDiplomacyRound } from './diplomacyTurn';
 import { closeCycle, noteSightings, openCycle } from './turnReport/recorder';
 import type { OverworldState } from './state';
 
@@ -51,6 +52,7 @@ export function beginFactionTurn(state: OverworldState, hooks: TurnHooks = {}, e
   t.night = f === ASWANG; // the Aswang turn is night; every human turn is day
   if (t.index === 0) events.push(ev(state, 'roundStart', f));
   hooks.onFactionTurnStart?.(state, f);
+  processDiplomacyRound(state); // once per round: treaty expiry and border incidents, before anything uses the war state
   refreshMovement(state, f); hooks.onMovementRefresh?.(state, f);
   processFactionEconomy(state, f); hooks.onEconomyProcessing?.(state, f);
   t.phase = 'action'; events.push(ev(state, 'turnStart', f));

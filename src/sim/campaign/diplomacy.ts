@@ -10,7 +10,7 @@ import type { OverworldState } from './state';
 export const DIPLO = cfg as unknown as {
   scoreMin: number; scoreMax: number; labels: { min: number; label: string }[];
   durations: { nap: number; access: number; truce: number }; tradeIncomeBonus: number;
-  proposed: { migratedWarScore: number; borderWarning: number; borderLingerEvery: number; borderLingerPenalty: number; unjustWarOwner: number; unjustWarOthers: number; treatyBreach: number; warDeclaredOwner: number; minScore: Record<TreatyKind, number>; treatyStartBonus: Record<TreatyKind, number>; allianceBrokenPenalty: number };
+  proposed: { migratedWarScore: number; borderWarning: number; borderLingerEvery: number; borderLingerPenalty: number; unjustWarOwner: number; unjustWarOthers: number; treatyBreach: number; warDeclaredOwner: number; minScore: Record<TreatyKind, number>; treatyStartBonus: Record<TreatyKind, number>; allianceBrokenPenalty: number; aiWarPolicy: { enabled: boolean } };
 };
 /** Overridable for tests (durations and the trade bonus are approved; the rest are proposals). */
 export const setDiplomacyConfig = (patch: Partial<Pick<typeof DIPLO, 'durations' | 'tradeIncomeBonus'>> & { proposed?: Partial<typeof DIPLO.proposed> }): void => { const { proposed, ...rest } = patch; Object.assign(DIPLO, rest); if (proposed) Object.assign(DIPLO.proposed, proposed); };

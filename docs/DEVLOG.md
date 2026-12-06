@@ -664,3 +664,11 @@ Director approved the seven prototypes and asked to mass-produce the rest (BV-95
 - **BV-120:** faction medallion, resource sockets with real gain per turn, faction ribbon, navigation spine, minimap, turn medallion and END TURN pulse, framed selection-card picture, vignette, hover lift, restyled pop-ups (`premium.ts`, `Minimap.ts`).
 - 27 new art slots with labelled placeholders; brief `briefs/batch-26-premium-hud.md` (P20), manifest entries status missing.
 - **Review:** `docs/visual-overhaul/reviews/bv120-*.webp`.
+
+## Session — Human faction diplomacy, phases 1 and 2 (BV-121)
+- **Core:** `diplomacy.ts` (scores -100..100 with labels, pair war state, treaties, discovery, history, one `atWar` for combat, AI targeting and movement), `diplomacyTerritory.ts` (unauthorised entry is an unjust war; `forbiddenHexes`), `diplomacyTurn.ts` (treaty expiry and border incidents once per round), `aiDiplomacy.ts` (deliberate war declaration, policy OFF), `diplomacy.json` (approved: NAP 20 / Access 20 / Truce 10 turns, trade +5%; everything under `proposed` is a placeholder).
+- **AI safety:** `reachable` blocks forbidden foreign territory for every non-player faction, so `stepToward`, `attackTargets`, `pathTo` and `moveArmy` agree; a declared war lifts the block. The player is never blocked: a route through foreign land is an unjust war at the first such hex.
+- **Raw comparisons audited:** hostility and threat checks now use `atWar` (`ai.ts` targets, hunting and threat, `aiSpending` threat, `aiFounding` threat, `strategy` targets and foe strength, `battles` hostile settlement). Ownership, occupancy and identity checks were left as they are.
+- **Alliance vision:** `fog.ts` `visibleSet` = own vision + each ally's current vision, derived each call; explored history and first contact use own vision only.
+- **Trade:** `processFactionEconomy` multiplies each resource's income by `tradeMultiplier` (once for any active pact), rounded to whole units.
+- **Tests:** `diplomacy.test.ts`, `diplomacyPhase2.test.ts`; test setup starts new campaigns at war (the old assumption), diplomacy tests use the peace default. `tools/smoke.mjs` puts the two factions at war before its map battle.

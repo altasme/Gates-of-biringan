@@ -1,3 +1,4 @@
+import { atWar } from './diplomacy';
 import { armiesList, moveArmy } from './armies';
 import { foundingConfigured, foundingCost, foundSettlement, siteProblems } from './founding';
 import { shortOf } from './inventory';
@@ -31,7 +32,7 @@ export function reserveSquads(state: OverworldState, faction: string, except?: s
  * not a rule. Enemy forces it cannot see and does not remember do not count (no peeking).
  */
 export function reserveRequired(state: OverworldState, faction: string, know: Knowledge, threatRadius: number): number {
-  const homes = Object.values(state.settlements).filter((x) => x.faction === faction), seen = armiesList(state).filter((e) => e.faction !== faction && know.sees(e)), remembered = lastKnownEnemies(state, faction, homes[0] ?? { col: 0, row: 0 });
+  const homes = Object.values(state.settlements).filter((x) => x.faction === faction), seen = armiesList(state).filter((e) => atWar(state, faction, e.faction) && know.sees(e)), remembered = lastKnownEnemies(state, faction, homes[0] ?? { col: 0, row: 0 });
   let need = 0;
   for (const h of homes) {
     const near = [...seen.filter((e) => hexDistance(e, h) <= threatRadius).map((e) => e.squads.length), ...remembered.filter((m) => !state.armies[m.armyId] ? false : hexDistance(m, h) <= threatRadius && !seen.some((e) => e.id === m.armyId)).map((m) => m.squads)];
@@ -53,7 +54,7 @@ export function aiFound(state: OverworldState, faction: string, know: Knowledge,
   const mine = armiesList(state).filter((a) => a.faction === faction), homes = Object.values(state.settlements).filter((x) => x.faction === faction);
   if (!mine.length) return { founded: false };
   if (shortOf(state, faction, foundingCost()).length) return { founded: false };
-  if (armiesList(state).some((e) => e.faction !== faction && know.sees(e) && homes.some((h) => hexDistance(e, h) <= threatRadius))) return { founded: false };
+  if (armiesList(state).some((e) => atWar(state, faction, e.faction) && know.sees(e) && homes.some((h) => hexDistance(e, h) <= threatRadius))) return { founded: false };
   const site = bestSite(state, faction); if (!site) return { founded: false };
   const need = reserveRequired(state, faction, know, threatRadius);
   const army: Army | undefined = [...mine].sort((a, b) => hexDistance(a, site) - hexDistance(b, site) || (a.id < b.id ? -1 : 1)).find((a) => reserveSquads(state, faction, a.id) >= need); // an army whose absence leaves the reserve intact

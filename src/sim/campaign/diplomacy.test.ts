@@ -6,7 +6,7 @@ import { neighboursOf } from './world';
 import { setFogEnabled } from './fog';
 import { ASWANG, mapDims } from './gameSetup';
 import { DIPLO, addTreaty, atWar, canDeclareWar, declareWar, discoveredBy, endTreaty, haveMet, hasAccess, labelOf, makeTruce, processTreatyExpiry, resetDiplomacyDefault, scoreOf, setDiplomacyConfig, tradeMultiplier, alliesOf } from './diplomacy';
-import { mayEnter, territoryFactionAt } from './diplomacyTerritory';
+import { mayEnter, onArmyEntered, territoryFactionAt } from './diplomacyTerritory';
 
 beforeEach(() => { resetDiplomacyDefault(); });
 const game = (humans = ['pintado', 'tagalog', 'moro']): OverworldState => createOverworld(7, { mode: 'conquer', humanFactions: humans, playerFaction: 'pintado' });
@@ -72,8 +72,9 @@ describe('territory entry', () => {
     expect(atWar(s, 'pintado', 'moro')).toBe(false); expect(atWar(s, 'tagalog', 'moro')).toBe(false);
     expect(s.diplomacy!.events.some((e) => e.type === 'unjustWar' && e.reason.length > 0)).toBe(true);
   });
-  it('the rule applies to AI factions too (no AI exception)', () => {
-    const s = game(), { a, inside } = trespasser(s, 'tagalog', 'moro'); moveArmy(s, a.id, inside); expect(atWar(s, 'tagalog', 'moro')).toBe(true);
+  it('the rule applies to AI factions too: their pathfinder refuses the move (no accidental war), and the same consequences apply if one is ever placed there', () => {
+    const s = game(), { a, inside } = trespasser(s, 'tagalog', 'moro'); expect(moveArmy(s, a.id, inside).ok).toBe(false); expect(atWar(s, 'tagalog', 'moro')).toBe(false);
+    a.col = inside.col; a.row = inside.row; expect(onArmyEntered(s, a)).toBe('moro'); expect(atWar(s, 'tagalog', 'moro')).toBe(true); expect(s.diplomacy!.war['moro|tagalog']).toMatchObject({ unjust: true, aggressor: 'tagalog' });
   });
   it('Military Access prevents the violation, one way only; an Alliance prevents it both ways', () => {
     const s = game(); addTreaty(s, 'access', 'pintado', 'tagalog', { grantee: 'pintado' });

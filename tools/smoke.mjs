@@ -131,6 +131,7 @@ for (const [w, h] of SIZES) {
     // The game opens with the AI turn banners (the map is locked until the player's turn); wait for the player's turn before tapping.
     await page.waitForFunction(() => { const w = window.__game.scene.getScene('World'); return w.game_state && !w.locked; }, null, { timeout: 20000 });
     const bt = await scene(page, () => { const w = window.__game.scene.getScene('World'); const g = w.game_state; const a = Object.values(g.armies).find((x) => x.faction === g.faction); const hex = { col: a.col + 1, row: a.row };
+      g.diplomacy.war[['tagalog', g.faction].sort().join('|')] = { since: g.turn }; // new campaigns start at peace: the scenario puts the two factions at war first
       g.armies['army-99'] = { id: 'army-99', faction: 'tagalog', col: hex.col, row: hex.row, squads: [{ id: 'squad-99', unitId: 'tagalog_warrior', soldiers: 8 }], movementAllowance: 4, remainingMovement: 4, refreshedTurn: g.turn };
       w.afterArmyChange(); const ids = a.squads.map((q) => q.id); return { ids, armyId: a.id }; });
     await tapEnemy(page, bt.armyId); bt.pending = await scene(page, () => { const g = window.__game.scene.getScene('World').game_state; return g.pendingBattle ? g.pendingBattle.type : null; });

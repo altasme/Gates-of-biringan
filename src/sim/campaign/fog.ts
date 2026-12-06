@@ -1,4 +1,4 @@
-import { meetAll, meetFromSight } from './diplomacy';
+import { alliesOf, meetAll, meetFromSight } from './diplomacy';
 import { updateIntelFor } from './intel';
 import { mapDims, rulesFor } from './gameSetup';
 import armiesJson from '../../data/armies.json';
@@ -12,7 +12,7 @@ import type { OverworldState } from './state';
  * Vision is recomputed from the CURRENT game: every hex of the faction's settlement territory (permanent, from the owned rings) and each of its armies' own
  * hex plus the ring of 1 around it. The Aswang see through their armies (and each Portal's own hex). Ownership and visibility are separate: owning a
  * settlement gives its territory vision, losing it removes that vision, and exploration is never taken back. Only EXPLORED is saved (`state.explored`,
- * hex indices per faction); visible is derived. No shared vision, no diplomacy sharing, no temporary sources.
+ * hex indices per faction); visible is derived. The only sharing is the Alliance (diplomacy.ts): while an alliance is active a faction's CURRENT vision also includes what each ally currently sees (derived every time, never saved, never added to explored history, gone the moment the alliance ends).
  * `state.fogMemory` keeps what the PLAYER last saw of other factions' settlements (so a hex they have seen does not forget it, and does not update unseen).
  */
 export type FogState = 'unexplored' | 'explored' | 'visible';
@@ -25,7 +25,8 @@ const dims = (state: OverworldState) => mapDims(state.setup.mapSize);
 const indexOf = (state: OverworldState, h: Offset): number => h.row * dims(state).cols + h.col;
 
 /** The hexes a faction currently sees (hex indices). */
-export function visibleSet(state: OverworldState, faction: string): Set<number> {
+/** What this faction sees through its own settlements, armies and Portals, with no sharing. */
+export function ownVisibleSet(state: OverworldState, faction: string): Set<number> {
   const out = new Set<number>(), d = dims(state);
   for (const s of Object.values(state.settlements)) if (s.faction === faction) { out.add(indexOf(state, s)); for (const n of hexesWithin(d, s, armiesJson.vision.settlementRings)) out.add(indexOf(state, n)); } // at least 2 rings around every settlement
   for (const [k, sid] of Object.entries(state.territory ?? {})) if (state.settlements[sid]?.faction === faction) out.add(Number(k));
@@ -37,6 +38,12 @@ export function visibleSet(state: OverworldState, faction: string): Set<number> 
     out.add(indexOf(state, a)); // hexesWithin leaves out the centre: an army always sees the hex it stands on (without this an AI faction's nearest 'unexplored' hex was its own, and it never moved)
   }
   for (const p of state.portals ?? []) if (p.active && faction === state.setup.aswang) out.add(indexOf(state, p));
+  return out;
+}
+/** Current vision: its own, plus the current vision of every active ally (Alliance). Recomputed on each call, so ending an alliance stops the sharing at once and a reload needs nothing saved. */
+export function visibleSet(state: OverworldState, faction: string): Set<number> {
+  const out = ownVisibleSet(state, faction); if (!state.diplomacy?.treaties.length) return out;
+  for (const ally of alliesOf(state, faction)) for (const i of ownVisibleSet(state, ally)) out.add(i);
   return out;
 }
 export const exploredSet = (state: OverworldState, faction: string): Set<number> => new Set([...(state.explored?.[faction] ?? []), ...visibleSet(state, faction)]);
@@ -60,10 +67,10 @@ export function updateExploration(state: OverworldState, factions?: string[]): v
   const list = factions ?? [...state.setup.humanFactions, state.setup.aswang];
   state.explored ??= {};
   for (const f of list) {
-    const vis = visibleSet(state, f), have = new Set(state.explored[f] ?? []); let grew = false;
-    for (const i of vis) if (!have.has(i)) { have.add(i); grew = true; }
+    const vis = visibleSet(state, f), own = ownVisibleSet(state, f), have = new Set(state.explored[f] ?? []); let grew = false;
+    for (const i of own) if (!have.has(i)) { have.add(i); grew = true; } // history: only what this faction saw itself, never what an ally showed it
     if (grew || !state.explored[f]) state.explored[f] = [...have].sort((a, b) => a - b);
-    meetFromSight(state, f, vis, (s) => indexOf(state, s));
+    meetFromSight(state, f, own, (s) => indexOf(state, s));
     updateIntelFor(state, f, vis); // last-known enemy positions and discovered Portals, per faction
     if (f === state.faction) {
       const mem = (state.fogMemory ??= {});

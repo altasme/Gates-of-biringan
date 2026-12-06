@@ -1,3 +1,4 @@
+import { atWar } from './diplomacy';
 import behaviourJson from '../../data/aiBehaviour.json';
 import { armiesList } from './armies';
 import type { Cost, UnitClass } from './catalog';
@@ -51,7 +52,7 @@ export const defenceOf = (state: OverworldState, s: Settlement): number =>
 /** Squads the faction has: in armies, waiting in garrisons and in training. */
 export const squadCount = (state: OverworldState, faction: string): number =>
   armiesList(state).filter((a) => a.faction === faction).reduce((n, a) => n + a.squads.length, 0) + Object.values(state.settlements).filter((s) => s.faction === faction).reduce((n, s) => n + garrisonOf(s).length + jobsOf(s).length, 0);
-const threatAt = (state: OverworldState, s: Settlement, radius: number, know: Knowledge): number => armiesList(state).filter((e) => e.faction !== s.faction && hexDistance(e, s) <= radius && know.sees(e)).reduce((n, e) => n + strengthOf(e), 0);
+const threatAt = (state: OverworldState, s: Settlement, radius: number, know: Knowledge): number => armiesList(state).filter((e) => atWar(state, s.faction, e.faction) && hexDistance(e, s) <= radius && know.sees(e)).reduce((n, e) => n + strengthOf(e), 0);
 
 /** A recruitment the AI wants and could legally do: where it would be trained, and what it costs. */
 export interface RecruitNeed { settlementId: string; recruiterId: string; kind: 'urgent' | 'minimum' | 'additional'; cls: UnitClass; soldiers: number; cost: Cost }
